@@ -25,6 +25,14 @@ function lazyPage(load: () => Promise<{ default: ComponentType }>) {
   } satisfies Partial<RouteObject>;
 }
 
+type AccountPages = typeof import('../features/account/LinkPasswordPage');
+
+function accountPage(name: keyof AccountPages) {
+  return lazyPage(async () => ({
+    default: (await import('../features/account/LinkPasswordPage'))[name],
+  }));
+}
+
 type OrganizationPages = typeof import('../features/organization/pages');
 
 /** A page of the organisation module, loaded with the module on first visit. */
@@ -41,6 +49,14 @@ export const routes: RouteObject[] = [
     ErrorBoundary: RouteError,
     ...lazyPage(() => import('../features/login/LoginPage')),
   },
+  // Reached from a link, without a session.
+  { path: ROUTES.activate, ErrorBoundary: RouteError, ...accountPage('ActivatePage') },
+  { path: ROUTES.resetPassword, ErrorBoundary: RouteError, ...accountPage('ResetPasswordPage') },
+  {
+    path: ROUTES.forgotPassword,
+    ErrorBoundary: RouteError,
+    ...lazyPage(() => import('../features/account/ForgotPasswordPage')),
+  },
   {
     // Everything below requires a session.
     element: <RequireAuth />,
@@ -56,6 +72,10 @@ export const routes: RouteObject[] = [
             ErrorBoundary: RouteError,
             children: [
               { path: ROUTES.home, ...lazyPage(() => import('../features/home/HomePage')) },
+              {
+                path: ROUTES.account,
+                ...lazyPage(() => import('../features/account/AccountPage')),
+              },
               {
                 path: ROUTES.systemStatus,
                 ...lazyPage(() => import('../features/system-status/SystemStatusPage')),

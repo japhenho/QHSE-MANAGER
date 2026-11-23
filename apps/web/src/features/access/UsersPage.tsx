@@ -1,5 +1,6 @@
 import {
   type AccessScopeType,
+  type AccountLinkResponse,
   type AssignRoleRequest,
   PERMISSIONS,
   type RoleAssignmentView,
@@ -7,19 +8,29 @@ import {
 } from '@qhse/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, CloseIcon, PageHeader, Pagination } from '../../components/ui';
 import { useAuth, usePermissions } from '../../lib/auth';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { listOptions, organizationKeys } from '../organization/api';
 import type { EntityKind } from '../organization/entities';
+import { AccountLinkPanel } from './AccountLinkPanel';
+import { InviteUserForm } from './InviteUserForm';
+import { UserAccountActions } from './UserAccountActions';
 import { accessKeys, assignRole, listRoles, listUsers, PAGE_SIZE, unassignRole } from './api';
 import { describeAccessError, roleLabel } from './labels';
 import { ListStates } from './ListStates';
 
 const FIELD_CLASSES =
   'min-h-touch rounded-control border-2 border-line-strong bg-surface-sunken px-3 text-base text-fg';
+
+const STATUS_TONES = { INVITED: 'info', ACTIVE: 'success', DISABLED: 'neutral' } as const;
+const STATUS_LABELS = {
+  INVITED: 'users.statusInvited',
+  ACTIVE: 'users.statusActive',
+  DISABLED: 'users.statusDisabled',
+} as const;
 
 const SCOPE_TYPE_LABELS = {
   tenant: 'access.scopes.tenant',
@@ -63,6 +74,9 @@ export default function UsersPage() {
   // Narrower scopes can only be offered to someone who may read the organisation.
   const canPickScope = canAssign && can(PERMISSIONS.ORGANIZATION_READ, { anywhere: true });
   const selfId = auth.status === 'authenticated' ? auth.identity.user.id : undefined;
+  const canManage = can(PERMISSIONS.USER_MANAGE);
+  // Shown once, never kept: a link to hand over, or the confirmation that it was e-mailed.
+  const [accountLink, setAccountLink] = useState<AccountLinkResponse>();
 
   const users = useQuery({
     queryKey: accessKeys.users(page, search),
@@ -113,6 +127,18 @@ export default function UsersPage() {
     <>
       <PageHeader title={t('users.title')} description={t('users.description')} />
 
+      {accountLink ? (
+        <AccountLinkPanel result={accountLink} onClose={() => setAccountLink(undefined)} />
+      ) : null}
+      {canManage ? (
+        <InviteUserForm
+          onInvited={(result) => {
+            setAccountLink(result);
+            void queryClient.invalidateQueries({ queryKey: accessKeys.allUsers });
+          }}
+        />
+      ) : null}
+
       <form onSubmit={onSearch} role="search" className="mb-4 flex flex-wrap items-end gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <label htmlFor={searchId} className="text-sm font-semibold text-fg">
@@ -158,6 +184,15 @@ export default function UsersPage() {
               busy={change.isPending}
               onAdd={(add) => change.mutate({ userId: user.id, add })}
               onRemove={(removeId) => change.mutate({ userId: user.id, removeId })}
+              actions={
+                canManage ? (
+                  <UserAccountActions
+                    user={user}
+                    isSelf={user.id === selfId}
+                    onLink={setAccountLink}
+                  />
+                ) : null
+              }
             />
           ))}
         </ul>
@@ -182,9 +217,20 @@ interface UserRowProps {
   busy: boolean;
   onAdd: (assignment: AssignRoleRequest) => void;
   onRemove: (assignmentId: string) => void;
+  /** Account actions (invitation, reset, disable…), when the viewer may manage users. */
+  actions: ReactNode;
 }
 
-function UserRow({ user, isSelf, roleOptions, scopeOptions, busy, onAdd, onRemove }: UserRowProps) {
+function UserRow({
+  user,
+  isSelf,
+  roleOptions,
+  scopeOptions,
+  busy,
+  onAdd,
+  onRemove,
+  actions,
+}: UserRowProps) {
   const { t } = useTranslation();
   const formId = useId();
   const [roleId, setRoleId] = useState('');
@@ -205,9 +251,7 @@ function UserRow({ user, isSelf, roleOptions, scopeOptions, busy, onAdd, onRemov
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <p className="min-w-0 font-mono text-base font-medium break-all text-fg">{user.email}</p>
         {isSelf ? <Badge tone="info">{t('users.you')}</Badge> : null}
-        <Badge tone={user.status === 'ACTIVE' ? 'success' : 'neutral'}>
-          {user.status === 'ACTIVE' ? t('users.statusActive') : t('users.statusDisabled')}
-        </Badge>
+        <Badge tone={STATUS_TONES[user.status]}>{t(STATUS_LABELS[user.status])}</Badge>
       </div>
 
       <ul
@@ -319,6 +363,7 @@ function UserRow({ user, isSelf, roleOptions, scopeOptions, busy, onAdd, onRemov
           </Button>
         </fieldset>
       ) : null}
+      {actions}
     </li>
   );
 }

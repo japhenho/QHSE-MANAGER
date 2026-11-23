@@ -1,10 +1,10 @@
 # État d'avancement — QHSE MANAGER
 
-Mis à jour à chaque itération. Dernière mise à jour : 2026-11-13.
+Mis à jour à chaque itération. Dernière mise à jour : 2026-11-23.
 
 ## Phase en cours
 
-**Phase 1 — Fondations.** Lots P1-01 à P1-07, P1-10 et P1-12 livrés : la piste A (organisation) est terminée.
+**Phase 1 — Fondations.** Lots P1-01 à P1-08, P1-10 et P1-12 livrés : la piste A (organisation) est terminée ; la piste B attend D-09 pour P1-09.
 
 ## Livré et vérifié
 
@@ -22,19 +22,21 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-11-13.
 - **P1-07** : périmètres d'accès — un rôle s'attribue sur toute l'organisation, une entreprise, un site ou un département ; filtrage centralisé (`AccessScope`), hors périmètre = introuvable ; attribution limitée au périmètre de celui qui attribue ; choix du périmètre dans l'écran Utilisateurs (ADR 0007).
 - **P1-10** : langue enregistrée sur le profil et appliquée dès la connexion sur tout appareil ; messages d'erreur traduits à partir du code stable ; dates affichées dans le fuseau du site avec le décalage ; montants selon la devise (XAF sans décimales) ; un seul registre des langues, test de complétude FR/EN et ajout d'une langue prouvé avec une langue factice.
 - **P1-12** : écritures sûres — clé d'idempotence (une seule exécution même rejouée ou simultanée), identifiant fourni par le client à la création (sans doublon, collision entre tenants indiscernable), conflit de version avec rechargement proposé à l'écran.
+- **P1-08** : gestion des comptes — invitation par lien à usage unique (remis à l'administrateur tant qu'aucun e-mail n'est configuré, envoyé en FR/EN par SMTP sinon), activation, désactivation et réactivation avec fermeture des sessions, mot de passe oublié à réponse identique, réinitialisation par un administrateur, changement de son propre mot de passe, politique de mot de passe côté serveur, limitation de débit des routes publiques ; écrans Activation, Réinitialisation, Mot de passe oublié et Mon compte.
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0007, maquettes dans `docs/maquettes/`.
 
-Preuves du 2026-11-13 (commandes lancées à la racine) :
+Preuves du 2026-11-23 (commandes lancées à la racine) :
 
-| Commande                              | Résultat                                                                                                                                         |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm build`                          | OK                                                                                                                                               |
-| `pnpm lint`                           | OK                                                                                                                                               |
-| `pnpm typecheck`                      | OK                                                                                                                                               |
-| `pnpm test`                           | OK — shared 46, API 193, web 152                                                                                                                 |
-| `pnpm test:e2e` (PostgreSQL 16 local) | OK — 259 (dont écritures sûres 25, profil 10, périmètres 21, organisation 38)                                                                    |
-| `pnpm format:check`                   | OK                                                                                                                                               |
-| Parcours réel dans un navigateur      | OK — réponse de création coupée après traitement puis nouvel essai : une seule entreprise ; conflit entre deux onglets, rechargement de la fiche |
+| Commande                              | Résultat                                                                                                                                                                          |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`                   | OK                                                                                                                                                                                |
+| `pnpm build`                          | OK                                                                                                                                                                                |
+| `pnpm lint`                           | OK                                                                                                                                                                                |
+| `pnpm typecheck`                      | OK                                                                                                                                                                                |
+| `pnpm test`                           | OK — shared 46, API 207, web 168                                                                                                                                                  |
+| `pnpm test:e2e` (PostgreSQL 16 local) | OK — 279 (dont gestion des comptes 20)                                                                                                                                            |
+| Migrations rejouées sur une base vide | OK — 9 migrations                                                                                                                                                                 |
+| Parcours réel dans un navigateur      | OK — invitation, lien remis à l'administrateur, mot de passe courant refusé, activation, lien réutilisé refusé, connexion, désactivation qui renvoie l'utilisateur à la connexion |
 
 ## Non vérifié
 
@@ -54,4 +56,4 @@ Validation du cadrage, et en priorité les décisions à trancher **avant la Pha
 
 ## Prochain lot
 
-Piste A terminée. Restent en Phase 1 : **B** — P1-08 (invitation, activation, désactivation, mot de passe), puis P1-09 (MFA, bloqué par D-09) ; **C** — P1-13 (stockage de fichiers), puis P1-14 (documents versionnés) ; P1-11 (design system) ; P1-15 (clôture de phase).
+Pistes A et B (hors MFA) terminées. Prochain lot recommandé : **P1-13** (stockage de fichiers), puis P1-14 (documents versionnés). Restent aussi : P1-09 (MFA, bloqué par D-09) ; P1-11 (design system) ; P1-15 (clôture de phase).

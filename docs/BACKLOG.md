@@ -40,7 +40,7 @@ Chaque lot doit satisfaire, en plus de ses critères propres :
 | P1-05 | RBAC : rôles, permissions, refus par défaut, harnais de tests     | P1-04            | D-05 (contenu des rôles)    | SEQ | Livré         |
 | P1-06 | Structure organisationnelle : entreprises, sites, départements    | P1-05            | —                           | A   | Livré         |
 | P1-07 | Périmètres d'accès (entreprise, site, département)                | P1-06            | D-05                        | A   | Livré         |
-| P1-08 | Gestion des utilisateurs : invitation, activation, mot de passe   | P1-05            | D-03 (production seulement) | B   | À faire       |
+| P1-08 | Gestion des utilisateurs : invitation, activation, mot de passe   | P1-05            | D-03 (production seulement) | B   | Livré         |
 | P1-09 | MFA pour les comptes privilégiés                                  | P1-08            | D-09                        | B   | Bloqué (D-09) |
 | P1-10 | i18n FR/EN et paramètres régionaux                                | P1-06            | —                           | A   | Livré         |
 | P1-11 | Design system de base                                             | Socle Phase 0    | —                           | W   | À faire       |
@@ -191,15 +191,16 @@ Chaque lot doit satisfaire, en plus de ses critères propres :
 - **Dépendances.** P1-05. Décision : D-03 (uniquement pour le fournisseur de production ; le lot utilise un relais SMTP de test local).
 - **Contenu.** Endpoints de liste, invitation, détail, modification, désactivation et réactivation des utilisateurs ; activation par lien à usage unique ; mot de passe oublié et changement de mot de passe ; port interne d'envoi d'e-mail avec transport SMTP ; gabarits d'e-mail FR/EN ; écrans web correspondants.
 - **Critères d'acceptation.**
-  - [ ] Jetons d'invitation et de réinitialisation : à usage unique, expirants, stockés hachés (tests : second usage refusé, jeton expiré refusé).
-  - [ ] « Mot de passe oublié » répond de façon identique que le compte existe ou non.
-  - [ ] Désactiver un compte ou changer son mot de passe révoque ses sessions : le jeton de rafraîchissement est refusé juste après (test).
-  - [ ] Politique de mot de passe appliquée côté serveur (trop court ou trop courant : `400`).
-  - [ ] Même adresse e-mail acceptée dans deux tenants distincts, refusée en double dans un même tenant (hypothèse D-12 A).
-  - [ ] L'e-mail part dans la langue de l'utilisateur ; en test, il est capturé et son contenu vérifié ; aucun envoi réel.
-  - [ ] Invitation, activation, désactivation, réactivation, changement et réinitialisation de mot de passe tracés (CC-3).
-  - [ ] **CC-1 et CC-2** pour chaque endpoint d'utilisateurs ; les routes publiques (activation, mot de passe oublié) sont soumises à la limitation de débit (test).
-  - [ ] Écrans FR/EN (CC-4) ; CC-5, CC-6, CC-7.
+  - [x] Jetons d'invitation et de réinitialisation : à usage unique, expirants, stockés hachés (tests : second usage refusé, jeton expiré refusé).
+  - [x] « Mot de passe oublié » répond de façon identique que le compte existe ou non.
+  - [x] Désactiver un compte ou changer son mot de passe révoque ses sessions : le jeton de rafraîchissement est refusé juste après (test).
+  - [x] Politique de mot de passe appliquée côté serveur (trop court ou trop courant : `400`).
+  - [x] Même adresse e-mail acceptée dans deux tenants distincts, refusée en double dans un même tenant (hypothèse D-12 A).
+  - [x] L'e-mail part dans la langue de l'utilisateur ; en test, il est capturé et son contenu vérifié ; aucun envoi réel.
+  - [x] Invitation, activation, désactivation, réactivation, changement et réinitialisation de mot de passe tracés (CC-3).
+  - [x] **CC-1 et CC-2** pour chaque endpoint d'utilisateurs ; les routes publiques (activation, mot de passe oublié) sont soumises à la limitation de débit (test).
+  - [x] Écrans FR/EN (CC-4) ; CC-5, CC-6, CC-7.
+- **Livré le 2026-11-23.** Tant qu'aucun fournisseur d'e-mail n'est configuré (D-03), l'API renvoie le lien d'invitation ou de réinitialisation à l'administrateur, qui le transmet lui-même ; avec `MAIL_TRANSPORT=smtp`, le lien part par e-mail et n'est plus renvoyé. « Mot de passe oublié » n'envoie rien sans transport e-mail. La « modification » d'un utilisateur se limite à sa langue (`PATCH /auth/me`) et à ses rôles : il n'existe pas encore de nom ni de fiche détaillée à modifier.
 
 ### P1-09 — MFA pour les comptes privilégiés
 

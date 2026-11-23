@@ -1,7 +1,7 @@
 import { loginRequestSchema } from '@qhse/shared';
 import { type FormEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { LanguageSwitcher } from '../../app/LanguageSwitcher';
 import { ROUTES } from '../../app/navigation';
 import type { LoginRedirectState } from '../../app/RequireAuth';
@@ -202,6 +202,14 @@ export default function LoginPage() {
               {submitting ? t('auth.submitting') : t('auth.submit')}
             </Button>
           </form>
+          <p className="mt-4 text-center">
+            <Link
+              to={ROUTES.forgotPassword}
+              className="inline-flex min-h-touch items-center font-semibold text-primary underline underline-offset-4"
+            >
+              {t('account.forgot.link')}
+            </Link>
+          </p>
         </div>
       </main>
     </div>

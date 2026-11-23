@@ -100,6 +100,8 @@ Dernière mise à jour : 2026-11-13 (Phase 0).
 
 **Hypothèse provisoire.** SMTP générique configurable par variables d'environnement, intercepteur d'e-mails local en développement, aucun SMS.
 
+**Mise en œuvre provisoire (P1-08).** Port interne `MailTransport` : `MAIL_TRANSPORT=none` (défaut) n'envoie rien et l'administrateur reçoit le lien à transmettre ; `MAIL_TRANSPORT=smtp` avec `SMTP_URL` et `MAIL_FROM` envoie par un relais SMTP quelconque. Aucun fournisseur choisi ; aucun envoi réel n'a été testé.
+
 ---
 
 ## D-04 — Premier client pilote, secteur et modules indispensables

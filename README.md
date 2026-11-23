@@ -59,6 +59,8 @@ printf '%s' "$MOT_DE_PASSE" | pnpm user:create --organization acme-congo --email
 
 L'utilisateur se connecte sur le web avec le code d'organisation (`acme-congo`), son adresse e-mail et son mot de passe.
 
+Les autres comptes sont créés depuis l'écran **Utilisateurs** par un détenteur de `user:manage` : il saisit l'adresse e-mail et la langue de la personne. Sans fournisseur d'e-mail configuré (`MAIL_TRANSPORT=none`, défaut), l'écran affiche un lien d'activation à usage unique, valable 72 heures, que l'administrateur transmet par un moyen sûr ; avec `MAIL_TRANSPORT=smtp`, `SMTP_URL` et `MAIL_FROM`, le lien part par e-mail. `WEB_APP_URL` doit indiquer l'adresse publique du web. Le même écran désactive, réactive un compte ou émet un lien de réinitialisation de mot de passe.
+
 ### Authentification en production
 
 - Définir `AUTH_JWT_SECRET` (secret d'au moins 32 caractères, propre à l'environnement).

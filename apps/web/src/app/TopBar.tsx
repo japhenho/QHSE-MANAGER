@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Badge, Button, MenuIcon, WifiOffIcon } from '../components/ui';
 import { signOut, useAuth } from '../lib/auth';
 import { useOnlineStatus } from '../lib/hooks/useOnlineStatus';
+import { Link } from 'react-router-dom';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { ROUTES } from './navigation';
 import { SIDEBAR_ID } from './Sidebar';
 
 interface TopBarProps {
@@ -43,13 +45,15 @@ export function TopBar({ drawerOpen, onOpenDrawer, menuButtonRef }: TopBarProps)
           )}
         </div>
         {identity ? (
-          <p
-            className="hidden min-w-0 flex-col text-right leading-tight md:flex"
+          <Link
+            to={ROUTES.account}
+            className="hidden min-w-0 flex-col rounded-control px-2 py-1 text-right leading-tight hover:bg-surface-sunken md:flex"
             title={t('auth.signedInAs', { email: identity.user.email })}
+            aria-label={`${t('account.myAccount')} — ${identity.user.email}`}
           >
             <span className="truncate font-semibold text-fg">{identity.tenant.name}</span>
             <span className="truncate font-mono text-sm text-fg-muted">{identity.user.email}</span>
-          </p>
+          </Link>
         ) : null}
         <LanguageSwitcher />
         {identity ? (

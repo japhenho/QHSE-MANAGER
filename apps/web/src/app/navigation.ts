@@ -17,6 +17,10 @@ import type { Translation } from '../i18n/locales';
 export const ROUTES = {
   home: '/',
   login: '/login',
+  activate: '/activate',
+  resetPassword: '/reset-password',
+  forgotPassword: '/forgot-password',
+  account: '/account',
   systemStatus: '/system-status',
   organization: '/organization',
   companies: '/organization/companies',

@@ -9,6 +9,7 @@ export const PERMISSION_LABELS = {
   'role:manage': 'access.permissions.role_manage',
   'role:assign': 'access.permissions.role_assign',
   'user:read': 'access.permissions.user_read',
+  'user:manage': 'access.permissions.user_manage',
   'audit-log:read': 'access.permissions.audit_log_read',
   'organization:read': 'access.permissions.organization_read',
   'organization:manage': 'access.permissions.organization_manage',

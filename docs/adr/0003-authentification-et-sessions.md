@@ -82,7 +82,20 @@ Vérifié par `apps/api/test/auth.e2e-spec.ts`, les tests unitaires de `apps/api
 - **Web :** jeton d'accès en mémoire uniquement ; session restaurée au chargement par un rafraîchissement silencieux ; un `401` déclenche un seul renouvellement partagé entre requêtes concurrentes ; seul le code d'organisation est mémorisé dans le navigateur.
 - **Déploiement :** le cookie fonctionne en développement entre les ports 5173 et 3000 (même site). En production, servir le web et l'API **sur le même site**, idéalement la même origine derrière le reverse proxy, en HTTPS ; renseigner `API_CORS_ORIGINS`, `API_TRUST_PROXY` et laisser `AUTH_COOKIE_SECURE` à sa valeur par défaut.
 
-**Dette et reste à faire :** MFA (P1-09) ; changement et réinitialisation de mot de passe, refus des mots de passe les plus courants (P1-08) ; re-hachage progressif si les paramètres Argon2 évoluent ; purge des sessions et jetons expirés ; limitation par adresse partagée entre instances (Redis) quand plusieurs instances seront déployées ; la révocation des sessions lors d'un retrait de rôle (P1-05).
+**Dette et reste à faire :** MFA (P1-09) ; re-hachage progressif si les paramètres Argon2 évoluent ; purge des sessions et jetons expirés ; limitation par adresse partagée entre instances (Redis) quand plusieurs instances seront déployées ; la révocation des sessions lors d'un retrait de rôle (P1-05).
+
+## Résultats du lot P1-08
+
+Vérifié par `apps/api/test/users.e2e-spec.ts`, `apps/api/src/users/password-policy.spec.ts`, les tests web de `features/account` et un parcours réel dans un navigateur.
+
+- **Liens de compte :** invitation (72 h), réinitialisation demandée par l'utilisateur (1 h) ou émise par un administrateur (24 h). Même forme que le jeton de rafraîchissement (identifiant du tenant + 256 bits aléatoires), stockés hachés (SHA-256) dans `account_tokens` sous RLS, à usage unique (consommation conditionnelle), un nouveau lien annulant le précédent. Le jeton est placé dans le fragment de l'URL (`/activate#…`, `/reset-password#…`), jamais envoyé au serveur web, puis effacé de la barre d'adresse.
+- **Réponses indiscernables :** lien inconnu, expiré, déjà utilisé ou d'un autre tenant donnent le même `400` (`invalid_link`). « Mot de passe oublié » répond `202` que le compte existe ou non ; l'e-mail part après la réponse.
+- **Politique de mot de passe (serveur) :** 12 à 128 caractères ; refus des mots de passe courants (liste et motifs répétés) et de ceux qui reprennent l'adresse e-mail ou le code d'organisation.
+- **Sessions :** désactivation et réinitialisation ferment toutes les sessions du compte ; un changement de mot de passe ferme les autres sessions et garde la session courante.
+- **E-mail :** port `MailTransport` (aucun envoi par défaut, SMTP en option), gabarits texte FR/EN dans la langue du compte ; en test, les messages sont capturés et vérifiés. Sans transport, le lien est rendu à l'administrateur une seule fois et n'est pas conservé par l'idempotence.
+- **Limitation par adresse :** 20 requêtes par minute pour l'activation et la réinitialisation, 5 pour « mot de passe oublié ».
+
+**Dette :** purge des liens expirés ; limitation par compte de « mot de passe oublié » (aujourd'hui par adresse seulement) ; choix du fournisseur d'e-mail (D-03).
 
 ## Alternatives envisagées
 
