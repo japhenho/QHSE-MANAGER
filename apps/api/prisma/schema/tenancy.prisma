@@ -9,6 +9,8 @@ enum TenantStatus {
 }
 
 enum UserStatus {
+  /// Account created by an administrator; its owner has not chosen a password yet.
+  INVITED
   ACTIVE
   DISABLED
 
@@ -38,6 +40,7 @@ model Tenant {
   sites           Site[]
   departments     Department[]
   idempotencyKeys IdempotencyKey[]
+  accountTokens   AccountToken[]
 
   @@map("tenants")
 }
@@ -64,6 +67,7 @@ model User {
   auditEvents     AuditEvent[]
   authSessions    AuthSession[]
   roleAssignments RoleAssignment[]
+  accountTokens   AccountToken[]
 
   @@unique([tenantId, email])
   /// Target of composite foreign keys (tenant_id, <fk>) from other tenant-scoped tables.

@@ -200,6 +200,7 @@ describe('scopeArgs (barrier 1)', () => {
 
   it('declares a rule for every model', () => {
     expect(Object.keys(TENANT_SCOPE).sort()).toEqual([
+      'AccountToken',
       'AuditEvent',
       'AuthSession',
       'Company',

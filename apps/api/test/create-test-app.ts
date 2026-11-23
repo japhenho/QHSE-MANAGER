@@ -4,6 +4,7 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { Clock } from '../src/common/clock.js';
+import { MAIL_TRANSPORT, type MailTransport } from '../src/mail/mail.transport.js';
 import type { LogStream } from '../src/common/logging/logger.options.js';
 import { ENV, type Env, loadEnv, LOG_STREAM } from '../src/config/index.js';
 
@@ -18,6 +19,8 @@ export interface TestAppOptions {
   clock?: Clock;
   /** Receives every structured log line. */
   logStream?: LogStream;
+  /** Replaces the e-mail transport (e.g. a `CaptureMailTransport`). */
+  mail?: MailTransport;
   /** Extra controllers mounted next to the application (to test the access rules). */
   controllers?: Type[];
 }
@@ -35,6 +38,7 @@ export async function createTestApp(
     .overrideProvider(ENV)
     .useValue(env);
   if (options.clock) builder = builder.overrideProvider(Clock).useValue(options.clock);
+  if (options.mail) builder = builder.overrideProvider(MAIL_TRANSPORT).useValue(options.mail);
   if (options.logStream) {
     builder = builder.overrideProvider(LOG_STREAM).useValue(options.logStream);
   }

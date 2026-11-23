@@ -56,3 +56,30 @@ model LoginThrottle {
   @@unique([tenantId, email])
   @@map("login_throttles")
 }
+
+enum AccountTokenPurpose {
+  ACTIVATION
+  PASSWORD_RESET
+
+  @@map("account_token_purpose")
+}
+
+/// Secret of an activation or password-reset link. Single use, short-lived, stored as a
+/// hash only. Issuing a new one for the same purpose invalidates the previous ones.
+model AccountToken {
+  id        String              @id @db.Uuid
+  tenantId  String              @map("tenant_id") @db.Uuid
+  userId    String              @map("user_id") @db.Uuid
+  purpose   AccountTokenPurpose
+  /// SHA-256 (hex) of the random part of the token.
+  tokenHash String              @unique @map("token_hash")
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt DateTime            @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime?           @map("used_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict)
+
+  @@index([tenantId, userId, purpose])
+  @@map("account_tokens")
+}

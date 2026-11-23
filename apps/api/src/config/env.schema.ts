@@ -45,60 +45,95 @@ const corsOrigins = z
       'must be a comma-separated list of http(s) origins without path or wildcard (e.g. https://app.example.com)',
   });
 
-export const envSchema = z.object({
-  NODE_ENV: z.preprocess(emptyToUndefined, z.enum(NODE_ENVIRONMENTS).default('development')),
-  API_PORT: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(65535).default(3000)),
-  API_CORS_ORIGINS: corsOrigins,
-  /** Swagger UI / OpenAPI JSON. Unset means: enabled, except when NODE_ENV=production. */
-  API_DOCS_ENABLED: z.preprocess(emptyToUndefined, booleanFlag.optional()),
-  LOG_LEVEL: z.preprocess(emptyToUndefined, z.enum(LOG_LEVELS).optional()),
-  DATABASE_URL: z
-    .string({ error: 'is required' })
-    .refine(isPostgresUrl, { message: 'must be a valid postgresql:// connection URL' }),
-  /** Number of reverse proxies in front of the API (0 = none). Needed for the client IP. */
-  API_TRUST_PROXY: z.preprocess(emptyToUndefined, z.coerce.number().int().min(0).max(5).default(0)),
-  /** Signing key of access tokens. A secret: at least 32 characters, never committed. */
-  AUTH_JWT_SECRET: z.string({ error: 'is required' }).min(32, 'must be at least 32 characters'),
-  /** Previous signing key, still accepted for verification during a key rotation. */
-  AUTH_JWT_SECRET_PREVIOUS: z.preprocess(
-    emptyToUndefined,
-    z.string().min(32, 'must be at least 32 characters').optional(),
-  ),
-  AUTH_ACCESS_TOKEN_TTL_SECONDS: z.preprocess(
-    emptyToUndefined,
-    z.coerce.number().int().min(60).max(3600).default(900),
-  ),
-  /** Absolute lifetime of a session, whatever the activity. */
-  AUTH_SESSION_MAX_DAYS: z.preprocess(
-    emptyToUndefined,
-    z.coerce.number().int().min(1).max(365).default(30),
-  ),
-  /** A session ends after this many days without refresh. */
-  AUTH_REFRESH_IDLE_DAYS: z.preprocess(
-    emptyToUndefined,
-    z.coerce.number().int().min(1).max(365).default(7),
-  ),
-  /** Seconds during which replaying the previous refresh token is tolerated (0 disables). */
-  AUTH_REFRESH_GRACE_SECONDS: z.preprocess(
-    emptyToUndefined,
-    z.coerce.number().int().min(0).max(60).default(10),
-  ),
-  /** `Secure` attribute of the refresh cookie. Unset: true when NODE_ENV=production. */
-  AUTH_COOKIE_SECURE: z.preprocess(emptyToUndefined, booleanFlag.optional()),
-  /**
-   * Days an Idempotency-Key is remembered. It must cover the longest time a device may
-   * stay offline before replaying its writes (to be confirmed in Phase 5, decision D-07).
-   */
-  IDEMPOTENCY_KEY_TTL_DAYS: z.preprocess(
-    emptyToUndefined,
-    z.coerce.number().int().min(1).max(365).default(30),
-  ),
-  /** Maximum connections of the API pool. Every tenant transaction holds one while it runs. */
-  DATABASE_POOL_MAX: z.preprocess(
-    emptyToUndefined,
-    z.coerce.number().int().min(1).max(200).default(10),
-  ),
-});
+export const envSchema = z
+  .object({
+    NODE_ENV: z.preprocess(emptyToUndefined, z.enum(NODE_ENVIRONMENTS).default('development')),
+    API_PORT: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(65535).default(3000),
+    ),
+    API_CORS_ORIGINS: corsOrigins,
+    /** Swagger UI / OpenAPI JSON. Unset means: enabled, except when NODE_ENV=production. */
+    API_DOCS_ENABLED: z.preprocess(emptyToUndefined, booleanFlag.optional()),
+    LOG_LEVEL: z.preprocess(emptyToUndefined, z.enum(LOG_LEVELS).optional()),
+    DATABASE_URL: z
+      .string({ error: 'is required' })
+      .refine(isPostgresUrl, { message: 'must be a valid postgresql:// connection URL' }),
+    /** Number of reverse proxies in front of the API (0 = none). Needed for the client IP. */
+    API_TRUST_PROXY: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(0).max(5).default(0),
+    ),
+    /** Signing key of access tokens. A secret: at least 32 characters, never committed. */
+    AUTH_JWT_SECRET: z.string({ error: 'is required' }).min(32, 'must be at least 32 characters'),
+    /** Previous signing key, still accepted for verification during a key rotation. */
+    AUTH_JWT_SECRET_PREVIOUS: z.preprocess(
+      emptyToUndefined,
+      z.string().min(32, 'must be at least 32 characters').optional(),
+    ),
+    AUTH_ACCESS_TOKEN_TTL_SECONDS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(60).max(3600).default(900),
+    ),
+    /** Absolute lifetime of a session, whatever the activity. */
+    AUTH_SESSION_MAX_DAYS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(365).default(30),
+    ),
+    /** A session ends after this many days without refresh. */
+    AUTH_REFRESH_IDLE_DAYS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(365).default(7),
+    ),
+    /** Seconds during which replaying the previous refresh token is tolerated (0 disables). */
+    AUTH_REFRESH_GRACE_SECONDS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(0).max(60).default(10),
+    ),
+    /** `Secure` attribute of the refresh cookie. Unset: true when NODE_ENV=production. */
+    AUTH_COOKIE_SECURE: z.preprocess(emptyToUndefined, booleanFlag.optional()),
+    /**
+     * Days an Idempotency-Key is remembered. It must cover the longest time a device may
+     * stay offline before replaying its writes (to be confirmed in Phase 5, decision D-07).
+     */
+    IDEMPOTENCY_KEY_TTL_DAYS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(365).default(30),
+    ),
+    /** Address of the web application, used to build the links sent to users. */
+    WEB_APP_URL: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .refine(isHttpOrigin, { message: 'must be an http(s) origin without path' })
+        .default('http://localhost:5173'),
+    ),
+    /** "none": no e-mail is sent, links are given to the administrator. "smtp": SMTP_URL. */
+    MAIL_TRANSPORT: z.preprocess(emptyToUndefined, z.enum(['none', 'smtp']).default('none')),
+    /** SMTP relay, e.g. smtps://user:password@smtp.example.com:465. A secret. */
+    SMTP_URL: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .refine((value) => /^smtps?:\/\//.test(value), {
+          message: 'must start with smtp:// or smtps://',
+        })
+        .optional(),
+    ),
+    MAIL_FROM: z.preprocess(
+      emptyToUndefined,
+      z.string().min(3).default('QHSE Manager <no-reply@localhost>'),
+    ),
+    /** Maximum connections of the API pool. Every tenant transaction holds one while it runs. */
+    DATABASE_POOL_MAX: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(200).default(10),
+    ),
+  })
+  .refine((env) => env.MAIL_TRANSPORT !== 'smtp' || env.SMTP_URL !== undefined, {
+    message: 'is required when MAIL_TRANSPORT=smtp',
+    path: ['SMTP_URL'],
+  });
 
 type ParsedEnv = z.infer<typeof envSchema>;
 
@@ -120,6 +155,10 @@ export interface Env {
   readonly AUTH_REFRESH_GRACE_SECONDS: number;
   readonly AUTH_COOKIE_SECURE: boolean;
   readonly IDEMPOTENCY_KEY_TTL_DAYS: number;
+  readonly WEB_APP_URL: string;
+  readonly MAIL_TRANSPORT: 'none' | 'smtp';
+  readonly SMTP_URL: string | undefined;
+  readonly MAIL_FROM: string;
 }
 
 export class EnvValidationError extends Error {
@@ -167,6 +206,10 @@ export function validateEnv(raw: Record<string, string | undefined>): Env {
     AUTH_REFRESH_GRACE_SECONDS: parsed.AUTH_REFRESH_GRACE_SECONDS,
     AUTH_COOKIE_SECURE: parsed.AUTH_COOKIE_SECURE ?? parsed.NODE_ENV === 'production',
     IDEMPOTENCY_KEY_TTL_DAYS: parsed.IDEMPOTENCY_KEY_TTL_DAYS,
+    WEB_APP_URL: parsed.WEB_APP_URL,
+    MAIL_TRANSPORT: parsed.MAIL_TRANSPORT,
+    SMTP_URL: parsed.SMTP_URL,
+    MAIL_FROM: parsed.MAIL_FROM,
   });
 }
 

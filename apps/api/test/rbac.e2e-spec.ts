@@ -156,9 +156,16 @@ describe('access control (RBAC)', () => {
         'POST /api/v1/auth/login',
         'POST /api/v1/auth/refresh',
         'POST /api/v1/auth/logout',
+        'POST /api/v1/auth/activate',
+        'POST /api/v1/auth/password/forgot',
+        'POST /api/v1/auth/password/reset',
       ]);
       // Exact list: opening a route to every signed-in user must be a decision.
-      const AUTHENTICATED_ONLY = new Set(['GET /api/v1/auth/me', 'PATCH /api/v1/auth/me']);
+      const AUTHENTICATED_ONLY = new Set([
+        'GET /api/v1/auth/me',
+        'PATCH /api/v1/auth/me',
+        'POST /api/v1/auth/password',
+      ]);
 
       const document = SwaggerModule.createDocument(app, new DocumentBuilder().build());
       const routes = Object.entries(document.paths).flatMap(([path, methods]) =>

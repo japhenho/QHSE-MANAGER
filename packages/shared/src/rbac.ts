@@ -100,10 +100,14 @@ export interface RoleAssignmentView {
   scopeName: string | null;
 }
 
+export const USER_STATUSES = ['INVITED', 'ACTIVE', 'DISABLED'] as const;
+export type UserStatus = (typeof USER_STATUSES)[number];
+
 export interface UserSummary {
   id: string;
   email: string;
-  status: 'ACTIVE' | 'DISABLED';
+  /** INVITED: the account exists but its owner has not chosen a password yet. */
+  status: UserStatus;
   assignments: RoleAssignmentView[];
 }
 

@@ -7,3 +7,4 @@ export * from './rbac';
 export * from './reference-data';
 export * from './organization';
 export * from './format';
+export * from './users';

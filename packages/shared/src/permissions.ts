@@ -11,6 +11,7 @@ export const PERMISSIONS = {
   ROLE_MANAGE: 'role:manage',
   ROLE_ASSIGN: 'role:assign',
   USER_READ: 'user:read',
+  USER_MANAGE: 'user:manage',
   AUDIT_LOG_READ: 'audit-log:read',
   ORGANIZATION_READ: 'organization:read',
   ORGANIZATION_MANAGE: 'organization:manage',
@@ -39,7 +40,7 @@ export const PERMISSION_GROUPS: readonly {
     resource: 'role',
     permissions: [PERMISSIONS.ROLE_READ, PERMISSIONS.ROLE_MANAGE, PERMISSIONS.ROLE_ASSIGN],
   },
-  { resource: 'user', permissions: [PERMISSIONS.USER_READ] },
+  { resource: 'user', permissions: [PERMISSIONS.USER_READ, PERMISSIONS.USER_MANAGE] },
   { resource: 'audit-log', permissions: [PERMISSIONS.AUDIT_LOG_READ] },
   {
     resource: 'organization',

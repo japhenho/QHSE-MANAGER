@@ -21,6 +21,7 @@ import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
 import { AppException } from '../common/errors/app.exception.js';
 import type { AccessScope } from './access-scope.js';
+import { toUserSummary, USER_SUMMARY_SELECT } from './user-summary.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
 
 const UNIQUE_VIOLATION = 'P2002';
@@ -352,45 +353,12 @@ export class RbacService {
           orderBy: { email: 'asc' },
           skip: (query.page - 1) * query.pageSize,
           take: query.pageSize,
-          select: {
-            id: true,
-            email: true,
-            status: true,
-            roleAssignments: {
-              select: {
-                id: true,
-                scopeType: true,
-                companyId: true,
-                siteId: true,
-                departmentId: true,
-                role: { select: { id: true, name: true, referenceKey: true, isSystem: true } },
-                company: { select: { name: true } },
-                site: { select: { name: true } },
-                department: { select: { name: true } },
-              },
-              orderBy: [{ role: { name: 'asc' } }, { scopeKey: 'asc' }],
-            },
-          },
+          select: USER_SUMMARY_SELECT,
         }),
         await tx.user.count({ where }),
       ];
       return {
-        items: users.map((user) => ({
-          id: user.id,
-          email: user.email,
-          status: user.status,
-          assignments: user.roleAssignments.map((assignment) => ({
-            id: assignment.id,
-            role: assignment.role,
-            scopeType: SCOPE_FROM_DB[assignment.scopeType],
-            scopeId: assignment.companyId ?? assignment.siteId ?? assignment.departmentId,
-            scopeName:
-              assignment.company?.name ??
-              assignment.site?.name ??
-              assignment.department?.name ??
-              null,
-          })),
-        })),
+        items: users.map(toUserSummary),
         page: query.page,
         pageSize: query.pageSize,
         total,

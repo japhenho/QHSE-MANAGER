@@ -17,6 +17,7 @@ import { AppException } from '../common/errors/app.exception.js';
 import { ENV, type Env } from '../config/index.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
 import { requestHash } from './request-hash.js';
+import { SKIP_IDEMPOTENCY_KEY } from './skip-idempotency.decorator.js';
 
 export const IDEMPOTENCY_HEADER = 'idempotency-key';
 const KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,100}$/;
@@ -81,6 +82,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
     if (header === undefined || !WRITE_METHODS.has(request.method)) return next.handle();
     const actor = request.auth;
     if (!actor) return next.handle();
+    if (Reflect.getMetadata(SKIP_IDEMPOTENCY_KEY, context.getHandler()) === true) {
+      return next.handle();
+    }
 
     const key = Array.isArray(header) ? undefined : header;
     if (key === undefined || !KEY_PATTERN.test(key)) throw invalidKey();
