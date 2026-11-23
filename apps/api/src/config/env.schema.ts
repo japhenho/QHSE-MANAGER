@@ -1,3 +1,9 @@
+import {
+  FILE_MAX_BYTES_LIMIT,
+  FILE_MEDIA_TYPE_LIST,
+  type FileMediaType,
+  isFileMediaType,
+} from '@qhse/shared';
 import { z } from 'zod';
 
 export const NODE_ENVIRONMENTS = ['development', 'test', 'production'] as const;
@@ -124,6 +130,65 @@ export const envSchema = z
       emptyToUndefined,
       z.string().min(3).default('QHSE Manager <no-reply@localhost>'),
     ),
+    /** Public address of the API, used to build download links. */
+    API_PUBLIC_URL: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .refine(isHttpOrigin, { message: 'must be an http(s) origin without path' })
+        .default('http://localhost:3000'),
+    ),
+    /** "none": file routes answer 503. "s3": any S3-compatible storage (MinIO...). */
+    STORAGE_DRIVER: z.preprocess(emptyToUndefined, z.enum(['none', 's3']).default('none')),
+    STORAGE_S3_ENDPOINT: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .refine(isHttpOrigin, { message: 'must be an http(s) origin without path' })
+        .optional(),
+    ),
+    STORAGE_S3_REGION: z.preprocess(emptyToUndefined, z.string().min(1).default('us-east-1')),
+    STORAGE_S3_BUCKET: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, 'must be a valid bucket name')
+        .optional(),
+    ),
+    STORAGE_S3_ACCESS_KEY_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+    /** A secret. */
+    STORAGE_S3_SECRET_ACCESS_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+    /** Largest accepted upload, in bytes (default 25 MiB). */
+    FILE_MAX_BYTES: z.preprocess(
+      emptyToUndefined,
+      z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(FILE_MAX_BYTES_LIMIT)
+        .default(25 * 1024 * 1024),
+    ),
+    /** Comma-separated media types accepted (default: every type the platform recognises). */
+    FILE_ALLOWED_TYPES: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .transform((value) =>
+          value
+            .split(',')
+            .map((item) => item.trim())
+            .filter(Boolean),
+        )
+        .refine((items) => items.length > 0 && items.every(isFileMediaType), {
+          message: `must list types among: ${FILE_MEDIA_TYPE_LIST.join(', ')}`,
+        })
+        .optional(),
+    ),
+    /** Validity of a download link, in seconds (default 300). */
+    FILE_DOWNLOAD_URL_TTL_SECONDS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(3600).default(300),
+    ),
     /** Maximum connections of the API pool. Every tenant transaction holds one while it runs. */
     DATABASE_POOL_MAX: z.preprocess(
       emptyToUndefined,
@@ -133,6 +198,23 @@ export const envSchema = z
   .refine((env) => env.MAIL_TRANSPORT !== 'smtp' || env.SMTP_URL !== undefined, {
     message: 'is required when MAIL_TRANSPORT=smtp',
     path: ['SMTP_URL'],
+  })
+  .superRefine((env, context) => {
+    if (env.STORAGE_DRIVER !== 's3') return;
+    for (const name of [
+      'STORAGE_S3_ENDPOINT',
+      'STORAGE_S3_BUCKET',
+      'STORAGE_S3_ACCESS_KEY_ID',
+      'STORAGE_S3_SECRET_ACCESS_KEY',
+    ] as const) {
+      if (env[name] === undefined) {
+        context.addIssue({
+          code: 'custom',
+          message: 'is required when STORAGE_DRIVER=s3',
+          path: [name],
+        });
+      }
+    }
   });
 
 type ParsedEnv = z.infer<typeof envSchema>;
@@ -159,6 +241,16 @@ export interface Env {
   readonly MAIL_TRANSPORT: 'none' | 'smtp';
   readonly SMTP_URL: string | undefined;
   readonly MAIL_FROM: string;
+  readonly API_PUBLIC_URL: string;
+  readonly STORAGE_DRIVER: 'none' | 's3';
+  readonly STORAGE_S3_ENDPOINT: string | undefined;
+  readonly STORAGE_S3_REGION: string;
+  readonly STORAGE_S3_BUCKET: string | undefined;
+  readonly STORAGE_S3_ACCESS_KEY_ID: string | undefined;
+  readonly STORAGE_S3_SECRET_ACCESS_KEY: string | undefined;
+  readonly FILE_MAX_BYTES: number;
+  readonly FILE_ALLOWED_TYPES: readonly FileMediaType[];
+  readonly FILE_DOWNLOAD_URL_TTL_SECONDS: number;
 }
 
 export class EnvValidationError extends Error {
@@ -210,6 +302,18 @@ export function validateEnv(raw: Record<string, string | undefined>): Env {
     MAIL_TRANSPORT: parsed.MAIL_TRANSPORT,
     SMTP_URL: parsed.SMTP_URL,
     MAIL_FROM: parsed.MAIL_FROM,
+    API_PUBLIC_URL: parsed.API_PUBLIC_URL,
+    STORAGE_DRIVER: parsed.STORAGE_DRIVER,
+    STORAGE_S3_ENDPOINT: parsed.STORAGE_S3_ENDPOINT,
+    STORAGE_S3_REGION: parsed.STORAGE_S3_REGION,
+    STORAGE_S3_BUCKET: parsed.STORAGE_S3_BUCKET,
+    STORAGE_S3_ACCESS_KEY_ID: parsed.STORAGE_S3_ACCESS_KEY_ID,
+    STORAGE_S3_SECRET_ACCESS_KEY: parsed.STORAGE_S3_SECRET_ACCESS_KEY,
+    FILE_MAX_BYTES: parsed.FILE_MAX_BYTES,
+    FILE_ALLOWED_TYPES: Object.freeze([
+      ...((parsed.FILE_ALLOWED_TYPES as FileMediaType[] | undefined) ?? FILE_MEDIA_TYPE_LIST),
+    ]),
+    FILE_DOWNLOAD_URL_TTL_SECONDS: parsed.FILE_DOWNLOAD_URL_TTL_SECONDS,
   });
 }
 

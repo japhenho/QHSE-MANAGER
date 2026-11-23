@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatAmount, formatDate, formatDateTime, formatNumber, plainSpaces } from './format';
+import {
+  formatAmount,
+  formatDate,
+  formatDateTime,
+  formatFileSize,
+  formatNumber,
+  plainSpaces,
+} from './format';
 
 // 23:30 UTC on 13 November: already 14 November at UTC+1 and UTC+2.
 const LATE_EVENING_UTC = '2026-11-13T23:30:00.000Z';
@@ -64,5 +71,18 @@ describe('formatNumber', () => {
     expect(plainSpaces(formatNumber(1234567.25, 'fr'))).toBe('1 234 567,25');
     expect(formatNumber(1234567.25, 'en')).toBe('1,234,567.25');
     expect(formatNumber(0.4166, 'fr', { maximumFractionDigits: 2 })).toBe('0,42');
+  });
+});
+
+describe('formatFileSize', () => {
+  it.each([
+    [0, 'fr', '0 octet'],
+    [512, 'fr', '512 octets'],
+    [1536, 'fr', '1,5 ko'],
+    [25 * 1024 * 1024, 'fr', '25 Mo'],
+    [1536, 'en', '1.5 kB'],
+    [3.25 * 1024 * 1024, 'en', '3.3 MB'],
+  ])('formats %d bytes in %s', (bytes, locale, expected) => {
+    expect(plainSpaces(formatFileSize(bytes, locale))).toBe(expected);
   });
 });

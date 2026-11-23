@@ -41,5 +41,34 @@ export function resolveTestDatabase() {
   process.env.NODE_ENV = 'test';
   // Fixed signing key for tests only (not a secret).
   process.env.AUTH_JWT_SECRET ??= 'test-only-signing-key-not-a-secret-0123456789';
+  resolveTestStorage();
   return { appUrl, ownerUrl, apiRoot: API_ROOT };
+}
+
+/**
+ * Points the application at the S3-compatible storage of the integration tests (MinIO).
+ * Like the database, it is required: file tests fail, never skip, without it. The bucket
+ * name must end with "-test" because tests write to it freely.
+ */
+export function resolveTestStorage() {
+  const endpoint = process.env.TEST_STORAGE_S3_ENDPOINT;
+  const accessKeyId = process.env.TEST_STORAGE_S3_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.TEST_STORAGE_S3_SECRET_ACCESS_KEY;
+  const bucket = process.env.TEST_STORAGE_S3_BUCKET ?? 'qhse-files-test';
+  if (!endpoint || !accessKeyId || !secretAccessKey) {
+    throw new Error(
+      'Integration tests need an S3-compatible storage (MinIO): TEST_STORAGE_S3_ENDPOINT, ' +
+        'TEST_STORAGE_S3_ACCESS_KEY_ID and TEST_STORAGE_S3_SECRET_ACCESS_KEY. ' +
+        'See README, section "Tests d\'intégration".',
+    );
+  }
+  if (!bucket.endsWith('-test')) {
+    throw new Error('TEST_STORAGE_S3_BUCKET must end with "-test".');
+  }
+  process.env.STORAGE_DRIVER = 's3';
+  process.env.STORAGE_S3_ENDPOINT = endpoint;
+  process.env.STORAGE_S3_BUCKET = bucket;
+  process.env.STORAGE_S3_ACCESS_KEY_ID = accessKeyId;
+  process.env.STORAGE_S3_SECRET_ACCESS_KEY = secretAccessKey;
+  return { endpoint, bucket, accessKeyId, secretAccessKey };
 }

@@ -4,7 +4,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-11-23.
 
 ## Phase en cours
 
-**Phase 1 — Fondations.** Lots P1-01 à P1-08, P1-10 et P1-12 livrés : la piste A (organisation) est terminée ; la piste B attend D-09 pour P1-09.
+**Phase 1 — Fondations.** Lots P1-01 à P1-08, P1-10, P1-12 et P1-13 livrés : la piste A (organisation) est terminée ; la piste B attend D-09 pour P1-09.
 
 ## Livré et vérifié
 
@@ -23,25 +23,27 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-11-23.
 - **P1-10** : langue enregistrée sur le profil et appliquée dès la connexion sur tout appareil ; messages d'erreur traduits à partir du code stable ; dates affichées dans le fuseau du site avec le décalage ; montants selon la devise (XAF sans décimales) ; un seul registre des langues, test de complétude FR/EN et ajout d'une langue prouvé avec une langue factice.
 - **P1-12** : écritures sûres — clé d'idempotence (une seule exécution même rejouée ou simultanée), identifiant fourni par le client à la création (sans doublon, collision entre tenants indiscernable), conflit de version avec rechargement proposé à l'écran.
 - **P1-08** : gestion des comptes — invitation par lien à usage unique (remis à l'administrateur tant qu'aucun e-mail n'est configuré, envoyé en FR/EN par SMTP sinon), activation, désactivation et réactivation avec fermeture des sessions, mot de passe oublié à réponse identique, réinitialisation par un administrateur, changement de son propre mot de passe, politique de mot de passe côté serveur, limitation de débit des routes publiques ; écrans Activation, Réinitialisation, Mot de passe oublié et Mon compte.
+- **P1-13** : stockage de fichiers compatible S3 (MinIO), bucket privé ; type reconnu sur le contenu (un exécutable renommé en `.pdf` est refusé), taille maximale et liste de types configurables, nom assaini simple métadonnée, clé générée par le serveur et préfixée par le tenant, empreinte SHA-256 vérifiée avant chaque téléchargement, lien de téléchargement signé par l'API valable 5 minutes et absent des journaux, fichiers immuables, reprise d'un envoi sans doublon ; écran « Fichiers » avec dépôt (progression, annulation, reprise) et téléchargement. **Aucun antivirus** : point d'extension seulement (ADR 0008).
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0007, maquettes dans `docs/maquettes/`.
 
-Preuves du 2026-11-23 (commandes lancées à la racine) :
+Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
-| Commande                              | Résultat                                                                                                                                                                          |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm format:check`                   | OK                                                                                                                                                                                |
-| `pnpm build`                          | OK                                                                                                                                                                                |
-| `pnpm lint`                           | OK                                                                                                                                                                                |
-| `pnpm typecheck`                      | OK                                                                                                                                                                                |
-| `pnpm test`                           | OK — shared 46, API 207, web 168                                                                                                                                                  |
-| `pnpm test:e2e` (PostgreSQL 16 local) | OK — 279 (dont gestion des comptes 20)                                                                                                                                            |
-| Migrations rejouées sur une base vide | OK — 9 migrations                                                                                                                                                                 |
-| Parcours réel dans un navigateur      | OK — invitation, lien remis à l'administrateur, mot de passe courant refusé, activation, lien réutilisé refusé, connexion, désactivation qui renvoie l'utilisateur à la connexion |
+| Commande                                                                | Résultat                                                                                                                                                                                                                            |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`                                                     | OK                                                                                                                                                                                                                                  |
+| `pnpm build`                                                            | OK                                                                                                                                                                                                                                  |
+| `pnpm lint`                                                             | OK                                                                                                                                                                                                                                  |
+| `pnpm typecheck`                                                        | OK                                                                                                                                                                                                                                  |
+| `pnpm test`                                                             | OK — shared 52, API 243, web 177                                                                                                                                                                                                    |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO compilé depuis les sources) | OK — 301 (dont fichiers 22)                                                                                                                                                                                                         |
+| Migrations rejouées sur une base vide                                   | OK — 10 migrations                                                                                                                                                                                                                  |
+| Parcours réel dans un navigateur                                        | OK — dépôt de 3 Mo avec progression sur réseau ralenti, ligne ajoutée à la liste, téléchargement identique octet pour octet, exécutable renommé `facture.pdf` refusé avec un message traduit, pas de défilement horizontal à 390 px |
 
 ## Non vérifié
 
 - **CI GitHub Actions** : le workflow est écrit mais n'a jamais tourné (il se déclenche sur `main` et sur les pull requests).
-- **`docker compose`** : le fichier n'a pas été exécuté (pas de démon Docker dans l'environnement de travail) ; les tests ont utilisé un PostgreSQL 16 local.
+- **`docker compose`** : le fichier n'a pas été exécuté (pas de démon Docker dans l'environnement de travail) ; les tests ont utilisé un PostgreSQL 16 local et MinIO compilé depuis ses sources. L'image MinIO du Compose (`pgsty/minio`, fork communautaire) n'a pas été essayée.
+- **Étapes MinIO de la CI** (compilation Go mise en cache, démarrage) : écrites, jamais exécutées.
 - Swagger UI n'a été vérifié que par son code HTTP 200, pas à l'écran.
 
 ## Écarts connus
@@ -56,4 +58,4 @@ Validation du cadrage, et en priorité les décisions à trancher **avant la Pha
 
 ## Prochain lot
 
-Pistes A et B (hors MFA) terminées. Prochain lot recommandé : **P1-13** (stockage de fichiers), puis P1-14 (documents versionnés). Restent aussi : P1-09 (MFA, bloqué par D-09) ; P1-11 (design system) ; P1-15 (clôture de phase).
+Pistes A, B (hors MFA) et C terminées. Prochain lot recommandé : **P1-14** (documents, versions contrôlées et numérotation métier). Restent aussi : P1-09 (MFA, bloqué par D-09) ; P1-11 (design system) ; P1-15 (clôture de phase).

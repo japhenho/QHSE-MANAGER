@@ -135,3 +135,26 @@ export const BuildingIcon = createIcon(
     <path d="M8 7h3M8 11h3M8 15h3" />
   </>,
 );
+
+export const FileIcon = createIcon(
+  <>
+    <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" />
+    <path d="M14 3v5h5" />
+  </>,
+);
+
+export const UploadIcon = createIcon(
+  <>
+    <path d="M12 16V4" />
+    <path d="m7 9 5-5 5 5" />
+    <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+  </>,
+);
+
+export const DownloadIcon = createIcon(
+  <>
+    <path d="M12 4v12" />
+    <path d="m7 11 5 5 5-5" />
+    <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+  </>,
+);

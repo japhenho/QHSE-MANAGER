@@ -14,6 +14,14 @@ export const REDACTED_LOG_PATHS = [
 
 const HEALTH_PATH = /\/health\/(live|ready)$/;
 
+/** Download links carry a credential in their path (lot P1-13). */
+const DOWNLOAD_TOKEN_PATH = /(\/files\/content\/)[^/?#]+/g;
+
+/** The URL of a request as it may be logged: credentials carried by the path removed. */
+export function loggableUrl(url: string | undefined): string | undefined {
+  return url?.replace(DOWNLOAD_TOKEN_PATH, '$1[REDACTED]');
+}
+
 /** Structured JSON logging (one line per event) with a request id on every request log. */
 /** Anything pino can write a log line to. */
 export interface LogStream {
@@ -25,6 +33,15 @@ export function buildLoggerOptions(env: Env, stream?: LogStream): Params {
     level: env.LOG_LEVEL,
     genReqId: resolveRequestId,
     redact: { paths: REDACTED_LOG_PATHS, censor: '[REDACTED]' },
+    serializers: {
+      req: (req: { url?: string; params?: unknown }) => {
+        const url = loggableUrl(req.url);
+        // The route parameters repeat the path: drop them when it carried a credential.
+        if (url !== req.url) req.params = '[REDACTED]';
+        req.url = url;
+        return req;
+      },
+    },
     customLogLevel: (_req, res, error) => {
       if (error || res.statusCode >= 500) return 'error';
       if (res.statusCode >= 400) return 'warn';

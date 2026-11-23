@@ -65,6 +65,28 @@ export function formatNumber(
   return new Intl.NumberFormat(locale, options).format(value);
 }
 
+const SIZE_UNITS = [
+  { unit: 'byte', size: 1 },
+  { unit: 'kilobyte', size: 1024 },
+  { unit: 'megabyte', size: 1024 * 1024 },
+  { unit: 'gigabyte', size: 1024 * 1024 * 1024 },
+] as const;
+
+/**
+ * Size of a file in the user's language ("1,5 Mo", "1.5 MB"), in binary multiples
+ * (1 Mo = 1 024 Kio, the convention of file managers), one decimal at most.
+ */
+export function formatFileSize(bytes: number, locale: string): string {
+  const chosen =
+    [...SIZE_UNITS].reverse().find((candidate) => bytes >= candidate.size) ?? SIZE_UNITS[0];
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: chosen.unit,
+    unitDisplay: chosen.unit === 'byte' ? 'long' : 'short',
+    maximumFractionDigits: chosen.unit === 'byte' ? 0 : 1,
+  }).format(bytes / chosen.size);
+}
+
 /**
  * Normalises spaces produced by `Intl` (narrow no-break spaces and no-break spaces)
  * into plain spaces. For comparisons in tests and exports, never for display.

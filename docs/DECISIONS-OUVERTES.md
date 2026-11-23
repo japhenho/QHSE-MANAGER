@@ -55,6 +55,8 @@ Dernière mise à jour : 2026-11-13 (Phase 0).
 
 **Hypothèse provisoire.** Développement et démonstration avec des données fictives uniquement, sur des environnements locaux. Aucune donnée réelle tant que D-01 n'est pas tranchée.
 
+**Constat lié au stockage (P1-13).** Le projet MinIO ne publie plus de binaires ni d'images Docker officiels (l'image `minio/minio` n'est plus sur Docker Hub). Les tests et la CI compilent MinIO depuis ses sources officielles à une version figée ; le Docker Compose de développement utilise le fork communautaire `pgsty/minio`. Pour la production et le packaging on-premise, il faut choisir : MinIO compilé et maintenu par nos soins, un fork communautaire, un autre serveur compatible S3 (Garage, SeaweedFS, RustFS) ou le stockage objet d'un hébergeur. Le code ne dépend que du protocole S3. Licence de MinIO : AGPL v3 (à croiser avec D-08).
+
 ---
 
 ## D-02 — Modèle d'isolation SaaS (base partagée + RLS ou base par client) et attentes on-premise

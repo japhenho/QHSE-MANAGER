@@ -1,6 +1,6 @@
 # Rôles et permissions — QHSE MANAGER
 
-État au lot P1-08. Ce document décrit ce qui est **réellement implémenté** ; il est mis à jour par chaque lot qui ajoute une permission.
+État au lot P1-13. Ce document décrit ce qui est **réellement implémenté** ; il est mis à jour par chaque lot qui ajoute une permission.
 
 ## Principes
 
@@ -19,12 +19,14 @@
 | `user:read`      | Consulter les utilisateurs et leurs rôles                                           | `GET /users`, `GET /users/:userId`                                                                                                                             |
 | `user:manage`    | Inviter, désactiver, réactiver un utilisateur ; lui envoyer un lien de mot de passe | `POST /users/invitations`, `POST /users/:userId/invitation`, `POST /users/:userId/password-reset`, `POST /users/:userId/disable`, `POST /users/:userId/enable` |
 | `audit-log:read` | Consulter le journal d'audit                                                        | `GET /audit-events`                                                                                                                                            |
+| `file:read`      | Consulter et télécharger les fichiers                                               | `GET /files`, `GET /files/:id`, `POST /files/:id/download-link`                                                                                                |
+| `file:upload`    | Déposer un fichier                                                                  | `POST /files`, `GET /files/policy`                                                                                                                             |
 
 Convention de nommage : `ressource:action`, en minuscules. Une permission n'est ajoutée au catalogue que lorsqu'une fonctionnalité livrée la vérifie.
 
 Routes ouvertes à tout utilisateur connecté : `GET /auth/me` (sa propre identité et ses permissions), `PATCH /auth/me` (sa propre langue) et `POST /auth/password` (son propre mot de passe, en donnant l'actuel). Elles ne portent que sur l'appelant.
 
-Routes publiques liées aux comptes (P1-08), limitées en débit par adresse : `POST /auth/activate` (lien d'invitation), `POST /auth/password/forgot` (réponse identique que le compte existe ou non) et `POST /auth/password/reset` (lien de réinitialisation).
+Routes publiques liées aux comptes (P1-08), limitées en débit par adresse : `POST /auth/activate` (lien d'invitation), `POST /auth/password/forgot` (réponse identique que le compte existe ou non) et `POST /auth/password/reset` (lien de réinitialisation). Route publique des fichiers (P1-13) : `GET /files/content/:token`, qui ne sert un fichier que sur présentation d'un lien signé, délivré quelques minutes plus tôt à un détenteur de `file:read`.
 
 ## Rôles installés avec chaque entreprise (décision D-05)
 
@@ -50,7 +52,7 @@ Vérifiées par `apps/api/test/rbac.e2e-spec.ts`.
 6. Deux modifications simultanées d'un même rôle ne s'écrasent pas : la seconde est refusée (`CONFLICT`) et doit recharger.
 7. Rôles et utilisateurs de deux entreprises différentes ne peuvent pas être combinés : la réponse est celle d'un élément inexistant (`404`).
 
-Tout changement de droits est inscrit au journal d'audit : `role.created`, `role.updated`, `role.deleted`, `role.assigned`, `role.unassigned`. La gestion des comptes aussi : `user.invited`, `user.invitation_renewed`, `user.activated`, `user.disabled`, `user.enabled`, `user.password_reset_issued`, `auth.password_reset_requested`, `auth.password_reset`, `auth.password_changed`.
+Tout changement de droits est inscrit au journal d'audit : `role.created`, `role.updated`, `role.deleted`, `role.assigned`, `role.unassigned`. La gestion des comptes aussi : `user.invited`, `user.invitation_renewed`, `user.activated`, `user.disabled`, `user.enabled`, `user.password_reset_issued`, `auth.password_reset_requested`, `auth.password_reset`, `auth.password_changed`. Les fichiers aussi : `file.uploaded`, `file.download_link_issued`, `file.downloaded`, `file.integrity_failed`.
 
 Règles propres aux comptes (P1-08) : un administrateur ne peut pas désactiver son propre compte ; le dernier administrateur actif ne peut pas être désactivé ; désactiver un compte ou réinitialiser son mot de passe ferme toutes ses sessions. La consultation du journal l'est aussi (`audit_log.viewed`, une fois par consultation).
 
@@ -71,11 +73,11 @@ Un rôle s'attribue sur un périmètre : **toute l'organisation, une entreprise,
 
 Un périmètre ne donne jamais accès à ce qui le contient. Ce qui est hors périmètre est invisible : absent des listes, et `404` en accès direct.
 
-| Permission                                                               | Peut être limitée à un périmètre ?                                   |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `organization:read`, `organization:manage`                               | Oui. Créer une entreprise demande le droit sur toute l'organisation. |
-| `role:assign`                                                            | Oui : on n'attribue des rôles que dans son propre périmètre.         |
-| `role:read`, `role:manage`, `user:read`, `user:manage`, `audit-log:read` | Non : elles n'ont d'effet qu'attribuées sur toute l'organisation.    |
+| Permission                                                                                           | Peut être limitée à un périmètre ?                                   |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `organization:read`, `organization:manage`                                                           | Oui. Créer une entreprise demande le droit sur toute l'organisation. |
+| `role:assign`                                                                                        | Oui : on n'attribue des rôles que dans son propre périmètre.         |
+| `role:read`, `role:manage`, `user:read`, `user:manage`, `audit-log:read`, `file:read`, `file:upload` | Non : elles n'ont d'effet qu'attribuées sur toute l'organisation.    |
 
 Routes d'attribution : `POST /users/:userId/role-assignments` (`{ roleId, scopeType, scopeId }`) et `DELETE /users/:userId/role-assignments/:assignmentId`.
 

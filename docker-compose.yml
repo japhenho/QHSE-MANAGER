@@ -26,5 +26,21 @@ services:
       timeout: 3s
       retries: 10
 
+  # Stockage objet compatible S3 (lot P1-13). Le projet MinIO ne publie plus d'image
+  # officielle : image du fork communautaire, version figée (voir docs/DECISIONS-OUVERTES.md, D-01).
+  minio:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    restart: unless-stopped
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-qhse-dev-only}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-change-me-minio-dev-only}
+    ports:
+      - '${MINIO_PORT:-9000}:9000'
+      - '${MINIO_CONSOLE_PORT:-9001}:9001'
+    volumes:
+      - qhse_miniodata:/data
+
 volumes:
   qhse_pgdata:
+  qhse_miniodata:

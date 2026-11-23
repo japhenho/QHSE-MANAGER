@@ -2,7 +2,7 @@
 // Any failure here aborts the whole run — a missing database never skips tests silently.
 import { execFileSync } from 'node:child_process';
 import pg from 'pg';
-import { resolveTestDatabase } from './test-env.js';
+import { resolveTestDatabase, resolveTestStorage } from './test-env.js';
 
 export default async function globalSetup() {
   const { ownerUrl, apiRoot } = resolveTestDatabase();
@@ -20,6 +20,17 @@ export default async function globalSetup() {
     );
   } finally {
     await client.end().catch(() => undefined);
+  }
+
+  const { endpoint } = resolveTestStorage();
+  try {
+    // Any HTTP answer proves the storage is reachable (S3 answers 403 to anonymous calls).
+    await fetch(endpoint, { signal: AbortSignal.timeout(5000) });
+  } catch (error) {
+    throw new Error(
+      `Integration test storage unreachable at ${endpoint}. Start MinIO first (see README).`,
+      { cause: error },
+    );
   }
 
   execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {

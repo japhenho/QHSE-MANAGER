@@ -1,3 +1,4 @@
+import { FILE_MAX_BYTES_LIMIT, FILE_MEDIA_TYPE_LIST } from '@qhse/shared';
 import { EnvValidationError, validateEnv } from './env.schema.js';
 
 const DATABASE_URL = 'postgresql://app_user:not-a-real-secret@localhost:5432/app_db?schema=public';
@@ -36,6 +37,45 @@ describe('validateEnv', () => {
       MAIL_TRANSPORT: 'none',
       SMTP_URL: undefined,
       MAIL_FROM: 'QHSE Manager <no-reply@localhost>',
+      API_PUBLIC_URL: 'http://localhost:3000',
+      STORAGE_DRIVER: 'none',
+      STORAGE_S3_ENDPOINT: undefined,
+      STORAGE_S3_REGION: 'us-east-1',
+      STORAGE_S3_BUCKET: undefined,
+      STORAGE_S3_ACCESS_KEY_ID: undefined,
+      STORAGE_S3_SECRET_ACCESS_KEY: undefined,
+      FILE_MAX_BYTES: 25 * 1024 * 1024,
+      FILE_ALLOWED_TYPES: FILE_MEDIA_TYPE_LIST,
+      FILE_DOWNLOAD_URL_TTL_SECONDS: 300,
+    });
+  });
+
+  describe('file storage', () => {
+    const base = { DATABASE_URL, AUTH_JWT_SECRET };
+
+    it('requires the endpoint, bucket and keys when STORAGE_DRIVER=s3', () => {
+      expect(captureError({ ...base, STORAGE_DRIVER: 's3' }).problems).toEqual([
+        'STORAGE_S3_ENDPOINT: is required when STORAGE_DRIVER=s3',
+        'STORAGE_S3_BUCKET: is required when STORAGE_DRIVER=s3',
+        'STORAGE_S3_ACCESS_KEY_ID: is required when STORAGE_DRIVER=s3',
+        'STORAGE_S3_SECRET_ACCESS_KEY: is required when STORAGE_DRIVER=s3',
+      ]);
+    });
+
+    it('narrows the accepted types to known ones', () => {
+      expect(
+        validateEnv({ ...base, FILE_ALLOWED_TYPES: 'application/pdf, image/png' })
+          .FILE_ALLOWED_TYPES,
+      ).toEqual(['application/pdf', 'image/png']);
+      expect(
+        captureError({ ...base, FILE_ALLOWED_TYPES: 'application/pdf,text/html' }).problems[0],
+      ).toMatch(/^FILE_ALLOWED_TYPES: must list types among/);
+    });
+
+    it('caps the upload size', () => {
+      expect(
+        captureError({ ...base, FILE_MAX_BYTES: String(FILE_MAX_BYTES_LIMIT + 1) }).problems,
+      ).toHaveLength(1);
     });
   });
 

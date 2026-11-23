@@ -61,6 +61,12 @@ L'utilisateur se connecte sur le web avec le code d'organisation (`acme-congo`),
 
 Les autres comptes sont créés depuis l'écran **Utilisateurs** par un détenteur de `user:manage` : il saisit l'adresse e-mail et la langue de la personne. Sans fournisseur d'e-mail configuré (`MAIL_TRANSPORT=none`, défaut), l'écran affiche un lien d'activation à usage unique, valable 72 heures, que l'administrateur transmet par un moyen sûr ; avec `MAIL_TRANSPORT=smtp`, `SMTP_URL` et `MAIL_FROM`, le lien part par e-mail. `WEB_APP_URL` doit indiquer l'adresse publique du web. Le même écran désactive, réactive un compte ou émet un lien de réinitialisation de mot de passe.
 
+### Fichiers
+
+Les fichiers sont conservés dans un stockage objet compatible S3 (`STORAGE_DRIVER=s3`, MinIO en développement avec `pnpm db:up`) dont le bucket reste privé : seule l'API y accède, et un fichier ne se télécharge que par un lien signé valable cinq minutes. Le serveur reconnaît le type de chaque fichier à son contenu et refuse les types non listés (`FILE_ALLOWED_TYPES`) et les fichiers trop gros (`FILE_MAX_BYTES`). Renseigner `API_PUBLIC_URL` avec l'adresse publique de l'API.
+
+**Aucun antivirus n'analyse les fichiers déposés.** Un point d'extension existe mais aucun moteur n'est fourni : un contenu malveillant d'un type accepté (un PDF piégé, par exemple) n'est pas détecté. Détails : `docs/adr/0008-stockage-fichiers.md`.
+
 ### Authentification en production
 
 - Définir `AUTH_JWT_SECRET` (secret d'au moins 32 caractères, propre à l'environnement).
@@ -83,7 +89,17 @@ pnpm format:check
 pnpm test:e2e
 ```
 
-Ils lisent `TEST_DATABASE_URL` (rôle d'exécution) et `TEST_MIGRATION_DATABASE_URL` (rôle propriétaire), appliquent les migrations, puis lancent l'API réelle contre PostgreSQL. La base visée doit avoir un nom finissant par `_test` : elle est vidée par les tests. Si la base est injoignable, la commande échoue ; aucun test n'est ignoré.
+Ils lisent `TEST_DATABASE_URL` (rôle d'exécution) et `TEST_MIGRATION_DATABASE_URL` (rôle propriétaire), appliquent les migrations, puis lancent l'API réelle contre PostgreSQL et un stockage MinIO. La base visée doit avoir un nom finissant par `_test` : elle est vidée par les tests. Le stockage se décrit par `TEST_STORAGE_S3_ENDPOINT`, `TEST_STORAGE_S3_ACCESS_KEY_ID`, `TEST_STORAGE_S3_SECRET_ACCESS_KEY` et `TEST_STORAGE_S3_BUCKET` (nom finissant par `-test`, `qhse-files-test` par défaut, créé s'il manque). Si la base ou le stockage est injoignable, la commande échoue ; aucun test n'est ignoré.
+
+MinIO ne publie plus de binaires officiels. Sans Docker, on peut le compiler depuis ses sources officielles (Go 1.24), comme la CI :
+
+```bash
+GOBIN="$HOME/minio-bin" go install github.com/minio/minio@v0.0.0-20260212201848-7aac2a2c5b7c
+```
+
+```bash
+MINIO_ROOT_USER=qhse-dev-only MINIO_ROOT_PASSWORD=change-me-minio-dev-only "$HOME/minio-bin/minio" server ./minio-data --address 127.0.0.1:9000
+```
 
 ## Structure
 

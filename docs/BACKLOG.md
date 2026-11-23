@@ -45,7 +45,7 @@ Chaque lot doit satisfaire, en plus de ses critères propres :
 | P1-10 | i18n FR/EN et paramètres régionaux                                | P1-06            | —                           | A   | Livré         |
 | P1-11 | Design system de base                                             | Socle Phase 0    | —                           | W   | À faire       |
 | P1-12 | Idempotence et contrôle de version des écritures                  | P1-06            | —                           | A   | Livré         |
-| P1-13 | Stockage de fichiers et upload sécurisé                           | P1-05            | D-01 (production seulement) | C   | À faire       |
+| P1-13 | Stockage de fichiers et upload sécurisé                           | P1-05            | D-01 (production seulement) | C   | Livré         |
 | P1-14 | Documents, versions contrôlées et numérotation métier             | P1-13, P1-07     | D-06 (purge seulement)      | SEQ | À faire       |
 | P1-15 | Clôture de la Phase 1 : installation depuis zéro, E2E, rapport    | Tous les lots P1 | —                           | SEQ | À faire       |
 
@@ -268,16 +268,17 @@ Chaque lot doit satisfaire, en plus de ses critères propres :
 - **Dépendances.** P1-05. Décision : D-01 (uniquement pour le stockage de production).
 - **Contenu.** Service MinIO ajouté au Docker Compose de développement ; module `files` ; table des métadonnées de fichier ; endpoints de dépôt, de métadonnées et d'obtention d'une URL de téléchargement signée ; composant web de dépôt avec progression et reprise après erreur.
 - **Critères d'acceptation.**
-  - [ ] Type **réel** contrôlé sur le contenu : un exécutable renommé en `.pdf` est refusé (test).
-  - [ ] Taille maximale appliquée côté serveur ; liste blanche de types configurable.
-  - [ ] Nom d'origine assaini et conservé comme simple métadonnée ; la clé de stockage est générée par le serveur et préfixée par tenant (test avec `../` et caractères spéciaux).
-  - [ ] Aucun fichier servi directement : téléchargement uniquement par URL signée de courte durée, délivrée après contrôle de permission ; URL expirée refusée (test).
-  - [ ] Empreinte (hash) calculée et stockée ; elle est vérifiée au téléchargement de contrôle.
-  - [ ] Analyse antivirus : point d'extension prévu et désactivé par défaut ; l'absence d'antivirus est écrite dans la documentation (pas de fausse assurance).
-  - [ ] Dépôt et délivrance d'URL tracés (CC-3).
-  - [ ] **CC-1 et CC-2** pour chaque endpoint : un utilisateur du tenant B n'obtient ni métadonnées ni URL signée pour un fichier de A.
-  - [ ] Aucune dépendance à un service cloud propriétaire : tests exécutés contre MinIO.
-  - [ ] CC-4, CC-5, CC-6, CC-7.
+  - [x] Type **réel** contrôlé sur le contenu : un exécutable renommé en `.pdf` est refusé (test).
+  - [x] Taille maximale appliquée côté serveur ; liste blanche de types configurable.
+  - [x] Nom d'origine assaini et conservé comme simple métadonnée ; la clé de stockage est générée par le serveur et préfixée par tenant (test avec `../` et caractères spéciaux).
+  - [x] Aucun fichier servi directement : téléchargement uniquement par URL signée de courte durée, délivrée après contrôle de permission ; URL expirée refusée (test).
+  - [x] Empreinte (hash) calculée et stockée ; elle est vérifiée au téléchargement de contrôle.
+  - [x] Analyse antivirus : point d'extension prévu et désactivé par défaut ; l'absence d'antivirus est écrite dans la documentation (pas de fausse assurance).
+  - [x] Dépôt et délivrance d'URL tracés (CC-3).
+  - [x] **CC-1 et CC-2** pour chaque endpoint : un utilisateur du tenant B n'obtient ni métadonnées ni URL signée pour un fichier de A.
+  - [x] Aucune dépendance à un service cloud propriétaire : tests exécutés contre MinIO.
+  - [x] CC-4, CC-5, CC-6, CC-7.
+- **Livré le 2026-11-23** (ADR 0008). Tests d'intégration exécutés contre MinIO compilé depuis ses sources officielles. Le téléchargement passe par un lien signé **de l'API**, pas par une URL présignée du stockage, qui reste privé. Reprise : un envoi interrompu repart du début avec le même identifiant, sans doublon ; l'envoi par morceaux n'est pas fait. Un fichier n'est rattaché à aucun périmètre : les droits `file:*` ne valent que sur tout le tenant, en attendant P1-14. **Aucun antivirus.**
 
 ### P1-14 — Documents, versions contrôlées et numérotation métier
 

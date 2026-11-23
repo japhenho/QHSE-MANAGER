@@ -525,6 +525,7 @@ describe('authentication (ADR 0003)', () => {
       'POST /api/v1/auth/activate',
       'POST /api/v1/auth/password/forgot',
       'POST /api/v1/auth/password/reset',
+      'GET /api/v1/files/content/{token}',
     ]);
 
     it('answers 401 without a token on every other registered route', async () => {

@@ -17,15 +17,15 @@ const version = z.number().int().min(1);
  * Identifier chosen by the client at creation (offline creation, safe retry). Any RFC
  * 9562 UUID is accepted, v4 included; the server generates a v7 when it is absent.
  */
-const clientId = z
+export const clientIdSchema = z
   .uuid()
   .refine(
     (value) =>
       value !== '00000000-0000-0000-0000-000000000000' &&
       value.toLowerCase() !== 'ffffffff-ffff-ffff-ffff-ffffffffffff',
     'must not be the nil or max UUID',
-  )
-  .optional();
+  );
+const clientId = clientIdSchema.optional();
 
 const countryCode = z
   .string()

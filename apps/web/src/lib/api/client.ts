@@ -205,3 +205,135 @@ function toTransportError(
     cause,
   });
 }
+
+export interface ApiUploadOptions<T> {
+  /** Multipart body: the file and its text fields. */
+  form: FormData;
+  parse: (data: unknown) => T;
+  /** Fraction sent, from 0 to 1. */
+  onProgress?: (fraction: number) => void;
+  signal?: AbortSignal;
+  /** Without progress for this long, the upload is abandoned (default 60 s). */
+  stallTimeoutMs?: number;
+}
+
+/**
+ * Sends a multipart upload with progress (XMLHttpRequest: `fetch` reports none). Same
+ * contract as `apiFetch`: session renewal on a 401, `ApiRequestError` for every failure,
+ * native `AbortError` when the caller aborts.
+ */
+export async function apiUpload<T>(path: string, options: ApiUploadOptions<T>): Promise<T> {
+  const token = authBridge?.getAccessToken();
+  try {
+    return await upload(path, options, token);
+  } catch (error) {
+    if (!(error instanceof ApiRequestError) || error.status !== 401 || !authBridge) throw error;
+    const renewed = await authBridge.renewSession();
+    if (renewed === undefined) throw error;
+    return upload(path, options, renewed);
+  }
+}
+
+function upload<T>(
+  path: string,
+  options: ApiUploadOptions<T>,
+  accessToken: string | undefined,
+): Promise<T> {
+  const { form, parse, onProgress, signal, stallTimeoutMs = 60_000 } = options;
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    let stalled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const armStallTimer = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        stalled = true;
+        xhr.abort();
+      }, stallTimeoutMs);
+    };
+    const cleanup = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+    };
+    const onAbort = () => xhr.abort();
+
+    xhr.open('POST', buildUrl(path));
+    xhr.setRequestHeader('Accept', 'application/json');
+    xhr.setRequestHeader('Accept-Language', getCurrentLocale());
+    if (accessToken !== undefined) xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`);
+
+    xhr.upload.onprogress = (event) => {
+      armStallTimer();
+      if (event.lengthComputable && event.total > 0) onProgress?.(event.loaded / event.total);
+    };
+    xhr.onload = () => {
+      cleanup();
+      let data: unknown;
+      try {
+        data = xhr.responseText === '' ? undefined : (JSON.parse(xhr.responseText) as unknown);
+      } catch (cause) {
+        data = undefined;
+        if (xhr.status >= 200 && xhr.status < 300) {
+          reject(
+            new ApiRequestError({
+              kind: 'invalid_response',
+              message: 'The server returned a body that is not valid JSON',
+              status: xhr.status,
+              cause,
+            }),
+          );
+          return;
+        }
+      }
+      if (xhr.status < 200 || xhr.status >= 300) {
+        const apiError = parseApiErrorEnvelope(data);
+        reject(
+          new ApiRequestError({
+            kind: 'http',
+            message: apiError?.message ?? `Request failed with status ${xhr.status}`,
+            status: xhr.status,
+            apiError,
+          }),
+        );
+        return;
+      }
+      try {
+        onProgress?.(1);
+        resolve(parse(data));
+      } catch (cause) {
+        reject(
+          new ApiRequestError({
+            kind: 'invalid_response',
+            message: 'The server returned an unexpected payload',
+            status: xhr.status,
+            cause,
+          }),
+        );
+      }
+    };
+    xhr.onerror = () => {
+      cleanup();
+      reject(
+        toTransportError(new Error('Upload failed'), { timedOut: false, callerAborted: false }),
+      );
+    };
+    xhr.onabort = () => {
+      cleanup();
+      if (stalled) {
+        reject(
+          toTransportError(new Error('Upload stalled'), { timedOut: true, callerAborted: false }),
+        );
+      } else {
+        reject(new DOMException('The upload was cancelled', 'AbortError'));
+      }
+    };
+
+    if (signal?.aborted) {
+      reject(new DOMException('The upload was cancelled', 'AbortError'));
+      return;
+    }
+    signal?.addEventListener('abort', onAbort, { once: true });
+    armStallTimer();
+    xhr.send(form);
+  });
+}

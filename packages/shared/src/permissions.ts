@@ -15,6 +15,8 @@ export const PERMISSIONS = {
   AUDIT_LOG_READ: 'audit-log:read',
   ORGANIZATION_READ: 'organization:read',
   ORGANIZATION_MANAGE: 'organization:manage',
+  FILE_READ: 'file:read',
+  FILE_UPLOAD: 'file:upload',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -46,6 +48,7 @@ export const PERMISSION_GROUPS: readonly {
     resource: 'organization',
     permissions: [PERMISSIONS.ORGANIZATION_READ, PERMISSIONS.ORGANIZATION_MANAGE],
   },
+  { resource: 'file', permissions: [PERMISSIONS.FILE_READ, PERMISSIONS.FILE_UPLOAD] },
 ];
 
 /** Stable keys of the roles installed with every tenant. */

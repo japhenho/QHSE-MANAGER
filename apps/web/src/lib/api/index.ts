@@ -1,5 +1,7 @@
 export {
   apiFetch,
+  apiUpload,
+  type ApiUploadOptions,
   DEFAULT_TIMEOUT_MS,
   registerAuthBridge,
   type ApiFetchOptions,

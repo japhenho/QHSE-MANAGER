@@ -21,6 +21,7 @@ export const fr = {
     roles: 'Rôles',
     users: 'Utilisateurs',
     auditLog: "Journal d'audit",
+    files: 'Fichiers',
   },
   language: {
     label: 'Langue',
@@ -116,6 +117,7 @@ export const fr = {
       user: 'Utilisateurs',
       audit_log: "Journal d'audit",
       organization: 'Organisation',
+      file: 'Fichiers',
     },
     permissions: {
       role_read: 'Consulter les rôles',
@@ -126,6 +128,8 @@ export const fr = {
       audit_log_read: "Consulter le journal d'audit",
       organization_read: "Consulter l'organisation",
       organization_manage: 'Créer, modifier et archiver entreprises, sites et départements',
+      file_read: 'Consulter et télécharger les fichiers',
+      file_upload: 'Déposer des fichiers',
     },
     errors: {
       missing_permissions: 'Ce rôle contient des droits que vous ne détenez pas vous-même.',
@@ -448,6 +452,64 @@ export const fr = {
       degraded: "L'API est joignable, mais n'est pas prête.",
       down: "L'API est injoignable.",
       offline: 'Cet appareil est hors ligne. La vérification reprendra au retour de la connexion.',
+    },
+  },
+  files: {
+    title: 'Fichiers',
+    description:
+      'Fichiers déposés dans votre organisation. Le type réel de chaque fichier est vérifié par le serveur.',
+    upload: {
+      title: 'Déposer un fichier',
+      choose: 'Choisir un fichier',
+      noneChosen: 'Aucun fichier choisi.',
+      accepted: 'Types acceptés : {{types}}. Taille maximale : {{size}}.',
+      noAntivirus: "Aucun antivirus n'analyse les fichiers déposés.",
+      send: 'Déposer',
+      sending: 'Envoi en cours… {{percent}} %',
+      progressLabel: 'Progression de l’envoi',
+      cancel: "Annuler l'envoi",
+      retry: "Reprendre l'envoi",
+      done: '« {{name}} » a été déposé.',
+      failed: "L'envoi de « {{name}} » a échoué.",
+      cancelled: 'Envoi annulé.',
+      retryHint:
+        'Le fichier sera enregistré une seule fois, même si le premier envoi était parvenu au serveur.',
+    },
+    columns: {
+      name: 'Nom',
+      type: 'Type',
+      size: 'Taille',
+      uploadedBy: 'Déposé par',
+      uploadedAt: 'Déposé le',
+      actions: 'Actions',
+    },
+    download: 'Télécharger',
+    downloadFile: 'Télécharger {{name}}',
+    timesShownIn: 'Heures affichées dans le fuseau de cet appareil : {{zone}}.',
+    notScanned: 'Non analysé',
+    emptyTitle: 'Aucun fichier',
+    emptyBody: 'Les fichiers déposés apparaîtront ici.',
+    types: {
+      pdf: 'PDF',
+      jpg: 'Image JPEG',
+      png: 'Image PNG',
+      webp: 'Image WebP',
+      heic: 'Photo HEIC',
+      docx: 'Word',
+      xlsx: 'Excel',
+      pptx: 'PowerPoint',
+    },
+    errors: {
+      file_missing: 'Choisissez un fichier à déposer.',
+      file_empty: 'Ce fichier est vide.',
+      file_too_large: 'Ce fichier dépasse la taille maximale autorisée.',
+      file_type_not_allowed:
+        "Ce type de fichier n'est pas accepté. Le contrôle porte sur le contenu, pas sur l'extension.",
+      file_infected: "L'antivirus a refusé ce fichier.",
+      id_taken:
+        'Un autre fichier a déjà été enregistré pour cet envoi. Choisissez de nouveau le fichier.',
+      storage:
+        "Le stockage des fichiers n'est pas disponible. Réessayez plus tard ou prévenez votre administrateur.",
     },
   },
   notFound: {

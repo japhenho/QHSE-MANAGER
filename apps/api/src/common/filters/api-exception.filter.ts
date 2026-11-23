@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { type ApiError, ERROR_CODES, type ErrorCode } from '@qhse/shared';
 import { AppException } from '../errors/app.exception.js';
+import { loggableUrl } from '../logging/logger.options.js';
 import { getRequestId } from '../logging/request-id.js';
 
 interface ResolvedError {
@@ -68,7 +69,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
         {
           requestId,
           method: request.method,
-          path: request.url,
+          path: loggableUrl(request.url),
           status,
           err: exception instanceof Error ? exception : new Error(String(exception)),
         },

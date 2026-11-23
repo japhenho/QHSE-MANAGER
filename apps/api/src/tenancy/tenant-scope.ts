@@ -37,6 +37,7 @@ export const TENANT_SCOPE: Readonly<Record<Prisma.ModelName, ScopeRule>> = {
   Department: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   AccountToken: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   IdempotencyKey: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
+  StoredFile: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   AuditEvent: {
     tenantField: 'tenantId',
     tenantRelation: 'tenant',

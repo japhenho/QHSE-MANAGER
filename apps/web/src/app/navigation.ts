@@ -2,6 +2,7 @@ import { PERMISSIONS, type PermissionKey } from '@qhse/shared';
 import {
   ActivityIcon,
   BuildingIcon,
+  FileIcon,
   HomeIcon,
   type IconComponent,
   KeyIcon,
@@ -37,6 +38,7 @@ export const ROUTES = {
   role: '/roles/:id',
   users: '/users',
   auditLog: '/audit-log',
+  files: '/files',
 } as const;
 
 export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
@@ -110,5 +112,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.auditLog',
     icon: ScrollIcon,
     permission: PERMISSIONS.AUDIT_LOG_READ,
+  },
+  {
+    id: 'files',
+    path: ROUTES.files,
+    labelKey: 'nav.files',
+    icon: FileIcon,
+    permission: PERMISSIONS.FILE_READ,
   },
 ];

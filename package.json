@@ -15,7 +15,7 @@
     "format:check": "prettier --check .",
     "dev:api": "pnpm --filter @qhse/api dev",
     "dev:web": "pnpm --filter @qhse/web dev",
-    "db:up": "docker compose up -d postgres",
+    "db:up": "docker compose up -d postgres minio",
     "db:down": "docker compose down",
     "build:shared": "pnpm --filter @qhse/shared build",
     "test:e2e": "pnpm build:shared && pnpm --filter @qhse/api run test:e2e",
