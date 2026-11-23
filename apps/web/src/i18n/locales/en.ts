@@ -23,6 +23,8 @@ export const en: Translation = {
   },
   language: {
     label: 'Language',
+    saveFailed:
+      'Your language choice could not be saved to your profile; it still applies on this device.',
   },
   common: {
     retry: 'Try again',
@@ -32,6 +34,17 @@ export const en: Translation = {
   },
   errors: {
     title: 'Something went wrong',
+    codes: {
+      BAD_REQUEST: 'The request could not be processed.',
+      VALIDATION_FAILED: 'Some information is missing or invalid.',
+      UNAUTHENTICATED: 'Your session has expired. Sign in again.',
+      FORBIDDEN: 'Your role does not allow this action.',
+      NOT_FOUND: 'This item does not exist or is no longer available.',
+      CONFLICT: 'This action conflicts with the current state of the data. Reload the page.',
+      RATE_LIMITED: 'Too many requests. Wait a moment and try again.',
+      SERVICE_UNAVAILABLE: 'The service is temporarily unavailable. Try again in a few moments.',
+      INTERNAL_ERROR: 'The server encountered an error. Try again in a few moments.',
+    },
     offline: 'You are offline. Check your connection and try again.',
     network: 'Unable to reach the server. Check your connection or the API address.',
     timeout: 'The server did not respond in time. The connection may be too slow.',
@@ -193,6 +206,7 @@ export const en: Translation = {
     columnDetail: 'Detail',
     system: 'System',
     transition: '{{from}} → {{to}}',
+    timesShownIn: 'Times shown in your time zone: {{zone}}.',
   },
   organization: {
     title: 'Organisation',
@@ -269,6 +283,8 @@ export const en: Translation = {
     archive: 'Archive',
     archiveConfirm: 'Archive "{{name}}"? The record will leave the lists but stay available.',
     archiveConfirmYes: 'Yes, archive',
+    createdAt: 'Created on {{date}}',
+    createdAtHint: 'Site time ({{zone}})',
     restore: 'Restore',
     cancel: 'Cancel',
     unsaved: {

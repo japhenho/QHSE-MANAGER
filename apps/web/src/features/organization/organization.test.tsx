@@ -211,6 +211,22 @@ describe('organisation forms', () => {
     });
   });
 
+  it('shows when a site was created, in the time zone of that site', async () => {
+    // 23:30 UTC on 13 November is already 14 November in Lubumbashi (UTC+2).
+    const lubumbashi = {
+      ...SITE,
+      timeZone: 'Africa/Lubumbashi',
+      createdAt: '2026-11-13T23:30:00.000Z',
+    };
+    stubApi({ [`GET /sites/${SITE.id}`]: () => jsonResponse(lubumbashi) });
+    renderApp(`/organization/sites/${SITE.id}`);
+
+    const line = await screen.findByText(/14\/11\/2026 01:30 UTC\+2/);
+    expect(line.textContent?.replace(/[\u202f\u00a0]/g, ' ')).toContain(
+      fr.createdAtHint.replace('{{zone}}', 'Africa/Lubumbashi'),
+    );
+  });
+
   it('points at every missing field before calling the API', async () => {
     const calls = stubApi({ 'GET /companies': () => page([COMPANY]) });
     const { user } = renderApp('/organization/sites/new');

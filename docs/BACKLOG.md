@@ -42,7 +42,7 @@ Chaque lot doit satisfaire, en plus de ses critères propres :
 | P1-07 | Périmètres d'accès (entreprise, site, département)                | P1-06            | D-05                        | A   | Livré         |
 | P1-08 | Gestion des utilisateurs : invitation, activation, mot de passe   | P1-05            | D-03 (production seulement) | B   | À faire       |
 | P1-09 | MFA pour les comptes privilégiés                                  | P1-08            | D-09                        | B   | Bloqué (D-09) |
-| P1-10 | i18n FR/EN et paramètres régionaux                                | P1-06            | —                           | A   | À faire       |
+| P1-10 | i18n FR/EN et paramètres régionaux                                | P1-06            | —                           | A   | Livré         |
 | P1-11 | Design system de base                                             | Socle Phase 0    | —                           | W   | À faire       |
 | P1-12 | Idempotence et contrôle de version des écritures                  | P1-06            | —                           | A   | À faire       |
 | P1-13 | Stockage de fichiers et upload sécurisé                           | P1-05            | D-01 (production seulement) | C   | À faire       |
@@ -221,13 +221,14 @@ Chaque lot doit satisfaire, en plus de ses critères propres :
 - **Dépendances.** P1-06 (fuseau du site). Le socle web contient déjà i18next ; ce lot le complète.
 - **Contenu.** Préférence de langue enregistrée sur le profil (endpoint de mise à jour du profil) ; sélecteur de langue ; utilitaires partagés de formatage (dates dans le fuseau du site, nombres, devise) ; messages d'erreur de l'API traduits côté client à partir du **code d'erreur stable** ; convention de nommage des clés ; test de complétude des traductions.
 - **Critères d'acceptation.**
-  - [ ] Le changement de langue est immédiat et persistant d'une session à l'autre.
-  - [ ] Un test échoue si une clé existe en FR sans équivalent EN, ou l'inverse (support de CC-4).
-  - [ ] Une date stockée en UTC s'affiche dans le fuseau **du site** concerné, avec le fuseau indiqué (tests sur deux fuseaux et sur un changement de jour).
-  - [ ] Les montants sont formatés par devise (cas XAF, sans décimales, couvert par un test).
-  - [ ] Chaque code de `ERROR_CODES` a un message en FR et en EN ; un code inconnu donne un message générique, jamais un texte technique brut.
-  - [ ] Ajouter une langue (portugais prévu) ne demande qu'un fichier de traductions et une entrée dans la liste des langues (vérifié par un test avec une langue factice).
-  - [ ] **CC-1 et CC-2** pour l'endpoint de profil ; CC-5, CC-6, CC-7.
+  - [x] Le changement de langue est immédiat et persistant d'une session à l'autre.
+  - [x] Un test échoue si une clé existe en FR sans équivalent EN, ou l'inverse (support de CC-4).
+  - [x] Une date stockée en UTC s'affiche dans le fuseau **du site** concerné, avec le fuseau indiqué (tests sur deux fuseaux et sur un changement de jour).
+  - [x] Les montants sont formatés par devise (cas XAF, sans décimales, couvert par un test).
+  - [x] Chaque code de `ERROR_CODES` a un message en FR et en EN ; un code inconnu donne un message générique, jamais un texte technique brut.
+  - [x] Ajouter une langue (portugais prévu) ne demande qu'un fichier de traductions et une entrée dans la liste des langues (vérifié par un test avec une langue factice).
+  - [x] **CC-1 et CC-2** pour l'endpoint de profil ; CC-5, CC-6, CC-7.
+- **Livré le 2026-11-23.** Profil : `PATCH /auth/me` (langue seulement). Les dates sans site rattaché (journal d'audit) s'affichent dans le fuseau de l'appareil, indiqué à l'écran. Le portugais n'est pas ajouté : seule la procédure est prouvée, avec une langue factice.
 
 ### P1-11 — Design system de base
 

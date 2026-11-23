@@ -3,6 +3,7 @@ import {
   createCompanySchema,
   createDepartmentSchema,
   createSiteSchema,
+  formatDateTime,
   listCurrencies,
   listTimeZones,
   PERMISSIONS,
@@ -12,7 +13,7 @@ import { type FormEvent, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, buttonClasses, PageHeader } from '../../components/ui';
-import { getCurrentLocale } from '../../i18n';
+import { deviceTimeZone, getCurrentLocale } from '../../i18n';
 import { usePermissions } from '../../lib/auth';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { useUnsavedChangesWarning } from '../../lib/hooks/useUnsavedChangesWarning';
@@ -120,6 +121,8 @@ function EntityForm({ kind, entity }: { kind: EntityKind; entity?: EntityView })
   const [saved, setSaved] = useState(false);
 
   const archived = entity?.archivedAt != null;
+  // A site shows its own dates in its time zone; other records in the device's zone.
+  const recordZone = entity && 'timeZone' in entity ? entity.timeZone : deviceTimeZone();
   // The server decides whether this very record is within the user's scope.
   const canManage = can(PERMISSIONS.ORGANIZATION_MANAGE, { anywhere: true });
   const editable = canManage && !archived;
@@ -358,6 +361,17 @@ function EntityForm({ kind, entity }: { kind: EntityKind; entity?: EntityView })
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">{config.fields.map(renderField)}</div>
+
+        {entity ? (
+          <p className="text-sm text-fg-muted">
+            {t('organization.createdAt', {
+              date: formatDateTime(entity.createdAt, { locale, timeZone: recordZone }),
+            })}
+            {'timeZone' in entity ? (
+              <span> · {t('organization.createdAtHint', { zone: recordZone })}</span>
+            ) : null}
+          </p>
+        ) : null}
 
         {canManage ? (
           <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">

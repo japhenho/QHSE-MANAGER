@@ -48,6 +48,8 @@ model User {
   /// Stored lower-cased. Unique per tenant (decision D-12, provisional option A).
   email        String
   status       UserStatus @default(ACTIVE)
+  /// Language chosen by the user ("fr", "en"...). NULL until they choose one.
+  locale       String?    @db.VarChar(10)
   /// Argon2id hash (parameters included). NULL: the account cannot log in.
   passwordHash String?    @map("password_hash")
   createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SUPPORTED_LOCALES, type Locale } from './locales';
 import type { PermissionKey } from './permissions';
 
 /** Organisation code typed on the login screen (identifies the tenant, decision D-12). */
@@ -23,7 +24,13 @@ export const newPasswordSchema = z.string().min(PASSWORD_MIN_LENGTH).max(PASSWOR
 export interface AuthenticatedUser {
   id: string;
   email: string;
+  /** Language chosen by the user; null until they choose one. */
+  locale: Locale | null;
 }
+
+/** `PATCH /auth/me`: what a user may change on their own profile. */
+export const updateProfileSchema = z.strictObject({ locale: z.enum(SUPPORTED_LOCALES) });
+export type UpdateProfileRequest = z.infer<typeof updateProfileSchema>;
 
 export interface AuthenticatedTenant {
   id: string;

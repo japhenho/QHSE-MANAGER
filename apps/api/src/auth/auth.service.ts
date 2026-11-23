@@ -1,11 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { AuthSessionResponse, CurrentUserResponse, LoginRequest } from '@qhse/shared';
+import {
+  type AuthSessionResponse,
+  type CurrentUserResponse,
+  isLocale,
+  type LoginRequest,
+  type UpdateProfileRequest,
+} from '@qhse/shared';
 import { AuditService } from '../audit/index.js';
 import { Clock } from '../common/clock.js';
 import { ENV, type Env } from '../config/index.js';
 import { type Grants, loadGrants } from '../rbac/access-scope.js';
 import {
   type RequestOrigin,
+  requireTenantContext,
   runInTenantContext,
   TenantDatabase,
   TenantResolver,
@@ -294,6 +301,27 @@ export class AuthService {
     );
   }
 
+  /**
+   * Changes the profile of the signed-in user (their language). Only ever their own row:
+   * the user comes from the session, never from the request.
+   */
+  updateProfile(userId: string, input: UpdateProfileRequest): Promise<CurrentUserResponse> {
+    const { tenantId } = requireTenantContext();
+    return this.db.run(async (tx) => {
+      const before = await tx.user.findUnique({ where: { id: userId } });
+      if (!before) throw unauthenticated();
+      if (before.locale !== input.locale) {
+        await tx.user.update({ where: { id: userId }, data: { locale: input.locale } });
+        await this.audit.record(tx, {
+          action: 'user.profile_updated',
+          resource: { type: 'user', id: userId },
+          metadata: { locale: input.locale },
+        });
+      }
+      return this.loadIdentity(tx, tenantId, userId);
+    });
+  }
+
   /** Identity of the current context (the tenant context must already be established). */
   currentIdentity(tenantId: string, userId: string): Promise<CurrentUserResponse> {
     return this.db.run((tx) => this.loadIdentity(tx, tenantId, userId));
@@ -345,7 +373,7 @@ export class AuthService {
     if (!user || !tenant) throw unauthenticated();
     const grants = await loadGrants(tx, userId);
     return {
-      user: { id: user.id, email: user.email },
+      user: { id: user.id, email: user.email, locale: isLocale(user.locale) ? user.locale : null },
       tenant: { id: tenant.id, slug: tenant.slug, name: tenant.name },
       permissions: [...grants.tenantWide()].sort(),
       permissionsAnywhere: [...grants.anywhere()].sort(),

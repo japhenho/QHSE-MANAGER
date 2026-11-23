@@ -79,6 +79,14 @@ Le test générique de `rbac.e2e-spec.ts` (« deny by default ») parcourt toute
 
 Pour simuler le temps (expiration, verrouillage) : `FakeClock`, passé à `createTestApp({}, { clock })`.
 
+## Textes, langues et formats
+
+- **Clés de traduction** : `domaine.sousPartie.texte` en camelCase (`organization.fields.timeZone`), suffixes `_one` / `_other` pour les pluriels, codes stables de l'API tels quels (`errors.codes.NOT_FOUND`). Un test vérifie la forme des clés et que le français et l'anglais ont exactement les mêmes.
+- **Erreurs de l'API** : ne jamais afficher `apiError.message` (texte anglais pour développeurs). Utiliser `describeError` (`apps/web/src/lib/errors.ts`), qui traduit à partir du code ; pour un motif précis, lire `details.reason` et prévoir sa traduction (voir `features/organization/errors.ts`).
+- **Dates** : stockées en UTC, affichées avec `formatDateTime` / `formatDate` (`packages/shared/src/format.ts`) dans le fuseau **du site** concerné ; à défaut de site, dans le fuseau de l'appareil (`deviceTimeZone()`), et le dire à l'écran. Le décalage horaire est toujours écrit.
+- **Montants** : `formatAmount(montant, devise, langue)` ; les décimales suivent la devise (aucune pour le XAF).
+- **Ajouter une langue** : son code dans `SUPPORTED_LOCALES` (`packages/shared/src/locales.ts`), un fichier `apps/web/src/i18n/locales/<code>.ts` et son entrée dans `LOCALE_REGISTRY`. Rien d'autre.
+
 ## Ajouter une table
 
 1. Modèle dans `apps/api/prisma/schema/<domaine>.prisma`, avec `tenantId`, les contraintes d'unicité incluant `tenantId` et les clés étrangères composites `(tenantId, …)`.

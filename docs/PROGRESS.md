@@ -4,7 +4,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-11-13.
 
 ## Phase en cours
 
-**Phase 1 — Fondations.** Lots P1-01 à P1-07 livrés.
+**Phase 1 — Fondations.** Lots P1-01 à P1-07 et P1-10 livrés.
 
 ## Livré et vérifié
 
@@ -20,19 +20,20 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-11-13.
 - **P1-05** : contrôle d'accès par rôles (catalogue de permissions dans le code, rôles composés par chaque entreprise, refus par défaut, évaluation à chaque requête, règles contre l'élévation de privilèges, dernier administrateur protégé), consultation du journal d'audit, écrans web Rôles / Utilisateurs / Journal d'audit, harnais de tests CC-1/CC-2. D-05 tranchée.
 - **P1-06** : entreprises, sites (pays, fuseau horaire IANA, devise, validés contre des listes de référence) et départements ; archivage logique sans suppression physique ; écrans web liste + formulaire avec recherche, tri, filtres et avertissement avant perte de saisie.
 - **P1-07** : périmètres d'accès — un rôle s'attribue sur toute l'organisation, une entreprise, un site ou un département ; filtrage centralisé (`AccessScope`), hors périmètre = introuvable ; attribution limitée au périmètre de celui qui attribue ; choix du périmètre dans l'écran Utilisateurs (ADR 0007).
+- **P1-10** : langue enregistrée sur le profil et appliquée dès la connexion sur tout appareil ; messages d'erreur traduits à partir du code stable ; dates affichées dans le fuseau du site avec le décalage ; montants selon la devise (XAF sans décimales) ; un seul registre des langues, test de complétude FR/EN et ajout d'une langue prouvé avec une langue factice.
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0007, maquettes dans `docs/maquettes/`.
 
 Preuves du 2026-11-13 (commandes lancées à la racine) :
 
-| Commande                              | Résultat                                                                                                                                                 |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm build`                          | OK                                                                                                                                                       |
-| `pnpm lint`                           | OK                                                                                                                                                       |
-| `pnpm typecheck`                      | OK                                                                                                                                                       |
-| `pnpm test`                           | OK — shared 38, API 187, web 131                                                                                                                         |
-| `pnpm test:e2e` (PostgreSQL 16 local) | OK — 224 (dont périmètres 21, organisation 38, contrôle d'accès 29, authentification 36)                                                                 |
-| `pnpm format:check`                   | OK                                                                                                                                                       |
-| Parcours réel dans un navigateur      | OK — rôle « Chef de site » attribué sur un seul site ; son titulaire ne voit que ce site, y crée un département, ne voit ni les entreprises ni les rôles |
+| Commande                              | Résultat                                                                                                                                                                                      |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm build`                          | OK                                                                                                                                                                                            |
+| `pnpm lint`                           | OK                                                                                                                                                                                            |
+| `pnpm typecheck`                      | OK                                                                                                                                                                                            |
+| `pnpm test`                           | OK — shared 46, API 187, web 146                                                                                                                                                              |
+| `pnpm test:e2e` (PostgreSQL 16 local) | OK — 234 (dont profil 10, périmètres 21, organisation 38)                                                                                                                                     |
+| `pnpm format:check`                   | OK                                                                                                                                                                                            |
+| Parcours réel dans un navigateur      | OK — langue choisie sur un appareil appliquée à la connexion sur un second ; date d'un site de Lubumbashi affichée en UTC+2 depuis un appareil à Kinshasa ; erreur de code en double traduite |
 
 ## Non vérifié
 
@@ -52,4 +53,4 @@ Validation du cadrage, et en priorité les décisions à trancher **avant la Pha
 
 ## Prochain lot
 
-La piste A continue avec **P1-10** (paramètres régionaux : affichage des dates dans le fuseau du site, devise) puis **P1-12** (idempotence des écritures). Pistes encore ouvertes : **B** — P1-08 (invitation, activation, mot de passe), puis P1-09 (MFA, bloqué par D-09) ; **C** — P1-13 (fichiers). Voir `docs/BACKLOG.md`.
+**P1-12 — Idempotence et contrôle de version des écritures** (dernier lot de la piste A). Pistes encore ouvertes : **B** — P1-08 (invitation, activation, mot de passe), puis P1-09 (MFA, bloqué par D-09) ; **C** — P1-13 (fichiers).

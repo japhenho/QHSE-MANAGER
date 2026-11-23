@@ -1,6 +1,6 @@
 # Rôles et permissions — QHSE MANAGER
 
-État au lot P1-07. Ce document décrit ce qui est **réellement implémenté** ; il est mis à jour par chaque lot qui ajoute une permission.
+État au lot P1-10. Ce document décrit ce qui est **réellement implémenté** ; il est mis à jour par chaque lot qui ajoute une permission.
 
 ## Principes
 
@@ -21,7 +21,7 @@
 
 Convention de nommage : `ressource:action`, en minuscules. Une permission n'est ajoutée au catalogue que lorsqu'une fonctionnalité livrée la vérifie.
 
-Route ouverte à tout utilisateur connecté : `GET /auth/me` (sa propre identité et ses permissions).
+Routes ouvertes à tout utilisateur connecté : `GET /auth/me` (sa propre identité et ses permissions) et `PATCH /auth/me` (sa propre langue). Elles ne portent que sur l'appelant.
 
 ## Rôles installés avec chaque entreprise (décision D-05)
 

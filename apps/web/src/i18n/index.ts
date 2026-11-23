@@ -1,31 +1,21 @@
-import { DEFAULT_LOCALE, SUPPORTED_LOCALES, isLocale, type Locale } from '@qhse/shared';
-import i18n, { type Resource } from 'i18next';
+import { DEFAULT_LOCALE, isLocale, type Locale } from '@qhse/shared';
 import { initReactI18next } from 'react-i18next';
 import { detectLocale, persistLocale } from './locale-storage';
-import { translations } from './locales';
+import { LOCALE_REGISTRY } from './locales';
+import { createI18nInstance } from './registry';
 
-const resources: Resource = Object.fromEntries(
-  SUPPORTED_LOCALES.map((locale) => [locale, { translation: translations[locale] }]),
-);
+const i18n = createI18nInstance(LOCALE_REGISTRY, {
+  language: detectLocale(),
+  fallback: DEFAULT_LOCALE,
+});
+// Binds this instance to react-i18next (the init above already ran synchronously).
+initReactI18next.init(i18n);
 
 function syncDocumentLanguage(language: string): void {
   document.documentElement.lang = language;
 }
 
 i18n.on('languageChanged', syncDocumentLanguage);
-
-// Resources are bundled, so initialisation is synchronous: no flash of untranslated keys
-// and no extra network request on a poor connection.
-void i18n.use(initReactI18next).init({
-  resources,
-  lng: detectLocale(),
-  fallbackLng: DEFAULT_LOCALE,
-  supportedLngs: [...SUPPORTED_LOCALES],
-  defaultNS: 'translation',
-  initAsync: false,
-  interpolation: { escapeValue: false }, // React already escapes rendered values.
-  returnNull: false,
-});
 
 syncDocumentLanguage(i18n.language);
 
@@ -43,3 +33,8 @@ export async function changeLocale(locale: Locale): Promise<void> {
 
 export { i18n };
 export { LOCALE_NAMES } from './locales';
+
+/** IANA time zone of this device, used when a date has no site to relate to. */
+export function deviceTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+}

@@ -73,7 +73,7 @@ describe('authentication (ADR 0003)', () => {
       expect(response.body).toEqual({
         accessToken: expect.stringMatching(/^[\w-]+\.[\w-]+\.[\w-]+$/),
         expiresIn: 900,
-        user: { id: alpha.userId, email: alpha.email },
+        user: { id: alpha.userId, email: alpha.email, locale: null },
         tenant: { id: alpha.tenantId, slug: 'auth-alpha', name: 'auth-alpha (DEMO)' },
         // No role yet: the account can log in but may do nothing else.
         permissions: [],
@@ -104,7 +104,7 @@ describe('authentication (ADR 0003)', () => {
       const { accessToken } = await openSession(app, alpha);
       const response = await me(app, accessToken).expect(200);
       expect(response.body).toEqual({
-        user: { id: alpha.userId, email: alpha.email },
+        user: { id: alpha.userId, email: alpha.email, locale: null },
         tenant: { id: alpha.tenantId, slug: 'auth-alpha', name: 'auth-alpha (DEMO)' },
         permissions: [],
         permissionsAnywhere: [],

@@ -1,9 +1,9 @@
-import type { AuditEventView } from '@qhse/shared';
+import { type AuditEventView, formatDateTime } from '@qhse/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { type FormEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, PageHeader, Pagination } from '../../components/ui';
-import { getCurrentLocale } from '../../i18n';
+import { deviceTimeZone, getCurrentLocale } from '../../i18n';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { accessKeys, type AuditFilters, listAuditEvents, PAGE_SIZE } from './api';
 import { ListStates } from './ListStates';
@@ -48,10 +48,10 @@ export default function AuditLogPage() {
     staleTime: 0,
   });
 
-  const formatter = new Intl.DateTimeFormat(getCurrentLocale(), {
-    dateStyle: 'short',
-    timeStyle: 'medium',
-  });
+  // The journal mixes events of every site: times are shown in the device's own zone,
+  // with the offset written on every line, and that zone is stated above the table.
+  const locale = getCurrentLocale();
+  const timeZone = deviceTimeZone();
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -132,6 +132,9 @@ export default function AuditLogPage() {
         emptyDescription={t('auditLog.emptyBody')}
         onRetry={() => void events.refetch()}
       >
+        <p className="mb-2 text-sm text-fg-muted">
+          {t('auditLog.timesShownIn', { zone: timeZone })}
+        </p>
         <div className="overflow-x-auto rounded-card border border-line bg-surface">
           <table className="w-full min-w-[46rem] text-left text-sm">
             <thead className="border-b border-line tracking-wide text-fg-muted uppercase">
@@ -156,7 +159,7 @@ export default function AuditLogPage() {
                 <tr key={event.id} className="border-b border-line align-top last:border-b-0">
                   <td className="px-3 py-2.5 font-mono whitespace-nowrap text-fg">
                     <time dateTime={event.occurredAt}>
-                      {formatter.format(new Date(event.occurredAt))}
+                      {formatDateTime(event.occurredAt, { locale, timeZone, seconds: true })}
                     </time>
                   </td>
                   <td className="px-3 py-2.5 break-all text-fg">

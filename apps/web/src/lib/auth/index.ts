@@ -1,6 +1,7 @@
 export {
   getAuthState,
   renewSession,
+  chooseLocale,
   restoreSession,
   setAuthStateForTests,
   signIn,

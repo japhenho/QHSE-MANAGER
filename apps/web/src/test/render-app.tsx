@@ -9,7 +9,11 @@ import { type AuthState, setAuthStateForTests } from '../lib/auth';
 
 /** Demo identity used by tests that need a signed-in user. */
 export const TEST_IDENTITY = {
-  user: { id: '0193a000-0000-7000-8000-000000000001', email: 'demo.user@example.test' },
+  user: {
+    id: '0193a000-0000-7000-8000-000000000001',
+    email: 'demo.user@example.test',
+    locale: null,
+  },
   tenant: { id: '0193a000-0000-7000-8000-0000000000aa', slug: 'demo-org', name: 'Demo Org (DEMO)' },
   permissions: [...PERMISSION_KEYS],
   permissionsAnywhere: [...PERMISSION_KEYS],

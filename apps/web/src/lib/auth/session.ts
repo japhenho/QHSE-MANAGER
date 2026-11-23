@@ -1,11 +1,14 @@
 import {
   type AuthSessionResponse,
   type CurrentUserResponse,
+  isLocale,
   isPermissionKey,
+  type Locale,
   type LoginRequest,
   type PermissionKey,
 } from '@qhse/shared';
 import { useSyncExternalStore } from 'react';
+import { changeLocale, getCurrentLocale } from '../../i18n';
 import { apiFetch, registerAuthBridge } from '../api';
 
 /**
@@ -73,6 +76,8 @@ function parseSession(data: unknown): AuthSessionResponse {
   if (!isRecord(user) || typeof user['id'] !== 'string' || typeof user['email'] !== 'string') {
     throw new TypeError('session.user');
   }
+  // An unknown language (a newer server) is treated as "not chosen yet".
+  user['locale'] = isLocale(user['locale']) ? user['locale'] : null;
   if (
     !isRecord(tenant) ||
     typeof tenant['id'] !== 'string' ||
@@ -89,7 +94,13 @@ function parseSession(data: unknown): AuthSessionResponse {
   return { ...(data as unknown as AuthSessionResponse), permissions, permissionsAnywhere };
 }
 
+/** The language saved on the profile wins over the one of this device. */
+function applyProfileLocale(locale: Locale | null): void {
+  if (locale !== null && locale !== getCurrentLocale()) void changeLocale(locale);
+}
+
 function accept(session: AuthSessionResponse): string {
+  applyProfileLocale(session.user.locale);
   setState(
     {
       status: 'authenticated',
@@ -161,6 +172,40 @@ export async function signOut(): Promise<void> {
     // The cookie may survive offline; the server session then ends by inactivity.
   } finally {
     setState({ status: 'anonymous' }, undefined);
+  }
+}
+
+/**
+ * Switches the interface language at once, and — when someone is signed in — saves it
+ * on their profile so that it follows them to their next session and other devices.
+ * Resolves to false when the profile could not be updated (offline…): the language is
+ * then applied on this device only.
+ */
+export async function chooseLocale(locale: Locale): Promise<boolean> {
+  await changeLocale(locale);
+  if (state.status !== 'authenticated') return true;
+  if (state.identity.user.locale === locale) return true;
+  try {
+    const identity = await apiFetch('/auth/me', {
+      method: 'PATCH',
+      body: { locale },
+      parse: (data) => parseSession({ ...(data as object), accessToken: accessToken ?? '' }),
+    });
+    if (state.status === 'authenticated') {
+      setState(
+        {
+          status: 'authenticated',
+          identity: {
+            ...state.identity,
+            user: { ...state.identity.user, locale: identity.user.locale },
+          },
+        },
+        accessToken,
+      );
+    }
+    return true;
+  } catch {
+    return false;
   }
 }
 

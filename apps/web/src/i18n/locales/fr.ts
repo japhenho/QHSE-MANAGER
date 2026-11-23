@@ -24,6 +24,8 @@ export const fr = {
   },
   language: {
     label: 'Langue',
+    saveFailed:
+      "Votre choix de langue n'a pas pu être enregistré sur votre profil ; il reste appliqué sur cet appareil.",
   },
   common: {
     retry: 'Réessayer',
@@ -33,6 +35,18 @@ export const fr = {
   },
   errors: {
     title: 'Une erreur est survenue',
+    codes: {
+      BAD_REQUEST: "La demande n'a pas pu être traitée.",
+      VALIDATION_FAILED: 'Certaines informations sont manquantes ou invalides.',
+      UNAUTHENTICATED: 'Votre session a expiré. Reconnectez-vous.',
+      FORBIDDEN: 'Votre rôle ne permet pas cette action.',
+      NOT_FOUND: "Cet élément n'existe pas ou n'est plus disponible.",
+      CONFLICT: "Cette action entre en conflit avec l'état actuel des données. Rechargez la page.",
+      RATE_LIMITED: 'Trop de demandes. Patientez un moment puis réessayez.',
+      SERVICE_UNAVAILABLE:
+        'Le service est momentanément indisponible. Réessayez dans quelques instants.',
+      INTERNAL_ERROR: 'Le serveur a rencontré une erreur. Réessayez dans quelques instants.',
+    },
     offline: 'Vous êtes hors ligne. Vérifiez votre connexion puis réessayez.',
     network: "Impossible de joindre le serveur. Vérifiez votre connexion ou l'adresse de l'API.",
     timeout: "Le serveur n'a pas répondu à temps. La connexion est peut-être trop lente.",
@@ -198,6 +212,7 @@ export const fr = {
     columnDetail: 'Détail',
     system: 'Système',
     transition: '{{from}} → {{to}}',
+    timesShownIn: 'Heures affichées dans votre fuseau horaire : {{zone}}.',
   },
   organization: {
     title: 'Organisation',
@@ -277,6 +292,8 @@ export const fr = {
     archiveConfirm:
       'Archiver « {{name}} » ? La fiche disparaîtra des listes mais restera consultable.',
     archiveConfirmYes: 'Oui, archiver',
+    createdAt: 'Créé le {{date}}',
+    createdAtHint: 'Heure du site ({{zone}})',
     restore: 'Restaurer',
     cancel: 'Annuler',
     unsaved: {

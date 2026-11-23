@@ -1,10 +1,12 @@
-import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Patch, Post, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type AuthSessionResponse,
   type CurrentUserResponse,
   type LoginRequest,
   loginRequestSchema,
+  type UpdateProfileRequest,
+  updateProfileSchema,
 } from '@qhse/shared';
 import type { Request, Response } from 'express';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
@@ -84,6 +86,17 @@ export class AuthController {
   @ApiOperation({ summary: 'The authenticated user, their tenant and their permissions' })
   me(@CurrentActor() actor: Actor): Promise<CurrentUserResponse> {
     return this.auth.currentIdentity(actor.tenantId, actor.userId);
+  }
+
+  @Patch('me')
+  @AuthenticatedOnly()
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Change one's own profile (language)" })
+  updateMe(
+    @CurrentActor() actor: Actor,
+    @Body(new ZodValidationPipe(updateProfileSchema)) body: UpdateProfileRequest,
+  ): Promise<CurrentUserResponse> {
+    return this.auth.updateProfile(actor.userId, body);
   }
 
   // ---------------------------------------------------------------- helpers

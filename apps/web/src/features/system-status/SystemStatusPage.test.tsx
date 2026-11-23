@@ -126,17 +126,18 @@ describe('system status page', () => {
     );
   });
 
-  it('shows the server message of an ApiError envelope on an unexpected error status', async () => {
+  it('explains an unexpected error status from its stable code, never with the raw server text', async () => {
     stubHealth({
       live: async () =>
-        jsonResponse({ code: ERROR_CODES.INTERNAL_ERROR, message: 'Erreur interne' }, 500),
+        jsonResponse({ code: ERROR_CODES.INTERNAL_ERROR, message: 'Raw developer text' }, 500),
       ready: ok,
     });
     renderApp('/system-status');
 
     const liveRow = await findProbe('live', 'error');
     expect(within(liveRow).getByText(fr.systemStatus.state.error)).toBeInTheDocument();
-    expect(within(liveRow).getByText('Erreur interne')).toBeInTheDocument();
+    expect(within(liveRow).getByText(fr.errors.codes.INTERNAL_ERROR)).toBeInTheDocument();
+    expect(within(liveRow).queryByText('Raw developer text')).not.toBeInTheDocument();
   });
 
   it('reports a timeout as unreachable with a specific explanation', async () => {
