@@ -31,6 +31,7 @@ describe('validateEnv', () => {
       AUTH_REFRESH_IDLE_DAYS: 7,
       AUTH_REFRESH_GRACE_SECONDS: 10,
       AUTH_COOKIE_SECURE: false,
+      IDEMPOTENCY_KEY_TTL_DAYS: 30,
     });
   });
 

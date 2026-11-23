@@ -204,6 +204,7 @@ describe('scopeArgs (barrier 1)', () => {
       'AuthSession',
       'Company',
       'Department',
+      'IdempotencyKey',
       'LoginThrottle',
       'RefreshToken',
       'Role',

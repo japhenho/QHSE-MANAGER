@@ -16,6 +16,11 @@ export interface ApiFetchOptions {
   /** Sends and accepts cookies. Only the session endpoints need it (refresh cookie). */
   withCredentials?: boolean;
   /**
+   * Sent as `Idempotency-Key`: replaying the same write with the same key is not
+   * executed twice by the server (see `IdempotencyKeys`).
+   */
+  idempotencyKey?: string;
+  /**
    * False for calls that must not carry the access token nor trigger a session renewal
    * (the session endpoints themselves, public probes). Default: true.
    */
@@ -126,6 +131,7 @@ async function request<T>(
           'Accept-Language': getCurrentLocale(),
           ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
           ...(accessToken !== undefined ? { Authorization: `Bearer ${accessToken}` } : {}),
+          ...(options.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : {}),
           ...headers,
         },
         ...(options.withCredentials ? { credentials: 'include' as const } : {}),

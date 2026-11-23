@@ -39,6 +39,7 @@ interface Call {
   path: string;
   search: URLSearchParams;
   body: unknown;
+  idempotencyKey: string | undefined;
 }
 
 function stubApi(handlers: Record<string, (call: Call) => Response>) {
@@ -52,6 +53,7 @@ function stubApi(handlers: Record<string, (call: Call) => Response>) {
         path: url.pathname.replace('/api/v1', ''),
         search: url.searchParams,
         body: init.body ? JSON.parse(String(init.body)) : undefined,
+        idempotencyKey: (init.headers as Record<string, string> | undefined)?.['Idempotency-Key'],
       };
       calls.push(call);
       const handler = handlers[`${call.method} ${call.path}`];
@@ -61,6 +63,8 @@ function stubApi(handlers: Record<string, (call: Call) => Response>) {
   );
   return calls;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const READ_ONLY = {
   status: 'authenticated',
@@ -201,7 +205,10 @@ describe('organisation forms', () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(`/organization/sites/${SITE.id}`),
     );
-    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
+    const post = calls.find((call) => call.method === 'POST');
+    expect(post?.idempotencyKey).toMatch(UUID);
+    expect(post?.body).toEqual({
+      id: expect.stringMatching(UUID),
       companyId: COMPANY.id,
       code: 'DJENO',
       name: 'Terminal de Djeno',
@@ -225,6 +232,102 @@ describe('organisation forms', () => {
     expect(line.textContent?.replace(/[\u202f\u00a0]/g, ' ')).toContain(
       fr.createdAtHint.replace('{{zone}}', 'Africa/Lubumbashi'),
     );
+  });
+
+  it('retrying a creation after a lost answer reuses the same identifier and key: no duplicate', async () => {
+    let attempts = 0;
+    const calls = stubApi({
+      'POST /companies': () => {
+        attempts += 1;
+        if (attempts === 1) throw new TypeError('Failed to fetch'); // the answer is lost
+        return jsonResponse(COMPANY, 201);
+      },
+      [`GET /companies/${COMPANY.id}`]: () => jsonResponse(COMPANY),
+    });
+    const { user, router } = renderApp('/organization/companies/new');
+
+    await user.type(await screen.findByLabelText(fr.fields.code), 'ACME-CG');
+    await user.type(screen.getByLabelText(fr.fields.name), 'ACME Congo');
+    await user.click(screen.getByRole('button', { name: fr.save }));
+    expect(await screen.findByText(translations.fr.errors.network)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: fr.save }));
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/organization/companies/${COMPANY.id}`),
+    );
+    const posts = calls.filter((call) => call.method === 'POST');
+    expect(posts).toHaveLength(2);
+    expect(posts[1]?.idempotencyKey).toBe(posts[0]?.idempotencyKey);
+    expect((posts[1]?.body as { id: string }).id).toBe((posts[0]?.body as { id: string }).id);
+  });
+
+  it('a different submission after a change gets a new key, but keeps the identifier', async () => {
+    const calls = stubApi({ 'POST /companies': () => conflict('code_taken') });
+    const { user } = renderApp('/organization/companies/new');
+
+    await user.type(await screen.findByLabelText(fr.fields.code), 'ACME-CG');
+    await user.type(screen.getByLabelText(fr.fields.name), 'ACME Congo');
+    await user.click(screen.getByRole('button', { name: fr.save }));
+    await screen.findByText(fr.errors.code_taken);
+    await user.type(screen.getByLabelText(fr.fields.code), '2');
+    await user.click(screen.getByRole('button', { name: fr.save }));
+
+    await waitFor(() => expect(calls.filter((call) => call.method === 'POST')).toHaveLength(2));
+    const [first, second] = calls.filter((call) => call.method === 'POST');
+    expect(second?.idempotencyKey).not.toBe(first?.idempotencyKey);
+    expect((second?.body as { id: string }).id).toBe((first?.body as { id: string }).id);
+  });
+
+  it('confirms a successful edit and allows a second edit with the new version', async () => {
+    const calls = stubApi({
+      [`GET /companies/${COMPANY.id}`]: () => jsonResponse(COMPANY),
+      [`PATCH /companies/${COMPANY.id}`]: (call) =>
+        jsonResponse({
+          ...COMPANY,
+          name: (call.body as { name: string }).name,
+          version: (call.body as { version: number }).version + 1,
+        }),
+    });
+    const { user } = renderApp(`/organization/companies/${COMPANY.id}`);
+
+    const name = await screen.findByLabelText(fr.fields.name);
+    await user.type(name, ' SA');
+    await user.click(screen.getByRole('button', { name: fr.save }));
+    expect(await screen.findByText(fr.saved)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(fr.fields.name), ' bis');
+    await user.click(screen.getByRole('button', { name: fr.save }));
+    await waitFor(() => expect(calls.filter((call) => call.method === 'PATCH')).toHaveLength(2));
+    expect(calls.filter((call) => call.method === 'PATCH').map((call) => call.body)).toEqual([
+      { name: 'ACME Congo SA', version: 2 },
+      { name: 'ACME Congo SA bis', version: 3 },
+    ]);
+  });
+
+  it('on a version conflict, offers to reload the record and shows what was saved meanwhile', async () => {
+    let reads = 0;
+    stubApi({
+      [`GET /companies/${COMPANY.id}`]: () =>
+        jsonResponse(
+          (reads += 1) === 1 ? COMPANY : { ...COMPANY, name: 'Renamed by a colleague', version: 3 },
+        ),
+      [`PATCH /companies/${COMPANY.id}`]: () => conflict('stale_version'),
+    });
+    const { user } = renderApp(`/organization/companies/${COMPANY.id}`);
+
+    const name = await screen.findByLabelText(fr.fields.name);
+    await user.clear(name);
+    await user.type(name, 'My edit');
+    await user.click(screen.getByRole('button', { name: fr.save }));
+    expect(await screen.findByText(fr.errors.stale_version)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: fr.reload }));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(fr.fields.name)).toHaveValue('Renamed by a colleague'),
+    );
+    expect(screen.queryByText(fr.errors.stale_version)).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
   it('points at every missing field before calling the API', async () => {

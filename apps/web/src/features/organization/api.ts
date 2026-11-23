@@ -80,17 +80,23 @@ export function getEntity(kind: EntityKind, id: string, signal?: AbortSignal) {
   return apiFetch(`/${kind}/${id}`, { signal, parse: parseEntity });
 }
 
-export function createEntity(kind: EntityKind, body: object) {
-  return apiFetch(`/${kind}`, { method: 'POST', body, parse: parseEntity });
+export function createEntity(kind: EntityKind, body: object, idempotencyKey: string) {
+  return apiFetch(`/${kind}`, { method: 'POST', body, idempotencyKey, parse: parseEntity });
 }
 
-export function updateEntity(kind: EntityKind, id: string, body: object) {
-  return apiFetch(`/${kind}/${id}`, { method: 'PATCH', body, parse: parseEntity });
+export function updateEntity(kind: EntityKind, id: string, body: object, idempotencyKey: string) {
+  return apiFetch(`/${kind}/${id}`, { method: 'PATCH', body, idempotencyKey, parse: parseEntity });
 }
 
-export function setArchived(kind: EntityKind, id: string, archived: boolean) {
+export function setArchived(
+  kind: EntityKind,
+  id: string,
+  archived: boolean,
+  idempotencyKey: string,
+) {
   return apiFetch(`/${kind}/${id}/${archived ? 'archive' : 'restore'}`, {
     method: 'POST',
+    idempotencyKey,
     parse: parseEntity,
   });
 }

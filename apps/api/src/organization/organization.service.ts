@@ -167,12 +167,20 @@ export class OrganizationService {
   createCompany(actor: Actor, input: CreateCompanyRequest): Promise<CompanyView> {
     // A new company belongs to no existing scope: only a tenant-wide right can create it.
     if (!actor.scopeOf(MANAGE).tenantWide) throw outsideScope();
+    const { id: clientId, ...fields } = input;
     return this.db.run(async (tx) => {
-      const id = uuidv7();
-      const row = await this.unique('code_taken', () =>
-        tx.company.create({ data: { id, tenantId: actor.tenantId, ...input } }),
+      if (clientId) {
+        const existing = await tx.company.findUnique({ where: { id: clientId } });
+        if (existing) return toCompany(this.replayOrConflict(existing, fields));
+      }
+      if (await tx.company.findFirst({ where: { code: fields.code } })) {
+        throw conflict('code_taken', 'A record with the same identifier already exists');
+      }
+      const id = clientId ?? uuidv7();
+      const row = await this.created(clientId, 'code_taken', () =>
+        tx.company.create({ data: { id, tenantId: actor.tenantId, ...fields } }),
       );
-      await this.recordCreated(tx, 'company', id, { code: input.code, name: input.name });
+      await this.recordCreated(tx, 'company', id, { code: fields.code, name: fields.name });
       return toCompany(row);
     });
   }
@@ -246,16 +254,27 @@ export class OrganizationService {
   }
 
   createSite(actor: Actor, input: CreateSiteRequest): Promise<SiteView> {
+    const { id: clientId, ...fields } = input;
     return this.db.run(async (tx) => {
+      if (clientId) {
+        const existing = await tx.site.findUnique({
+          where: { id: clientId },
+          include: SITE_INCLUDE,
+        });
+        if (existing) return toSite(this.replayOrConflict(existing, fields));
+      }
       // A company of another tenant, or outside the caller's scope, is invisible here:
       // same answer as an unknown id.
       const company = await this.requireCompany(tx, input.companyId, actor.scopeOf(MANAGE));
       if (company.archivedAt !== null) {
         throw conflict('parent_archived', 'The company is archived');
       }
-      const id = uuidv7();
-      await this.unique('code_taken', () =>
-        tx.site.create({ data: { id, tenantId: actor.tenantId, ...input } }),
+      if (await tx.site.findFirst({ where: { code: fields.code } })) {
+        throw conflict('code_taken', 'A record with the same identifier already exists');
+      }
+      const id = clientId ?? uuidv7();
+      await this.created(clientId, 'code_taken', () =>
+        tx.site.create({ data: { id, tenantId: actor.tenantId, ...fields } }),
       );
       await this.recordCreated(tx, 'site', id, {
         code: input.code,
@@ -341,12 +360,23 @@ export class OrganizationService {
   }
 
   createDepartment(actor: Actor, input: CreateDepartmentRequest): Promise<DepartmentView> {
+    const { id: clientId, ...fields } = input;
     return this.db.run(async (tx) => {
+      if (clientId) {
+        const existing = await tx.department.findUnique({
+          where: { id: clientId },
+          include: DEPARTMENT_INCLUDE,
+        });
+        if (existing) return toDepartment(this.replayOrConflict(existing, fields));
+      }
       const site = await this.requireSite(tx, input.siteId, actor.scopeOf(MANAGE));
       if (site.archivedAt !== null) throw conflict('parent_archived', 'The site is archived');
-      const id = uuidv7();
-      await this.unique('name_taken', () =>
-        tx.department.create({ data: { id, tenantId: actor.tenantId, ...input } }),
+      if (await tx.department.findFirst({ where: { siteId: fields.siteId, name: fields.name } })) {
+        throw conflict('name_taken', 'A record with the same identifier already exists');
+      }
+      const id = clientId ?? uuidv7();
+      await this.created(clientId, 'name_taken', () =>
+        tx.department.create({ data: { id, tenantId: actor.tenantId, ...fields } }),
       );
       await this.recordCreated(tx, 'department', id, { name: input.name, siteId: input.siteId });
       return toDepartment(await this.requireDepartment(tx, id));
@@ -461,12 +491,48 @@ export class OrganizationService {
     return { archivedAt: null, archivedBy: null, version: { increment: 1 } };
   }
 
-  private async unique<T>(reason: OrganizationErrorReason, write: () => Promise<T>): Promise<T> {
+  /**
+   * A creation with an identifier that already exists in this tenant: the same content
+   * means the client is replaying its own creation (lost answer, offline retry) and
+   * gets the record back; any difference is a conflict.
+   */
+  private replayOrConflict<T extends object>(existing: T, fields: object): T {
+    const same = Object.entries(fields).every(
+      ([key, value]) => (existing as Record<string, unknown>)[key] === value,
+    );
+    if (!same) throw conflict('id_taken', 'This identifier is already used');
+    return existing;
+  }
+
+  /**
+   * Runs the insert of a creation. The identifier and the code were checked within the
+   * tenant just before; a unique violation now means either a concurrent creation or an
+   * identifier already used in ANOTHER tenant (invisible here). The second case must
+   * look exactly like an ordinary "identifier already used" conflict and reveal nothing.
+   */
+  private async created<T>(
+    clientId: string | undefined,
+    codeReason: OrganizationErrorReason,
+    write: () => Promise<T>,
+  ): Promise<T> {
+    return this.unique(clientId ? 'id_taken' : codeReason, write, clientId ? 'id' : 'code');
+  }
+
+  private async unique<T>(
+    reason: OrganizationErrorReason,
+    write: () => Promise<T>,
+    subject: 'id' | 'code' = 'code',
+  ): Promise<T> {
     try {
       return await write();
     } catch (error) {
       if ((error as { code?: string }).code === UNIQUE_VIOLATION) {
-        throw conflict(reason, 'A record with the same identifier already exists');
+        throw conflict(
+          reason,
+          subject === 'id'
+            ? 'This identifier is already used'
+            : 'A record with the same identifier already exists',
+        );
       }
       throw error;
     }

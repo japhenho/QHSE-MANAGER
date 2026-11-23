@@ -1,6 +1,6 @@
 # ADR 0004 — Identifiants, numérotation métier, idempotence et version d'enregistrement
 
-- **Statut :** Accepté pour les principes (imposés par le prompt maître, sections 4.4 et 6) ; les détails de mise en œuvre marqués « à vérifier » sont confirmés dans le lot **P1-12**.
+- **Statut :** Accepté — §§ 1, 3 et 4 mis en œuvre et vérifiés par le lot **P1-12** (voir « Résultats du lot P1-12 ») ; § 2 (numéros métier) mis en œuvre avec le premier module numéroté (Phase 2).
 - **Date :** 2026-11-13.
 
 ## Contexte
@@ -53,6 +53,43 @@ Les enregistrements doivent pouvoir être créés hors ligne (mobile en Phase 5,
 
 - Une modification envoie la `version` lue ; si elle ne correspond plus, le serveur répond `CONFLICT` sans écraser. Pour les objets sensibles, aucune résolution automatique : arbitrage humain (prompt maître, section 6).
 - Ces colonnes ne sont ajoutées qu'aux tables réellement créées par un lot ; aucune table n'est créée par anticipation.
+
+## Résultats du lot P1-12
+
+Vérifié par `apps/api/test/idempotency.e2e-spec.ts` et par un parcours réel dans un navigateur (réponse coupée après traitement par le serveur, puis nouvel essai).
+
+### Points tranchés
+
+- **Générateur d'UUID v7** : fonction interne (`apps/api/src/tenancy/uuid.ts`, 25 lignes, testée), sans dépendance.
+- **UUID fournis par le client** : toute version RFC 9562 est acceptée, **v4 compris** (le web en génère, car `crypto.randomUUID` n'existe pas hors HTTPS sur un réseau de site). L'UUID nul et l'UUID maximal sont refusés.
+- **En-tête `Idempotency-Key` facultatif côté serveur**, mais **toujours envoyé par le web** pour les créations, modifications, archivages et restaurations. Raison : pour une création, l'`id` fourni par le client protège déjà contre le doublon ; rendre l'en-tête obligatoire n'aurait ajouté qu'une contrainte aux intégrations. Format : 8 à 100 caractères `A-Z a-z 0-9 _ . : -`.
+- **Durée de conservation de départ : 30 jours** (`IDEMPOTENCY_KEY_TTL_DAYS`), pour couvrir une rotation offshore ; à confirmer en Phase 5 (D-07). Les clés expirées d'un tenant sont supprimées à chaque nouvelle clé de ce tenant.
+
+### Fonctionnement
+
+- Une écriture authentifiée portant la clé s'exécute dans **une seule unité de travail** : la clé est réservée, le traitement s'exécute — ses propres unités de travail **rejoignent** cette transaction (`TenantDatabase.run` imbriqué) — puis sa réponse est enregistrée avec la clé avant la validation. En cas d'erreur, tout est annulé, clé comprise : le client peut réessayer.
+- Même clé, même requête (méthode, chemin, utilisateur, corps canonique) : la première réponse est renvoyée telle quelle, avec son statut et l'en-tête `Idempotent-Replayed: true`. Rien n'est réexécuté, rien n'est tracé deux fois.
+- Même clé, autre requête (autre corps, autre route, **autre utilisateur**) : `409 CONFLICT`, motif `idempotency_key_reused`.
+- Requêtes simultanées avec la même clé : la seconde attend la première sur l'index unique, puis reçoit sa réponse (5 requêtes simultanées → 1 création).
+- Les routes publiques (connexion, rafraîchissement, déconnexion) ignorent la clé : rejouer une réponse redonnerait des jetons.
+
+### Identifiant fourni à la création
+
+- Même `id`, même contenu : la fiche existante est renvoyée, sans doublon ni nouvel événement d'audit.
+- Même `id`, contenu différent : `409`, motif `id_taken`.
+- `id` déjà utilisé dans **un autre tenant** : la réponse est **strictement identique** à la précédente (prouvé par comparaison des corps), y compris si le contenu envoyé est exactement celui de l'autre tenant ; rien n'est révélé.
+
+### Version
+
+- Le contrôle de version existait depuis P1-06 ; il est maintenant prouvé sous concurrence (trois modifications simultanées depuis la même version : une réussit, deux reçoivent `409`).
+- L'écran propose « Recharger la fiche » en cas de conflit et affiche alors l'état enregistré par l'autre personne.
+
+### Limites
+
+- La réponse stockée est rejouée telle quelle : si la fiche a changé depuis, le rejeu renvoie l'état du moment de la première exécution. C'est voulu (c'est la réponse que le client n'a pas reçue).
+- Une erreur n'est pas mémorisée : rejouer une requête qui avait échoué l'exécute à nouveau.
+- La clé protège contre le rejeu d'une même requête, pas contre la saisie volontaire de deux fiches semblables.
+- Seuls les modules de l'organisation acceptent un `id` client à ce jour ; chaque nouveau module de création doit le faire (guide de contribution).
 
 ## Alternatives envisagées
 

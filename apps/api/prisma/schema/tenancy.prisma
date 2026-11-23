@@ -37,6 +37,7 @@ model Tenant {
   companies       Company[]
   sites           Site[]
   departments     Department[]
+  idempotencyKeys IdempotencyKey[]
 
   @@map("tenants")
 }

@@ -49,7 +49,8 @@ export default function RoleEditorPage() {
       onRetry={() => void role.refetch()}
     >
       {role.data ? (
-        <RoleForm key={`${role.data.id}:${String(role.data.version)}`} role={role.data} />
+        // Keyed by id only: a successful save updates the role without rebuilding the form.
+        <RoleForm key={role.data.id} role={role.data} />
       ) : null}
     </ListStates>
   );

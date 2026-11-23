@@ -85,6 +85,14 @@ export const envSchema = z.object({
   ),
   /** `Secure` attribute of the refresh cookie. Unset: true when NODE_ENV=production. */
   AUTH_COOKIE_SECURE: z.preprocess(emptyToUndefined, booleanFlag.optional()),
+  /**
+   * Days an Idempotency-Key is remembered. It must cover the longest time a device may
+   * stay offline before replaying its writes (to be confirmed in Phase 5, decision D-07).
+   */
+  IDEMPOTENCY_KEY_TTL_DAYS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(365).default(30),
+  ),
   /** Maximum connections of the API pool. Every tenant transaction holds one while it runs. */
   DATABASE_POOL_MAX: z.preprocess(
     emptyToUndefined,
@@ -111,6 +119,7 @@ export interface Env {
   readonly AUTH_REFRESH_IDLE_DAYS: number;
   readonly AUTH_REFRESH_GRACE_SECONDS: number;
   readonly AUTH_COOKIE_SECURE: boolean;
+  readonly IDEMPOTENCY_KEY_TTL_DAYS: number;
 }
 
 export class EnvValidationError extends Error {
@@ -157,6 +166,7 @@ export function validateEnv(raw: Record<string, string | undefined>): Env {
     AUTH_REFRESH_IDLE_DAYS: parsed.AUTH_REFRESH_IDLE_DAYS,
     AUTH_REFRESH_GRACE_SECONDS: parsed.AUTH_REFRESH_GRACE_SECONDS,
     AUTH_COOKIE_SECURE: parsed.AUTH_COOKIE_SECURE ?? parsed.NODE_ENV === 'production',
+    IDEMPOTENCY_KEY_TTL_DAYS: parsed.IDEMPOTENCY_KEY_TTL_DAYS,
   });
 }
 

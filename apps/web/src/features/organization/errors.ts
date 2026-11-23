@@ -11,6 +11,7 @@ const REASON_LABELS = {
   parent_archived: 'organization.errors.parent_archived',
   archived: 'organization.errors.archived',
   outside_scope: 'access.errors.outside_scope',
+  id_taken: 'organization.errors.id_taken',
 } as const satisfies Record<OrganizationErrorReason, string>;
 
 /** Translated explanation of a failed organisation request. */

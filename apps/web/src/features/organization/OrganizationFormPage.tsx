@@ -9,11 +9,12 @@ import {
   PERMISSIONS,
 } from '@qhse/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useId, useMemo, useState } from 'react';
+import { type FormEvent, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, buttonClasses, PageHeader } from '../../components/ui';
 import { deviceTimeZone, getCurrentLocale } from '../../i18n';
+import { IdempotencyKeys, isApiRequestError, newClientId } from '../../lib/api';
 import { usePermissions } from '../../lib/auth';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { useUnsavedChangesWarning } from '../../lib/hooks/useUnsavedChangesWarning';
@@ -69,6 +70,9 @@ const FIELD_HINTS: Partial<
 export function OrganizationFormPage({ kind }: { kind: EntityKind }) {
   const { t } = useTranslation();
   const { id } = useParams();
+  // Bumped by an explicit reload only: the form is rebuilt from the fresh record. A
+  // successful save updates the record WITHOUT rebuilding the form (its message stays).
+  const [generation, setGeneration] = useState(0);
   const entity = useQuery({
     queryKey: organizationKeys.detail(kind, id ?? ''),
     queryFn: ({ signal }) => getEntity(kind, id ?? '', signal),
@@ -94,16 +98,31 @@ export function OrganizationFormPage({ kind }: { kind: EntityKind }) {
     >
       {entity.data ? (
         <EntityForm
-          key={`${entity.data.id}:${String(entity.data.version)}`}
+          key={`${entity.data.id}:${String(generation)}`}
           kind={kind}
           entity={entity.data}
+          onReloaded={() => setGeneration((value) => value + 1)}
         />
       ) : null}
     </ListStates>
   );
 }
 
-function EntityForm({ kind, entity }: { kind: EntityKind; entity?: EntityView }) {
+function isStaleVersion(error: unknown): boolean {
+  return (
+    isApiRequestError(error) &&
+    (error.apiError?.details as { reason?: unknown } | undefined)?.reason === 'stale_version'
+  );
+}
+
+interface EntityFormProps {
+  kind: EntityKind;
+  entity?: EntityView;
+  /** Called once a fresh copy of the record was fetched, to rebuild the form from it. */
+  onReloaded?: () => void;
+}
+
+function EntityForm({ kind, entity, onReloaded }: EntityFormProps) {
   const { t } = useTranslation();
   const can = usePermissions();
   const navigate = useNavigate();
@@ -157,18 +176,39 @@ function EntityForm({ kind, entity }: { kind: EntityKind; entity?: EntityView })
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['organization'] });
 
+  /**
+   * Someone else changed the record: fetch its current state. The form is rebuilt from
+   * it (its key includes the version), so the user sees what was saved before retrying.
+   */
+  async function reload() {
+    if (!entity) return;
+    allowNextNavigation();
+    await queryClient.refetchQueries({ queryKey: organizationKeys.detail(kind, entity.id) });
+    onReloaded?.();
+  }
+
+  // A new record gets its identifier here, once: submitting the form again after a lost
+  // answer cannot create a second record. Each distinct write gets its own key.
+  const [clientId] = useState(newClientId);
+  const keys = useRef(new IdempotencyKeys()).current;
+
   const save = useMutation({
     mutationFn: (body: Record<string, string>) => {
-      if (!entity) return createEntity(kind, body);
+      if (!entity) {
+        const create = { ...body, id: clientId };
+        return createEntity(kind, create, keys.keyFor(['create', create]));
+      }
       // Send only what changed, with the version that was read. The parent never changes.
       const changes = Object.fromEntries(
         config.fields
           .filter((field) => field !== config.parent && body[field] !== initial[field])
           .map((field) => [field, body[field]]),
       );
-      return updateEntity(kind, entity.id, { ...changes, version: entity.version });
+      const update = { ...changes, version: entity.version };
+      return updateEntity(kind, entity.id, update, keys.keyFor(['update', entity.id, update]));
     },
     onSuccess: async (result) => {
+      keys.reset();
       await invalidate();
       queryClient.setQueryData(organizationKeys.detail(kind, result.id), result);
       setSaved(true);
@@ -183,8 +223,15 @@ function EntityForm({ kind, entity }: { kind: EntityKind; entity?: EntityView })
   });
 
   const archive = useMutation({
-    mutationFn: (toArchived: boolean) => setArchived(kind, entity?.id ?? '', toArchived),
+    mutationFn: (toArchived: boolean) =>
+      setArchived(
+        kind,
+        entity?.id ?? '',
+        toArchived,
+        keys.keyFor([toArchived ? 'archive' : 'restore', entity?.id, entity?.version]),
+      ),
     onSuccess: async (result) => {
+      keys.reset();
       await invalidate();
       queryClient.setQueryData(organizationKeys.detail(kind, result.id), result);
       setConfirmingArchive(false);
@@ -350,6 +397,11 @@ function EntityForm({ kind, entity }: { kind: EntityKind; entity?: EntityView })
             <p className="rounded-control border-2 border-danger bg-danger-surface px-3 py-2 font-medium text-danger-fg">
               {error ? describeOrganizationError(error, t) : t('organization.invalid')}
             </p>
+          ) : null}
+          {entity && isStaleVersion(error) ? (
+            <Button variant="secondary" className="mt-2" onClick={() => void reload()}>
+              {t('organization.reload')}
+            </Button>
           ) : null}
         </div>
         <div role="status">

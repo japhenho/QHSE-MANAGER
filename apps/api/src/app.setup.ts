@@ -27,7 +27,7 @@ export function configureApp(app: INestApplication): Env {
     // Exact allow-list; an empty list means no cross-origin browser access at all.
     origin: [...env.API_CORS_ORIGINS],
     credentials: true,
-    exposedHeaders: [REQUEST_ID_HEADER],
+    exposedHeaders: [REQUEST_ID_HEADER, 'Idempotent-Replayed'],
   });
 
   // Routes live under /api/v1/...

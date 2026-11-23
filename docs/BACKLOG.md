@@ -44,7 +44,7 @@ Chaque lot doit satisfaire, en plus de ses critères propres :
 | P1-09 | MFA pour les comptes privilégiés                                  | P1-08            | D-09                        | B   | Bloqué (D-09) |
 | P1-10 | i18n FR/EN et paramètres régionaux                                | P1-06            | —                           | A   | Livré         |
 | P1-11 | Design system de base                                             | Socle Phase 0    | —                           | W   | À faire       |
-| P1-12 | Idempotence et contrôle de version des écritures                  | P1-06            | —                           | A   | À faire       |
+| P1-12 | Idempotence et contrôle de version des écritures                  | P1-06            | —                           | A   | Livré         |
 | P1-13 | Stockage de fichiers et upload sécurisé                           | P1-05            | D-01 (production seulement) | C   | À faire       |
 | P1-14 | Documents, versions contrôlées et numérotation métier             | P1-13, P1-07     | D-06 (purge seulement)      | SEQ | À faire       |
 | P1-15 | Clôture de la Phase 1 : installation depuis zéro, E2E, rapport    | Tous les lots P1 | —                           | SEQ | À faire       |
@@ -250,15 +250,16 @@ Chaque lot doit satisfaire, en plus de ses critères propres :
 - **Dépendances.** P1-06. ADR 0004, § 1, 3 et 4.
 - **Contenu.** Traitement de l'en-tête `Idempotency-Key` (table des clés, écrite dans la transaction) ; acceptation d'un `id` fourni par le client à la création ; contrôle de la `version` à la modification ; prise en charge côté web (clé générée par soumission de formulaire, message en cas de conflit).
 - **Critères d'acceptation.**
-  - [ ] Même clé et même contenu envoyés deux fois : une seule ligne créée, deux réponses identiques.
-  - [ ] Même clé, contenu différent : `409 CONFLICT`.
-  - [ ] Deux requêtes simultanées avec la même clé : une seule création (test de concurrence).
-  - [ ] Création avec un `id` fourni : accepté s'il est bien formé, `400` sinon ; même `id` rejoué avec un contenu identique : pas de doublon.
-  - [ ] Un `id` déjà utilisé par un **autre tenant** produit une réponse indiscernable d'un conflit ordinaire et ne révèle rien de l'autre tenant (CC-1).
-  - [ ] Modification avec une `version` périmée : `409`, rien n'est écrasé ; l'écran propose de recharger.
-  - [ ] Une clé d'idempotence du tenant A n'a aucun effet dans le tenant B.
-  - [ ] Points laissés ouverts par l'ADR 0004 tranchés et consignés (UUID v4 en entrée, en-tête obligatoire ou non, durée de conservation de départ).
-  - [ ] CC-1 et CC-2 restent verts sur les endpoints modifiés ; CC-5, CC-6, CC-7.
+  - [x] Même clé et même contenu envoyés deux fois : une seule ligne créée, deux réponses identiques.
+  - [x] Même clé, contenu différent : `409 CONFLICT`.
+  - [x] Deux requêtes simultanées avec la même clé : une seule création (test de concurrence).
+  - [x] Création avec un `id` fourni : accepté s'il est bien formé, `400` sinon ; même `id` rejoué avec un contenu identique : pas de doublon.
+  - [x] Un `id` déjà utilisé par un **autre tenant** produit une réponse indiscernable d'un conflit ordinaire et ne révèle rien de l'autre tenant (CC-1).
+  - [x] Modification avec une `version` périmée : `409`, rien n'est écrasé ; l'écran propose de recharger.
+  - [x] Une clé d'idempotence du tenant A n'a aucun effet dans le tenant B.
+  - [x] Points laissés ouverts par l'ADR 0004 tranchés et consignés (UUID v4 en entrée, en-tête obligatoire ou non, durée de conservation de départ).
+  - [x] CC-1 et CC-2 restent verts sur les endpoints modifiés ; CC-5, CC-6, CC-7.
+- **Livré le 2026-11-23** (ADR 0004, « Résultats du lot P1-12 »). Corrigé au passage : après un enregistrement réussi, les formulaires d'organisation et de rôle se reconstruisaient et le message de confirmation disparaissait.
 
 ### P1-13 — Stockage de fichiers et upload sécurisé
 

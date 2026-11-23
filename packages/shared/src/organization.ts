@@ -13,6 +13,20 @@ const entityCode = z
 const entityName = z.string().trim().min(2).max(120);
 const version = z.number().int().min(1);
 
+/**
+ * Identifier chosen by the client at creation (offline creation, safe retry). Any RFC
+ * 9562 UUID is accepted, v4 included; the server generates a v7 when it is absent.
+ */
+const clientId = z
+  .uuid()
+  .refine(
+    (value) =>
+      value !== '00000000-0000-0000-0000-000000000000' &&
+      value.toLowerCase() !== 'ffffffff-ffff-ffff-ffff-ffffffffffff',
+    'must not be the nil or max UUID',
+  )
+  .optional();
+
 const countryCode = z
   .string()
   .trim()
@@ -35,7 +49,11 @@ function atLeastOneChange<T extends z.ZodRawShape>(shape: T) {
 
 // ---------------------------------------------------------------- companies
 
-export const createCompanySchema = z.strictObject({ code: entityCode, name: entityName });
+export const createCompanySchema = z.strictObject({
+  id: clientId,
+  code: entityCode,
+  name: entityName,
+});
 export type CreateCompanyRequest = z.infer<typeof createCompanySchema>;
 
 export const updateCompanySchema = atLeastOneChange({
@@ -47,6 +65,7 @@ export type UpdateCompanyRequest = z.infer<typeof updateCompanySchema>;
 // -------------------------------------------------------------------- sites
 
 export const createSiteSchema = z.strictObject({
+  id: clientId,
   companyId: z.uuid(),
   code: entityCode,
   name: entityName,
@@ -68,7 +87,11 @@ export type UpdateSiteRequest = z.infer<typeof updateSiteSchema>;
 
 // -------------------------------------------------------------- departments
 
-export const createDepartmentSchema = z.strictObject({ siteId: z.uuid(), name: entityName });
+export const createDepartmentSchema = z.strictObject({
+  id: clientId,
+  siteId: z.uuid(),
+  name: entityName,
+});
 export type CreateDepartmentRequest = z.infer<typeof createDepartmentSchema>;
 
 /** A department cannot be moved to another site: `siteId` is not updatable. */
@@ -143,5 +166,6 @@ export const ORGANIZATION_ERROR_REASONS = [
   'parent_archived',
   'archived',
   'outside_scope',
+  'id_taken',
 ] as const;
 export type OrganizationErrorReason = (typeof ORGANIZATION_ERROR_REASONS)[number];

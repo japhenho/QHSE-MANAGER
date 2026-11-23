@@ -4,7 +4,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-11-13.
 
 ## Phase en cours
 
-**Phase 1 — Fondations.** Lots P1-01 à P1-07 et P1-10 livrés.
+**Phase 1 — Fondations.** Lots P1-01 à P1-07, P1-10 et P1-12 livrés : la piste A (organisation) est terminée.
 
 ## Livré et vérifié
 
@@ -21,19 +21,20 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-11-13.
 - **P1-06** : entreprises, sites (pays, fuseau horaire IANA, devise, validés contre des listes de référence) et départements ; archivage logique sans suppression physique ; écrans web liste + formulaire avec recherche, tri, filtres et avertissement avant perte de saisie.
 - **P1-07** : périmètres d'accès — un rôle s'attribue sur toute l'organisation, une entreprise, un site ou un département ; filtrage centralisé (`AccessScope`), hors périmètre = introuvable ; attribution limitée au périmètre de celui qui attribue ; choix du périmètre dans l'écran Utilisateurs (ADR 0007).
 - **P1-10** : langue enregistrée sur le profil et appliquée dès la connexion sur tout appareil ; messages d'erreur traduits à partir du code stable ; dates affichées dans le fuseau du site avec le décalage ; montants selon la devise (XAF sans décimales) ; un seul registre des langues, test de complétude FR/EN et ajout d'une langue prouvé avec une langue factice.
+- **P1-12** : écritures sûres — clé d'idempotence (une seule exécution même rejouée ou simultanée), identifiant fourni par le client à la création (sans doublon, collision entre tenants indiscernable), conflit de version avec rechargement proposé à l'écran.
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0007, maquettes dans `docs/maquettes/`.
 
 Preuves du 2026-11-13 (commandes lancées à la racine) :
 
-| Commande                              | Résultat                                                                                                                                                                                      |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm build`                          | OK                                                                                                                                                                                            |
-| `pnpm lint`                           | OK                                                                                                                                                                                            |
-| `pnpm typecheck`                      | OK                                                                                                                                                                                            |
-| `pnpm test`                           | OK — shared 46, API 187, web 146                                                                                                                                                              |
-| `pnpm test:e2e` (PostgreSQL 16 local) | OK — 234 (dont profil 10, périmètres 21, organisation 38)                                                                                                                                     |
-| `pnpm format:check`                   | OK                                                                                                                                                                                            |
-| Parcours réel dans un navigateur      | OK — langue choisie sur un appareil appliquée à la connexion sur un second ; date d'un site de Lubumbashi affichée en UTC+2 depuis un appareil à Kinshasa ; erreur de code en double traduite |
+| Commande                              | Résultat                                                                                                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm build`                          | OK                                                                                                                                               |
+| `pnpm lint`                           | OK                                                                                                                                               |
+| `pnpm typecheck`                      | OK                                                                                                                                               |
+| `pnpm test`                           | OK — shared 46, API 193, web 152                                                                                                                 |
+| `pnpm test:e2e` (PostgreSQL 16 local) | OK — 259 (dont écritures sûres 25, profil 10, périmètres 21, organisation 38)                                                                    |
+| `pnpm format:check`                   | OK                                                                                                                                               |
+| Parcours réel dans un navigateur      | OK — réponse de création coupée après traitement puis nouvel essai : une seule entreprise ; conflit entre deux onglets, rechargement de la fiche |
 
 ## Non vérifié
 
@@ -53,4 +54,4 @@ Validation du cadrage, et en priorité les décisions à trancher **avant la Pha
 
 ## Prochain lot
 
-**P1-12 — Idempotence et contrôle de version des écritures** (dernier lot de la piste A). Pistes encore ouvertes : **B** — P1-08 (invitation, activation, mot de passe), puis P1-09 (MFA, bloqué par D-09) ; **C** — P1-13 (fichiers).
+Piste A terminée. Restent en Phase 1 : **B** — P1-08 (invitation, activation, désactivation, mot de passe), puis P1-09 (MFA, bloqué par D-09) ; **C** — P1-13 (stockage de fichiers), puis P1-14 (documents versionnés) ; P1-11 (design system) ; P1-15 (clôture de phase).

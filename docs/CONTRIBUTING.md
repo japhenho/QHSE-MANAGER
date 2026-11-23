@@ -20,7 +20,10 @@ Commits au format Conventional Commits, en anglais. Un lot ne se termine que si 
 2. **Permission** : `@RequirePermission(PERMISSIONS.X)` sur la route. Sans déclaration, la route répond `403`. Par défaut la permission est exigée sur toute l'organisation. Pour une ressource située dans l'organisation (rattachée à un site, un département…), déclarer `@RequirePermission(PERMISSIONS.X, { scoped: true })` **et** filtrer chaque lecture et chaque écriture avec `actor.scopeOf(PERMISSIONS.X)` (`AccessScope` : `siteFilter()`, `coversSite(...)`, etc. — ADR 0007).
 3. **Accès aux données** : uniquement `TenantDatabase.run(...)`. Le tenant vient de la session ; ne jamais le lire dans la requête.
 4. **Audit** : toute action sensible appelle `AuditService.record(tx, …)` dans la même unité de travail.
-5. **Tests obligatoires** (critères CC-1 et CC-2), avec le harnais ci-dessous.
+5. **Création** : accepter un `id` facultatif fourni par le client (schéma partagé, voir `clientId` dans `packages/shared/src/organization.ts`) ; même `id` et même contenu → renvoyer la fiche existante ; contenu différent → `409 id_taken`, identique au cas d'un `id` pris dans un autre tenant (ADR 0004).
+6. **Modification** : exiger la `version` lue et la vérifier dans le filtre de la mise à jour (`updateMany({ where: { id, version } })`), sinon `409 stale_version`.
+7. **Idempotence** : rien à faire côté API (intercepteur global). Côté web, envoyer `idempotencyKey` (classe `IdempotencyKeys`) sur toute écriture.
+8. **Tests obligatoires** (critères CC-1 et CC-2), avec le harnais ci-dessous.
 
 ## Harnais de tests d'un endpoint
 

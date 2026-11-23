@@ -283,6 +283,7 @@ export const en: Translation = {
     archive: 'Archive',
     archiveConfirm: 'Archive "{{name}}"? The record will leave the lists but stay available.',
     archiveConfirmYes: 'Yes, archive',
+    reload: 'Reload the record',
     createdAt: 'Created on {{date}}',
     createdAtHint: 'Site time ({{zone}})',
     restore: 'Restore',
@@ -301,6 +302,8 @@ export const en: Translation = {
       has_active_children: 'Archive the active items that depend on it first.',
       parent_archived: 'The parent item is archived. Restore it first.',
       archived: 'This record is archived and cannot be changed.',
+      id_taken:
+        'This record already exists with a different content. Reload the page before trying again.',
     },
   },
   home: {

@@ -292,6 +292,7 @@ export const fr = {
     archiveConfirm:
       'Archiver « {{name}} » ? La fiche disparaîtra des listes mais restera consultable.',
     archiveConfirmYes: 'Oui, archiver',
+    reload: 'Recharger la fiche',
     createdAt: 'Créé le {{date}}',
     createdAtHint: 'Heure du site ({{zone}})',
     restore: 'Restaurer',
@@ -310,6 +311,8 @@ export const fr = {
       has_active_children: "Archivez d'abord les éléments actifs qui en dépendent.",
       parent_archived: "L'élément parent est archivé. Restaurez-le d'abord.",
       archived: 'Cette fiche est archivée et ne peut pas être modifiée.',
+      id_taken:
+        'Cette fiche existe déjà avec un contenu différent. Rechargez la page avant de réessayer.',
     },
   },
   home: {
