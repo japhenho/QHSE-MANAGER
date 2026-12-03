@@ -17,6 +17,8 @@ export const PERMISSIONS = {
   ORGANIZATION_MANAGE: 'organization:manage',
   FILE_READ: 'file:read',
   FILE_UPLOAD: 'file:upload',
+  DOCUMENT_READ: 'document:read',
+  DOCUMENT_MANAGE: 'document:manage',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -49,6 +51,7 @@ export const PERMISSION_GROUPS: readonly {
     permissions: [PERMISSIONS.ORGANIZATION_READ, PERMISSIONS.ORGANIZATION_MANAGE],
   },
   { resource: 'file', permissions: [PERMISSIONS.FILE_READ, PERMISSIONS.FILE_UPLOAD] },
+  { resource: 'document', permissions: [PERMISSIONS.DOCUMENT_READ, PERMISSIONS.DOCUMENT_MANAGE] },
 ];
 
 /** Stable keys of the roles installed with every tenant. */
@@ -78,13 +81,15 @@ export const REFERENCE_ROLES: readonly {
   {
     key: 'qhse-manager',
     name: 'Responsable QHSE',
-    description: 'Consulte l’organisation, les utilisateurs, les rôles et le journal d’audit.',
+    description:
+      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit.',
     isSystem: false,
     permissions: [
       PERMISSIONS.ROLE_READ,
       PERMISSIONS.USER_READ,
       PERMISSIONS.AUDIT_LOG_READ,
       PERMISSIONS.ORGANIZATION_READ,
+      PERMISSIONS.DOCUMENT_READ,
     ],
   },
   {
