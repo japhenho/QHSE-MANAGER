@@ -9,6 +9,45 @@ const D1 = { id: 'dept-1', siteId: S1.id, companyId: C1 };
 const D2 = { id: 'dept-2', siteId: S2.id, companyId: C1 };
 const D3 = { id: 'dept-3', siteId: S3.id, companyId: C2 };
 
+describe('AccessScope — records located in a company and optionally a site', () => {
+  const companyWide = { companyId: C1, siteId: null };
+  const inS1 = { companyId: C1, siteId: S1.id };
+  const inS3 = { companyId: C2, siteId: S3.id };
+
+  it('tenant covers every place, without filter', () => {
+    expect([
+      AccessScope.TENANT.coversPlace(companyWide),
+      AccessScope.TENANT.coversPlace(inS3),
+    ]).toEqual([true, true]);
+    expect(AccessScope.TENANT.placeFilter()).toEqual({});
+  });
+
+  it('company covers the company-wide records and those of its sites', () => {
+    const scope = new AccessScope(false, [C1], [], []);
+    expect([
+      scope.coversPlace(companyWide),
+      scope.coversPlace(inS1),
+      scope.coversPlace(inS3),
+    ]).toEqual([true, true, false]);
+    expect(scope.placeFilter()).toEqual({
+      OR: [{ companyId: { in: [C1] } }, { siteId: { in: [] } }],
+    });
+  });
+
+  it('site covers its own records, not the company-wide ones', () => {
+    const scope = new AccessScope(false, [], [S1.id], []);
+    expect([scope.coversPlace(inS1), scope.coversPlace(companyWide)]).toEqual([true, false]);
+  });
+
+  it('department covers no located record; nothing matches nothing', () => {
+    const scope = new AccessScope(false, [], [], [D1.id]);
+    expect([scope.coversPlace(inS1), scope.coversPlace(companyWide)]).toEqual([false, false]);
+    expect(AccessScope.NONE.placeFilter()).toEqual({
+      OR: [{ companyId: { in: [] } }, { siteId: { in: [] } }],
+    });
+  });
+});
+
 describe('AccessScope', () => {
   it('nothing: covers nothing and its filters match nothing', () => {
     const scope = AccessScope.NONE;

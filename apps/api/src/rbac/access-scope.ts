@@ -71,6 +71,17 @@ export class AccessScope {
     );
   }
 
+  /**
+   * A record located in a company and, optionally, one of its sites (a document...).
+   * Covered by a scope on the company or on that site; a department scope covers none.
+   */
+  coversPlace(place: { companyId: string; siteId: string | null }): boolean {
+    return (
+      this.coversCompany(place.companyId) ||
+      (place.siteId !== null && this.siteIds.has(place.siteId))
+    );
+  }
+
   // ----- database filters (Prisma `where` fragments). An empty scope matches nothing.
 
   companyFilter(): object {
@@ -80,6 +91,14 @@ export class AccessScope {
   siteFilter(): object {
     if (this.tenantWide) return {};
     return { OR: [{ companyId: { in: [...this.companyIds] } }, { id: { in: [...this.siteIds] } }] };
+  }
+
+  /** Filter for records with `companyId` and an optional `siteId` (see `coversPlace`). */
+  placeFilter(): object {
+    if (this.tenantWide) return {};
+    return {
+      OR: [{ companyId: { in: [...this.companyIds] } }, { siteId: { in: [...this.siteIds] } }],
+    };
   }
 
   departmentFilter(): object {

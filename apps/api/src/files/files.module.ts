@@ -12,20 +12,23 @@ import {
   UnconfiguredStorage,
 } from './object-storage.js';
 
+/**
+ * Multipart parsing of uploads, shared by every module that receives a file. Held in
+ * memory: the size limit is enforced while receiving, the content is then checked
+ * (type, hash) before it reaches the storage.
+ */
+export function uploadOptions(env: Env) {
+  return {
+    storage: memoryStorage(),
+    // Browsers send the file name in UTF-8 without saying so (multer assumes latin1).
+    defParamCharset: 'utf8',
+    // fieldSize: the longest text field is a 500-character note (up to 4 bytes each).
+    limits: { fileSize: env.FILE_MAX_BYTES, files: 1, fields: 4, fieldSize: 2000, parts: 6 },
+  };
+}
+
 @Module({
-  imports: [
-    MulterModule.registerAsync({
-      inject: [ENV],
-      useFactory: (env: Env) => ({
-        // Held in memory: the size limit is enforced while receiving, the content is
-        // then checked (type, hash) before it reaches the storage.
-        storage: memoryStorage(),
-        // Browsers send the file name in UTF-8 without saying so (multer assumes latin1).
-        defParamCharset: 'utf8',
-        limits: { fileSize: env.FILE_MAX_BYTES, files: 1, fields: 4, fieldSize: 200, parts: 6 },
-      }),
-    }),
-  ],
+  imports: [MulterModule.registerAsync({ inject: [ENV], useFactory: uploadOptions })],
   controllers: [FilesController],
   providers: [
     FilesService,

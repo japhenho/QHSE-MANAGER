@@ -38,6 +38,16 @@ export interface ReceivedFile {
   size: number;
 }
 
+/** An uploaded content that passed the checks, ready to be stored. */
+export interface InspectedFile {
+  content: Buffer;
+  mediaType: FileMediaType;
+  sha256: string;
+  originalName: string;
+}
+
+export type ScanStatus = 'NOT_SCANNED' | 'CLEAN';
+
 /** A verified file content, ready to be sent. */
 export interface FileContent {
   name: string;
@@ -70,6 +80,13 @@ const FILE_SELECT = {
   createdAt: true,
   uploader: { select: { id: true, email: true } },
 } as const;
+
+/**
+ * Files reached through `/files`. The content of a document version is excluded: it is
+ * reached only through its document, under the document's access scope — `file:read`,
+ * a tenant-wide right, must not bypass it.
+ */
+const STANDALONE = { documentVersion: { is: null } } as const;
 
 interface FileRow {
   id: string;
@@ -141,6 +158,41 @@ export class FilesService implements OnModuleInit {
     file: ReceivedFile | undefined,
     fields: UploadFileFields,
   ): Promise<FileView> {
+    const inspected = await this.inspect(file);
+
+    // A retried upload (lost answer, unstable network) carries the same identifier: the
+    // same content gives the stored file back, a different one is a conflict.
+    if (fields.id) {
+      const existing = await this.db.run((tx) => this.find(tx, fields.id as string));
+      if (existing) return this.replayOrConflict(existing, inspected.sha256);
+    }
+
+    const scanStatus = await this.scan(inspected);
+    const id = fields.id ?? uuidv7();
+    const storageKey = await this.putContent(actor.tenantId, id, inspected);
+
+    try {
+      return await this.db.run(async (tx) => {
+        await this.recordStored(tx, actor, { id, storageKey, scanStatus, file: inspected });
+        return toFileView(await this.require(tx, id));
+      });
+    } catch (error) {
+      await this.discard(storageKey);
+      if ((error as { code?: string }).code !== UNIQUE_VIOLATION) throw error;
+      // Concurrent upload with the same identifier, or an identifier used in another
+      // tenant (invisible here): the same answer as an ordinary replay or conflict.
+      const existing = await this.db.run((tx) => this.find(tx, id));
+      if (existing) return this.replayOrConflict(existing, inspected.sha256);
+      throw fileError('id_taken', 'This identifier is already used', HttpStatus.CONFLICT);
+    }
+  }
+
+  // ------------------------------------------------------------------------------
+  // Building blocks, also used by modules whose records carry a file (documents): they
+  // store the content first, then write the file row in THEIR unit of work.
+
+  /** Checks a received upload: presence, size, type recognised from the content. */
+  async inspect(file: ReceivedFile | undefined): Promise<InspectedFile> {
     if (!this.storage.configured) throw storageNotConfigured();
     if (!file) throw fileError('file_missing', 'A file is required in the "file" field');
     if (file.size === 0) throw fileError('file_empty', 'The file is empty');
@@ -155,77 +207,104 @@ export class FilesService implements OnModuleInit {
         HttpStatus.UNSUPPORTED_MEDIA_TYPE,
       );
     }
-    const sha256 = sha256Of(content);
-    const originalName = sanitizeFileName(file.originalname, extensionOf(mediaType));
+    return {
+      content,
+      mediaType,
+      sha256: sha256Of(content),
+      originalName: sanitizeFileName(file.originalname, extensionOf(mediaType)),
+    };
+  }
 
-    // A retried upload (lost answer, unstable network) carries the same identifier: the
-    // same content gives the stored file back, a different one is a conflict.
-    if (fields.id) {
-      const existing = await this.db.run((tx) => this.find(tx, fields.id as string));
-      if (existing) return this.replayOrConflict(existing, sha256);
+  /** Antivirus analysis, when one is configured. An infected file is refused. */
+  async scan(file: InspectedFile): Promise<ScanStatus> {
+    if (!this.scanner.enabled) return 'NOT_SCANNED';
+    if ((await this.scanner.scan(file.content)) === 'infected') {
+      throw fileError(
+        'file_infected',
+        'The antivirus refused this file',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
     }
+    return 'CLEAN';
+  }
 
-    let scanStatus: 'NOT_SCANNED' | 'CLEAN' = 'NOT_SCANNED';
-    if (this.scanner.enabled) {
-      if ((await this.scanner.scan(content)) === 'infected') {
-        throw fileError(
-          'file_infected',
-          'The antivirus refused this file',
-          HttpStatus.UNPROCESSABLE_ENTITY,
-        );
-      }
-      scanStatus = 'CLEAN';
-    }
+  /**
+   * Sends the content to the storage, outside any unit of work (slow call), and returns
+   * its key. A fresh suffix for every attempt: two concurrent uploads under the same
+   * identifier can never overwrite each other's content.
+   */
+  async putContent(tenantId: string, fileId: string, file: InspectedFile): Promise<string> {
+    const storageKey = `tenants/${tenantId}/files/${fileId}/${uuidv7()}`;
+    await this.storage.put(storageKey, file.content, file.mediaType);
+    return storageKey;
+  }
 
-    const id = fields.id ?? uuidv7();
-    // A fresh suffix for every attempt: two concurrent uploads under the same identifier
-    // can never overwrite each other's content.
-    const storageKey = `tenants/${actor.tenantId}/files/${id}/${uuidv7()}`;
-    await this.storage.put(storageKey, content, mediaType);
+  /** Writes the file row and its audit event in the caller's unit of work. */
+  async recordStored(
+    tx: TenantTransaction,
+    actor: Actor,
+    stored: { id: string; storageKey: string; scanStatus: ScanStatus; file: InspectedFile },
+  ): Promise<void> {
+    const { id, storageKey, scanStatus, file } = stored;
+    await tx.storedFile.create({
+      data: {
+        id,
+        tenantId: actor.tenantId,
+        storageKey,
+        originalName: file.originalName,
+        mediaType: file.mediaType,
+        sizeBytes: file.content.byteLength,
+        sha256: file.sha256,
+        scanStatus,
+        uploadedBy: actor.userId,
+      },
+    });
+    await this.audit.record(tx, {
+      action: 'file.uploaded',
+      resource: { type: 'file', id },
+      metadata: {
+        mediaType: file.mediaType,
+        sizeBytes: file.content.byteLength,
+        sha256: file.sha256,
+        scanStatus,
+      },
+    });
+  }
 
-    try {
-      return await this.db.run(async (tx) => {
-        await tx.storedFile.create({
-          data: {
-            id,
-            tenantId: actor.tenantId,
-            storageKey,
-            originalName,
-            mediaType,
-            sizeBytes: content.byteLength,
-            sha256,
-            scanStatus,
-            uploadedBy: actor.userId,
-          },
-        });
-        await this.audit.record(tx, {
-          action: 'file.uploaded',
-          resource: { type: 'file', id },
-          metadata: { mediaType, sizeBytes: content.byteLength, sha256, scanStatus },
-        });
-        return toFileView(await this.require(tx, id));
-      });
-    } catch (error) {
-      await this.storage.delete(storageKey).catch(() => undefined);
-      if ((error as { code?: string }).code !== UNIQUE_VIOLATION) throw error;
-      // Concurrent upload with the same identifier, or an identifier used in another
-      // tenant (invisible here): the same answer as an ordinary replay or conflict.
-      const existing = await this.db.run((tx) => this.find(tx, id));
-      if (existing) return this.replayOrConflict(existing, sha256);
-      throw fileError('id_taken', 'This identifier is already used', HttpStatus.CONFLICT);
-    }
+  /** Removes content whose row was never written (the unit of work failed). */
+  async discard(storageKey: string): Promise<void> {
+    await this.storage.delete(storageKey).catch(() => undefined);
+  }
+
+  /**
+   * Signs a download link. The CALLER has checked the permission and recorded why the
+   * link is issued; the content route checks the link, the file and its integrity.
+   */
+  signLink(actor: Actor, fileId: string): FileDownloadLink {
+    if (!this.storage.configured) throw storageNotConfigured();
+    const expiresAt =
+      Math.floor(this.clock.now().getTime() / 1000) + this.env.FILE_DOWNLOAD_URL_TTL_SECONDS;
+    const token = signDownloadToken(
+      { tenantId: actor.tenantId, fileId, userId: actor.userId, expiresAt },
+      this.env.AUTH_JWT_SECRET,
+    );
+    return {
+      url: `${this.env.API_PUBLIC_URL}/api/v1/files/content/${token}`,
+      expiresAt: new Date(expiresAt * 1000).toISOString(),
+    };
   }
 
   async list(query: FileListQuery): Promise<Paginated<FileView>> {
     return this.db.run(async (tx) => {
       const [rows, total] = await Promise.all([
         tx.storedFile.findMany({
+          where: STANDALONE,
           select: FILE_SELECT,
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
           skip: (query.page - 1) * query.pageSize,
           take: query.pageSize,
         }),
-        tx.storedFile.count(),
+        tx.storedFile.count({ where: STANDALONE }),
       ]);
       return { items: rows.map(toFileView), page: query.page, pageSize: query.pageSize, total };
     });
@@ -238,24 +317,16 @@ export class FilesService implements OnModuleInit {
   /** Issues a link valid FILE_DOWNLOAD_URL_TTL_SECONDS, after the permission check. */
   async issueDownloadLink(actor: Actor, id: string): Promise<FileDownloadLink> {
     if (!this.storage.configured) throw storageNotConfigured();
-    const expiresAt =
-      Math.floor(this.clock.now().getTime() / 1000) + this.env.FILE_DOWNLOAD_URL_TTL_SECONDS;
+    const link = this.signLink(actor, id);
     await this.db.run(async (tx) => {
       await this.require(tx, id);
       await this.audit.record(tx, {
         action: 'file.download_link_issued',
         resource: { type: 'file', id },
-        metadata: { expiresAt: new Date(expiresAt * 1000).toISOString() },
+        metadata: { expiresAt: link.expiresAt },
       });
     });
-    const token = signDownloadToken(
-      { tenantId: actor.tenantId, fileId: id, userId: actor.userId, expiresAt },
-      this.env.AUTH_JWT_SECRET,
-    );
-    return {
-      url: `${this.env.API_PUBLIC_URL}/api/v1/files/content/${token}`,
-      expiresAt: new Date(expiresAt * 1000).toISOString(),
-    };
+    return link;
   }
 
   /**
@@ -300,8 +371,9 @@ export class FilesService implements OnModuleInit {
     );
   }
 
+  /** A file of this module: the content of a document version is reached through it. */
   private find(tx: TenantTransaction, id: string): Promise<FileRow | null> {
-    return tx.storedFile.findUnique({ where: { id }, select: FILE_SELECT });
+    return tx.storedFile.findFirst({ where: { AND: [{ id }, STANDALONE] }, select: FILE_SELECT });
   }
 
   private async require(tx: TenantTransaction, id: string): Promise<FileRow> {
