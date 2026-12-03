@@ -24,6 +24,8 @@ export const ROUTES = {
   forgotPassword: '/forgot-password',
   account: '/account',
   systemStatus: '/system-status',
+  /** Development builds only (component catalogue). */
+  designSystem: '/design-system',
   organization: '/organization',
   companies: '/organization/companies',
   companyNew: '/organization/companies/new',

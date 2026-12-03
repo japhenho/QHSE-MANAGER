@@ -1,8 +1,7 @@
 import { PASSWORD_MIN_LENGTH } from '@qhse/shared';
 import { type FormEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui';
-import { FIELD_CLASSES } from './PublicPage';
+import { Button, fieldClasses } from '../../components/ui';
 
 interface NewPasswordFormProps {
   submitLabel: string;
@@ -41,7 +40,7 @@ export function NewPasswordForm({ submitLabel, busy, onSubmit, before }: NewPass
           id={`${id}-new`}
           type="password"
           autoComplete="new-password"
-          className={FIELD_CLASSES}
+          className={fieldClasses()}
           value={password}
           disabled={busy}
           aria-invalid={problem !== undefined || undefined}
@@ -60,7 +59,7 @@ export function NewPasswordForm({ submitLabel, busy, onSubmit, before }: NewPass
           id={`${id}-confirm`}
           type="password"
           autoComplete="new-password"
-          className={FIELD_CLASSES}
+          className={fieldClasses()}
           value={confirm}
           disabled={busy}
           aria-invalid={problem !== undefined || undefined}

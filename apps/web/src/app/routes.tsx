@@ -76,6 +76,16 @@ export const routes: RouteObject[] = [
                 path: ROUTES.account,
                 ...lazyPage(() => import('../features/account/AccountPage')),
               },
+              // Internal component catalogue: absent from production builds.
+              // The build mode, not `DEV`: the shared root .env sets NODE_ENV=development.
+              ...(import.meta.env.MODE !== 'production'
+                ? [
+                    {
+                      path: ROUTES.designSystem,
+                      ...lazyPage(() => import('../features/design-system/DesignSystemPage')),
+                    },
+                  ]
+                : []),
               {
                 path: ROUTES.systemStatus,
                 ...lazyPage(() => import('../features/system-status/SystemStatusPage')),

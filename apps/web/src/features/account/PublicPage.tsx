@@ -33,22 +33,3 @@ export function PublicPage({
     </div>
   );
 }
-
-export const FIELD_CLASSES =
-  'min-h-touch-lg w-full rounded-control border-2 border-line-strong bg-surface-sunken px-3 text-base text-fg ' +
-  'aria-invalid:border-danger';
-
-export function Notice({
-  tone,
-  children,
-}: {
-  tone: 'danger' | 'success' | 'info';
-  children: ReactNode;
-}) {
-  const classes = {
-    danger: 'border-danger bg-danger-surface text-danger-fg',
-    success: 'border-success bg-success-surface text-success-fg',
-    info: 'border-info bg-info-surface text-info-fg',
-  }[tone];
-  return <p className={`rounded-control border-2 px-3 py-2 font-medium ${classes}`}>{children}</p>;
-}

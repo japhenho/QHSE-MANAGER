@@ -16,6 +16,7 @@ import { Button, buttonClasses, PageHeader } from '../../components/ui';
 import { deviceTimeZone, getCurrentLocale } from '../../i18n';
 import { IdempotencyKeys, isApiRequestError, newClientId } from '../../lib/api';
 import { usePermissions } from '../../lib/auth';
+import { UnsavedChangesDialog } from '../../components/UnsavedChangesDialog';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { useUnsavedChangesWarning } from '../../lib/hooks/useUnsavedChangesWarning';
 import { ListStates } from '../access/ListStates';
@@ -355,27 +356,7 @@ function EntityForm({ kind, entity, onReloaded }: EntityFormProps) {
         }
       />
 
-      {blocker.state === 'blocked' ? (
-        <div
-          role="alertdialog"
-          aria-labelledby={`${formId}-unsaved-title`}
-          aria-describedby={`${formId}-unsaved-body`}
-          className="mb-4 rounded-card border-2 border-warning bg-warning-surface p-4 text-warning-fg"
-        >
-          <p id={`${formId}-unsaved-title`} className="text-lg font-semibold">
-            {t('organization.unsaved.title')}
-          </p>
-          <p id={`${formId}-unsaved-body`}>{t('organization.unsaved.body')}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button autoFocus onClick={() => blocker.reset()}>
-              {t('organization.unsaved.stay')}
-            </Button>
-            <Button variant="secondary" onClick={() => blocker.proceed()}>
-              {t('organization.unsaved.leave')}
-            </Button>
-          </div>
-        </div>
-      ) : null}
+      <UnsavedChangesDialog blocker={blocker} />
 
       <form
         noValidate

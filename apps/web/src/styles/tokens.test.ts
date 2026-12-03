@@ -35,10 +35,20 @@ const TEXT_PAIRS: [string, string][] = [
   ['danger-fg', 'danger-surface'],
   ['info-fg', 'info-surface'],
   ['neutral-fg', 'neutral-surface'],
+  // Form controls, field messages and links (P1-11).
+  ['fg', 'surface-sunken'],
+  ['fg-muted', 'surface-sunken'],
+  ['danger-fg', 'surface'],
+  ['primary', 'surface'],
+  ['primary', 'page'],
+  ['on-primary', 'primary-hover'],
+  ['on-primary', 'primary-active'],
 ];
 
 const INDICATOR_PAIRS: [string, string][] = [
   ['line-strong', 'surface'],
+  ['line-strong', 'surface-sunken'],
+  ['danger', 'surface-sunken'],
   ['focus', 'surface'],
   ['focus', 'page'],
   ['focus-on-chrome', 'chrome'],

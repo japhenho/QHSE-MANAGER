@@ -5,6 +5,7 @@ import { translations } from '../../i18n/locales';
 import { identityWith, jsonResponse, renderApp } from '../../test/render-app';
 
 const fr = translations.fr.organization;
+const frCommon = translations.fr.common;
 const en = translations.en.organization;
 
 const COMPANY: CompanyView = {
@@ -126,7 +127,7 @@ describe('organisation lists', () => {
     await screen.findByRole('table');
 
     const sortByCode = screen.getByRole('button', {
-      name: fr.sortBy.replace('{{column}}', fr.fields.code),
+      name: frCommon.sortBy.replace('{{column}}', fr.fields.code),
     });
     await user.click(sortByCode);
     await waitFor(() => expect(calls.at(-1)?.search.get('sort')).toBe('code'));
@@ -454,10 +455,10 @@ describe('unsaved changes', () => {
     await user.click(screen.getByRole('link', { name: fr.companies.back }));
 
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent(fr.unsaved.title);
+    expect(dialog).toHaveTextContent(frCommon.unsaved.title);
     expect(router.state.location.pathname).toBe(`/organization/companies/${COMPANY.id}`);
 
-    await user.click(within(dialog).getByRole('button', { name: fr.unsaved.stay }));
+    await user.click(within(dialog).getByRole('button', { name: frCommon.unsaved.stay }));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(screen.getByLabelText(fr.fields.name)).toHaveValue('ACME Congo SA');
   });
@@ -468,7 +469,7 @@ describe('unsaved changes', () => {
 
     await user.type(await screen.findByLabelText(fr.fields.name), ' SA');
     await user.click(screen.getByRole('link', { name: fr.companies.back }));
-    await user.click(await screen.findByRole('button', { name: fr.unsaved.leave }));
+    await user.click(await screen.findByRole('button', { name: frCommon.unsaved.leave }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/organization/companies'));
   });

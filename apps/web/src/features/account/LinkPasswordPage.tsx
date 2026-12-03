@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { ROUTES } from '../../app/navigation';
-import { buttonClasses } from '../../components/ui';
+import { buttonClasses, Notice } from '../../components/ui';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { activateAccount, resetPassword } from './api';
 import { describeAccountError } from './errors';
 import { NewPasswordForm } from './NewPasswordForm';
-import { Notice, PublicPage } from './PublicPage';
+import { PublicPage } from './PublicPage';
 
 const TOKEN = /^[0-9a-f-]{36}\.[A-Za-z0-9_-]{43}$/;
 

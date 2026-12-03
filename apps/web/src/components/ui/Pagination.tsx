@@ -16,18 +16,18 @@ export function Pagination({ page, pageSize, total, onChange }: PaginationProps)
 
   return (
     <nav
-      aria-label={t('access.pagination.label')}
+      aria-label={t('common.pagination.label')}
       className="mt-4 flex flex-wrap items-center justify-between gap-3"
     >
       <p className="text-sm text-fg-muted" aria-live="polite">
-        {t('access.pagination.status', { page, pages, total })}
+        {t('common.pagination.status', { page, pages, total })}
       </p>
       <div className="flex gap-2">
         <Button variant="secondary" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-          {t('access.pagination.previous')}
+          {t('common.pagination.previous')}
         </Button>
         <Button variant="secondary" disabled={page >= pages} onClick={() => onChange(page + 1)}>
-          {t('access.pagination.next')}
+          {t('common.pagination.next')}
         </Button>
       </div>
     </nav>

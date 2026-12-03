@@ -1,11 +1,10 @@
 import { type DocumentVersionView, type DocumentView, formatFileSize } from '@qhse/shared';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, buttonClasses } from '../../components/ui';
+import { Button, buttonClasses, Notice } from '../../components/ui';
 import { UploadIcon } from '../../components/ui/icons';
 import { getCurrentLocale } from '../../i18n';
 import { newClientId } from '../../lib/api';
-import { Notice } from '../account/PublicPage';
 import { addVersion } from './api';
 import { describeDocumentError, documentErrorReason } from './errors';
 import { fileErrorReason } from '../files/errors';

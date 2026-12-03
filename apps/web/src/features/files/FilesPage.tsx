@@ -8,12 +8,11 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, PageHeader, Pagination } from '../../components/ui';
+import { Badge, Button, Notice, PageHeader, Pagination } from '../../components/ui';
 import { DownloadIcon } from '../../components/ui/icons';
 import { deviceTimeZone, getCurrentLocale } from '../../i18n';
 import { usePermissions } from '../../lib/auth';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
-import { Notice } from '../account/PublicPage';
 import { ListStates } from '../access/ListStates';
 import { FILES_PAGE_SIZE, fileKeys, getFilePolicy, listFiles, requestDownloadLink } from './api';
 import { describeFileError } from './errors';

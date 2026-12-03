@@ -10,14 +10,13 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { Badge, Button, buttonClasses, PageHeader, Pagination } from '../../components/ui';
+import { Badge, Button, buttonClasses, Notice, PageHeader, Pagination } from '../../components/ui';
 import { DownloadIcon } from '../../components/ui/icons';
 import { ROUTES } from '../../app/navigation';
 import { deviceTimeZone, getCurrentLocale } from '../../i18n';
 import { IdempotencyKeys } from '../../lib/api';
 import { usePermissions } from '../../lib/auth';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
-import { Notice } from '../account/PublicPage';
 import { ListStates } from '../access/ListStates';
 import {
   documentKeys,

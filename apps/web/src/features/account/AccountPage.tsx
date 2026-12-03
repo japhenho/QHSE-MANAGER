@@ -1,12 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, PageHeader } from '../../components/ui';
+import { Card, fieldClasses, Notice, PageHeader } from '../../components/ui';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { changePassword } from './api';
 import { describeAccountError } from './errors';
 import { NewPasswordForm } from './NewPasswordForm';
-import { FIELD_CLASSES, Notice } from './PublicPage';
 
 export default function AccountPage() {
   const { t } = useTranslation();
@@ -54,7 +53,7 @@ export default function AccountPage() {
                   id={`${id}-current`}
                   type="password"
                   autoComplete="current-password"
-                  className={FIELD_CLASSES}
+                  className={fieldClasses()}
                   value={current}
                   disabled={change.isPending}
                   onChange={(event) => setCurrent(event.target.value)}

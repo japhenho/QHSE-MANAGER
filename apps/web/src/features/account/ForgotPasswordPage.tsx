@@ -4,11 +4,11 @@ import { type FormEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../app/navigation';
-import { Button, buttonClasses } from '../../components/ui';
+import { Button, buttonClasses, fieldClasses, Notice } from '../../components/ui';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { forgotPassword } from './api';
 import { describeAccountError } from './errors';
-import { FIELD_CLASSES, Notice, PublicPage } from './PublicPage';
+import { PublicPage } from './PublicPage';
 
 function rememberedOrganization(): string {
   try {
@@ -60,7 +60,7 @@ export default function ForgotPasswordPage() {
             </label>
             <input
               id={`${id}-org`}
-              className={FIELD_CLASSES}
+              className={fieldClasses()}
               autoComplete="organization"
               autoCapitalize="none"
               value={organization}
@@ -76,7 +76,7 @@ export default function ForgotPasswordPage() {
               type="email"
               autoComplete="username"
               autoCapitalize="none"
-              className={FIELD_CLASSES}
+              className={fieldClasses()}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
