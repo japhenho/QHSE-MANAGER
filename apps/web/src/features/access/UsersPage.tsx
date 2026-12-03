@@ -279,7 +279,7 @@ function UserRow({
                   disabled={busy}
                   aria-label={t('users.removeAssignment', { email: user.email, role, scope })}
                   onClick={() => onRemove(assignment.id)}
-                  className="inline-flex size-touch items-center justify-center rounded-control hover:bg-danger-surface hover:text-danger-fg disabled:opacity-60"
+                  className="inline-flex size-touch shrink-0 items-center justify-center rounded-control hover:bg-danger-surface hover:text-danger-fg disabled:opacity-60"
                 >
                   <CloseIcon className="size-5" />
                 </button>
