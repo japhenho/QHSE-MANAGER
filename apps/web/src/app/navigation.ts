@@ -1,6 +1,7 @@
 import { PERMISSIONS, type PermissionKey } from '@qhse/shared';
 import {
   ActivityIcon,
+  BookIcon,
   BuildingIcon,
   FileIcon,
   HomeIcon,
@@ -39,6 +40,9 @@ export const ROUTES = {
   users: '/users',
   auditLog: '/audit-log',
   files: '/files',
+  documents: '/documents',
+  documentNew: '/documents/new',
+  document: '/documents/:id',
 } as const;
 
 export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
@@ -62,6 +66,11 @@ export interface NavItem {
   readonly permission?: PermissionKey;
   /** True when holding the permission on any scope (a site, a department…) is enough. */
   readonly anyScope?: boolean;
+}
+
+/** Path of one document's page. */
+export function documentPath(id: string): string {
+  return ROUTES.document.replace(':id', id);
 }
 
 /** Path of one role's page. */
@@ -112,6 +121,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.auditLog',
     icon: ScrollIcon,
     permission: PERMISSIONS.AUDIT_LOG_READ,
+  },
+  {
+    id: 'documents',
+    path: ROUTES.documents,
+    labelKey: 'nav.documents',
+    icon: BookIcon,
+    permission: PERMISSIONS.DOCUMENT_READ,
+    anyScope: true,
   },
   {
     id: 'files',

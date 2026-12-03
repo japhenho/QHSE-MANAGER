@@ -143,6 +143,13 @@ export const FileIcon = createIcon(
   </>,
 );
 
+export const BookIcon = createIcon(
+  <>
+    <path d="M5 4a1 1 0 0 1 1-1h12v16H6a1 1 0 0 0-1 1z" />
+    <path d="M5 20a1 1 0 0 0 1 1h12v-2M9 7h6M9 11h4" />
+  </>,
+);
+
 export const UploadIcon = createIcon(
   <>
     <path d="M12 16V4" />

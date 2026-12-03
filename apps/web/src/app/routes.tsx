@@ -145,6 +145,28 @@ export const routes: RouteObject[] = [
                   { path: ROUTES.files, ...lazyPage(() => import('../features/files/FilesPage')) },
                 ],
               },
+              {
+                element: <RequirePermission permission={PERMISSIONS.DOCUMENT_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.documents,
+                    ...lazyPage(() => import('../features/documents/DocumentsPage')),
+                  },
+                  {
+                    path: ROUTES.document,
+                    ...lazyPage(() => import('../features/documents/DocumentDetailPage')),
+                  },
+                ],
+              },
+              {
+                element: <RequirePermission permission={PERMISSIONS.DOCUMENT_MANAGE} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.documentNew,
+                    ...lazyPage(() => import('../features/documents/DocumentNewPage')),
+                  },
+                ],
+              },
               { path: '*', ...lazyPage(() => import('../features/not-found/NotFoundPage')) },
             ],
           },

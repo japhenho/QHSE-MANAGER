@@ -15,6 +15,8 @@ export const PERMISSION_LABELS = {
   'organization:manage': 'access.permissions.organization_manage',
   'file:read': 'access.permissions.file_read',
   'file:upload': 'access.permissions.file_upload',
+  'document:read': 'access.permissions.document_read',
+  'document:manage': 'access.permissions.document_manage',
 } as const satisfies Record<PermissionKey, string>;
 
 export const GROUP_LABELS = {
@@ -23,6 +25,7 @@ export const GROUP_LABELS = {
   'audit-log': 'access.groups.audit_log',
   organization: 'access.groups.organization',
   file: 'access.groups.file',
+  document: 'access.groups.document',
 } as const;
 
 const REFERENCE_ROLE_LABELS = {
