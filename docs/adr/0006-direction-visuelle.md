@@ -12,7 +12,7 @@ Trois directions ont été proposées : A « Salle de contrôle » (sombre, cent
 
 - Thème sombre unique, défini par les jetons de `apps/web/src/styles/index.css`. Les composants n'utilisent que ces jetons sémantiques.
 - Typographies : Barlow (texte), Barlow Condensed (titres), IBM Plex Mono (références et chiffres). Elles sont **embarquées dans l'application** (paquets `@fontsource`), sans appel à un service externe, pour fonctionner en installation privée et en connectivité faible.
-- Les contrastes sont garantis par un test (`apps/web/src/styles/tokens.test.ts`) : texte ≥ 7:1, indicateurs ≥ 3:1.
+- Les contrastes sont garantis par un test (`apps/web/src/styles/tokens.test.ts`) : texte ≥ 7:1, indicateurs ≥ 3:1. Le lot P1-11 y a ajouté les couples des champs, des messages d'erreur, des liens et des états survolé / pressé du bouton principal ; `primary-active` est passé de `#2fa9b6` (6,6:1) à `#38b4c1` (7,5:1) pour tenir l'objectif.
 - La vue 3D du site (maquette avec repères de permis, incidents, personnel) est l'écran d'accueil cible. Elle sera construite quand les données de sites existeront (après P1-06), avec une alternative en liste accessible ; elle n'est pas livrée par ce lot.
 
 ## Alternatives envisagées

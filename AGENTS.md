@@ -67,6 +67,8 @@ docs/           Documentation projet, ADR, prompt maître
 - **Prisma refuse `migrate reset` lancé par un agent** : pour repartir de zéro en local, supprimer et recréer la base de développement avec `pnpm db:init`, puis `pnpm db:migrate`.
 - **Schéma Prisma réparti** : un fichier par domaine dans `apps/api/prisma/schema/`. Les migrations restent une séquence unique : jamais deux lots parallèles qui en créent sans intégration une par une.
 - `packages/shared` doit être construit avant lint/typecheck/tests des applications (les scripts racine le font).
+- **Composants web communs** (`apps/web/src/components/ui`, P1-11) : champs, `DataTable`, `SearchBar`, `DataStates`, `Notice`, `ConfirmDialog` ; catalogue sur `/design-system` (développement seulement). Ne pas recopier de classes d'un écran à l'autre.
+- **Ne pas remettre `NODE_ENV` dans le `.env` racine** : Vite le lit aussi et produirait un bundle de développement ; le build de production échoue dans ce cas (`vite.config.ts`). Pour du code réservé au développement, tester `import.meta.env.MODE`, pas `DEV`.
 - Tailwind 4 se configure en CSS (`apps/web/src/styles/index.css`), pas dans un `tailwind.config.js`.
 - Versions de bibliothèques très récentes : vérifier la documentation actuelle avant d'utiliser une API de mémoire.
 

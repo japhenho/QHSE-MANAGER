@@ -106,6 +106,11 @@ Pour simuler le temps (expiration, verrouillage) : `FakeClock`, passé à `creat
 1. Route dans `apps/web/src/app/routes.tsx`, sous `RequirePermission` si elle demande un droit.
 2. Entrée de menu dans `NAV_ITEMS` (`navigation.ts`) avec sa `permission`.
 3. Textes dans `i18n/locales/fr.ts` **et** `en.ts` ; aucun texte en dur.
-4. États de chargement, d'erreur et vide (composant `ListStates` pour les listes).
-5. Formulaire : validation avec le schéma partagé avant l'appel, envoi de la `version` lue, et `useUnsavedChangesWarning(dirty)` pour avertir avant une perte de saisie (appeler `allowNextNavigation()` juste avant la redirection qui suit un enregistrement réussi).
+4. Composants communs de `components/ui` (catalogue vivant : `/design-system`, servi en développement seulement), jamais de classes recopiées d'un autre écran :
+   - champs : `TextField`, `SelectField`, `TextAreaField`, `Checkbox` (libellé, aide et erreur reliés au champ ; erreur passée en `error`, jamais par la seule couleur) ; `FormField` pour un contrôle particulier ;
+   - listes : `SearchBar` (recherche à la soumission, filtres en enfants), `DataTable` (colonnes typées, tri annoncé par `aria-sort`), `Pagination`, et `DataStates` pour les états chargement / erreur / vide (`ListStates` dans les modules d'accès) ;
+   - messages : `Notice` dans une zone `role="alert"` ou `role="status"` déjà présente avant le message ; `Badge` pour un statut ;
+   - confirmation : `ConfirmDialog` (modale, focus sur « Annuler », Échap, retour du focus) ; `UnsavedChangesDialog` avec `useUnsavedChangesWarning`.
+     Un composant affiche seulement les textes qu'on lui passe (test « no hard-coded text ») ; tout élément interactif fait au moins 44 × 44 px (`min-h-touch`, `size-touch`, et `shrink-0` dans un conteneur flexible).
+5. Formulaire : validation avec le schéma partagé avant l'appel, envoi de la `version` lue, et `useUnsavedChangesWarning(dirty)` avec `<UnsavedChangesDialog blocker={blocker} />` pour avertir avant une perte de saisie (appeler `allowNextNavigation()` juste avant la redirection qui suit un enregistrement réussi).
 6. Tests avec `renderApp(chemin, { status: 'authenticated', identity: identityWith([...]) })`.

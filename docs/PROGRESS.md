@@ -4,11 +4,11 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-03.
 
 ## Phase en cours
 
-**Phase 1 — Fondations.** Lots P1-01 à P1-08, P1-10, P1-12, P1-13 et P1-14 livrés. Restent P1-09 (bloqué par D-09), P1-11 et la clôture P1-15.
+**Phase 1 — Fondations.** Lots P1-01 à P1-08 et P1-10 à P1-14 livrés. Restent P1-09 (bloqué par D-09) et la clôture P1-15.
 
 ## Lot en cours
 
-Aucun : P1-14 est livré. Voir « Prochain lot ».
+Aucun : P1-11 est livré. Voir « Prochain lot ».
 
 ## Livré et vérifié
 
@@ -29,7 +29,19 @@ Aucun : P1-14 est livré. Voir « Prochain lot ».
 - **P1-08** : gestion des comptes — invitation par lien à usage unique (remis à l'administrateur tant qu'aucun e-mail n'est configuré, envoyé en FR/EN par SMTP sinon), activation, désactivation et réactivation avec fermeture des sessions, mot de passe oublié à réponse identique, réinitialisation par un administrateur, changement de son propre mot de passe, politique de mot de passe côté serveur, limitation de débit des routes publiques ; écrans Activation, Réinitialisation, Mot de passe oublié et Mon compte.
 - **P1-13** : stockage de fichiers compatible S3 (MinIO), bucket privé ; type reconnu sur le contenu (un exécutable renommé en `.pdf` est refusé), taille maximale et liste de types configurables, nom assaini simple métadonnée, clé générée par le serveur et préfixée par le tenant, empreinte SHA-256 vérifiée avant chaque téléchargement, lien de téléchargement signé par l'API valable 5 minutes et absent des journaux, fichiers immuables, reprise d'un envoi sans doublon ; écran « Fichiers » avec dépôt (progression, annulation, reprise) et téléchargement. **Aucun antivirus** : point d'extension seulement (ADR 0008).
 - **P1-14** : documents rattachés à une entreprise ou à un site, numéro lisible attribué par le serveur (`PRO-0001`, séquence par tenant et par type, sans doublon sous 50 créations simultanées, rendu si la création est annulée, jamais réattribué) ; versions successives publiées avec contrôle de version, immuables en base, une seule courante (index unique partiel), anciennes versions téléchargeables avec traçage ; fichiers d'un document accessibles seulement par le document ; écrans Documents (liste, création, fiche avec dépôt de version et historique) en FR/EN. Choix de conception : ADR 0004 « Résultats du lot P1-14 », complément de l'ADR 0008, `docs/ROLES-PERMISSIONS.md`.
+- **P1-11** : composants communs accessibles dans `apps/web/src/components/ui` — champs (texte, liste, zone de texte, case à cocher) avec aide et erreur reliées, message d'état, boîte de dialogue modale et confirmation, tableau triable, barre de recherche, états chargement / erreur / vide ; page de démonstration interne `/design-system`, absente du build de production ; écrans Documents et Organisation migrés, confirmation « modifications non enregistrées » devenue une vraie modale. Le build de production ne livre plus la version de développement de React (le `.env` racine fixait `NODE_ENV=development`).
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0008, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-03, lot P1-11 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build` | OK                                                                                                                                                                                                                                                                                                                                         |
+| `pnpm test`                                                      | OK — shared 60, API 249, web 244 (dont 57 nouveaux : composants, contraste, page de démonstration)                                                                                                                                                                                                                                         |
+| `pnpm test:e2e`                                                  | OK — 331                                                                                                                                                                                                                                                                                                                                   |
+| Taille du bundle (`NODE_ENV=production` des deux côtés)          | avant 680,6 Kio, initial 174,3 Kio gzip ; après 686,2 Kio, initial 178,2 Kio gzip                                                                                                                                                                                                                                                          |
+| Build de production avec `NODE_ENV=development` dans le `.env`   | refusé avec un message explicite                                                                                                                                                                                                                                                                                                           |
+| Navigateur à 360 px (Chromium)                                   | aucun défilement horizontal ni élément interactif sous 44 × 44 px sur `/design-system`, Documents (liste, création), Organisation (entreprises, sites), Utilisateurs, Fichiers ; boîte de confirmation : focus sur « Annuler », Tab reste dans la boîte, Échap ferme et rend le focus ; avertissement de perte de saisie affiché en modale |
 
 Preuves du 2026-12-03, lot P1-14 (commandes lancées à la racine) :
 
@@ -78,4 +90,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-Recommandé : **P1-11** (design system : reste à faire décrit dans le backlog), puis **P1-15** (clôture de phase), qui exige une CI verte, donc une branche `main` ou une pull request sur le dépôt distant. P1-09 (MFA) reste bloqué par D-09 et peut être reporté avec mention explicite dans le rapport de phase.
+**P1-15** (clôture de la Phase 1). Elle exige une CI verte, donc une branche `main` ou une pull request sur le dépôt distant, et une installation rejouée depuis le README. P1-09 (MFA) reste bloqué par D-09 : à reporter avec mention explicite dans le rapport de phase si la décision n'est pas prise.

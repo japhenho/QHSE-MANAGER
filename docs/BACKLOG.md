@@ -43,7 +43,7 @@ Chaque lot doit satisfaire, en plus de ses critères propres :
 | P1-08 | Gestion des utilisateurs : invitation, activation, mot de passe   | P1-05            | D-03 (production seulement) | B   | Livré         |
 | P1-09 | MFA pour les comptes privilégiés                                  | P1-08            | D-09                        | B   | Bloqué (D-09) |
 | P1-10 | i18n FR/EN et paramètres régionaux                                | P1-06            | —                           | A   | Livré         |
-| P1-11 | Design system de base                                             | Socle Phase 0    | —                           | W   | À faire       |
+| P1-11 | Design system de base                                             | Socle Phase 0    | —                           | W   | Livré         |
 | P1-12 | Idempotence et contrôle de version des écritures                  | P1-06            | —                           | A   | Livré         |
 | P1-13 | Stockage de fichiers et upload sécurisé                           | P1-05            | D-01 (production seulement) | C   | Livré         |
 | P1-14 | Documents, versions contrôlées et numérotation métier             | P1-13, P1-07     | D-06 (purge seulement)      | SEQ | Livré         |
@@ -237,13 +237,14 @@ Chaque lot doit satisfaire, en plus de ses critères propres :
 - **Dépendances.** Socle web de Phase 0. Aucune table, aucun endpoint.
 - **Contenu.** Jetons de design (couleurs, espacements, typographie) ; composants : bouton, champ de formulaire avec message d'erreur, sélecteur, case à cocher, boîte de dialogue, notification, tableau paginé (recherche, tri, état vide), en-tête de page, navigation principale adaptable mobile/tablette, indicateurs de chargement et d'erreur ; page de démonstration interne.
 - **Critères d'acceptation.**
-  - [ ] Chaque composant a des tests (rendu, navigation au clavier, attributs d'accessibilité).
-  - [ ] Contraste WCAG AA vérifié pour chaque couple texte/fond des jetons (test automatisé sur les valeurs).
-  - [ ] Cibles tactiles d'au moins 44 × 44 px sur les éléments interactifs.
-  - [ ] Aucun texte en dur dans les composants (libellés passés par i18n) (CC-4).
-  - [ ] Pas de nouvelle dépendance lourde sans justification écrite ; taille du bundle avant/après consignée dans le rapport.
-  - [ ] Utilisable à 360 px de large sans défilement horizontal (vérifié dans l'application lancée).
-  - [ ] CC-6, CC-7.
+  - [x] Chaque composant a des tests (rendu, navigation au clavier, attributs d'accessibilité).
+  - [x] Contraste WCAG AA vérifié pour chaque couple texte/fond des jetons (test automatisé sur les valeurs).
+  - [x] Cibles tactiles d'au moins 44 × 44 px sur les éléments interactifs.
+  - [x] Aucun texte en dur dans les composants (libellés passés par i18n) (CC-4).
+  - [x] Pas de nouvelle dépendance lourde sans justification écrite ; taille du bundle avant/après consignée dans le rapport.
+  - [x] Utilisable à 360 px de large sans défilement horizontal (vérifié dans l'application lancée).
+  - [x] CC-6, CC-7.
+- **Livré le 2026-12-03.** Aucune nouvelle dépendance. Taille du bundle, mesurée avec `NODE_ENV=production` des deux côtés : avant 680,6 Kio au total (chargement initial 570,9 Kio, 174,3 Kio gzip), après 686,2 Kio (initial 584,4 Kio, 178,2 Kio gzip). Corrigé au passage : le `.env` racine fixait `NODE_ENV=development`, que Vite suivait, si bien que `pnpm build` livrait la version de développement de React (939,6 Kio) ; le build de production refuse désormais ce cas. Corrigés aussi : lien d'évitement de 24 px de haut, bouton « retirer le rôle » réduit à 43 px. Écarts : seuls les écrans Documents (liste, création), Organisation (listes, formulaire) et les messages ont adopté les nouveaux composants ; les autres écrans (rôles, utilisateurs, journal d'audit, fichiers, connexion et comptes) gardent leur balisage, à migrer quand ils seront modifiés. Les textes de la page de démonstration restent dans les fichiers de langue livrés en production (environ 2 Kio gzip).
 
 ### P1-12 — Idempotence et contrôle de version des écritures
 
