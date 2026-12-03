@@ -1,6 +1,6 @@
 # ADR 0004 — Identifiants, numérotation métier, idempotence et version d'enregistrement
 
-- **Statut :** Accepté — §§ 1, 3 et 4 mis en œuvre et vérifiés par le lot **P1-12** (voir « Résultats du lot P1-12 ») ; § 2 (numéros métier) mis en œuvre avec le premier module numéroté (Phase 2).
+- **Statut :** Accepté — §§ 1, 3 et 4 mis en œuvre et vérifiés par le lot **P1-12** (voir « Résultats du lot P1-12 ») ; § 2 (numéros métier) mis en œuvre et vérifié par le lot **P1-14** (voir « Résultats du lot P1-14 »).
 - **Date :** 2026-11-13.
 
 ## Contexte
@@ -90,6 +90,17 @@ Vérifié par `apps/api/test/idempotency.e2e-spec.ts` et par un parcours réel d
 - Une erreur n'est pas mémorisée : rejouer une requête qui avait échoué l'exécute à nouveau.
 - La clé protège contre le rejeu d'une même requête, pas contre la saisie volontaire de deux fiches semblables.
 - Seuls les modules de l'organisation acceptent un `id` client à ce jour ; chaque nouveau module de création doit le faire (guide de contribution).
+
+## Résultats du lot P1-14
+
+Vérifié par `apps/api/test/documents.e2e-spec.ts` (bloc « numbering »).
+
+- **Module `numbering`** (`apps/api/src/numbering`) : `NumberingService.next(tx, clé, format par défaut)`, appelé dans l'unité de travail qui crée l'enregistrement. Une seule instruction `INSERT … ON CONFLICT (tenant_id, sequence_key) DO UPDATE SET last_value = last_value + 1 RETURNING …` crée ou incrémente le compteur et garde le verrou de ligne jusqu'à la fin de la transaction.
+- **Prouvé** : 50 créations simultanées du même type donnent 50 numéros distincts et contigus ; deux tenants ont chacun leur numéro 1 ; une création annulée après le tirage (identifiant déjà pris dans un autre tenant) rend son numéro ; une clé d'idempotence rejouée ne consomme pas de second numéro.
+- **Jamais réattribué** : un déclencheur refuse tout retour en arrière du compteur et toute suppression de ligne, même au rôle propriétaire ; un autre refuse la modification du numéro d'un document.
+- **Format** : préfixe et nombre minimal de chiffres, portés par la ligne du compteur du tenant, initialisés depuis les valeurs par défaut du code au premier tirage (documents : `POL`, `PRO`, `INS`, `FOR`, `DOC`, 4 chiffres, par exemple `PRO-0042`). Un numéro plus long que le format n'est jamais tronqué. **Pas d'écran de paramétrage** : un changement de format se fait aujourd'hui en base ; l'écran viendra avec le premier besoin exprimé.
+- **Pas de remise à zéro annuelle** pour les documents : un numéro de document est une référence durable. L'option « année dans le numéro » sera ajoutée avec le premier module qui en a besoin (incidents, Phase 2), en fixant le fuseau qui détermine l'année.
+- **Coût** : le verrou sérialise les créations d'un même type dans un même tenant le temps de leur transaction ; la durée n'a pas été mesurée sous charge.
 
 ## Alternatives envisagées
 

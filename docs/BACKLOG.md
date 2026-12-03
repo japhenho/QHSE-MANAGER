@@ -46,7 +46,7 @@ Chaque lot doit satisfaire, en plus de ses critères propres :
 | P1-11 | Design system de base                                             | Socle Phase 0    | —                           | W   | À faire       |
 | P1-12 | Idempotence et contrôle de version des écritures                  | P1-06            | —                           | A   | Livré         |
 | P1-13 | Stockage de fichiers et upload sécurisé                           | P1-05            | D-01 (production seulement) | C   | Livré         |
-| P1-14 | Documents, versions contrôlées et numérotation métier             | P1-13, P1-07     | D-06 (purge seulement)      | SEQ | À faire       |
+| P1-14 | Documents, versions contrôlées et numérotation métier             | P1-13, P1-07     | D-06 (purge seulement)      | SEQ | Livré         |
 | P1-15 | Clôture de la Phase 1 : installation depuis zéro, E2E, rapport    | Tous les lots P1 | —                           | SEQ | À faire       |
 
 ### Parallélisation de la Phase 1
@@ -286,15 +286,16 @@ Chaque lot doit satisfaire, en plus de ses critères propres :
 - **Dépendances.** P1-13, P1-07 (un document est rattaché à un périmètre). Décision : D-06 (purge seulement). ADR 0004, § 2.
 - **Contenu.** Service de numérotation par tenant (table de compteurs, format configurable) — créé ici avec son premier consommateur ; tables des documents et de leurs versions ; endpoints de création, liste, détail, ajout de version, archivage ; écrans liste, fiche et historique des versions. Le circuit de validation documentaire avancé relève de la Phase 3.
 - **Critères d'acceptation.**
-  - [ ] Numéros : séquentiels par tenant et par type, sans doublon sous 50 créations concurrentes (test) ; deux tenants ont chacun leur numéro 1 ; un numéro n'est jamais réattribué.
-  - [ ] Une création annulée ne consomme pas de numéro (test de transaction annulée).
-  - [ ] Ajouter une version n'altère ni ne supprime les précédentes ; une version publiée est immuable (toute modification refusée).
-  - [ ] Une seule version « courante » par document, garantie par une contrainte en base.
-  - [ ] Le téléchargement d'une ancienne version reste possible pour qui en a la permission, et il est tracé.
-  - [ ] Archivage logique uniquement ; création, nouvelle version et archivage tracés (CC-3).
-  - [ ] **CC-1, CC-2 et test de périmètre** pour chaque endpoint.
-  - [ ] Idempotence et contrôle de version de P1-12 appliqués aux créations et modifications.
-  - [ ] Écrans FR/EN (CC-4) ; CC-5, CC-6, CC-7.
+  - [x] Numéros : séquentiels par tenant et par type, sans doublon sous 50 créations concurrentes (test) ; deux tenants ont chacun leur numéro 1 ; un numéro n'est jamais réattribué.
+  - [x] Une création annulée ne consomme pas de numéro (test de transaction annulée).
+  - [x] Ajouter une version n'altère ni ne supprime les précédentes ; une version publiée est immuable (toute modification refusée).
+  - [x] Une seule version « courante » par document, garantie par une contrainte en base.
+  - [x] Le téléchargement d'une ancienne version reste possible pour qui en a la permission, et il est tracé.
+  - [x] Archivage logique uniquement ; création, nouvelle version et archivage tracés (CC-3).
+  - [x] **CC-1, CC-2 et test de périmètre** pour chaque endpoint.
+  - [x] Idempotence et contrôle de version de P1-12 appliqués aux créations et modifications.
+  - [x] Écrans FR/EN (CC-4) ; CC-5, CC-6, CC-7.
+- **Livré le 2026-12-03** (ADR 0004 § 2, complément de l'ADR 0008). Numéros `POL`, `PRO`, `INS`, `FOR`, `DOC` suivis de 4 chiffres, une séquence par type. Écarts : le format d'un tenant ne se change qu'en base (pas d'écran) ; pas de remise à zéro annuelle ; un périmètre « département » ne couvre aucun document ; le formulaire de création a besoin de `organization:read` pour proposer les emplacements ; l'écran ne vérifie pas le type ni la taille du fichier avant l'envoi (le serveur le fait) ; la purge des anciennes versions attend D-06.
 
 ### P1-15 — Clôture de la Phase 1
 

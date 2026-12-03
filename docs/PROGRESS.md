@@ -1,10 +1,14 @@
 # État d'avancement — QHSE MANAGER
 
-Mis à jour à chaque itération. Dernière mise à jour : 2026-11-23.
+Mis à jour à chaque itération. Dernière mise à jour : 2026-12-03.
 
 ## Phase en cours
 
-**Phase 1 — Fondations.** Lots P1-01 à P1-08, P1-10, P1-12 et P1-13 livrés : la piste A (organisation) est terminée ; la piste B attend D-09 pour P1-09.
+**Phase 1 — Fondations.** Lots P1-01 à P1-08, P1-10, P1-12, P1-13 et P1-14 livrés. Restent P1-09 (bloqué par D-09), P1-11 et la clôture P1-15.
+
+## Lot en cours
+
+Aucun : P1-14 est livré. Voir « Prochain lot ».
 
 ## Livré et vérifié
 
@@ -24,7 +28,21 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-11-23.
 - **P1-12** : écritures sûres — clé d'idempotence (une seule exécution même rejouée ou simultanée), identifiant fourni par le client à la création (sans doublon, collision entre tenants indiscernable), conflit de version avec rechargement proposé à l'écran.
 - **P1-08** : gestion des comptes — invitation par lien à usage unique (remis à l'administrateur tant qu'aucun e-mail n'est configuré, envoyé en FR/EN par SMTP sinon), activation, désactivation et réactivation avec fermeture des sessions, mot de passe oublié à réponse identique, réinitialisation par un administrateur, changement de son propre mot de passe, politique de mot de passe côté serveur, limitation de débit des routes publiques ; écrans Activation, Réinitialisation, Mot de passe oublié et Mon compte.
 - **P1-13** : stockage de fichiers compatible S3 (MinIO), bucket privé ; type reconnu sur le contenu (un exécutable renommé en `.pdf` est refusé), taille maximale et liste de types configurables, nom assaini simple métadonnée, clé générée par le serveur et préfixée par le tenant, empreinte SHA-256 vérifiée avant chaque téléchargement, lien de téléchargement signé par l'API valable 5 minutes et absent des journaux, fichiers immuables, reprise d'un envoi sans doublon ; écran « Fichiers » avec dépôt (progression, annulation, reprise) et téléchargement. **Aucun antivirus** : point d'extension seulement (ADR 0008).
-- Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0007, maquettes dans `docs/maquettes/`.
+- **P1-14** : documents rattachés à une entreprise ou à un site, numéro lisible attribué par le serveur (`PRO-0001`, séquence par tenant et par type, sans doublon sous 50 créations simultanées, rendu si la création est annulée, jamais réattribué) ; versions successives publiées avec contrôle de version, immuables en base, une seule courante (index unique partiel), anciennes versions téléchargeables avec traçage ; fichiers d'un document accessibles seulement par le document ; écrans Documents (liste, création, fiche avec dépôt de version et historique) en FR/EN. Choix de conception : ADR 0004 « Résultats du lot P1-14 », complément de l'ADR 0008, `docs/ROLES-PERMISSIONS.md`.
+- Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0008, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-03, lot P1-14 (commandes lancées à la racine) :
+
+| Commande                                                                | Résultat                                                                                                                                                                                                                                                                    |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`                                                     | OK                                                                                                                                                                                                                                                                          |
+| `pnpm build`                                                            | OK                                                                                                                                                                                                                                                                          |
+| `pnpm lint`                                                             | OK                                                                                                                                                                                                                                                                          |
+| `pnpm typecheck`                                                        | OK                                                                                                                                                                                                                                                                          |
+| `pnpm test`                                                             | OK — shared 60, API 249, web 187                                                                                                                                                                                                                                            |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO compilé depuis les sources) | OK — 331 (dont documents 30)                                                                                                                                                                                                                                                |
+| Migrations rejouées sur une base vide                                   | OK — 11 migrations                                                                                                                                                                                                                                                          |
+| Parcours réel dans un navigateur                                        | OK — création d'un document (numéro attribué), publication de v1 puis v2, v1 téléchargée identique octet pour octet, exécutable renommé refusé avec un message traduit, dates dans le fuseau du site avec décalage, liste en anglais, pas de défilement horizontal à 390 px |
 
 Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
@@ -60,4 +78,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-Pistes A, B (hors MFA) et C terminées. Prochain lot recommandé : **P1-14** (documents, versions contrôlées et numérotation métier). Restent aussi : P1-09 (MFA, bloqué par D-09) ; P1-11 (design system) ; P1-15 (clôture de phase).
+Recommandé : **P1-11** (design system : reste à faire décrit dans le backlog), puis **P1-15** (clôture de phase), qui exige une CI verte, donc une branche `main` ou une pull request sur le dépôt distant. P1-09 (MFA) reste bloqué par D-09 et peut être reporté avec mention explicite dans le rapport de phase.

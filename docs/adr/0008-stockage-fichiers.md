@@ -1,6 +1,6 @@
 # ADR 0008 — Stockage des fichiers : stockage objet privé, contenu vérifié, téléchargement par lien signé de l'API
 
-- **Statut :** Accepté — mis en œuvre et vérifié par le lot **P1-13**.
+- **Statut :** Accepté — mis en œuvre et vérifié par le lot **P1-13** ; complété par le lot **P1-14** (fichiers rattachés à un document, ci-dessous).
 - **Date :** 2026-11-23.
 - **Références :** prompt maître (sécurité des fichiers) ; ADR 0002 (isolation) ; ADR 0004 (écritures sûres) ; décision ouverte **D-01** (stockage de production).
 
@@ -34,5 +34,10 @@ Les modules QHSE joindront des preuves : photos de terrain, rapports PDF, procé
 
 - Le contenu transite par l'API, en mémoire, dans la limite de `FILE_MAX_BYTES` par requête : la charge mémoire dépend des dépôts simultanés. Le passage en flux continu sera nécessaire si la taille maximale augmente.
 - Reprise : un envoi interrompu repart du début (même identifiant, sans doublon). L'envoi par morceaux reprenant au dernier octet reçu n'est pas fait.
-- **Dette :** purge des objets orphelins (tentative stockée dont l'écriture en base a échoué) ; contrôle d'intégrité périodique ; branchement d'un antivirus (par exemple clamd) ; rattachement d'un fichier à un périmètre de l'organisation, qui viendra avec les documents (P1-14).
+- **Dette :** purge des objets orphelins (tentative stockée dont l'écriture en base a échoué) ; contrôle d'intégrité périodique ; branchement d'un antivirus (par exemple clamd) .
 - **Distribution de MinIO :** le projet ne publie plus de binaires ni d'images officiels. Les tests et la CI utilisent MinIO compilé depuis ses sources officielles, à une version figée ; le Docker Compose de développement utilise l'image d'un fork communautaire (`pgsty/minio`), non vérifiée ici faute de Docker. MinIO est sous licence AGPL v3 : à examiner pour le packaging on-premise (D-08). Le code ne dépend que du protocole S3 : un autre serveur compatible (Garage, SeaweedFS…) peut le remplacer.
+
+## Complément du lot P1-14 : fichier rattaché à un enregistrement
+
+- Un module dont les enregistrements portent un fichier (le premier : les documents) **ne passe pas par `POST /files`**. Il reçoit le fichier sur sa propre route, sous sa propre permission, et utilise les briques du service de fichiers : `inspect` (contrôles de présence, de taille et de type), `scan`, `putContent` (envoi au stockage **hors** de toute unité de travail), puis `recordStored` (ligne `stored_files` et événement `file.uploaded`) **dans l'unité de travail** qui crée son propre enregistrement. En cas d'échec, `discard` retire le contenu envoyé.
+- Un tel fichier n'est accessible que **par son enregistrement** : il est exclu de `GET /files`, et `GET /files/:id` comme `POST /files/:id/download-link` répondent `404` pour lui. Sans cette exclusion, `file:read`, valable sur tout le tenant, contournerait le périmètre de l'enregistrement. Le lien de téléchargement est signé par `signLink` après le contrôle de permission du module, qui trace sa délivrance ; la route publique de contenu et le contrôle d'intégrité restent ceux de ce document.

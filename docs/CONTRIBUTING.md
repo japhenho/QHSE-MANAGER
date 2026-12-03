@@ -25,6 +25,11 @@ Commits au format Conventional Commits, en anglais. Un lot ne se termine que si 
 7. **Idempotence** : rien à faire côté API (intercepteur global). Côté web, envoyer `idempotencyKey` (classe `IdempotencyKeys`) sur toute écriture.
 8. **Tests obligatoires** (critères CC-1 et CC-2), avec le harnais ci-dessous.
 
+## Numéro métier et fichier joint
+
+- **Numéro lisible** (ADR 0004 § 2) : appeler `NumberingService.next(tx, '<domaine>.<type>', { prefix, padding })` (module `numbering`) **dans la même unité de travail** que la création, juste avant l'insertion. Ne jamais calculer un numéro côté client ni le dériver d'un `count`. Ajouter `UNIQUE (tenant_id, number)` sur la table et un déclencheur qui refuse la modification du numéro.
+- **Fichier porté par un enregistrement** (ADR 0008, complément P1-14) : recevoir le fichier sur la route du module (`FileInterceptor`, `UploadErrorsInterceptor`, `@SkipIdempotency()` et un `id` client pour la reprise), puis `files.inspect` → `files.scan` → `files.putContent` hors unité de travail → `files.recordStored` dans l'unité de travail de l'enregistrement → `files.discard` en cas d'échec. Exclure ces fichiers des routes `/files` (relation à tester comme `documentVersion`) et délivrer le lien de téléchargement par la route du module (`files.signLink`) après son propre contrôle de permission, tracé.
+
 ## Harnais de tests d'un endpoint
 
 Fichiers : `apps/api/test/support/auth.ts` et `apps/api/test/support/endpoint-contract.ts`.
