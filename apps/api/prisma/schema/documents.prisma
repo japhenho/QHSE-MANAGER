@@ -1,0 +1,68 @@
+// Controlled documents (lot P1-14): numbered documents and their successive versions.
+
+enum DocumentType {
+  POLICY
+  PROCEDURE
+  WORK_INSTRUCTION
+  FORM
+  OTHER
+
+  @@map("document_type")
+}
+
+/// A controlled document. Located in a company and, optionally, one of its sites: that
+/// location decides who may see it (access scopes, ADR 0007).
+model Document {
+  id         String       @id @db.Uuid
+  tenantId   String       @map("tenant_id") @db.Uuid
+  /// Attributed by the server from the tenant's sequence of this type; never changes.
+  number     String       @db.VarChar(30)
+  type       DocumentType
+  title      String       @db.VarChar(200)
+  companyId  String       @map("company_id") @db.Uuid
+  siteId     String?      @map("site_id") @db.Uuid
+  createdBy  String       @map("created_by") @db.Uuid
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version    Int          @default(1)
+  archivedAt DateTime?    @map("archived_at") @db.Timestamptz(3)
+  archivedBy String?      @map("archived_by") @db.Uuid
+
+  tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company  Company           @relation(fields: [tenantId, companyId], references: [tenantId, id], onDelete: Restrict)
+  /// Composite key: the site must belong to the document's company, in the same tenant.
+  site     Site?             @relation(fields: [tenantId, companyId, siteId], references: [tenantId, companyId, id], onDelete: Restrict)
+  creator  User              @relation(fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  versions DocumentVersion[]
+
+  @@unique([tenantId, number])
+  @@unique([tenantId, id])
+  @@index([tenantId, companyId])
+  @@index([tenantId, siteId])
+  @@map("documents")
+}
+
+/// A published version of a document. Immutable once written (database trigger): only
+/// its "current" flag may go from true to false when a newer version is added.
+model DocumentVersion {
+  id            String   @id @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  documentId    String   @map("document_id") @db.Uuid
+  versionNumber Int      @map("version_number")
+  /// One file per version, and a file belongs to at most one version.
+  fileId        String   @map("file_id") @db.Uuid
+  changeNote    String?  @map("change_note") @db.VarChar(500)
+  /// At most one current version per document (partial unique index in the migration).
+  isCurrent     Boolean  @map("is_current")
+  createdBy     String   @map("created_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant   Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  document Document   @relation(fields: [tenantId, documentId], references: [tenantId, id], onDelete: Restrict)
+  file     StoredFile @relation(fields: [tenantId, fileId], references: [tenantId, id], onDelete: Restrict)
+  creator  User       @relation(fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, documentId, versionNumber])
+  @@unique([tenantId, fileId])
+  @@map("document_versions")
+}

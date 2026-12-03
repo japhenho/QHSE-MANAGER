@@ -23,9 +23,13 @@ model StoredFile {
   uploadedBy   String         @map("uploaded_by") @db.Uuid
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  uploader User   @relation(fields: [tenantId, uploadedBy], references: [tenantId, id], onDelete: Restrict)
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  uploader        User             @relation(fields: [tenantId, uploadedBy], references: [tenantId, id], onDelete: Restrict)
+  /// Set when the file is the content of a document version: it is then reached only
+  /// through the document, under the document's access scope.
+  documentVersion DocumentVersion?
 
+  @@unique([tenantId, id])
   @@index([tenantId, createdAt])
   @@map("stored_files")
 }

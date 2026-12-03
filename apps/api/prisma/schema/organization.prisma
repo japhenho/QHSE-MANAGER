@@ -16,6 +16,7 @@ model Company {
   tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   sites           Site[]
   roleAssignments RoleAssignment[]
+  documents       Document[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])
@@ -47,9 +48,12 @@ model Site {
   company         Company          @relation(fields: [tenantId, companyId], references: [tenantId, id], onDelete: Restrict)
   departments     Department[]
   roleAssignments RoleAssignment[]
+  documents       Document[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])
+  /// Target of the composite key of records located in a site of a given company.
+  @@unique([tenantId, companyId, id])
   @@index([tenantId, companyId])
   @@index([tenantId, name])
   @@map("sites")
