@@ -50,11 +50,13 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 - `docs/KPI.md` n'est pas encore écrit : il dépend de D-11 et sera produit dans le lot P2-13.
 - P1-10 (i18n) et P1-11 (design system) sont partiellement couverts par le socle web ; leur reste à faire est décrit dans le backlog.
-- Les ADR 0002 et 0003 sont au statut « Proposé ».
 
 ## Bloquant
 
-Validation du cadrage, et en priorité les décisions à trancher **avant la Phase 1** : **D-02** (modèle d'isolation), **D-12** (identification du tenant à la connexion), **D-13** (provisionnement des tenants).
+- **D-09** (méthodes MFA) bloque P1-09.
+- **D-13** (provisionnement des tenants) reste ouverte : P1-02 et P1-04 reposent sur son hypothèse provisoire (commande serveur, aucun compte transverse).
+- **CI jamais exécutée** : le dépôt distant n'a pas de branche `main` et aucune pull request n'est ouverte ; le critère « CI verte » de la clôture de phase (P1-15) en dépend.
+- Avant tout pilote réel : **D-01** (hébergement, lois sur les données) et **D-06** (durées de conservation).
 
 ## Prochain lot
 

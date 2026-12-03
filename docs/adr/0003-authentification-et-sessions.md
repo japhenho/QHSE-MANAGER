@@ -115,4 +115,4 @@ Vérifié par `apps/api/test/users.e2e-spec.ts`, `apps/api/src/users/password-po
   - Un jeton d'accès volé reste utilisable jusqu'à son expiration (d'où la durée courte et le chargement des permissions côté serveur).
   - La fenêtre de grâce est un compromis entre sécurité et tolérance aux coupures.
   - Les opérations hors ligne du mobile seront faites avec des jetons expirés au moment de la synchronisation : la revérification des droits à la synchronisation (prompt maître, section 6) relève de la Phase 5 et n'est pas traitée ici.
-  - Tant que D-12 n'est pas tranchée, la résolution du tenant à la connexion reste isolée dans un seul composant.
+  - D-12 est tranchée (option A) ; la résolution du tenant à la connexion reste isolée dans un seul composant, ce qui limiterait un changement ultérieur à ce composant.

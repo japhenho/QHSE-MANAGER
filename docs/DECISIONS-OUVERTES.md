@@ -333,6 +333,8 @@ Dernière mise à jour : 2026-11-13 (Phase 0).
 | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------- |
 | D-02 | **Base partagée** : `tenant_id` + filtrage applicatif centralisé + Row-Level Security (ADR 0002, accepté). Une instance dédiée mono-tenant (même code) reste possible pour un client qui exigerait une séparation physique. | 2026-11-13 | Porteur du projet |
 | —    | Direction visuelle « Salle de contrôle » (ADR 0006).                                                                                                                                                                        | 2026-11-13 | Porteur du projet |
+| D-12 | **Option A** : un compte appartient à un seul tenant, e-mail unique par tenant, tenant identifié à la connexion par un code d'organisation saisi (ADR 0003).                                                                | 2026-11-13 | Non consigné      |
+| D-05 | **Option A** : rôles de référence livrés et modifiables par tenant, matrice de `docs/ROLES-PERMISSIONS.md` ; séparation des tâches stricte par défaut.                                                                      | 2026-11-13 | Non consigné      |
 
 Les lots P1-02 et P1-04 reposent sur l'**hypothèse provisoire** de D-13 (création de tenant et du premier compte par commande serveur, aucun compte transverse). Cette décision reste ouverte.
 
