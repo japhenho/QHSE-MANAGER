@@ -1,0 +1,22 @@
+// Readable business numbers (ADR 0004 § 2).
+
+/// One counter per tenant and per sequence (e.g. "document.PROCEDURE"). Incremented in
+/// the transaction that creates the numbered record, under the row lock: concurrent
+/// creations are serialised and a rolled-back creation gives its number back.
+/// The format is the tenant's: set from the defaults of the code on first use.
+model NumberSequence {
+  tenantId    String   @map("tenant_id") @db.Uuid
+  sequenceKey String   @map("sequence_key") @db.VarChar(60)
+  prefix      String   @db.VarChar(10)
+  /// Minimum number of digits, zero-padded.
+  padding     Int
+  /// Last number handed out; 0 before the first one.
+  lastValue   Int      @default(0) @map("last_value")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@id([tenantId, sequenceKey])
+  @@map("number_sequences")
+}
