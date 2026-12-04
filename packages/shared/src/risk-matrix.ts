@@ -272,18 +272,44 @@ export interface RiskMatrixVersionView extends RiskMatrixVersionSummary {
   canEdit: boolean;
 }
 
-/** The version that applies on a site, and where it comes from. */
-export interface ResolvedRiskMatrix {
-  origin: 'tenant' | 'site';
-  version: RiskMatrixVersionView;
+/**
+ * The version that applies on a site, and where it comes from; both `null` when neither
+ * the site nor the tenant has a published version.
+ */
+export type ResolvedRiskMatrix =
+  | { origin: 'tenant' | 'site'; version: RiskMatrixVersionView }
+  | { origin: null; version: null };
+
+/** Where the caller may create a matrix: the tenant (if it has none yet), sites without one. */
+export interface RiskMatrixPlaces {
+  tenant: boolean;
+  sites: RiskMatrixSite[];
 }
+
+/** Stable reasons in `details.reason` of the errors of the risk matrix routes. */
+export const RISK_MATRIX_ERROR_REASONS = [
+  'id_taken',
+  'stale_version',
+  'site_archived',
+  'outside_scope',
+  'matrix_exists',
+  'draft_exists',
+  'not_draft',
+  'matrix_incomplete',
+  'transition_not_allowed',
+  'transition_forbidden',
+  'reason_required',
+] as const;
+export type RiskMatrixErrorReason = (typeof RISK_MATRIX_ERROR_REASONS)[number];
 
 export interface RiskMatrixHistoryEntry {
   id: string;
   occurredAt: string;
   action: string;
   actorEmail: string | null;
+  /** The version the event is about, when it is about one. */
   versionNumber: number | null;
-  transition: { from: string; to: string } | null;
+  fromStatus: RiskMatrixVersionStatus | null;
+  toStatus: RiskMatrixVersionStatus | null;
   reason: string | null;
 }
