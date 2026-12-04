@@ -1,4 +1,10 @@
-import { type CapaSummary, type CapaView, type IncidentView, PERMISSIONS } from '@qhse/shared';
+import {
+  type CapaSummary,
+  type CapaView,
+  type IncidentView,
+  PERMISSIONS,
+  type RiskView,
+} from '@qhse/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { translations } from '../../i18n/locales';
@@ -9,6 +15,7 @@ const capa = fr.capa;
 const ID = '0193a000-0000-7000-8000-000000000601';
 const SITE_ID = '0193a000-0000-7000-8000-0000000000e1';
 const INCIDENT_ID = '0193a000-0000-7000-8000-000000000201';
+const RISK_ID = '0193a000-0000-7000-8000-000000000501';
 const OWNER = { id: '0193a000-0000-7000-8000-000000000011', email: 'demo.owner@example.test' };
 const OTHER = { id: '0193a000-0000-7000-8000-000000000012', email: 'demo.other@example.test' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -279,6 +286,84 @@ describe('creating an action', () => {
     await screen.findByRole('heading', { name: /^ACT-0001/ });
     const [first, second] = calls.filter((call) => call.call === 'POST /capa');
     expect((second?.body as { id: string }).id).toBe((first?.body as { id: string }).id);
+  });
+});
+
+describe('action from a risk', () => {
+  const RISK: RiskView = {
+    id: RISK_ID,
+    number: 'RSK-0001',
+    status: 'ACTIVE',
+    siteId: SITE_ID,
+    siteName: 'DÉMO Terminal',
+    siteTimeZone: 'Africa/Brazzaville',
+    activity: 'DÉMO Levage',
+    hazard: 'DÉMO Chute de charge',
+    initialLevel: null,
+    residualLevel: null,
+    assessedAt: null,
+    createdAt: '2026-11-30T09:00:00.000Z',
+    updatedAt: '2026-11-30T09:00:00.000Z',
+    consequences: 'DÉMO Écrasement',
+    companyName: 'DÉMO Société',
+    createdBy: OTHER,
+    archivedAt: null,
+    version: 1,
+    assessments: [],
+    availableActions: [],
+    canManage: true,
+  };
+
+  it('is placed on the risk’s site and names the risk as its source', async () => {
+    const calls = stubApi({
+      [`GET /risks/${RISK_ID}`]: () => jsonResponse(RISK),
+      'POST /capa': () =>
+        jsonResponse(action({ source: { type: 'RISK', id: RISK_ID, reference: 'RSK-0001' } }), 201),
+    });
+    const { user, router } = renderApp(`/capa/new?riskId=${RISK_ID}`);
+
+    expect(
+      await screen.findByText(capa.create.fromRisk.replace('{{number}}', 'RSK-0001')),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: fr.risks.backToRisk })).toHaveAttribute(
+      'href',
+      `/risks/${RISK_ID}`,
+    );
+    expect(screen.queryByLabelText(capa.fields.site)).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(capa.fields.type), 'PREVENTIVE');
+    await user.selectOptions(screen.getByLabelText(capa.fields.priority), 'MEDIUM');
+    await user.type(screen.getByLabelText(capa.fields.title), 'DÉMO Contrôler les élingues');
+    const owner = screen.getByLabelText(capa.fields.owner);
+    await waitFor(() => expect(owner).toBeEnabled());
+    await user.selectOptions(owner, OWNER.id);
+    await user.type(screen.getByLabelText(capa.fields.dueDate), '2026-12-15');
+    await user.click(screen.getByRole('button', { name: capa.create.submit }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/capa/${ID}`));
+    const post = calls.find((call) => call.call === 'POST /capa');
+    expect(post?.body).toMatchObject({ source: { type: 'RISK', id: RISK_ID } });
+    expect(post?.body).not.toHaveProperty('siteId');
+  });
+
+  it('links its risk for a reader of the register, and only names it otherwise', async () => {
+    stubApi({
+      [`GET /capa/${ID}`]: () =>
+        jsonResponse(action({ source: { type: 'RISK', id: RISK_ID, reference: 'RSK-0001' } })),
+    });
+    const label = capa.fields.riskSource.replace('{{number}}', 'RSK-0001');
+    const first = renderApp(`/capa/${ID}`, {
+      status: 'authenticated',
+      identity: scopedIdentity([PERMISSIONS.CAPA_READ, PERMISSIONS.RISK_READ]),
+    });
+    expect(await screen.findByRole('link', { name: label })).toHaveAttribute(
+      'href',
+      `/risks/${RISK_ID}`,
+    );
+    first.unmount();
+
+    renderApp(`/capa/${ID}`, { status: 'authenticated', identity: OWNER_IDENTITY });
+    expect(await screen.findByText(label)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: label })).toBeNull();
   });
 });
 

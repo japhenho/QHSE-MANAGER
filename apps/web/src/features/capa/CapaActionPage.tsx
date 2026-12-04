@@ -6,6 +6,7 @@ import {
   CAPA_TITLE_MAX_LENGTH,
   CAPA_TYPES,
   type CapaAction,
+  type CapaSource,
   type CapaPriority,
   type CapaType,
   type CapaView,
@@ -30,7 +31,7 @@ import {
 } from '../../components/ui';
 import { RecordAttachments, type RecordFileSource } from '../../components/RecordAttachments';
 import { UnsavedChangesDialog } from '../../components/UnsavedChangesDialog';
-import { incidentPath, ROUTES } from '../../app/navigation';
+import { incidentPath, riskPath, ROUTES } from '../../app/navigation';
 import { getCurrentLocale } from '../../i18n';
 import { IdempotencyKeys } from '../../lib/api';
 import { usePermissions } from '../../lib/auth';
@@ -154,9 +155,33 @@ function Item({ label, children, wide }: { label: string; children: ReactNode; w
 
 // ------------------------------------------------------------------ summary
 
-function Summary({ action }: { action: CapaView }) {
+/** The record the action comes from, a link when the caller may open it. */
+function SourceLink({ source }: { source: CapaSource }) {
   const { t } = useTranslation();
   const can = usePermissions();
+  const [label, path, readable] =
+    source.type === 'INCIDENT'
+      ? [
+          t('capa.fields.incidentSource', { number: source.reference }),
+          incidentPath(source.id),
+          can(PERMISSIONS.INCIDENT_READ, { anywhere: true }),
+        ]
+      : [
+          t('capa.fields.riskSource', { number: source.reference }),
+          riskPath(source.id),
+          can(PERMISSIONS.RISK_READ, { anywhere: true }),
+        ];
+  return readable ? (
+    <Link to={path} className="font-semibold text-primary underline underline-offset-4">
+      {label}
+    </Link>
+  ) : (
+    label
+  );
+}
+
+function Summary({ action }: { action: CapaView }) {
+  const { t } = useTranslation();
   const locale = getCurrentLocale();
   const source = action.source;
   const date = (iso: string) => formatDateTime(iso, { locale, timeZone: action.siteTimeZone });
@@ -175,18 +200,7 @@ function Summary({ action }: { action: CapaView }) {
         <Item label={t('capa.fields.owner')}>{action.owner.email}</Item>
         <Item label={t('capa.fields.dueDate')}>{formatCalendarDate(action.dueDate, locale)}</Item>
         <Item label={t('capa.fields.source')}>
-          {source === null ? (
-            t('capa.fields.standalone')
-          ) : can(PERMISSIONS.INCIDENT_READ, { anywhere: true }) ? (
-            <Link
-              to={incidentPath(source.id)}
-              className="font-semibold text-primary underline underline-offset-4"
-            >
-              {t('capa.fields.incidentSource', { number: source.reference })}
-            </Link>
-          ) : (
-            t('capa.fields.incidentSource', { number: source.reference })
-          )}
+          {source === null ? t('capa.fields.standalone') : <SourceLink source={source} />}
         </Item>
         <Item label={t('capa.fields.createdBy')}>{action.createdBy.email}</Item>
         {action.startedAt ? (

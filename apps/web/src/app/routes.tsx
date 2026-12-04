@@ -213,6 +213,32 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.RISK_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.risks,
+                    ...lazyPage(() => import('../features/risks/RisksPage')),
+                  },
+                  {
+                    path: ROUTES.risk,
+                    ...lazyPage(() => import('../features/risks/RiskPage')),
+                  },
+                  {
+                    path: ROUTES.riskAssessment,
+                    ...lazyPage(() => import('../features/risks/RiskAssessmentPage')),
+                  },
+                ],
+              },
+              {
+                element: <RequirePermission permission={PERMISSIONS.RISK_MANAGE} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.riskNew,
+                    ...lazyPage(() => import('../features/risks/RiskNewPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.RISK_MATRIX_READ} anyScope />,
                 children: [
                   {

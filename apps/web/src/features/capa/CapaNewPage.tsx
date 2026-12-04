@@ -4,8 +4,8 @@ import {
   CAPA_TITLE_MAX_LENGTH,
   CAPA_TYPES,
   type CapaPriority,
+  type CapaSourceType,
   type CapaType,
-  type IncidentView,
 } from '@qhse/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useRef, useState } from 'react';
@@ -22,53 +22,81 @@ import {
   TextField,
 } from '../../components/ui';
 import { UnsavedChangesDialog } from '../../components/UnsavedChangesDialog';
-import { capaPath, incidentPath, ROUTES } from '../../app/navigation';
+import { capaPath, incidentPath, riskPath, ROUTES } from '../../app/navigation';
 import { IdempotencyKeys, newClientId } from '../../lib/api';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { useUnsavedChangesWarning } from '../../lib/hooks/useUnsavedChangesWarning';
 import { ListStates } from '../access/ListStates';
 import { getIncident, incidentKeys } from '../incidents/api';
+import { getRisk, riskKeys } from '../risks/api';
 import { capaKeys, createAction, type CreateActionBody, getCreationSites } from './api';
 import { describeCapaError } from './errors';
 import { OwnerField } from './OwnerField';
 
+/** The record an action comes from: the action takes its site. */
+interface Origin {
+  type: CapaSourceType;
+  id: string;
+  number: string;
+  siteId: string;
+  siteTimeZone: string;
+}
+
 /**
- * `/capa/new`: a standalone action on a site, or — with `?incidentId=` — an action from an
- * incident, placed on the incident's site (the server decides it again).
+ * `/capa/new`: a standalone action on a site, or — with `?incidentId=` or `?riskId=` — an
+ * action from that record, placed on its site (the server decides it again).
  */
 export default function CapaNewPage() {
   const { t } = useTranslation();
   usePageTitle(t('capa.newTitle'));
   const [search] = useSearchParams();
   const incidentId = search.get('incidentId');
+  const riskId = incidentId === null ? search.get('riskId') : null;
   const incident = useQuery({
     queryKey: incidentKeys.detail(incidentId ?? ''),
     queryFn: ({ signal }) => getIncident(incidentId ?? '', signal),
     enabled: incidentId !== null,
   });
+  const risk = useQuery({
+    queryKey: riskKeys.detail(riskId ?? ''),
+    queryFn: ({ signal }) => getRisk(riskId ?? '', signal),
+    enabled: riskId !== null,
+  });
+  const record = incidentId !== null ? incident : risk;
+  const origin: Origin | undefined = record.data
+    ? {
+        type: incidentId !== null ? 'INCIDENT' : 'RISK',
+        id: record.data.id,
+        number: record.data.number,
+        siteId: record.data.siteId,
+        siteTimeZone: record.data.siteTimeZone,
+      }
+    : undefined;
+  const back = incidentId
+    ? { to: incidentPath(incidentId), label: t('incidents.back') }
+    : riskId
+      ? { to: riskPath(riskId), label: t('risks.backToRisk') }
+      : { to: ROUTES.capa, label: t('capa.back') };
 
   return (
     <>
       <PageHeader
         title={t('capa.newTitle')}
         actions={
-          <Link
-            to={incidentId ? incidentPath(incidentId) : ROUTES.capa}
-            className={buttonClasses({ variant: 'secondary' })}
-          >
-            {incidentId ? t('incidents.back') : t('capa.back')}
+          <Link to={back.to} className={buttonClasses({ variant: 'secondary' })}>
+            {back.label}
           </Link>
         }
       />
-      {incidentId ? (
+      {incidentId !== null || riskId !== null ? (
         <ListStates
-          isPending={incident.isPending}
-          error={incident.error}
+          isPending={record.isPending}
+          error={record.error}
           isEmpty={false}
           emptyTitle=""
-          onRetry={() => void incident.refetch()}
+          onRetry={() => void record.refetch()}
         >
-          {incident.data ? <NewActionForm incident={incident.data} /> : null}
+          {origin ? <NewActionForm origin={origin} /> : null}
         </ListStates>
       ) : (
         <NewActionForm />
@@ -97,21 +125,21 @@ const EMPTY: Values = {
   dueDate: '',
 };
 
-function NewActionForm({ incident }: { incident?: IncidentView }) {
+function NewActionForm({ origin }: { origin?: Origin }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const keys = useRef(new IdempotencyKeys()).current;
   const clientId = useRef(newClientId()).current;
-  const [values, setValues] = useState<Values>({ ...EMPTY, siteId: incident?.siteId ?? '' });
+  const [values, setValues] = useState<Values>({ ...EMPTY, siteId: origin?.siteId ?? '' });
   const [showErrors, setShowErrors] = useState(false);
   const sites = useQuery({
     queryKey: capaKeys.sites,
     queryFn: ({ signal }) => getCreationSites(signal),
-    enabled: incident === undefined,
+    enabled: origin === undefined,
   });
   const zone =
-    incident?.siteTimeZone ?? sites.data?.find((site) => site.id === values.siteId)?.timeZone;
+    origin?.siteTimeZone ?? sites.data?.find((site) => site.id === values.siteId)?.timeZone;
 
   const create = useMutation({
     mutationFn: () => {
@@ -122,9 +150,7 @@ function NewActionForm({ incident }: { incident?: IncidentView }) {
         priority: values.priority as CapaPriority,
         title: values.title.trim(),
         ...(description ? { description } : {}),
-        ...(incident
-          ? { source: { type: 'INCIDENT', id: incident.id } }
-          : { siteId: values.siteId }),
+        ...(origin ? { source: { type: origin.type, id: origin.id } } : { siteId: values.siteId }),
         ownerId: values.ownerId,
         dueDate: values.dueDate,
       };
@@ -157,7 +183,7 @@ function NewActionForm({ incident }: { incident?: IncidentView }) {
     create.mutate();
   }
 
-  if (!incident && sites.isSuccess && sites.data.length === 0) {
+  if (!origin && sites.isSuccess && sites.data.length === 0) {
     return <Notice tone="info">{t('capa.create.noSite')}</Notice>;
   }
 
@@ -165,8 +191,12 @@ function NewActionForm({ incident }: { incident?: IncidentView }) {
     <Card>
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
         <UnsavedChangesDialog blocker={blocker} />
-        {incident ? (
-          <Notice tone="info">{t('capa.create.fromIncident', { number: incident.number })}</Notice>
+        {origin ? (
+          <Notice tone="info">
+            {origin.type === 'INCIDENT'
+              ? t('capa.create.fromIncident', { number: origin.number })
+              : t('capa.create.fromRisk', { number: origin.number })}
+          </Notice>
         ) : (
           <SelectField
             label={t('capa.fields.site')}

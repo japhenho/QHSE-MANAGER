@@ -6,6 +6,7 @@ import type {
   CapaPerson,
   CapaPriority,
   CapaSite,
+  CapaSourceType,
   CapaStatus,
   CapaSummary,
   CapaType,
@@ -30,7 +31,7 @@ export interface CapaListParams {
 export const capaKeys = {
   all: ['capa'] as const,
   list: (params: CapaListParams) => ['capa', 'list', params] as const,
-  bySource: (incidentId: string) => ['capa', 'source', incidentId] as const,
+  bySource: (sourceId: string) => ['capa', 'source', sourceId] as const,
   detail: (id: string) => ['capa', 'detail', id] as const,
   history: (id: string) => ['capa', 'history', id] as const,
   evidence: (id: string) => ['capa', 'evidence', id] as const,
@@ -79,10 +80,13 @@ export function listActions(params: CapaListParams, signal?: AbortSignal) {
 }
 
 /** The actions of an incident (at most 100: more would call for the list page). */
-export function listIncidentActions(incidentId: string, signal?: AbortSignal) {
+export function listSourceActions(
+  source: { type: CapaSourceType; id: string },
+  signal?: AbortSignal,
+) {
   const search = new URLSearchParams({
-    sourceType: 'INCIDENT',
-    sourceId: incidentId,
+    sourceType: source.type,
+    sourceId: source.id,
     pageSize: '100',
   });
   return apiFetch(`/capa?${search.toString()}`, { signal, parse: parsePage });
@@ -117,7 +121,7 @@ export interface CreateActionBody {
   title: string;
   description?: string;
   siteId?: string;
-  source?: { type: 'INCIDENT'; id: string };
+  source?: { type: CapaSourceType; id: string };
   ownerId: string;
   dueDate: string;
 }
