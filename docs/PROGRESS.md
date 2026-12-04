@@ -8,7 +8,15 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Lot en cours
 
-Aucun : P2-07 est livré. Le plan du lot suivant est écrit ici avant tout code.
+**P2-08 — Matrices de risques configurables et versionnées** (piste C ; contenu « DÉMO » provisoire, D-10). Plan :
+
+1. Une matrice par périmètre : le tenant entier, ou un site (au plus une chacun, contrainte en base). Résolution pour un site : la version publiée de la matrice du site, sinon celle du tenant (`resolveRiskMatrix`, partagé), comme la classification (P2-01).
+2. Versions numérotées par le serveur (v1, v2…), états `DRAFT` → `PUBLISHED` → `RETIRED` dans une machine à états (`risk-matrix.workflow.ts`, table comparée case par case) : `publish` (un brouillon), `retire` (une version publiée, motif obligatoire). Publier une version retire dans la même unité de travail la version publiée précédente. Au plus un brouillon et une version publiée par matrice (index uniques partiels).
+3. Contenu d'une version (`definition`, JSON validé par un schéma zod partagé) : échelle de probabilité et échelle de gravité (2 à 10 rangs, libellés FR et EN), niveaux de risque ordonnés (code, libellés, couleur parmi une palette fermée, **mesures de maîtrise obligatoires** oui/non), grille probabilité × gravité → niveau. Dimensions libres ; matrices 4 × 4 et 5 × 5 testées. Un brouillon peut être incomplet ; la publication exige une grille sans case vide, aux dimensions des échelles, ne citant que des niveaux définis, et des libellés complets (`409` `matrix_incomplete`, détail case par case). La grille est un tableau à deux dimensions : un chevauchement est impossible par construction.
+4. Immuabilité : une version publiée ou retirée ne change plus (déclencheur) ; aucune suppression de matrice ni de version (déclencheur) — une version utilisée par une évaluation (P2-09) ne peut donc jamais disparaître. Toute évolution passe par un nouveau brouillon, copié de la version publiée.
+5. Permissions `risk-matrix:read` et `risk-matrix:manage`, limitables à un site ; la matrice du tenant ne se gère qu'avec le droit sur tout le tenant, se lit avec le droit n'importe où. Données au Responsable QHSE. Routes : liste, création (matrice + premier brouillon), fiche avec ses versions, version, nouveau brouillon, modification d'un brouillon (avec `version`), transitions, version résolue pour un site. CC-1, CC-2 et test de périmètre pour chacune ; audit `risk_matrix.*` ; revue d'isolation et documents générés.
+6. Web : entrée « Matrices de risques », liste, fiche (versions, historique), éditeur de brouillon (échelles, niveaux, grille cliquable avec aperçu en couleur et légende textuelle accessible), publication avec liste des manques, retrait motivé.
+7. Seed « DÉMO » : matrice 5 × 5 du tenant, publiée, étiquetée « DÉMO — à valider » (D-10). Jamais installée hors seed.
 
 ## Livré et vérifié
 
