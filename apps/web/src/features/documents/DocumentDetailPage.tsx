@@ -27,15 +27,9 @@ import {
   VERSIONS_PAGE_SIZE,
 } from './api';
 import { describeDocumentError } from './errors';
+import { browser } from '../../lib/browser';
 import { PlaceLabel } from './PlaceLabel';
 import { VersionUploader } from './VersionUploader';
-
-/** Navigates to a download link; replaced in tests. */
-export const browser = {
-  open(url: string): void {
-    window.location.assign(url);
-  },
-};
 
 export default function DocumentDetailPage() {
   const { t } = useTranslation();

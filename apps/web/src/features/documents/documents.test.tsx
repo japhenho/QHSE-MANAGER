@@ -8,7 +8,8 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { translations } from '../../i18n/locales';
 import { identityWith, jsonResponse, renderApp, scopedIdentity } from '../../test/render-app';
-import { browser } from './DocumentDetailPage';
+import { browser } from '../../lib/browser';
+import { FakeXhr } from '../../test/fake-xhr';
 
 const fr = translations.fr;
 const COMPANY = '0193a000-0000-7000-8000-0000000000c1';
@@ -55,40 +56,6 @@ const DOCUMENT: DocumentView = {
   updatedAt: '2026-12-01T09:30:00.000Z',
   archivedAt: null,
 };
-
-/** Stand-in for XMLHttpRequest: each instance is one upload attempt the test drives. */
-class FakeXhr {
-  static attempts: FakeXhr[] = [];
-  url = '';
-  form: FormData | undefined;
-  status = 0;
-  responseText = '';
-  upload: { onprogress: ((event: ProgressEvent) => void) | null } = { onprogress: null };
-  onload: (() => void) | null = null;
-  onerror: (() => void) | null = null;
-  onabort: (() => void) | null = null;
-  constructor() {
-    FakeXhr.attempts.push(this);
-  }
-  open(_method: string, url: string) {
-    this.url = url;
-  }
-  setRequestHeader() {}
-  send(body: FormData) {
-    this.form = body;
-  }
-  abort() {
-    this.onabort?.();
-  }
-  respond(status: number, body: unknown) {
-    this.status = status;
-    this.responseText = JSON.stringify(body);
-    this.onload?.();
-  }
-  fail() {
-    this.onerror?.();
-  }
-}
 
 interface Call {
   call: string;

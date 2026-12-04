@@ -15,7 +15,9 @@ export {
   TextField,
   type FieldControlProps,
 } from './Field';
+export { FileChooser, type FileChooserProps } from './FileChooser';
 export { Notice, type NoticeTone } from './Notice';
+export { ProgressBar } from './ProgressBar';
 export { PageHeader } from './PageHeader';
 export { LoadingState, Spinner } from './Spinner';
 export * from './icons';

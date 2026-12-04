@@ -7,7 +7,7 @@ import {
 } from '@qhse/shared';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, buttonClasses, Notice } from '../../components/ui';
+import { Button, FileChooser, Notice, ProgressBar } from '../../components/ui';
 import { UploadIcon } from '../../components/ui/icons';
 import { getCurrentLocale } from '../../i18n';
 import { newClientId } from '../../lib/api';
@@ -128,27 +128,13 @@ export function FileUploader({
       </p>
 
       <div className="flex flex-wrap items-center gap-3">
-        {/* The native button of a file input is written by the browser, in its own
-            language: the input is hidden and its label serves as the button. */}
-        <input
+        <FileChooser
           ref={inputRef}
-          id={inputId}
-          type="file"
+          label={t('files.upload.choose')}
           accept={acceptAttribute(policy.allowedTypes)}
           disabled={uploading}
-          onChange={(event) => choose(event.target.files?.[0])}
-          className="peer sr-only"
+          onChoose={choose}
         />
-        <label
-          htmlFor={inputId}
-          className={buttonClasses({
-            variant: 'secondary',
-            className:
-              'cursor-pointer peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus peer-disabled:cursor-not-allowed peer-disabled:opacity-60',
-          })}
-        >
-          {t('files.upload.choose')}
-        </label>
         <p className="text-sm break-all text-fg-muted">
           {selection
             ? `${selection.file.name} · ${formatFileSize(selection.file.size, locale)}`
@@ -160,19 +146,7 @@ export function FileUploader({
 
       {uploading ? (
         <div className="flex flex-col gap-2">
-          <div
-            role="progressbar"
-            aria-label={t('files.upload.progressLabel')}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-            className="h-3 w-full overflow-hidden rounded-full bg-surface-sunken"
-          >
-            <div
-              className="h-full rounded-full bg-primary transition-[width]"
-              style={{ width: `${percent}%` }}
-            />
-          </div>{' '}
+          <ProgressBar label={t('files.upload.progressLabel')} percent={percent} />
           <p className="text-sm text-fg" aria-live="polite">
             {t('files.upload.sending', { percent })}
           </p>
