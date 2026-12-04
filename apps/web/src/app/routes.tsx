@@ -273,6 +273,19 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.INSPECTION_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.inspections,
+                    ...lazyPage(() => import('../features/inspections/InspectionsPage')),
+                  },
+                  {
+                    path: ROUTES.inspection,
+                    ...lazyPage(() => import('../features/inspections/InspectionPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.CAPA_MANAGE} anyScope />,
                 children: [
                   {

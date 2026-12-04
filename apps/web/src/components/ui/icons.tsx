@@ -200,6 +200,10 @@ export const ListChecksIcon = createIcon(
   <path d="M3 6l2 2 3-3M3 13l2 2 3-3M3 20h5M11 6h10M11 13h10M11 20h10" />,
 );
 
+export const ScanCheckIcon = createIcon(
+  <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12l3 3 5-6" />,
+);
+
 export const GridIcon = createIcon(
   <>
     <rect x="3" y="3" width="18" height="18" rx="2" />

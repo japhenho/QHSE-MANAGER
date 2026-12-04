@@ -159,6 +159,10 @@ function Item({ label, children, wide }: { label: string; children: ReactNode; w
 function SourceLink({ source }: { source: CapaSource }) {
   const { t } = useTranslation();
   const can = usePermissions();
+  // A finding has no page of its own: its reference names its inspection.
+  if (source.type === 'INSPECTION_FINDING') {
+    return t('capa.fields.findingSource', { number: source.reference });
+  }
   const [label, path, readable] =
     source.type === 'INCIDENT'
       ? [

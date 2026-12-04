@@ -12,6 +12,7 @@ import {
   type IconComponent,
   KeyIcon,
   ListChecksIcon,
+  ScanCheckIcon,
   ScrollIcon,
   SearchIcon,
   TagIcon,
@@ -70,6 +71,8 @@ export const ROUTES = {
   checklists: '/checklists',
   checklist: '/checklists/:id',
   checklistVersion: '/checklists/:id/versions/:versionId',
+  inspections: '/inspections',
+  inspection: '/inspections/:id',
   incidentClassification: '/incident-classification',
   incidentClassificationNew: '/incident-classification/new',
   incidentClassificationValue: '/incident-classification/:id',
@@ -146,6 +149,16 @@ export function checklistPath(id: string): string {
 /** Path of a version of a checklist template. */
 export function checklistVersionPath(checklistId: string, versionId: string): string {
   return ROUTES.checklistVersion.replace(':id', checklistId).replace(':versionId', versionId);
+}
+
+/** Path of one inspection's page. */
+export function inspectionPath(id: string): string {
+  return ROUTES.inspection.replace(':id', id);
+}
+
+/** Path of the creation of an action from a finding of an inspection. */
+export function capaFromFindingPath(inspectionId: string, findingId: string): string {
+  return `${ROUTES.capaNew}?${new URLSearchParams({ inspectionId, findingId }).toString()}`;
 }
 
 /** Path of one CAPA action's page. */
@@ -266,6 +279,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.checklists',
     icon: ListChecksIcon,
     permission: PERMISSIONS.CHECKLIST_READ,
+    anyScope: true,
+  },
+  {
+    id: 'inspections',
+    path: ROUTES.inspections,
+    labelKey: 'nav.inspections',
+    icon: ScanCheckIcon,
+    permission: PERMISSIONS.INSPECTION_READ,
     anyScope: true,
   },
   {

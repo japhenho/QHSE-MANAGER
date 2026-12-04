@@ -22,12 +22,13 @@ import {
   TextField,
 } from '../../components/ui';
 import { UnsavedChangesDialog } from '../../components/UnsavedChangesDialog';
-import { capaPath, incidentPath, riskPath, ROUTES } from '../../app/navigation';
+import { capaPath, incidentPath, inspectionPath, riskPath, ROUTES } from '../../app/navigation';
 import { IdempotencyKeys, newClientId } from '../../lib/api';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { useUnsavedChangesWarning } from '../../lib/hooks/useUnsavedChangesWarning';
 import { ListStates } from '../access/ListStates';
 import { getIncident, incidentKeys } from '../incidents/api';
+import { getInspection, inspectionKeys } from '../inspections/api';
 import { getRisk, riskKeys } from '../risks/api';
 import { capaKeys, createAction, type CreateActionBody, getCreationSites } from './api';
 import { describeCapaError } from './errors';
@@ -43,8 +44,9 @@ interface Origin {
 }
 
 /**
- * `/capa/new`: a standalone action on a site, or — with `?incidentId=` or `?riskId=` — an
- * action from that record, placed on its site (the server decides it again).
+ * `/capa/new`: a standalone action on a site, or — with `?incidentId=`, `?riskId=` or
+ * `?inspectionId=&findingId=` — an action from that record, placed on its site (the
+ * server decides it again).
  */
 export default function CapaNewPage() {
   const { t } = useTranslation();
@@ -52,6 +54,8 @@ export default function CapaNewPage() {
   const [search] = useSearchParams();
   const incidentId = search.get('incidentId');
   const riskId = incidentId === null ? search.get('riskId') : null;
+  const findingId = incidentId === null && riskId === null ? search.get('findingId') : null;
+  const inspectionId = findingId === null ? null : search.get('inspectionId');
   const incident = useQuery({
     queryKey: incidentKeys.detail(incidentId ?? ''),
     queryFn: ({ signal }) => getIncident(incidentId ?? '', signal),
@@ -62,21 +66,44 @@ export default function CapaNewPage() {
     queryFn: ({ signal }) => getRisk(riskId ?? '', signal),
     enabled: riskId !== null,
   });
-  const record = incidentId !== null ? incident : risk;
-  const origin: Origin | undefined = record.data
-    ? {
-        type: incidentId !== null ? 'INCIDENT' : 'RISK',
-        id: record.data.id,
-        number: record.data.number,
-        siteId: record.data.siteId,
-        siteTimeZone: record.data.siteTimeZone,
-      }
-    : undefined;
+  const inspection = useQuery({
+    queryKey: inspectionKeys.detail(inspectionId ?? ''),
+    queryFn: ({ signal }) => getInspection(inspectionId ?? '', signal),
+    enabled: inspectionId !== null,
+  });
+  const finding = inspection.data?.findingList.find((item) => item.id === findingId);
+  const record = incidentId !== null ? incident : riskId !== null ? risk : inspection;
+  const origin: Origin | undefined =
+    incidentId !== null || riskId !== null
+      ? (() => {
+          const data = incidentId !== null ? incident.data : risk.data;
+          return data
+            ? {
+                type: incidentId !== null ? ('INCIDENT' as const) : ('RISK' as const),
+                id: data.id,
+                number: data.number,
+                siteId: data.siteId,
+                siteTimeZone: data.siteTimeZone,
+              }
+            : undefined;
+        })()
+      : inspection.data && finding
+        ? {
+            type: 'INSPECTION_FINDING',
+            id: finding.id,
+            number: finding.reference,
+            siteId: inspection.data.site.id,
+            siteTimeZone: inspection.data.site.timeZone,
+          }
+        : undefined;
   const back = incidentId
     ? { to: incidentPath(incidentId), label: t('incidents.back') }
     : riskId
       ? { to: riskPath(riskId), label: t('risks.backToRisk') }
-      : { to: ROUTES.capa, label: t('capa.back') };
+      : inspectionId
+        ? { to: inspectionPath(inspectionId), label: t('inspections.backToInspection') }
+        : { to: ROUTES.capa, label: t('capa.back') };
+  const fromRecord = incidentId !== null || riskId !== null || inspectionId !== null;
 
   return (
     <>
@@ -88,12 +115,12 @@ export default function CapaNewPage() {
           </Link>
         }
       />
-      {incidentId !== null || riskId !== null ? (
+      {fromRecord ? (
         <ListStates
           isPending={record.isPending}
           error={record.error}
-          isEmpty={false}
-          emptyTitle=""
+          isEmpty={record.isSuccess && origin === undefined}
+          emptyTitle={t('capa.create.sourceMissing')}
           onRetry={() => void record.refetch()}
         >
           {origin ? <NewActionForm origin={origin} /> : null}
@@ -193,9 +220,14 @@ function NewActionForm({ origin }: { origin?: Origin }) {
         <UnsavedChangesDialog blocker={blocker} />
         {origin ? (
           <Notice tone="info">
-            {origin.type === 'INCIDENT'
-              ? t('capa.create.fromIncident', { number: origin.number })
-              : t('capa.create.fromRisk', { number: origin.number })}
+            {t(
+              origin.type === 'INCIDENT'
+                ? 'capa.create.fromIncident'
+                : origin.type === 'RISK'
+                  ? 'capa.create.fromRisk'
+                  : 'capa.create.fromFinding',
+              { number: origin.number },
+            )}
           </Notice>
         ) : (
           <SelectField
