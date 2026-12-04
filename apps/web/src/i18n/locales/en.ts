@@ -22,6 +22,7 @@ export const en: Translation = {
     auditLog: 'Audit log',
     files: 'Files',
     documents: 'Documents',
+    incidentClassification: 'Incident classification',
   },
   language: {
     label: 'Language',
@@ -621,6 +622,108 @@ export const en: Translation = {
       parent_archived: 'The company or the site of this document is archived.',
       site_not_in_company: 'This site does not belong to the chosen company.',
       id_taken: 'This upload was already used for another content. Choose the file again.',
+    },
+  },
+  incidentClassification: {
+    title: 'Incident classification',
+    description:
+      'Event types and severity levels offered when reporting. A site’s value replaces, on that site, the value with the same code defined for the whole tenant.',
+    create: 'New value',
+    newTitle: 'New classification value',
+    editTitle: 'Value {{code}}',
+    back: 'Back to classification',
+    wholeTenant: 'Whole tenant',
+    sitesUnavailable:
+      'The list of sites is not available with your rights: only the “whole tenant” level is offered.',
+    invalid: 'Some fields are incomplete or incorrect.',
+    readOnly: 'You can view this value, but not change it.',
+    inactiveNotice:
+      'This value is deactivated: it is no longer offered when reporting, but stays readable on the events that use it.',
+    saved: 'Changes saved.',
+    save: 'Save',
+    createSave: 'Create the value',
+    reload: 'Reload the value',
+    deactivate: 'Deactivate',
+    activate: 'Reactivate',
+    deactivateConfirm: 'Deactivate the value {{code}}?',
+    deactivateExplain:
+      'It will no longer be offered when reporting. No data is deleted: you can reactivate it.',
+    activateConfirm: 'Reactivate the value {{code}}?',
+    cancel: 'Cancel',
+    statusActive: 'Active',
+    statusInactive: 'Deactivated',
+    emptyTitle: 'No values',
+    emptyBody: 'No value matches these filters.',
+    kinds: {
+      EVENT_TYPE: 'Event type',
+      SEVERITY: 'Severity level',
+    },
+    filters: {
+      kind: 'Kind',
+      allKinds: 'All',
+      level: 'Level',
+      levels: {
+        all: 'Tenant and sites',
+        tenant: 'Whole tenant',
+        site: 'Sites',
+      },
+      status: 'Status',
+      statuses: {
+        active: 'Active',
+        inactive: 'Deactivated',
+        all: 'All',
+      },
+    },
+    columns: {
+      kind: 'Kind',
+      code: 'Code',
+      label: 'Label',
+      rank: 'Rank',
+      level: 'Level',
+      status: 'Status',
+      origin: 'Origin',
+    },
+    fields: {
+      kind: 'Kind',
+      level: 'Applies to',
+      levelHint: 'A site’s value replaces, on that site, the tenant value with the same code.',
+      code: 'Code',
+      codeHint:
+        'Capital letters, digits and “_”, starting with a letter (e.g. NEAR_MISS). It never changes afterwards.',
+      rank: 'Rank',
+      rankHint: 'Display order, from 1 to 999; for severity, a higher rank is more severe.',
+      labels: {
+        fr: 'Label in French',
+        en: 'Label in English',
+      },
+      choose: 'Choose…',
+    },
+    fieldErrors: {
+      kind: 'Choose the kind of value.',
+      level: 'Choose a valid site.',
+      code: 'The code must start with a letter, then 1 to 31 letters, digits or “_”.',
+      rank: 'The rank is a whole number from 1 to 999.',
+      label: 'The label is required (120 characters at most).',
+    },
+    resolved: {
+      title: 'Applicable values',
+      description:
+        'What will be offered when reporting: the active values of the chosen site, completed by the tenant’s.',
+      site: 'Site',
+      emptyTitle: 'No active value applies here.',
+    },
+    origin: {
+      site: 'Site-specific',
+      tenant: 'Tenant',
+    },
+    errors: {
+      code_taken: 'This code is already used for this kind, at this level.',
+      id_taken:
+        'This submission was already used for another value. Reload the page and try again.',
+      stale_version: 'Someone else just changed this value. Reload it before saving.',
+      site_archived: 'This site is archived: it can no longer receive values.',
+      outside_scope:
+        'A value for the whole tenant requires the right to manage the classification on the whole tenant.',
     },
   },
   designSystem: {

@@ -165,3 +165,10 @@ export const DownloadIcon = createIcon(
     <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
   </>,
 );
+
+export const TagIcon = createIcon(
+  <>
+    <path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Z" />
+    <path d="M7.5 7.5h.01" />
+  </>,
+);

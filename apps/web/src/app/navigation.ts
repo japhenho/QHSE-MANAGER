@@ -8,6 +8,7 @@ import {
   type IconComponent,
   KeyIcon,
   ScrollIcon,
+  TagIcon,
   UsersIcon,
 } from '../components/ui';
 import type { Translation } from '../i18n/locales';
@@ -45,6 +46,9 @@ export const ROUTES = {
   documents: '/documents',
   documentNew: '/documents/new',
   document: '/documents/:id',
+  incidentClassification: '/incident-classification',
+  incidentClassificationNew: '/incident-classification/new',
+  incidentClassificationValue: '/incident-classification/:id',
 } as const;
 
 export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
@@ -73,6 +77,11 @@ export interface NavItem {
 /** Path of one document's page. */
 export function documentPath(id: string): string {
   return ROUTES.document.replace(':id', id);
+}
+
+/** Path of one incident classification value's page. */
+export function classificationValuePath(id: string): string {
+  return ROUTES.incidentClassificationValue.replace(':id', id);
 }
 
 /** Path of one role's page. */
@@ -130,6 +139,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.documents',
     icon: BookIcon,
     permission: PERMISSIONS.DOCUMENT_READ,
+    anyScope: true,
+  },
+  {
+    id: 'incident-classification',
+    path: ROUTES.incidentClassification,
+    labelKey: 'nav.incidentClassification',
+    icon: TagIcon,
+    permission: PERMISSIONS.INCIDENT_CLASSIFICATION_READ,
     anyScope: true,
   },
   {

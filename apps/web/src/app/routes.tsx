@@ -177,6 +177,41 @@ export const routes: RouteObject[] = [
                   },
                 ],
               },
+              {
+                element: (
+                  <RequirePermission
+                    permission={PERMISSIONS.INCIDENT_CLASSIFICATION_READ}
+                    anyScope
+                  />
+                ),
+                children: [
+                  {
+                    path: ROUTES.incidentClassification,
+                    ...lazyPage(
+                      () =>
+                        import('../features/incident-classification/IncidentClassificationPage'),
+                    ),
+                  },
+                  {
+                    path: ROUTES.incidentClassificationValue,
+                    ...lazyPage(() => import('../features/incident-classification/ValueFormPage')),
+                  },
+                ],
+              },
+              {
+                element: (
+                  <RequirePermission
+                    permission={PERMISSIONS.INCIDENT_CLASSIFICATION_MANAGE}
+                    anyScope
+                  />
+                ),
+                children: [
+                  {
+                    path: ROUTES.incidentClassificationNew,
+                    ...lazyPage(() => import('../features/incident-classification/ValueFormPage')),
+                  },
+                ],
+              },
               { path: '*', ...lazyPage(() => import('../features/not-found/NotFoundPage')) },
             ],
           },

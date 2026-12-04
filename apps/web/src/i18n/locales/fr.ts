@@ -23,6 +23,7 @@ export const fr = {
     auditLog: "Journal d'audit",
     files: 'Fichiers',
     documents: 'Documents',
+    incidentClassification: 'Classification des incidents',
   },
   language: {
     label: 'Langue',
@@ -635,6 +636,109 @@ export const fr = {
       parent_archived: 'L’entreprise ou le site de ce document est archivé.',
       site_not_in_company: 'Ce site n’appartient pas à l’entreprise choisie.',
       id_taken: 'Cet envoi a déjà servi pour un autre contenu. Choisissez de nouveau le fichier.',
+    },
+  },
+  incidentClassification: {
+    title: 'Classification des incidents',
+    description:
+      'Types d’événements et niveaux de gravité proposés à la déclaration. Une valeur d’un site remplace, sur ce site, la valeur de même code définie pour tout le tenant.',
+    create: 'Nouvelle valeur',
+    newTitle: 'Nouvelle valeur de classification',
+    editTitle: 'Valeur {{code}}',
+    back: 'Retour à la classification',
+    wholeTenant: 'Tout le tenant',
+    sitesUnavailable:
+      'La liste des sites n’est pas disponible avec vos droits : seul le niveau « tout le tenant » est proposé.',
+    invalid: 'Certains champs sont incomplets ou incorrects.',
+    readOnly: 'Vous pouvez consulter cette valeur, mais pas la modifier.',
+    inactiveNotice:
+      'Cette valeur est désactivée : elle n’est plus proposée à la déclaration, mais reste lisible sur les événements qui l’utilisent.',
+    saved: 'Modifications enregistrées.',
+    save: 'Enregistrer',
+    createSave: 'Créer la valeur',
+    reload: 'Recharger la valeur',
+    deactivate: 'Désactiver',
+    activate: 'Réactiver',
+    deactivateConfirm: 'Désactiver la valeur {{code}} ?',
+    deactivateExplain:
+      'Elle ne sera plus proposée à la déclaration. Aucune donnée n’est supprimée : vous pourrez la réactiver.',
+    activateConfirm: 'Réactiver la valeur {{code}} ?',
+    cancel: 'Annuler',
+    statusActive: 'Active',
+    statusInactive: 'Désactivée',
+    emptyTitle: 'Aucune valeur',
+    emptyBody: 'Aucune valeur ne correspond à ces filtres.',
+    kinds: {
+      EVENT_TYPE: 'Type d’événement',
+      SEVERITY: 'Niveau de gravité',
+    },
+    filters: {
+      kind: 'Nature',
+      allKinds: 'Toutes',
+      level: 'Niveau',
+      levels: {
+        all: 'Tenant et sites',
+        tenant: 'Tout le tenant',
+        site: 'Sites',
+      },
+      status: 'Statut',
+      statuses: {
+        active: 'Actives',
+        inactive: 'Désactivées',
+        all: 'Toutes',
+      },
+    },
+    columns: {
+      kind: 'Nature',
+      code: 'Code',
+      label: 'Libellé',
+      rank: 'Rang',
+      level: 'Niveau',
+      status: 'Statut',
+      origin: 'Origine',
+    },
+    fields: {
+      kind: 'Nature',
+      level: 'S’applique à',
+      levelHint: 'Une valeur d’un site remplace sur ce site la valeur de même code du tenant.',
+      code: 'Code',
+      codeHint:
+        'Lettres majuscules, chiffres et « _ », commençant par une lettre (ex. NEAR_MISS). Il ne change plus ensuite.',
+      rank: 'Rang',
+      rankHint:
+        'Ordre d’affichage, de 1 à 999 ; pour la gravité, un rang plus élevé est plus grave.',
+      labels: {
+        fr: 'Libellé en français',
+        en: 'Libellé en anglais',
+      },
+      choose: 'Choisir…',
+    },
+    fieldErrors: {
+      kind: 'Choisissez la nature de la valeur.',
+      level: 'Choisissez un site valide.',
+      code: 'Le code doit commencer par une lettre, puis 1 à 31 lettres, chiffres ou « _ ».',
+      rank: 'Le rang est un nombre entier de 1 à 999.',
+      label: 'Le libellé est obligatoire (120 caractères au plus).',
+    },
+    resolved: {
+      title: 'Valeurs applicables',
+      description:
+        'Ce qui sera proposé à la déclaration : les valeurs actives du site choisi, complétées par celles du tenant.',
+      site: 'Site',
+      emptyTitle: 'Aucune valeur active ne s’applique ici.',
+    },
+    origin: {
+      site: 'Propre au site',
+      tenant: 'Tenant',
+    },
+    errors: {
+      code_taken: 'Ce code est déjà utilisé pour cette nature, à ce niveau.',
+      id_taken: 'Cet envoi a déjà servi pour une autre valeur. Rechargez la page et recommencez.',
+      stale_version:
+        'Une autre personne vient de modifier cette valeur. Rechargez-la avant d’enregistrer.',
+      site_archived: 'Ce site est archivé : il ne peut plus recevoir de valeur.',
+      outside_scope:
+        'Une valeur valable pour tout le tenant demande le droit de gérer la classification sur tout le tenant.',
     },
   },
   designSystem: {
