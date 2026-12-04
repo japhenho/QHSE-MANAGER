@@ -330,7 +330,7 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 | P2-04 | Incidents : pièces jointes et photos                            | P2-02               | —         | A   | Livré (2026-12-04)              |
 | P2-05 | Enquêtes                                                        | P2-03               | D-05      | A   | Livré (2026-12-04)              |
 | P2-06 | CAPA : création, affectation, suivi                             | P2-02               | —         | B   | Livré (2026-12-04)              |
-| P2-07 | CAPA : workflow, preuve, vérification d'efficacité, réouverture | P2-06               | D-05      | B   | À faire                         |
+| P2-07 | CAPA : workflow, preuve, vérification d'efficacité, réouverture | P2-06               | D-05      | B   | Livré (2026-12-04)              |
 | P2-08 | Matrices de risques configurables et versionnées                | P2-02               | D-10      | C   | Partiel (D-10)                  |
 | P2-09 | Registre des risques : évaluations initiale et résiduelle       | P2-08               | —         | C   | À faire                         |
 | P2-10 | Modèles de checklists versionnés                                | P2-02               | —         | D   | À faire                         |
@@ -450,13 +450,14 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 - **Dépendances.** P2-06. Décision : D-05.
 - **Contenu.** États proposés : `in_progress` → `completed` → `pending_verification` → `verified` → `closed` ; `reopened` ; `cancelled` (motif obligatoire). Preuves (pièces jointes via P1-13) ; règles par site : preuve obligatoire, vérification obligatoire ; écran de vérification.
 - **Critères d'acceptation.**
-  - [ ] Action critique, règle active : clôture refusée sans preuve ; clôture refusée sans vérification d'efficacité enregistrée (deux tests distincts).
-  - [ ] Le vérificateur ne peut **jamais** être le responsable de l'action, quelle que soit la configuration du site.
-  - [ ] Vérification « inefficace » : l'action repart en traitement avec motif ; elle ne peut pas être clôturée.
-  - [ ] Réouverture : permission dédiée, motif obligatoire, tracée.
-  - [ ] Test exhaustif de la table des transitions ; action clôturée en lecture seule.
-  - [ ] Condition proposée (à valider, D-05) : un incident ne peut être clôturé tant qu'une de ses actions critiques est ouverte, si la règle du site l'exige.
-  - [ ] **CC-1, CC-2, CC-3 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+  - [x] Action critique, règle active : clôture refusée sans preuve ; clôture refusée sans vérification d'efficacité enregistrée (deux tests distincts).
+  - [x] Le vérificateur ne peut **jamais** être le responsable de l'action, quelle que soit la configuration du site.
+  - [x] Vérification « inefficace » : l'action repart en traitement avec motif ; elle ne peut pas être clôturée.
+  - [x] Réouverture : permission dédiée, motif obligatoire, tracée.
+  - [x] Test exhaustif de la table des transitions ; action clôturée en lecture seule.
+  - [ ] Condition proposée (à valider, D-05) : un incident ne peut être clôturé tant qu'une de ses actions critiques est ouverte, si la règle du site l'exige. **Non livrée** : en attente de la réponse du responsable.
+  - [x] **CC-1, CC-2, CC-3 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+- **Livré le 2026-12-04.** États retenus : `OPEN`, `IN_PROGRESS`, `COMPLETED` (vaut « en attente de vérification »), `VERIFIED`, `CLOSED`, `CANCELLED` ; une réouverture ramène l'action en `IN_PROGRESS` (ou `OPEN` si elle était annulée), sans état `reopened` distinct. La réalisation exige aussi la preuve d'une action critique. `capa:reopen` n'est pas donnée au Responsable QHSE (comme `incident:reopen`). Règles : `docs/ROLES-PERMISSIONS.md`, § « Cycle de vie des CAPA, preuves et vérification ».
 
 ### P2-08 — Matrices de risques configurables et versionnées
 
