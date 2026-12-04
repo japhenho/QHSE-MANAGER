@@ -331,7 +331,7 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 | P2-05 | Enquêtes                                                        | P2-03               | D-05      | A   | Livré (2026-12-04)              |
 | P2-06 | CAPA : création, affectation, suivi                             | P2-02               | —         | B   | Livré (2026-12-04)              |
 | P2-07 | CAPA : workflow, preuve, vérification d'efficacité, réouverture | P2-06               | D-05      | B   | Livré (2026-12-04)              |
-| P2-08 | Matrices de risques configurables et versionnées                | P2-02               | D-10      | C   | Partiel (D-10)                  |
+| P2-08 | Matrices de risques configurables et versionnées                | P2-02               | D-10      | C   | Livré (contenu D-10 provisoire) |
 | P2-09 | Registre des risques : évaluations initiale et résiduelle       | P2-08               | —         | C   | À faire                         |
 | P2-10 | Modèles de checklists versionnés                                | P2-02               | —         | D   | À faire                         |
 | P2-11 | Inspections : planification, exécution, constats                | P2-10, P2-06        | —         | D   | À faire                         |
@@ -465,13 +465,14 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 - **Dépendances.** P2-02. Décision : D-10 (contenu « DÉMO »).
 - **Contenu.** Tables : matrice, versions, échelles de probabilité et de gravité, niveaux de risque, seuils, mesures obligatoires par niveau ; états d'une version : `draft` → `published` → `retired` ; écran d'édition avec aperçu de la grille.
 - **Critères d'acceptation.**
-  - [ ] Une version publiée est immuable ; toute évolution crée une nouvelle version.
-  - [ ] Une seule version publiée par matrice et par périmètre à un instant donné (contrainte en base).
-  - [ ] Chaque case de la grille correspond à exactement un niveau (validation à la publication : ni trou, ni chevauchement).
-  - [ ] Dimensions non figées : matrices 4 × 4 et 5 × 5 couvertes par des tests.
-  - [ ] Résolution site → tenant testée ; une version utilisée par une évaluation ne peut pas être supprimée.
-  - [ ] Jeu « DÉMO » étiqueté, installé par le seed de démonstration uniquement.
-  - [ ] **CC-1, CC-2, CC-3 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+  - [x] Une version publiée est immuable ; toute évolution crée une nouvelle version.
+  - [x] Une seule version publiée par matrice et par périmètre à un instant donné (contrainte en base).
+  - [x] Chaque case de la grille correspond à exactement un niveau (validation à la publication : ni trou, ni chevauchement).
+  - [x] Dimensions non figées : matrices 4 × 4 et 5 × 5 couvertes par des tests.
+  - [x] Résolution site → tenant testée ; une version utilisée par une évaluation ne peut pas être supprimée.
+  - [x] Jeu « DÉMO » étiqueté, installé par le seed de démonstration uniquement.
+  - [x] **CC-1, CC-2, CC-3 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+- **Livré le 2026-12-04.** Les échelles, niveaux, seuils et mesures obligatoires sont portés par le contenu JSON de la version (validé par un schéma partagé), non par des tables séparées : une version se lit et se fige d'un bloc. « Une version utilisée par une évaluation ne peut pas être supprimée » : aucune suppression n'existe (déclencheur) ; la référence depuis une évaluation arrive avec P2-09. Règles : `docs/ROLES-PERMISSIONS.md`, § « Matrices de risques ».
 
 ### P2-09 — Registre des risques : évaluations initiale et résiduelle
 
