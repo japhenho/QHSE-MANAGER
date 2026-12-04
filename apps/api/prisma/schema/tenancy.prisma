@@ -78,6 +78,7 @@ model User {
   documents                    Document[]
   incidentClassificationValues IncidentClassificationValue[]
   incidents                    Incident[]
+  qualifiedIncidents           Incident[]                    @relation("IncidentQualifier")
   documentVersions             DocumentVersion[]
 
   @@unique([tenantId, email])

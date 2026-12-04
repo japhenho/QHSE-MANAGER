@@ -359,9 +359,14 @@ describe('incident reporting (lot P2-02)', () => {
         .post(`/${done.id}/transitions`, { action: 'submit', version: done.version })
         .expect(409);
       expect(again.body.details).toEqual({ reason: 'transition_not_allowed' });
-      // An action this lot does not know is not even accepted as input.
-      await api(reporterS1)
+      // An action listed from another status only: refused the same way.
+      const closing = await api(tokenA)
         .post(`/${done.id}/transitions`, { action: 'close', version: done.version })
+        .expect(409);
+      expect(closing.body.details).toEqual({ reason: 'transition_not_allowed' });
+      // An action the state machine does not know is not even accepted as input.
+      await api(reporterS1)
+        .post(`/${done.id}/transitions`, { action: 'delete', version: done.version })
         .expect(400);
       const audit = await auditOf(done.id);
       expect(audit.filter((event) => event.action === 'incident.submitted')).toHaveLength(1);

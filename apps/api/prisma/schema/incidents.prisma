@@ -1,5 +1,6 @@
 // Incidents domain (Phase 2). Lot P2-01: the classification referential. Lot P2-02:
-// incident reporting (draft, then submission).
+// incident reporting (draft, then submission). Lot P2-03: review, qualification,
+// investigation, closure.
 
 /// What a classification value classifies. One severity scale serves both the actual and
 /// the potential severity of an event.
@@ -36,8 +37,11 @@ model IncidentClassificationValue {
   site    Site?  @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
   creator User   @relation(fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
 
-  incidentsAsEventType Incident[] @relation("IncidentEventType")
-  incidentsAsSeverity  Incident[] @relation("IncidentSeverity")
+  incidentsAsEventType         Incident[] @relation("IncidentEventType")
+  incidentsAsSeverity          Incident[] @relation("IncidentSeverity")
+  incidentsAsQualifiedType     Incident[] @relation("IncidentQualifiedEventType")
+  incidentsAsActualSeverity    Incident[] @relation("IncidentActualSeverity")
+  incidentsAsPotentialSeverity Incident[] @relation("IncidentPotentialSeverity")
 
   // Uniqueness of (kind, code) per tenant and per site: partial unique indexes in the
   // migration (a NULL site_id would make an ordinary unique constraint ineffective).
@@ -51,6 +55,11 @@ model IncidentClassificationValue {
 enum IncidentStatus {
   DRAFT
   SUBMITTED
+  UNDER_REVIEW
+  INVESTIGATING
+  PENDING_CLOSURE
+  CLOSED
+  REJECTED
 
   @@map("incident_status")
 }
@@ -59,30 +68,41 @@ enum IncidentStatus {
 /// and is visible to its author alone; a submitted incident has every required field
 /// (database check) and its declaration no longer changes (trigger). Never deleted.
 model Incident {
-  id             String         @id @db.Uuid
-  tenantId       String         @map("tenant_id") @db.Uuid
+  id                   String         @id @db.Uuid
+  tenantId             String         @map("tenant_id") @db.Uuid
   /// Business number drawn by the server at creation, e.g. "INC-0001".
-  number         String         @db.VarChar(32)
-  status         IncidentStatus @default(DRAFT)
-  siteId         String         @map("site_id") @db.Uuid
+  number               String         @db.VarChar(32)
+  status               IncidentStatus @default(DRAFT)
+  siteId               String         @map("site_id") @db.Uuid
   /// UTC instant of the event (typed in the site's time zone).
-  occurredAt     DateTime?      @map("occurred_at") @db.Timestamptz(3)
-  eventTypeId    String?        @map("event_type_id") @db.Uuid
-  severityId     String?        @map("severity_id") @db.Uuid
-  title          String?        @db.VarChar(200)
-  description    String?
-  locationDetail String?        @map("location_detail") @db.VarChar(200)
-  reportedBy     String         @map("reported_by") @db.Uuid
-  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  submittedAt    DateTime?      @map("submitted_at") @db.Timestamptz(3)
-  version        Int            @default(1)
+  occurredAt           DateTime?      @map("occurred_at") @db.Timestamptz(3)
+  eventTypeId          String?        @map("event_type_id") @db.Uuid
+  severityId           String?        @map("severity_id") @db.Uuid
+  title                String?        @db.VarChar(200)
+  description          String?
+  locationDetail       String?        @map("location_detail") @db.VarChar(200)
+  reportedBy           String         @map("reported_by") @db.Uuid
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  submittedAt          DateTime?      @map("submitted_at") @db.Timestamptz(3)
+  /// Qualification by the reviewer (lot P2-03): all five set, or none (database check).
+  /// Changes only while the incident is under review or investigation (trigger).
+  qualifiedEventTypeId String?        @map("qualified_event_type_id") @db.Uuid
+  actualSeverityId     String?        @map("actual_severity_id") @db.Uuid
+  potentialSeverityId  String?        @map("potential_severity_id") @db.Uuid
+  qualifiedBy          String?        @map("qualified_by") @db.Uuid
+  qualifiedAt          DateTime?      @map("qualified_at") @db.Timestamptz(3)
+  version              Int            @default(1)
 
-  tenant    Tenant                       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  site      Site                         @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
-  eventType IncidentClassificationValue? @relation("IncidentEventType", fields: [tenantId, eventTypeId], references: [tenantId, id], onDelete: Restrict)
-  severity  IncidentClassificationValue? @relation("IncidentSeverity", fields: [tenantId, severityId], references: [tenantId, id], onDelete: Restrict)
-  reporter  User                         @relation(fields: [tenantId, reportedBy], references: [tenantId, id], onDelete: Restrict)
+  tenant             Tenant                       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site               Site                         @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  eventType          IncidentClassificationValue? @relation("IncidentEventType", fields: [tenantId, eventTypeId], references: [tenantId, id], onDelete: Restrict)
+  severity           IncidentClassificationValue? @relation("IncidentSeverity", fields: [tenantId, severityId], references: [tenantId, id], onDelete: Restrict)
+  reporter           User                         @relation(fields: [tenantId, reportedBy], references: [tenantId, id], onDelete: Restrict)
+  qualifiedEventType IncidentClassificationValue? @relation("IncidentQualifiedEventType", fields: [tenantId, qualifiedEventTypeId], references: [tenantId, id], onDelete: Restrict)
+  actualSeverity     IncidentClassificationValue? @relation("IncidentActualSeverity", fields: [tenantId, actualSeverityId], references: [tenantId, id], onDelete: Restrict)
+  potentialSeverity  IncidentClassificationValue? @relation("IncidentPotentialSeverity", fields: [tenantId, potentialSeverityId], references: [tenantId, id], onDelete: Restrict)
+  qualifier          User?                        @relation("IncidentQualifier", fields: [tenantId, qualifiedBy], references: [tenantId, id], onDelete: Restrict)
 
   @@unique([tenantId, id])
   @@unique([tenantId, number])

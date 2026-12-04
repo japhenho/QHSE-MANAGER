@@ -93,6 +93,7 @@ type SiteRow = Timestamps & {
   countryCode: string;
   timeZone: string;
   currencyCode: string;
+  incidentSelfClosureAllowed: boolean;
   company: { name: string };
 };
 type DepartmentRow = Timestamps & { siteId: string; name: string; site: { name: string } };
@@ -111,6 +112,7 @@ const toSite = (row: SiteRow): SiteView => ({
   countryCode: row.countryCode,
   timeZone: row.timeZone,
   currencyCode: row.currencyCode,
+  incidentSelfClosureAllowed: row.incidentSelfClosureAllowed,
 });
 const toDepartment = (row: DepartmentRow): DepartmentView => ({
   ...base(row),
@@ -289,6 +291,11 @@ export class OrganizationService {
     const { version, ...changes } = input;
     return this.db.run(async (tx) => {
       this.assertEditable(await this.requireSite(tx, id, actor.scopeOf(MANAGE)));
+      // A rule of separation of duties is not relaxed by whom it controls: only a manager
+      // of the whole tenant changes it (D-05).
+      if (changes.incidentSelfClosureAllowed !== undefined && !actor.scopeOf(MANAGE).tenantWide) {
+        throw outsideScope();
+      }
       const { count } = await this.unique('code_taken', () =>
         tx.site.updateMany({
           where: { id, version },

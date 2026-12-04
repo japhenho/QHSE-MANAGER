@@ -75,8 +75,12 @@ erDiagram
   users ||--o{ incident_classification_values : "incident_classification_values_tenant_id_created_by_fkey"
   tenants ||--o{ incident_classification_values : "incident_classification_values_tenant_id_fkey"
   sites ||--o{ incident_classification_values : "incident_classification_values_tenant_id_site_id_fkey"
+  incident_classification_values ||--o{ incidents : "incidents_tenant_id_actual_severity_id_fkey"
   incident_classification_values ||--o{ incidents : "incidents_tenant_id_event_type_id_fkey"
   tenants ||--o{ incidents : "incidents_tenant_id_fkey"
+  incident_classification_values ||--o{ incidents : "incidents_tenant_id_potential_severity_id_fkey"
+  users ||--o{ incidents : "incidents_tenant_id_qualified_by_fkey"
+  incident_classification_values ||--o{ incidents : "incidents_tenant_id_qualified_event_type_id_fkey"
   users ||--o{ incidents : "incidents_tenant_id_reported_by_fkey"
   incident_classification_values ||--o{ incidents : "incidents_tenant_id_severity_id_fkey"
   sites ||--o{ incidents : "incidents_tenant_id_site_id_fkey"
@@ -375,16 +379,27 @@ Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_i
 | `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
 | `submitted_at` | timestamp(3) with time zone | oui |  |
 | `version` | integer | non | `1` |
+| `actual_severity_id` | uuid | oui |  |
+| `potential_severity_id` | uuid | oui |  |
+| `qualified_at` | timestamp(3) with time zone | oui |  |
+| `qualified_by` | uuid | oui |  |
+| `qualified_event_type_id` | uuid | oui |  |
 
 Contraintes, index uniques et déclencheurs :
 
 - `incidents_description_check` : `CHECK (((description IS NULL) OR ((btrim(description) <> ''::text) AND (char_length(description) <= 4000))))`
 - `incidents_location_detail_check` : `CHECK (((location_detail IS NULL) OR (btrim((location_detail)::text) <> ''::text)))`
+- `incidents_qualification_complete_check` : `CHECK ((num_nulls(qualified_event_type_id, actual_severity_id, potential_severity_id, qualified_by, qualified_at) = ANY (ARRAY[0, 5])))`
+- `incidents_qualification_status_check` : `CHECK (((((status)::text <> ALL (ARRAY['DRAFT'::text, 'SUBMITTED'::text])) OR (qualified_at IS NULL)) AND (((status)::text <> ALL (ARRAY['INVESTIGATING'::text, 'PENDING_CLOSURE'::text, 'CLOSED'::text])) OR (qualified_at IS NOT NULL))))`
 - `incidents_submission_check` : `CHECK ((((status = 'DRAFT'::incident_status) AND (submitted_at IS NULL)) OR ((status <> 'DRAFT'::incident_status) AND (submitted_at IS NOT NULL) AND (occurred_at IS NOT NULL) AND (event_type_id IS NOT NULL) AND (severity_id IS NOT NULL) AND (title IS NOT NULL) AND (description IS NOT NULL))))`
 - `incidents_title_check` : `CHECK (((title IS NULL) OR (btrim((title)::text) <> ''::text)))`
 - `incidents_version_check` : `CHECK ((version >= 1))`
+- `incidents_tenant_id_actual_severity_id_fkey` : `FOREIGN KEY (tenant_id, actual_severity_id) REFERENCES incident_classification_values(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `incidents_tenant_id_event_type_id_fkey` : `FOREIGN KEY (tenant_id, event_type_id) REFERENCES incident_classification_values(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `incidents_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `incidents_tenant_id_potential_severity_id_fkey` : `FOREIGN KEY (tenant_id, potential_severity_id) REFERENCES incident_classification_values(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `incidents_tenant_id_qualified_by_fkey` : `FOREIGN KEY (tenant_id, qualified_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `incidents_tenant_id_qualified_event_type_id_fkey` : `FOREIGN KEY (tenant_id, qualified_event_type_id) REFERENCES incident_classification_values(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `incidents_tenant_id_reported_by_fkey` : `FOREIGN KEY (tenant_id, reported_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `incidents_tenant_id_severity_id_fkey` : `FOREIGN KEY (tenant_id, severity_id) REFERENCES incident_classification_values(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `incidents_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
@@ -549,6 +564,7 @@ Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_i
 | `version` | integer | non | `1` |
 | `archived_at` | timestamp(3) with time zone | oui |  |
 | `archived_by` | uuid | oui |  |
+| `incident_self_closure_allowed` | boolean | non | `false` |
 
 Contraintes, index uniques et déclencheurs :
 

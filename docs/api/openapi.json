@@ -1654,6 +1654,64 @@
         ]
       }
     },
+    "/api/v1/incidents/{id}/history": {
+      "get": {
+        "operationId": "IncidentsController_history_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What happened to the incident, read from the audit log",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
+    "/api/v1/incidents/{id}/qualification": {
+      "put": {
+        "operationId": "IncidentsController_qualify_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set the confirmed event type and the actual and potential severities",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
     "/api/v1/incidents/{id}/transitions": {
       "post": {
         "operationId": "IncidentsController_transition_v1",

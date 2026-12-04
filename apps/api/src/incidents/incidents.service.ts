@@ -6,10 +6,15 @@ import {
   type IncidentClassificationKind,
   type IncidentClassificationRef,
   type IncidentErrorReason,
+  type IncidentHistoryEntry,
   type IncidentListQuery,
+  type IncidentQualificationRequest,
+  type IncidentQualificationView,
   type IncidentStatus,
   type IncidentTransitionRequest,
   type IncidentView,
+  INCIDENT_QUALIFIABLE_STATUSES,
+  INCIDENT_STATUSES,
   missingIncidentFields,
   type Paginated,
   type PermissionKey,
@@ -30,11 +35,21 @@ import {
 } from '../incident-classification/incident-classification.service.js';
 import { NumberingService } from '../numbering/numbering.service.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
-import { INCIDENT_WORKFLOW } from './incident.workflow.js';
+import { ACTIONS_NEEDING_QUALIFICATION, INCIDENT_WORKFLOW } from './incident.workflow.js';
 
 const UNIQUE_VIOLATION = 'P2002';
 const READ = PERMISSIONS.INCIDENT_READ;
 const REPORT = PERMISSIONS.INCIDENT_REPORT;
+const QUALIFY = PERMISSIONS.INCIDENT_QUALIFY;
+/** The history shows at most this many events (an incident has a few dozen at most). */
+const HISTORY_LIMIT = 500;
+
+const isQualifiable = (status: IncidentStatus) =>
+  (INCIDENT_QUALIFIABLE_STATUSES as readonly IncidentStatus[]).includes(status);
+const asStatus = (value: string | null): IncidentStatus | null =>
+  value !== null && (INCIDENT_STATUSES as readonly string[]).includes(value)
+    ? (value as IncidentStatus)
+    : null;
 
 const notFound = (what: string) => new AppException(ERROR_CODES.NOT_FOUND, `${what} not found`);
 const failure = (
@@ -59,12 +74,17 @@ const INCLUDE = {
       timeZone: true,
       companyId: true,
       archivedAt: true,
+      incidentSelfClosureAllowed: true,
       company: { select: { name: true } },
     },
   },
   eventType: CLASSIFICATION_SELECT,
   severity: CLASSIFICATION_SELECT,
   reporter: { select: { id: true, email: true } },
+  qualifiedEventType: CLASSIFICATION_SELECT,
+  actualSeverity: CLASSIFICATION_SELECT,
+  potentialSeverity: CLASSIFICATION_SELECT,
+  qualifier: { select: { id: true, email: true } },
 } as const;
 
 interface ClassificationRow {
@@ -89,16 +109,44 @@ interface IncidentRow {
   createdAt: Date;
   updatedAt: Date;
   submittedAt: Date | null;
+  qualifiedEventTypeId: string | null;
+  actualSeverityId: string | null;
+  potentialSeverityId: string | null;
+  qualifiedAt: Date | null;
   site: {
     name: string;
     timeZone: string;
     companyId: string;
     archivedAt: Date | null;
+    incidentSelfClosureAllowed: boolean;
     company: { name: string };
   };
   eventType: ClassificationRow | null;
   severity: ClassificationRow | null;
   reporter: { id: string; email: string };
+  qualifiedEventType: ClassificationRow | null;
+  actualSeverity: ClassificationRow | null;
+  potentialSeverity: ClassificationRow | null;
+  qualifier: { id: string; email: string } | null;
+}
+
+function qualificationOf(row: IncidentRow): IncidentQualificationView | null {
+  if (
+    !row.qualifiedEventType ||
+    !row.actualSeverity ||
+    !row.potentialSeverity ||
+    !row.qualifier ||
+    !row.qualifiedAt
+  ) {
+    return null;
+  }
+  return {
+    eventType: { ...row.qualifiedEventType, labels: labelsOf(row.qualifiedEventType.labels) },
+    actualSeverity: { ...row.actualSeverity, labels: labelsOf(row.actualSeverity.labels) },
+    potentialSeverity: { ...row.potentialSeverity, labels: labelsOf(row.potentialSeverity.labels) },
+    qualifiedBy: row.qualifier,
+    qualifiedAt: row.qualifiedAt.toISOString(),
+  };
 }
 
 const refOf = (row: ClassificationRow | null): IncidentClassificationRef | null =>
@@ -294,10 +342,13 @@ export class IncidentsService {
         from: incident.status,
         action: input.action,
         reason: input.reason,
-        context: { isReporter: incident.reportedBy === actor.userId },
+        context: this.contextOf(actor, incident),
         holds: (permission) => actor.scopeOf(permission).coversSite(location),
       });
       if (incident.version !== input.version) throw stale();
+      if (ACTIONS_NEEDING_QUALIFICATION.includes(rule.action) && incident.qualifiedAt === null) {
+        throw failure('not_qualified', 'Qualify the incident first');
+      }
 
       const now = this.clock.now();
       if (rule.to === 'SUBMITTED') await this.assertSubmittable(tx, incident);
@@ -320,6 +371,106 @@ export class IncidentsService {
       );
       return this.toView(actor, await this.requireVisible(tx, actor, id));
     });
+  }
+
+  /**
+   * The reviewer's qualification: confirmed event type, actual and potential severities,
+   * values that apply on the site. Only under review or investigation; audited with the
+   * values before and after. What was declared does not change.
+   */
+  qualify(actor: Actor, id: string, input: IncidentQualificationRequest): Promise<IncidentView> {
+    return this.db.run(async (tx) => {
+      const incident = await this.requireVisible(tx, actor, id);
+      const location = { id: incident.siteId, companyId: incident.site.companyId };
+      // Outside the caller's qualify scope: the answer of an unknown incident.
+      if (!actor.scopeOf(QUALIFY).coversSite(location)) throw notFound('Incident');
+      if (!isQualifiable(incident.status)) {
+        throw failure('not_editable', 'The qualification changes only under review');
+      }
+      if (incident.version !== input.version) throw stale();
+
+      const applicable = await this.classification.applicable(tx, incident.siteId);
+      for (const [field, kind] of [
+        ['eventTypeId', 'EVENT_TYPE'],
+        ['actualSeverityId', 'SEVERITY'],
+        ['potentialSeverityId', 'SEVERITY'],
+      ] as const) {
+        if (!applicable.some((item) => item.id === input[field] && item.kind === kind)) {
+          throw failure(
+            'classification_not_applicable',
+            'This value does not apply on the site',
+            HttpStatus.BAD_REQUEST,
+            { field },
+          );
+        }
+      }
+
+      const before = {
+        eventTypeId: incident.qualifiedEventTypeId,
+        actualSeverityId: incident.actualSeverityId,
+        potentialSeverityId: incident.potentialSeverityId,
+      };
+      const after = {
+        eventTypeId: input.eventTypeId,
+        actualSeverityId: input.actualSeverityId,
+        potentialSeverityId: input.potentialSeverityId,
+      };
+      const { count } = await tx.incident.updateMany({
+        where: { id, version: input.version, status: incident.status },
+        data: {
+          qualifiedEventTypeId: after.eventTypeId,
+          actualSeverityId: after.actualSeverityId,
+          potentialSeverityId: after.potentialSeverityId,
+          qualifiedBy: actor.userId,
+          qualifiedAt: this.clock.now(),
+          version: { increment: 1 },
+        },
+      });
+      if (count === 0) throw stale();
+      await this.audit.record(tx, {
+        action: 'incident.qualified',
+        resource: { type: 'incident', id },
+        metadata: {
+          number: incident.number,
+          siteId: incident.siteId,
+          before: incident.qualifiedAt === null ? null : before,
+          after,
+        },
+      });
+      return this.toView(actor, await this.requireVisible(tx, actor, id));
+    });
+  }
+
+  /**
+   * What happened to an incident, oldest first, read from the audit log (never from a
+   * field of the incident): creation, transitions with their reason, qualifications.
+   */
+  history(actor: Actor, id: string): Promise<IncidentHistoryEntry[]> {
+    return this.db.run(async (tx) => {
+      await this.requireVisible(tx, actor, id);
+      const events = await tx.auditEvent.findMany({
+        where: { resourceType: 'incident', resourceId: id },
+        orderBy: [{ occurredAt: 'asc' }, { id: 'asc' }],
+        include: { actor: { select: { email: true } } },
+        take: HISTORY_LIMIT,
+      });
+      return events.map((event) => ({
+        id: event.id,
+        occurredAt: event.occurredAt.toISOString(),
+        action: event.action,
+        actorEmail: event.actor?.email ?? null,
+        fromStatus: asStatus(event.fromStatus),
+        toStatus: asStatus(event.toStatus),
+        reason: event.reason,
+      }));
+    });
+  }
+
+  private contextOf(actor: Actor, incident: IncidentRow) {
+    return {
+      isReporter: incident.reportedBy === actor.userId,
+      selfClosureAllowed: incident.site.incidentSelfClosureAllowed,
+    };
   }
 
   /** Drafts of the caller, and submitted incidents of the sites where they read incidents. */
@@ -455,11 +606,9 @@ export class IncidentsService {
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       submittedAt: row.submittedAt?.toISOString() ?? null,
-      availableActions: INCIDENT_WORKFLOW.available(
-        row.status,
-        { isReporter: row.reportedBy === actor.userId },
-        holds,
-      ),
+      qualification: qualificationOf(row),
+      availableActions: INCIDENT_WORKFLOW.available(row.status, this.contextOf(actor, row), holds),
+      canQualify: isQualifiable(row.status) && holds(QUALIFY),
       missingFields: missingIncidentFields({ ...row, occurredAtLocal }),
     };
   }

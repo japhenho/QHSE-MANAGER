@@ -263,6 +263,11 @@ const INC_DRAFT_PRIVATE = ref(
   'is visible to its author alone, not even to a tenant administrator',
 );
 
+const IR = 'incident-review.e2e-spec.ts';
+const IR_CC1 = ref(IR, 'CC-1: a user of another tenant gets the answer of an unknown incident');
+const IR_CC2 = ref(IR, 'CC-2: the history needs incident:read, the qualification incident:qualify');
+const IR_SCOPE = ref(IR, 'scope: a qualifier of S1 neither sees nor qualifies an incident of S2');
+
 function incidentRoutes(): Record<string, EndpointReview> {
   const read = scoped(PERMISSIONS.INCIDENT_READ);
   const report = scoped(PERMISSIONS.INCIDENT_REPORT);
@@ -293,8 +298,18 @@ function incidentRoutes(): Record<string, EndpointReview> {
     },
     [`POST ${base}/{id}/transitions`]: {
       access: read,
-      isolation: [INC_CC1, INC_DRAFT_PRIVATE],
-      permission: [INC_CC2],
+      isolation: [INC_CC1, INC_DRAFT_PRIVATE, IR_CC1, IR_SCOPE],
+      permission: [INC_CC2, IR_CC2],
+    },
+    [`GET ${base}/{id}/history`]: {
+      access: read,
+      isolation: [IR_CC1, IR_SCOPE, INC_READ_SCOPE],
+      permission: [IR_CC2],
+    },
+    [`PUT ${base}/{id}/qualification`]: {
+      access: scoped(PERMISSIONS.INCIDENT_QUALIFY),
+      isolation: [IR_CC1, IR_SCOPE],
+      permission: [IR_CC2],
     },
   };
 }

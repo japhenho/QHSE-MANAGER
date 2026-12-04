@@ -372,7 +372,7 @@ describe('access control (RBAC)', () => {
 
     it('validates the payload: unknown permission, unexpected field, bad identifier', async () => {
       await admin()
-        .post('/roles', { name: 'Valide', permissions: ['incident:close'] })
+        .post('/roles', { name: 'Valide', permissions: ['incident:delete'] })
         .expect(400);
       await admin().post('/roles', { name: 'Valide', permissions: [], isSystem: true }).expect(400);
       await admin()

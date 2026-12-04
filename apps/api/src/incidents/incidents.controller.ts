@@ -1,9 +1,12 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type CreateIncidentRequest,
   createIncidentSchema,
+  type IncidentHistoryEntry,
   type IncidentListQuery,
+  type IncidentQualificationRequest,
+  incidentQualificationSchema,
   incidentListQuerySchema,
   type IncidentTransitionRequest,
   incidentTransitionSchema,
@@ -23,6 +26,7 @@ import { IncidentsService } from './incidents.service.js';
 const uuid = new ZodValidationPipe(uuidParamSchema);
 const READ = PERMISSIONS.INCIDENT_READ;
 const REPORT = PERMISSIONS.INCIDENT_REPORT;
+const QUALIFY = PERMISSIONS.INCIDENT_QUALIFY;
 
 // Every route is `scoped`: incidents are located on a site (see the service). No DELETE
 // route, and no route that writes the status: only `transitions`, through the state
@@ -64,6 +68,29 @@ export class IncidentsController {
   @RequirePermission(READ, { scoped: true })
   get(@CurrentActor() actor: Actor, @Param('id', uuid) id: string): Promise<IncidentView> {
     return this.incidents.get(actor, id);
+  }
+
+  @Get(':id/history')
+  @RequirePermission(READ, { scoped: true })
+  @ApiOperation({ summary: 'What happened to the incident, read from the audit log' })
+  history(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+  ): Promise<IncidentHistoryEntry[]> {
+    return this.incidents.history(actor, id);
+  }
+
+  @Put(':id/qualification')
+  @RequirePermission(QUALIFY, { scoped: true })
+  @ApiOperation({
+    summary: 'Set the confirmed event type and the actual and potential severities',
+  })
+  qualify(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+    @Body(new ZodValidationPipe(incidentQualificationSchema)) body: IncidentQualificationRequest,
+  ): Promise<IncidentView> {
+    return this.incidents.qualify(actor, id, body);
   }
 
   @Post()
