@@ -1,14 +1,24 @@
 # État d'avancement — QHSE MANAGER
 
-Mis à jour à chaque itération. Dernière mise à jour : 2026-12-03.
+Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Phase en cours
 
-**Phase 1 — Fondations.** Lots P1-01 à P1-08 et P1-10 à P1-14 livrés. Restent P1-09 (bloqué par D-09) et la clôture P1-15.
+**Phase 1 — Fondations : livrée, en attente de validation humaine.** Lots P1-01 à P1-08 et P1-10 à P1-15 livrés ; P1-09 reporté (D-09). Rapport : `docs/rapports/RAPPORT-PHASE-1.md`. **Aucun lot de la Phase 2 n'est ouvert avant validation.**
 
 ## Lot en cours
 
-Aucun : P1-11 est livré. Voir « Prochain lot ».
+Aucun : P1-15 (clôture de la Phase 1) est livré. Arrêt en fin de phase, en attente de validation.
+
+Plan suivi pour P1-15 :
+
+1. Jeu de démonstration « DÉMO » refusé en production (`pnpm demo:seed`), en une transaction.
+2. Scénario de sortie : chef du site S1 du tenant A face à S2 et au tenant B, après une vraie connexion.
+3. Revue d'isolation de toutes les routes, liste vérifiée par un test contre l'application.
+4. Documentation générée (OpenAPI, schéma de base) et vérifiée ; variables d'environnement ; guide de contribution.
+5. Installation depuis zéro dans un clone neuf en suivant le seul README ; écarts corrigés.
+6. CI : rejouée à l'identique en local ; exécution sur GitHub en attente d'une décision (pas de `main`, pas de pull request).
+7. Rapport de phase.
 
 ## Livré et vérifié
 
@@ -30,7 +40,24 @@ Aucun : P1-11 est livré. Voir « Prochain lot ».
 - **P1-13** : stockage de fichiers compatible S3 (MinIO), bucket privé ; type reconnu sur le contenu (un exécutable renommé en `.pdf` est refusé), taille maximale et liste de types configurables, nom assaini simple métadonnée, clé générée par le serveur et préfixée par le tenant, empreinte SHA-256 vérifiée avant chaque téléchargement, lien de téléchargement signé par l'API valable 5 minutes et absent des journaux, fichiers immuables, reprise d'un envoi sans doublon ; écran « Fichiers » avec dépôt (progression, annulation, reprise) et téléchargement. **Aucun antivirus** : point d'extension seulement (ADR 0008).
 - **P1-14** : documents rattachés à une entreprise ou à un site, numéro lisible attribué par le serveur (`PRO-0001`, séquence par tenant et par type, sans doublon sous 50 créations simultanées, rendu si la création est annulée, jamais réattribué) ; versions successives publiées avec contrôle de version, immuables en base, une seule courante (index unique partiel), anciennes versions téléchargeables avec traçage ; fichiers d'un document accessibles seulement par le document ; écrans Documents (liste, création, fiche avec dépôt de version et historique) en FR/EN. Choix de conception : ADR 0004 « Résultats du lot P1-14 », complément de l'ADR 0008, `docs/ROLES-PERMISSIONS.md`.
 - **P1-11** : composants communs accessibles dans `apps/web/src/components/ui` — champs (texte, liste, zone de texte, case à cocher) avec aide et erreur reliées, message d'état, boîte de dialogue modale et confirmation, tableau triable, barre de recherche, états chargement / erreur / vide ; page de démonstration interne `/design-system`, absente du build de production ; écrans Documents et Organisation migrés, confirmation « modifications non enregistrées » devenue une vraie modale. Le build de production ne livre plus la version de développement de React (le `.env` racine fixait `NODE_ENV=development`).
+- **P1-15** : clôture de la Phase 1 :
+  - jeu de démonstration « DÉMO » (`pnpm demo:seed`), refusé en production ;
+  - scénario de sortie de phase de bout en bout ;
+  - revue d'isolation des 58 routes, vérifiée par un test (`docs/REVUE-ISOLATION.md`) ;
+  - OpenAPI et schéma de base générés et vérifiés (`docs/api/openapi.json`, `docs/SCHEMA-BDD.md`) ;
+  - variables d'environnement documentées et vérifiées ;
+  - README corrigé après une installation depuis zéro.
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0008, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-04, lot P1-15 (commandes lancées à la racine) :
+
+| Commande                                                                | Résultat                                                                                                                                             |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck`        | OK                                                                                                                                                   |
+| `pnpm test`                                                             | OK — shared 60, API 253, web 244                                                                                                                     |
+| `pnpm test:e2e`                                                         | OK — 351 (dont sortie de phase 13, revue d'isolation 5, documentation générée 2)                                                                     |
+| Installation depuis zéro (clone neuf, README seul, Docker Compose)      | OK — migrations rejouées, API et web démarrés, tenant, compte, démonstration, connexion API et navigateur, dépôt de fichier, 351 tests d'intégration |
+| Job CI rejoué en local (clone neuf, sans `.env`, variables du workflow) | OK — toutes les étapes ; les actions propres à GitHub (cache, setup-go) non exécutées                                                                |
 
 Preuves du 2026-12-03, lot P1-11 (commandes lancées à la racine) :
 
@@ -71,10 +98,8 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Non vérifié
 
-- **CI GitHub Actions** : le workflow est écrit mais n'a jamais tourné (il se déclenche sur `main` et sur les pull requests).
-- **`docker compose`** : le fichier n'a pas été exécuté (pas de démon Docker dans l'environnement de travail) ; les tests ont utilisé un PostgreSQL 16 local et MinIO compilé depuis ses sources. L'image MinIO du Compose (`pgsty/minio`, fork communautaire) n'a pas été essayée.
-- **Étapes MinIO de la CI** (compilation Go mise en cache, démarrage) : écrites, jamais exécutées.
-- Swagger UI n'a été vérifié que par son code HTTP 200, pas à l'écran.
+- **CI GitHub Actions** : le workflow n'a jamais tourné sur GitHub (il se déclenche sur `main` et sur les pull requests). Son job a été rejoué à l'identique en local le 2026-12-04, sauf les actions propres à GitHub (`actions/cache`, `setup-go`, compilation de MinIO dans le runner).
+- Swagger UI n'a été vérifié que par son code HTTP 200, pas à l'écran (la description OpenAPI est vérifiée par un test).
 
 ## Écarts connus
 
@@ -85,9 +110,16 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 - **D-09** (méthodes MFA) bloque P1-09.
 - **D-13** (provisionnement des tenants) reste ouverte : P1-02 et P1-04 reposent sur son hypothèse provisoire (commande serveur, aucun compte transverse).
-- **CI jamais exécutée** : le dépôt distant n'a pas de branche `main` et aucune pull request n'est ouverte ; le critère « CI verte » de la clôture de phase (P1-15) en dépend.
+- **CI jamais exécutée sur GitHub** : le dépôt distant n'a pas de branche `main` (sa branche par défaut est `claude/admiring-dirac-s00prq`) et aucune pull request n'est ouverte. Décision demandée dans le rapport de phase.
 - Avant tout pilote réel : **D-01** (hébergement, lois sur les données) et **D-06** (durées de conservation).
 
 ## Prochain lot
 
-**P1-15** (clôture de la Phase 1). Elle exige une CI verte, donc une branche `main` ou une pull request sur le dépôt distant, et une installation rejouée depuis le README. P1-09 (MFA) reste bloqué par D-09 : à reporter avec mention explicite dans le rapport de phase si la décision n'est pas prise.
+**Aucun avant validation humaine de la Phase 1** (`docs/rapports/RAPPORT-PHASE-1.md`, § 7) :
+
+- validation de la phase ;
+- choix pour la CI sur GitHub ;
+- D-09, ou le report de P1-09 ;
+- D-04 et D-10.
+
+Après validation : **P2-01** (référentiel de classification des incidents).

@@ -31,23 +31,23 @@ Chaque lot doit satisfaire, en plus de ses critères propres :
 
 ## Synthèse et ordonnancement
 
-| ID    | Titre                                                             | Dépend de        | Décisions                   | //  | Statut        |
-| ----- | ----------------------------------------------------------------- | ---------------- | --------------------------- | --- | ------------- |
-| P1-01 | Socle base de données : rôles PostgreSQL et harnais d'intégration | Socle Phase 0    | —                           | SEQ | Livré         |
-| P1-02 | Tenants et mécanisme d'isolation (application + RLS)              | P1-01            | D-02, D-12, D-13            | SEQ | Livré         |
-| P1-03 | Journal d'audit en ajout seul                                     | P1-02            | D-06 (purge seulement)      | SEQ | Livré         |
-| P1-04 | Authentification : connexion, rafraîchissement, déconnexion       | P1-03            | D-12                        | SEQ | Livré         |
-| P1-05 | RBAC : rôles, permissions, refus par défaut, harnais de tests     | P1-04            | D-05 (contenu des rôles)    | SEQ | Livré         |
-| P1-06 | Structure organisationnelle : entreprises, sites, départements    | P1-05            | —                           | A   | Livré         |
-| P1-07 | Périmètres d'accès (entreprise, site, département)                | P1-06            | D-05                        | A   | Livré         |
-| P1-08 | Gestion des utilisateurs : invitation, activation, mot de passe   | P1-05            | D-03 (production seulement) | B   | Livré         |
-| P1-09 | MFA pour les comptes privilégiés                                  | P1-08            | D-09                        | B   | Bloqué (D-09) |
-| P1-10 | i18n FR/EN et paramètres régionaux                                | P1-06            | —                           | A   | Livré         |
-| P1-11 | Design system de base                                             | Socle Phase 0    | —                           | W   | Livré         |
-| P1-12 | Idempotence et contrôle de version des écritures                  | P1-06            | —                           | A   | Livré         |
-| P1-13 | Stockage de fichiers et upload sécurisé                           | P1-05            | D-01 (production seulement) | C   | Livré         |
-| P1-14 | Documents, versions contrôlées et numérotation métier             | P1-13, P1-07     | D-06 (purge seulement)      | SEQ | Livré         |
-| P1-15 | Clôture de la Phase 1 : installation depuis zéro, E2E, rapport    | Tous les lots P1 | —                           | SEQ | À faire       |
+| ID    | Titre                                                             | Dépend de        | Décisions                   | //  | Statut                 |
+| ----- | ----------------------------------------------------------------- | ---------------- | --------------------------- | --- | ---------------------- |
+| P1-01 | Socle base de données : rôles PostgreSQL et harnais d'intégration | Socle Phase 0    | —                           | SEQ | Livré                  |
+| P1-02 | Tenants et mécanisme d'isolation (application + RLS)              | P1-01            | D-02, D-12, D-13            | SEQ | Livré                  |
+| P1-03 | Journal d'audit en ajout seul                                     | P1-02            | D-06 (purge seulement)      | SEQ | Livré                  |
+| P1-04 | Authentification : connexion, rafraîchissement, déconnexion       | P1-03            | D-12                        | SEQ | Livré                  |
+| P1-05 | RBAC : rôles, permissions, refus par défaut, harnais de tests     | P1-04            | D-05 (contenu des rôles)    | SEQ | Livré                  |
+| P1-06 | Structure organisationnelle : entreprises, sites, départements    | P1-05            | —                           | A   | Livré                  |
+| P1-07 | Périmètres d'accès (entreprise, site, département)                | P1-06            | D-05                        | A   | Livré                  |
+| P1-08 | Gestion des utilisateurs : invitation, activation, mot de passe   | P1-05            | D-03 (production seulement) | B   | Livré                  |
+| P1-09 | MFA pour les comptes privilégiés                                  | P1-08            | D-09                        | B   | Bloqué (D-09)          |
+| P1-10 | i18n FR/EN et paramètres régionaux                                | P1-06            | —                           | A   | Livré                  |
+| P1-11 | Design system de base                                             | Socle Phase 0    | —                           | W   | Livré                  |
+| P1-12 | Idempotence et contrôle de version des écritures                  | P1-06            | —                           | A   | Livré                  |
+| P1-13 | Stockage de fichiers et upload sécurisé                           | P1-05            | D-01 (production seulement) | C   | Livré                  |
+| P1-14 | Documents, versions contrôlées et numérotation métier             | P1-13, P1-07     | D-06 (purge seulement)      | SEQ | Livré                  |
+| P1-15 | Clôture de la Phase 1 : installation depuis zéro, E2E, rapport    | Tous les lots P1 | —                           | SEQ | Livré (sauf CI GitHub) |
 
 ### Parallélisation de la Phase 1
 
@@ -303,13 +303,14 @@ Chaque lot doit satisfaire, en plus de ses critères propres :
 - **Objectif.** Démontrer les critères de sortie de la phase et obtenir la validation humaine.
 - **Dépendances.** Tous les lots P1 terminés (P1-09 peut être reporté si D-09 reste ouverte, avec mention explicite dans le rapport).
 - **Critères d'acceptation.**
-  - [ ] Installation depuis zéro rejouée sur un environnement vierge en suivant **uniquement** le README ; chaque écart corrigé dans le README.
-  - [ ] Test de bout en bout : connexion → un utilisateur du site S1 du tenant A ne voit ni les données de S2, ni celles du tenant B.
-  - [ ] Revue d'isolation : liste de tous les endpoints avec, pour chacun, la référence de ses tests d'isolation et de permission ; aucun manquant.
-  - [ ] Seed de démonstration étiqueté « DÉMO », refusant de s'exécuter si l'environnement est la production (test).
-  - [ ] CI verte sur le commit de fin de phase (lien ou sortie à l'appui).
-  - [ ] Documentation à jour : schéma de base de données, OpenAPI générée, variables d'environnement, guide de contribution.
-  - [ ] Rapport de phase rédigé, dette et écarts listés ; **arrêt et attente de validation** avant la Phase 2.
+  - [x] Installation depuis zéro rejouée sur un environnement vierge en suivant **uniquement** le README ; chaque écart corrigé dans le README.
+  - [x] Test de bout en bout : connexion → un utilisateur du site S1 du tenant A ne voit ni les données de S2, ni celles du tenant B.
+  - [x] Revue d'isolation : liste de tous les endpoints avec, pour chacun, la référence de ses tests d'isolation et de permission ; aucun manquant.
+  - [x] Seed de démonstration étiqueté « DÉMO », refusant de s'exécuter si l'environnement est la production (test).
+  - [ ] CI verte sur le commit de fin de phase (lien ou sortie à l'appui). **Non atteint sur GitHub** : le workflow ne se déclenche que sur `main` ou une pull request ; job rejoué à l'identique en local, vert.
+  - [x] Documentation à jour : schéma de base de données, OpenAPI générée, variables d'environnement, guide de contribution.
+  - [x] Rapport de phase rédigé, dette et écarts listés ; **arrêt et attente de validation** avant la Phase 2.
+- **Livré le 2026-12-04.** Rapport : `docs/rapports/RAPPORT-PHASE-1.md`. Jeu de démonstration `pnpm demo:seed` ; scénario de sortie `phase1-exit.e2e-spec.ts` ; revue `docs/REVUE-ISOLATION.md` (58 routes, vérifiée par `endpoint-review.e2e-spec.ts`) ; `docs/api/openapi.json` et `docs/SCHEMA-BDD.md` générés et vérifiés par `generated-docs.e2e-spec.ts` ; `docs/VARIABLES-ENVIRONNEMENT.md` vérifié par `env-docs.spec.ts`. Écart : CI GitHub (ci-dessus) ; P1-09 reporté (D-09).
 
 ---
 

@@ -140,4 +140,5 @@ MINIO_ROOT_USER=qhse-dev-only MINIO_ROOT_PASSWORD=change-me-minio-dev-only "$HOM
 - `docs/SCHEMA-BDD.md` — schéma de la base (généré depuis les migrations)
 - `docs/api/openapi.json` — description OpenAPI de l'API (générée ; servie aussi sur `/api/docs` hors production)
 - `docs/REVUE-ISOLATION.md` — chaque endpoint et ses tests d'isolation et de permission
+- `docs/rapports/` — rapports de fin de phase
 - `docs/adr/` — décisions d'architecture
