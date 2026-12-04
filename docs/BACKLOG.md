@@ -333,7 +333,7 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 | P2-07 | CAPA : workflow, preuve, vérification d'efficacité, réouverture | P2-06               | D-05      | B   | Livré (2026-12-04)              |
 | P2-08 | Matrices de risques configurables et versionnées                | P2-02               | D-10      | C   | Livré (contenu D-10 provisoire) |
 | P2-09 | Registre des risques : évaluations initiale et résiduelle       | P2-08               | —         | C   | Livré                           |
-| P2-10 | Modèles de checklists versionnés                                | P2-02               | —         | D   | À faire                         |
+| P2-10 | Modèles de checklists versionnés                                | P2-02               | —         | D   | Livré                           |
 | P2-11 | Inspections : planification, exécution, constats                | P2-10, P2-06        | —         | D   | À faire                         |
 | P2-12 | Heures travaillées                                              | Phase 1 validée     | D-11      | E   | Bloqué (D-11)                   |
 | P2-13 | Moteur de KPI et dictionnaire en configuration                  | P2-12, P2-03        | D-11      | E   | Bloqué (D-11)                   |
@@ -494,11 +494,12 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 - **Dépendances.** P2-02.
 - **Contenu.** Tables : modèle, versions, sections, points de contrôle (types de réponse : conforme / non conforme / sans objet, valeur numérique, texte, photo requise) ; états d'une version : `draft` → `published` → `retired` ; écran de conception.
 - **Critères d'acceptation.**
-  - [ ] Version publiée immuable ; la modification passe par une nouvelle version.
-  - [ ] Un modèle sans aucun point de contrôle ne peut pas être publié.
-  - [ ] Libellés des points saisis par le client dans ses langues ; aucun contenu normatif livré.
-  - [ ] Ordre des sections et des points stable et modifiable (test de réordonnancement).
-  - [ ] **CC-1, CC-2, CC-3 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+  - [x] Version publiée immuable ; la modification passe par une nouvelle version.
+  - [x] Un modèle sans aucun point de contrôle ne peut pas être publié.
+  - [x] Libellés des points saisis par le client dans ses langues ; aucun contenu normatif livré.
+  - [x] Ordre des sections et des points stable et modifiable (test de réordonnancement).
+  - [x] **CC-1, CC-2, CC-3 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+- **Livré le 2026-12-04.** Les sections et les points sont portés par le contenu JSON de la version (validé par un schéma partagé), non par des tables séparées : une version se lit, se réordonne et se fige d'un bloc, comme une matrice (P2-08). Chaque point garde un identifiant stable d'une version à l'autre, que les réponses d'inspection (P2-11) référenceront avec la version figée. « Photo requise » est un attribut du point, pas un type de réponse. Le modèle lui-même s'archive (motif) et se restaure. Règles : `docs/ROLES-PERMISSIONS.md`, § « Modèles de checklists ».
 
 ### P2-11 — Inspections : planification, exécution, constats
 
