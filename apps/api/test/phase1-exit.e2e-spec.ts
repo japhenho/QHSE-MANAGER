@@ -1,0 +1,365 @@
+import type pg from 'pg';
+import request from 'supertest';
+import { hashPassword } from '../src/auth/password.service.js';
+import { RateLimiter } from '../src/auth/rate-limiter.service.js';
+import { CaptureMailTransport } from '../src/mail/mail.transport.js';
+import { TenantAlreadyExistsError } from '../src/tenancy/provisioning/create-tenant.js';
+import { createUser } from '../src/tenancy/provisioning/create-user.js';
+import {
+  DEMO_LABEL,
+  DemoSeedRefusedError,
+  seedDemo,
+} from '../src/tenancy/provisioning/seed-demo.js';
+import { createTestApp, type TestApp } from './create-test-app.js';
+import { createOwnerClient, resetDatabase } from './support/db.js';
+import { asTenant } from './support/tenants.js';
+
+/** Demonstration password of the seeded accounts (test data, not a secret). */
+const DEMO_PASSWORD = 'demo-password-phase-1';
+const LINK = /^http:\/\/localhost:5173\/reset-password#([0-9a-f-]{36}\.[A-Za-z0-9_-]{43})$/;
+
+interface DemoIds {
+  tenantId: string;
+  companies: Record<string, string>;
+  sites: Record<string, string>;
+  /** Department ids by site code. */
+  departments: Record<string, string[]>;
+  /** Document ids by number. */
+  documents: Record<string, string>;
+}
+
+/**
+ * Exit criteria of Phase 1 (lot P1-15): the demonstration seed, and the end-to-end path
+ * "sign in → a user of site S1 of tenant A sees neither the data of S2 nor that of B",
+ * through the real login and the real HTTP routes.
+ */
+describe('Phase 1 exit (lot P1-15)', () => {
+  let app: TestApp;
+  let mailApp: TestApp;
+  let mailbox: CaptureMailTransport;
+  let owner: pg.Client;
+  let a: DemoIds;
+  let b: DemoIds;
+
+  async function idsOf(tenantId: string): Promise<DemoIds> {
+    return asTenant(owner, tenantId, async () => {
+      const rows = async (sql: string) => (await owner.query(sql)).rows;
+      const departments: Record<string, string[]> = {};
+      for (const row of await rows(
+        'SELECT d.id, s.code FROM departments d JOIN sites s ON s.id = d.site_id',
+      )) {
+        (departments[row.code] ??= []).push(row.id);
+      }
+      return {
+        tenantId,
+        companies: Object.fromEntries(
+          (await rows('SELECT id, code FROM companies')).map((row) => [row.code, row.id]),
+        ),
+        sites: Object.fromEntries(
+          (await rows('SELECT id, code FROM sites')).map((row) => [row.code, row.id]),
+        ),
+        departments,
+        documents: Object.fromEntries(
+          (await rows('SELECT id, number FROM documents')).map((row) => [row.number, row.id]),
+        ),
+      };
+    });
+  }
+
+  const signIn = async (target: TestApp, organization: string, email: string, password: string) => {
+    target.get(RateLimiter).reset();
+    return request(target.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ organization, email, password });
+  };
+  const as = (token: string) => ({
+    get: (url: string) =>
+      request(app.getHttpServer()).get(`/api/v1${url}`).set('Authorization', `Bearer ${token}`),
+    post: (url: string, body: object = {}) =>
+      request(app.getHttpServer())
+        .post(`/api/v1${url}`)
+        .set('Authorization', `Bearer ${token}`)
+        .send(body),
+  });
+  const idsIn = (body: { items: { id: string }[] }) => body.items.map((item) => item.id).sort();
+
+  beforeAll(async () => {
+    await resetDatabase();
+    owner = createOwnerClient();
+    await owner.connect();
+    const seededA = await seedDemo(
+      owner,
+      { slug: 'demo-a', password: DEMO_PASSWORD, nodeEnv: 'test' },
+      hashPassword,
+    );
+    const seededB = await seedDemo(
+      owner,
+      { slug: 'demo-b', password: DEMO_PASSWORD, nodeEnv: 'test' },
+      hashPassword,
+    );
+    a = await idsOf(seededA.tenant.id);
+    b = await idsOf(seededB.tenant.id);
+    app = await createTestApp();
+    mailbox = new CaptureMailTransport();
+    mailApp = await createTestApp({}, { mail: mailbox });
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await mailApp.close();
+    await owner.end();
+  });
+
+  // ------------------------------------------------------------ demo seed
+
+  describe('demonstration seed', () => {
+    it('labels every name it writes "DÉMO"', async () => {
+      const names = await asTenant(owner, a.tenantId, async () =>
+        (
+          await owner.query<{ name: string }>(
+            `SELECT name FROM tenants WHERE id = $1
+             UNION ALL SELECT name FROM companies
+             UNION ALL SELECT name FROM sites
+             UNION ALL SELECT title FROM documents
+             UNION ALL SELECT name FROM roles WHERE reference_key IS NULL`,
+            [a.tenantId],
+          )
+        ).rows.map((row) => row.name),
+      );
+      expect(names.length).toBe(1 + 2 + 3 + 4 + 1);
+      for (const name of names) expect(name.startsWith(DEMO_LABEL)).toBe(true);
+      expect(Object.keys(a.documents).sort()).toEqual([
+        'FOR-0001',
+        'INS-0001',
+        'POL-0001',
+        'PRO-0001',
+      ]);
+    });
+
+    it('refuses to run when NODE_ENV=production, before sending any query', async () => {
+      const sent: string[] = [];
+      const recorder = {
+        query: async (sql: string) => {
+          sent.push(sql);
+          return { rows: [] };
+        },
+      } as unknown as Pick<pg.ClientBase, 'query'>;
+      await expect(
+        seedDemo(
+          recorder,
+          { slug: 'demo-prod', password: DEMO_PASSWORD, nodeEnv: 'production' },
+          hashPassword,
+        ),
+      ).rejects.toBeInstanceOf(DemoSeedRefusedError);
+      expect(sent).toEqual([]);
+    });
+
+    it('never runs twice for the same organisation, and leaves nothing behind when it fails', async () => {
+      const count = async () =>
+        Number((await owner.query('SELECT count(*) FROM tenants')).rows[0].count);
+      const before = await count();
+      await expect(
+        seedDemo(owner, { slug: 'demo-a', password: DEMO_PASSWORD }, hashPassword),
+      ).rejects.toBeInstanceOf(TenantAlreadyExistsError);
+      // A password refused by the policy fails after the tenant row was written: rolled back.
+      await expect(
+        seedDemo(owner, { slug: 'demo-c', password: 'short' }, hashPassword),
+      ).rejects.toThrow();
+      expect(await count()).toBe(before);
+    });
+  });
+
+  // ------------------------------------------------- the end-to-end path
+
+  describe('sign in → the manager of site S1 of tenant A sees neither S2 nor tenant B', () => {
+    let token: string;
+
+    beforeAll(async () => {
+      const response = await signIn(app, 'demo-a', 'chef.s1@demo-a.example.test', DEMO_PASSWORD);
+      expect(response.status).toBe(200);
+      token = response.body.accessToken as string;
+    });
+
+    it('the session belongs to tenant A', async () => {
+      const me = await as(token).get('/auth/me').expect(200);
+      expect(me.body.tenant).toMatchObject({ id: a.tenantId, slug: 'demo-a' });
+    });
+
+    it('lists hold S1 only: its site, its departments, its documents', async () => {
+      expect(idsIn((await as(token).get('/sites?status=all').expect(200)).body)).toEqual([
+        a.sites['DEMO-S1'],
+      ]);
+      expect(idsIn((await as(token).get('/departments?status=all').expect(200)).body)).toEqual(
+        [...(a.departments['DEMO-S1'] ?? [])].sort(),
+      );
+      expect(idsIn((await as(token).get('/documents?status=all').expect(200)).body)).toEqual([
+        a.documents['PRO-0001'],
+      ]);
+      // A company contains S2 as well: it is not within a site scope.
+      const companies = await as(token).get('/companies?status=all').expect(200);
+      expect(companies.body).toMatchObject({ items: [], total: 0 });
+    });
+
+    it('a record of S2, of the company above, or of tenant B answers as if it did not exist', async () => {
+      const hidden = [
+        `/sites/${a.sites['DEMO-S2']}`,
+        `/departments/${a.departments['DEMO-S2']?.[0]}`,
+        `/documents/${a.documents['INS-0001']}`,
+        `/documents/${a.documents['POL-0001']}`,
+        `/companies/${a.companies['DEMO-EN']}`,
+        `/sites/${b.sites['DEMO-S1']}`,
+        `/departments/${b.departments['DEMO-S1']?.[0]}`,
+        `/documents/${b.documents['PRO-0001']}`,
+        `/companies/${b.companies['DEMO-EN']}`,
+      ];
+      for (const url of hidden) {
+        const response = await as(token).get(url);
+        expect([url, response.status, response.body.code]).toEqual([url, 404, 'NOT_FOUND']);
+      }
+    });
+
+    it('no list of tenant A mentions S2 or tenant B, whatever the filter asked', async () => {
+      const foreign = [
+        a.sites['DEMO-S2'],
+        a.sites['DEMO-S3'],
+        ...Object.values(b.sites),
+        ...Object.values(b.documents),
+        ...Object.values(b.companies),
+      ] as string[];
+      for (const url of [
+        '/sites?status=all',
+        `/sites?companyId=${a.companies['DEMO-EN']}&status=all`,
+        `/departments?siteId=${a.sites['DEMO-S2']}&status=all`,
+        '/documents?status=all&pageSize=100',
+        `/documents?siteId=${a.sites['DEMO-S2']}`,
+        `/documents?companyId=${b.companies['DEMO-EN']}`,
+      ]) {
+        const response = await as(token).get(url).expect(200);
+        const text = JSON.stringify(response.body);
+        for (const id of foreign) expect([url, text.includes(id)]).toEqual([url, false]);
+        expect(response.body.total).toBe(response.body.items.length);
+      }
+    });
+
+    it('writes stay inside S1', async () => {
+      const inS1 = await as(token)
+        .post('/documents', {
+          type: 'FORM',
+          title: `${DEMO_LABEL} Check-list S1`,
+          companyId: a.companies['DEMO-EN'],
+          siteId: a.sites['DEMO-S1'],
+        })
+        .expect(201);
+      expect(inS1.body.number).toBe('FOR-0002');
+      for (const siteId of [a.sites['DEMO-S2'], b.sites['DEMO-S1']]) {
+        await as(token)
+          .post('/documents', {
+            type: 'FORM',
+            title: `${DEMO_LABEL} Hors périmètre`,
+            companyId: a.companies['DEMO-EN'],
+            siteId,
+          })
+          .expect(404);
+      }
+      await as(token).post(`/sites/${a.sites['DEMO-S2']}/archive`).expect(404);
+      await as(token).post(`/documents/${b.documents['PRO-0001']}/archive`).expect(404);
+    });
+
+    it('screens of the whole tenant stay closed to a site scope', async () => {
+      for (const url of ['/users', '/roles', '/audit-events', '/files']) {
+        const response = await as(token).get(url);
+        expect([url, response.status]).toEqual([url, 403]);
+      }
+    });
+
+    it('…and the same holds the other way round, for the manager of S1 in tenant B', async () => {
+      const response = await signIn(app, 'demo-b', 'chef.s1@demo-b.example.test', DEMO_PASSWORD);
+      const tokenB = response.body.accessToken as string;
+      const sites = await as(tokenB).get('/sites?status=all').expect(200);
+      expect(idsIn(sites.body)).toEqual([b.sites['DEMO-S1']]);
+      await as(tokenB).get(`/sites/${a.sites['DEMO-S1']}`).expect(404);
+      await as(tokenB).get(`/documents/${a.documents['PRO-0001']}`).expect(404);
+    });
+  });
+
+  // ------------------------------------- same e-mail address in two tenants
+
+  describe('CC-1 for the account routes: one e-mail address, two tenants', () => {
+    const email = 'shared@example.test';
+    const passwordA = 'mot de passe de A, solide';
+    const passwordB = 'mot de passe de B, solide';
+    let userA: string;
+    let userB: string;
+
+    beforeAll(async () => {
+      userA = (
+        await createUser(
+          owner,
+          { organization: 'demo-a', email, password: passwordA },
+          hashPassword,
+        )
+      ).id;
+      userB = (
+        await createUser(
+          owner,
+          { organization: 'demo-b', email, password: passwordB },
+          hashPassword,
+        )
+      ).id;
+    });
+
+    it('login: the organisation code decides; the password of B never opens A', async () => {
+      const refused = await signIn(app, 'demo-a', email, passwordB);
+      const unknown = await signIn(app, 'demo-a', 'nobody@example.test', passwordB);
+      expect(refused.status).toBe(401);
+      expect({ ...refused.body, requestId: undefined }).toEqual({
+        ...unknown.body,
+        requestId: undefined,
+      });
+      const inA = await signIn(app, 'demo-a', email, passwordA);
+      expect(inA.body.user.id).toBe(userA);
+      const inB = await signIn(app, 'demo-b', email, passwordB);
+      expect(inB.body.user.id).toBe(userB);
+    });
+
+    it("changing one's password changes the caller only, not the same address in B", async () => {
+      const session = await signIn(app, 'demo-a', email, passwordA);
+      await as(session.body.accessToken as string)
+        .post('/auth/password', {
+          currentPassword: passwordA,
+          newPassword: 'nouveau mot de passe de A',
+        })
+        .expect(204);
+      expect((await signIn(app, 'demo-a', email, 'nouveau mot de passe de A')).status).toBe(200);
+      expect((await signIn(app, 'demo-b', email, passwordB)).status).toBe(200);
+      expect((await signIn(app, 'demo-b', email, 'nouveau mot de passe de A')).status).toBe(401);
+    });
+
+    it('"forgot password" for A sends one link, which resets A only', async () => {
+      const before = mailbox.outbox.length;
+      mailApp.get(RateLimiter).reset();
+      await request(mailApp.getHttpServer())
+        .post('/api/v1/auth/password/forgot')
+        .send({ organization: 'demo-a', email })
+        .expect(202);
+      await new Promise((resolve) => setTimeout(resolve, 50)); // the e-mail leaves after the answer
+      expect(mailbox.outbox.length).toBe(before + 1);
+      const url = mailbox
+        .lastTo(email)
+        ?.text.split('\n')
+        .find((line) => LINK.test(line)) as string;
+      const token = LINK.exec(url)?.[1] ?? '';
+      await request(mailApp.getHttpServer())
+        .post('/api/v1/auth/password/reset')
+        .send({ token, password: 'réinitialisé pour A seulement' })
+        .expect(204);
+      expect((await signIn(app, 'demo-a', email, 'réinitialisé pour A seulement')).status).toBe(
+        200,
+      );
+      expect((await signIn(app, 'demo-b', email, passwordB)).status).toBe(200);
+      expect((await signIn(app, 'demo-b', email, 'réinitialisé pour A seulement')).status).toBe(
+        401,
+      );
+    });
+  });
+});
