@@ -334,7 +334,7 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 | P2-08 | Matrices de risques configurables et versionnées                | P2-02               | D-10      | C   | Livré (contenu D-10 provisoire) |
 | P2-09 | Registre des risques : évaluations initiale et résiduelle       | P2-08               | —         | C   | Livré                           |
 | P2-10 | Modèles de checklists versionnés                                | P2-02               | —         | D   | Livré                           |
-| P2-11 | Inspections : planification, exécution, constats                | P2-10, P2-06        | —         | D   | À faire                         |
+| P2-11 | Inspections : planification, exécution, constats                | P2-10, P2-06        | —         | D   | Livré                           |
 | P2-12 | Heures travaillées                                              | Phase 1 validée     | D-11      | E   | Bloqué (D-11)                   |
 | P2-13 | Moteur de KPI et dictionnaire en configuration                  | P2-12, P2-03        | D-11      | E   | Bloqué (D-11)                   |
 | P2-14 | Dashboard par rôle et périmètre                                 | P2-13, P2-07, P2-11 | D-11      | SEQ | Bloqué (D-11)                   |
@@ -507,13 +507,14 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 - **Dépendances.** P2-10, P2-06.
 - **Contenu.** Tables : inspection (numéro, site, modèle et **version figée**, inspecteur, date prévue), réponses, constats ; états proposés : `planned` → `in_progress` → `completed` → `closed` ; `cancelled` (motif) ; écran d'exécution conçu d'abord pour le mobile (grandes cibles, enregistrement à chaque réponse).
 - **Critères d'acceptation.**
-  - [ ] L'inspection fige la version du modèle au démarrage ; une version publiée ensuite ne la modifie pas.
-  - [ ] Elle ne peut être terminée que si tous les points obligatoires ont une réponse (et une photo quand elle est requise).
-  - [ ] Un point « non conforme » crée un constat ; une action peut être créée depuis un constat (source de type constat).
-  - [ ] Chaque réponse est enregistrée individuellement : recharger la page en cours d'inspection ne perd aucune réponse (vérifié dans l'application lancée).
-  - [ ] Une inspection terminée est en lecture seule.
-  - [ ] Statut « en retard » calculé par le serveur selon le fuseau du site.
-  - [ ] **CC-1, CC-2, CC-3 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+  - [x] L'inspection fige la version du modèle au démarrage ; une version publiée ensuite ne la modifie pas.
+  - [x] Elle ne peut être terminée que si tous les points obligatoires ont une réponse (et une photo quand elle est requise).
+  - [x] Un point « non conforme » crée un constat ; une action peut être créée depuis un constat (source de type constat).
+  - [x] Chaque réponse est enregistrée individuellement : recharger la page en cours d'inspection ne perd aucune réponse (vérifié dans l'application lancée).
+  - [x] Une inspection terminée est en lecture seule.
+  - [x] Statut « en retard » calculé par le serveur selon le fuseau du site.
+  - [x] **CC-1, CC-2, CC-3 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+- **Livré le 2026-12-04.** Les constats sont créés à la fin de l'inspection, à partir des réponses « non conforme » (et non au fil des réponses) : une réponse modifiée avant la fin ne laisse donc aucun constat orphelin. Une photo demandée n'est pas exigée pour un point « sans objet ». L'inspecteur doit détenir `inspection:perform` et `inspection:read` sur le site. Le seed « DÉMO » contient une inspection planifiée et une en cours, pas de terminée : le point 1.3 du modèle « DÉMO » exige une photo et le seed n'écrit aucun fichier. Règles : `docs/ROLES-PERMISSIONS.md`, § « Inspections ».
 
 ### P2-12 — Heures travaillées
 
