@@ -195,6 +195,60 @@ function organizationRoutes(
   };
 }
 
+// ------------------------------------------------ incident classification
+
+const CLASS = 'incident-classification.e2e-spec.ts';
+const CLASS_CC1 = ref(CLASS, 'CC-1: a user of another tenant gets the answer of an unknown value');
+const CLASS_CC2 = ref(CLASS, 'CC-2: every route needs its permission');
+const CLASS_READ_SCOPE = ref(
+  CLASS,
+  'scope: a reader of S1 sees the tenant values and S1, nothing of S2',
+);
+const CLASS_MANAGE_SCOPE = ref(
+  CLASS,
+  'scope: a manager of S1 manages S1 only — not S2, not the tenant values',
+);
+const CLASS_COMPANY_SCOPE = ref(
+  CLASS,
+  'scope: a manager of company C1 manages the values of its sites, not of C2',
+);
+
+function incidentClassificationRoutes(): Record<string, EndpointReview> {
+  const read = scoped(PERMISSIONS.INCIDENT_CLASSIFICATION_READ);
+  const manage = scoped(PERMISSIONS.INCIDENT_CLASSIFICATION_MANAGE);
+  const base = '/api/v1/incident-classification';
+  const managed = {
+    access: manage,
+    isolation: [CLASS_CC1, CLASS_MANAGE_SCOPE],
+    permission: [CLASS_CC2],
+  };
+  return {
+    [`GET ${base}/values`]: {
+      access: read,
+      isolation: [CLASS_CC1, CLASS_READ_SCOPE],
+      permission: [CLASS_CC2],
+    },
+    [`GET ${base}/values/{id}`]: {
+      access: read,
+      isolation: [CLASS_CC1, CLASS_READ_SCOPE],
+      permission: [CLASS_CC2],
+    },
+    [`POST ${base}/values`]: {
+      access: manage,
+      isolation: [CLASS_CC1, CLASS_MANAGE_SCOPE, CLASS_COMPANY_SCOPE],
+      permission: [CLASS_CC2],
+    },
+    [`PATCH ${base}/values/{id}`]: managed,
+    [`POST ${base}/values/{id}/deactivate`]: managed,
+    [`POST ${base}/values/{id}/activate`]: managed,
+    [`GET ${base}/resolved`]: {
+      access: read,
+      isolation: [CLASS_CC1, CLASS_READ_SCOPE],
+      permission: [CLASS_CC2],
+    },
+  };
+}
+
 // -------------------------------------------------------------- the list
 
 export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
@@ -489,6 +543,9 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
     isolation: [DOCS_CC1, DOCS_SCOPE],
     permission: [DOCS_CC2],
   },
+
+  // Incident classification (P2-01).
+  ...incidentClassificationRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

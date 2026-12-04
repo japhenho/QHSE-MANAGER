@@ -1341,6 +1341,177 @@
         ]
       }
     },
+    "/api/v1/incident-classification/values": {
+      "get": {
+        "operationId": "IncidentClassificationController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List classification values (active ones by default)",
+        "tags": [
+          "incident-classification"
+        ]
+      },
+      "post": {
+        "operationId": "IncidentClassificationController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a value for the whole tenant or for one site",
+        "tags": [
+          "incident-classification"
+        ]
+      }
+    },
+    "/api/v1/incident-classification/values/{id}": {
+      "get": {
+        "operationId": "IncidentClassificationController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "incident-classification"
+        ]
+      },
+      "patch": {
+        "operationId": "IncidentClassificationController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the labels or the rank (kind, code and level never change)",
+        "tags": [
+          "incident-classification"
+        ]
+      }
+    },
+    "/api/v1/incident-classification/values/{id}/deactivate": {
+      "post": {
+        "operationId": "IncidentClassificationController_deactivate_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Deactivate a value (idempotent); it is never deleted",
+        "tags": [
+          "incident-classification"
+        ]
+      }
+    },
+    "/api/v1/incident-classification/values/{id}/activate": {
+      "post": {
+        "operationId": "IncidentClassificationController_activate_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reactivate a value (idempotent)",
+        "tags": [
+          "incident-classification"
+        ]
+      }
+    },
+    "/api/v1/incident-classification/resolved": {
+      "get": {
+        "operationId": "IncidentClassificationController_resolved_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Active values that apply on a site: its own values win over the tenant ones",
+        "tags": [
+          "incident-classification"
+        ]
+      }
+    },
     "/api/v1/health/live": {
       "get": {
         "operationId": "HealthController_live_v1",

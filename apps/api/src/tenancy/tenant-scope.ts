@@ -41,6 +41,11 @@ export const TENANT_SCOPE: Readonly<Record<Prisma.ModelName, ScopeRule>> = {
   NumberSequence: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   Document: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   DocumentVersion: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
+  IncidentClassificationValue: {
+    tenantField: 'tenantId',
+    tenantRelation: 'tenant',
+    writable: true,
+  },
   AuditEvent: {
     tenantField: 'tenantId',
     tenantRelation: 'tenant',

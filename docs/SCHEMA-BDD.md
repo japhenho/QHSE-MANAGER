@@ -70,6 +70,9 @@ erDiagram
   users ||--o{ documents : "documents_tenant_id_created_by_fkey"
   tenants ||--o{ documents : "documents_tenant_id_fkey"
   tenants ||--o{ idempotency_keys : "idempotency_keys_tenant_id_fkey"
+  users ||--o{ incident_classification_values : "incident_classification_values_tenant_id_created_by_fkey"
+  tenants ||--o{ incident_classification_values : "incident_classification_values_tenant_id_fkey"
+  sites ||--o{ incident_classification_values : "incident_classification_values_tenant_id_site_id_fkey"
   tenants ||--o{ login_throttles : "login_throttles_tenant_id_fkey"
   tenants ||--o{ number_sequences : "number_sequences_tenant_id_fkey"
   tenants ||--o{ refresh_tokens : "refresh_tokens_tenant_id_fkey"
@@ -307,6 +310,42 @@ Contraintes, index uniques et déclencheurs :
 - `idempotency_keys_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `idempotency_keys_pkey` : `PRIMARY KEY (id)`
 - `idempotency_keys_tenant_id_key_key` : `CREATE UNIQUE INDEX idempotency_keys_tenant_id_key_key ON public.idempotency_keys USING btree (tenant_id, key)`
+
+### `incident_classification_values`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `kind` | incident_classification_kind | non |  |
+| `code` | character varying(32) | non |  |
+| `labels` | jsonb | non |  |
+| `rank` | integer | non |  |
+| `site_id` | uuid | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+| `deactivated_at` | timestamp(3) with time zone | oui |  |
+| `deactivated_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `incident_classification_values_code_format_check` : `CHECK (((code)::text ~ '^[A-Z][A-Z0-9_]{1,31}$'::text))`
+- `incident_classification_values_deactivation_check` : `CHECK (((deactivated_at IS NULL) = (deactivated_by IS NULL)))`
+- `incident_classification_values_labels_check` : `CHECK ((jsonb_typeof(labels) = 'object'::text))`
+- `incident_classification_values_rank_check` : `CHECK (((rank >= 1) AND (rank <= 999)))`
+- `incident_classification_values_version_check` : `CHECK ((version >= 1))`
+- `incident_classification_values_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `incident_classification_values_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `incident_classification_values_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `incident_classification_values_pkey` : `PRIMARY KEY (id)`
+- `incident_classification_values_site_code_key` : `CREATE UNIQUE INDEX incident_classification_values_site_code_key ON public.incident_classification_values USING btree (tenant_id, site_id, kind, code) WHERE (site_id IS NOT NULL)`
+- `incident_classification_values_tenant_code_key` : `CREATE UNIQUE INDEX incident_classification_values_tenant_code_key ON public.incident_classification_values USING btree (tenant_id, kind, code) WHERE (site_id IS NULL)`
+- `incident_classification_values_tenant_id_id_key` : `CREATE UNIQUE INDEX incident_classification_values_tenant_id_id_key ON public.incident_classification_values USING btree (tenant_id, id)`
+- déclencheur `incident_classification_values_identity_immutable` → `incident_classification_values_refuse_change()`
 
 ### `login_throttles`
 

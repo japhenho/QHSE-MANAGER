@@ -43,12 +43,13 @@ model Site {
   archivedAt   DateTime? @map("archived_at") @db.Timestamptz(3)
   archivedBy   String?   @map("archived_by") @db.Uuid
 
-  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenant                       Tenant                        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   /// Composite key: a site can only belong to a company of the same tenant.
-  company         Company          @relation(fields: [tenantId, companyId], references: [tenantId, id], onDelete: Restrict)
-  departments     Department[]
-  roleAssignments RoleAssignment[]
-  documents       Document[]
+  company                      Company                       @relation(fields: [tenantId, companyId], references: [tenantId, id], onDelete: Restrict)
+  departments                  Department[]
+  roleAssignments              RoleAssignment[]
+  documents                    Document[]
+  incidentClassificationValues IncidentClassificationValue[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])

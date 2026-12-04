@@ -1,0 +1,43 @@
+// Incidents domain (Phase 2). Lot P2-01: the classification referential.
+
+/// What a classification value classifies. One severity scale serves both the actual and
+/// the potential severity of an event.
+enum IncidentClassificationKind {
+  EVENT_TYPE
+  SEVERITY
+
+  @@map("incident_classification_kind")
+}
+
+/// A value of the incident classification (event type or severity level), defined for
+/// the whole tenant (`siteId` null) or for one site. For a site, a value with the same
+/// kind and code as a tenant value replaces it, active state included. A value is never
+/// deleted and its code never changes (database trigger): it can only be deactivated.
+model IncidentClassificationValue {
+  id            String                     @id @db.Uuid
+  tenantId      String                     @map("tenant_id") @db.Uuid
+  kind          IncidentClassificationKind
+  /// Stable identifier within its kind, e.g. "NEAR_MISS". Immutable.
+  code          String                     @db.VarChar(32)
+  /// Label in every supported language, e.g. {"fr": "...", "en": "..."}.
+  labels        Json                       @db.JsonB
+  /// Display order; for severities, the higher the rank, the more severe.
+  rank          Int
+  siteId        String?                    @map("site_id") @db.Uuid
+  createdBy     String                     @map("created_by") @db.Uuid
+  createdAt     DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime                   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version       Int                        @default(1)
+  deactivatedAt DateTime?                  @map("deactivated_at") @db.Timestamptz(3)
+  deactivatedBy String?                    @map("deactivated_by") @db.Uuid
+
+  tenant  Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site    Site?  @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  creator User   @relation(fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+
+  // Uniqueness of (kind, code) per tenant and per site: partial unique indexes in the
+  // migration (a NULL site_id would make an ordinary unique constraint ineffective).
+  @@unique([tenantId, id])
+  @@index([tenantId, kind, siteId])
+  @@map("incident_classification_values")
+}

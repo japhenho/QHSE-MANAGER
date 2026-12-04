@@ -12,6 +12,7 @@ import { MailModule } from './mail/mail.module.js';
 import { RbacModule } from './rbac/rbac.module.js';
 import { FilesModule } from './files/files.module.js';
 import { DocumentsModule } from './documents/documents.module.js';
+import { IncidentClassificationModule } from './incident-classification/incident-classification.module.js';
 import { UsersModule } from './users/users.module.js';
 import { OrganizationModule } from './organization/organization.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -32,6 +33,7 @@ import { TenancyModule } from './tenancy/tenancy.module.js';
     UsersModule,
     FilesModule,
     DocumentsModule,
+    IncidentClassificationModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: ApiExceptionFilter }],
