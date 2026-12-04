@@ -8,17 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Lot en cours
 
-**P2-01 — Référentiel de classification des incidents.** Plan :
-
-1. Une table `incident_classification_values` : types d'événement et niveaux de gravité (une seule échelle, servant à la gravité réelle et potentielle). Chaque valeur est définie pour tout le tenant ou pour un site. Code immuable (déclencheur), jamais de suppression : une valeur se désactive. RLS et clés étrangères composites.
-2. Résolution par site : pour un même type et un même code, la valeur du site l'emporte sur celle du tenant, y compris son état actif ou inactif.
-3. Libellés obligatoires dans chaque langue supportée (FR, EN) : une langue absente est refusée à l'enregistrement, avec le champ en cause.
-4. Permissions `incident-classification:read` et `incident-classification:manage`, avec périmètre :
-   - une valeur de site suit le périmètre du site ;
-   - une valeur du tenant est lisible par tout détenteur de la lecture, et modifiable seulement avec la gestion sur tout le tenant.
-5. Endpoints : liste, fiche, création, modification (avec `version`), désactivation, réactivation, et valeurs appliquées à un site. Chaque transition est tracée dans l'audit ; tests CC-1, CC-2 et de périmètre ; revue d'isolation et documentation générée à jour.
-6. Écran web « Classification des incidents » en FR et EN.
-7. Jeu « DÉMO » ajouté au seul seed de démonstration ; un tenant créé autrement n'a aucune valeur.
+Aucun : P2-01 est livré. Prochain lot : **P2-02**, dont le plan sera écrit ici au démarrage.
 
 ## Livré et vérifié
 
@@ -47,7 +37,25 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
   - OpenAPI et schéma de base générés et vérifiés (`docs/api/openapi.json`, `docs/SCHEMA-BDD.md`) ;
   - variables d'environnement documentées et vérifiées ;
   - README corrigé après une installation depuis zéro.
+- **P2-01** : référentiel de classification des incidents :
+  - types d'événement et niveaux de gravité (une seule échelle, pour la gravité réelle et potentielle), définis pour tout le tenant ou pour un site ;
+  - code, type et niveau immuables, aucune suppression (déclencheur en base) : une valeur se désactive et se réactive ;
+  - libellés exigés en FR et en EN, la langue manquante signalée champ par champ ;
+  - résolution sur un site : la valeur du site l'emporte sur celle du tenant, état compris (`resolveClassification`, partagé) ;
+  - permissions `incident-classification:read` et `incident-classification:manage` avec périmètre ; une valeur du tenant ne se gère qu'avec le droit sur tout le tenant ;
+  - 7 routes, auditées, inscrites à la revue d'isolation (65 routes) ;
+  - écran « Classification des incidents » FR/EN : liste filtrable, création, modification, désactivation, valeurs applicables à un site avec leur origine ;
+  - jeu « DÉMO » provisoire (5 types, 5 gravités, un type propre au site S1) écrit par le seul seed de démonstration. Règles : `docs/ROLES-PERMISSIONS.md`, § « Classification des incidents ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0008, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-04, lot P2-01 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                                                                                                           |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                                                                                                                                                 |
+| `pnpm test`                                                      | OK — shared 76, API 253, web 254                                                                                                                                                                                                   |
+| `pnpm test:e2e`                                                  | OK — 371 (dont classification 18, sortie de phase 15)                                                                                                                                                                              |
+| Application lancée (`pnpm dev:api`, `pnpm dev:web`, Chromium)    | OK — tenant `demo:seed` neuf ; le chef du site S1 voit les 10 valeurs du tenant et celle de S1, crée une valeur pour S1, se voit refuser une valeur du tenant ; le responsable QHSE désactive une valeur sur un écran de téléphone |
 
 Preuves du 2026-12-04, lot P1-15 (commandes lancées à la racine) :
 
@@ -115,4 +123,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P2-02** (déclaration d'incident et moteur de machine à états), après P2-01.
+**P2-02** (déclaration d'incident et moteur de machine à états). Il s'appuiera sur `GET /incident-classification/resolved` pour proposer les types et gravités du site de l'événement.

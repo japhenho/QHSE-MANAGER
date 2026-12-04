@@ -322,26 +322,26 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 
 ## Synthèse et ordonnancement
 
-| ID    | Titre                                                           | Dépend de           | Décisions | //  | Statut         |
-| ----- | --------------------------------------------------------------- | ------------------- | --------- | --- | -------------- |
-| P2-01 | Référentiel de classification des incidents                     | Phase 1 validée     | D-10      | SEQ | Partiel (D-10) |
-| P2-02 | Déclaration d'incident et moteur de machine à états             | P2-01               | D-05      | SEQ | À faire        |
-| P2-03 | Incidents : qualification, traitement et clôture                | P2-02               | D-05      | A   | À faire        |
-| P2-04 | Incidents : pièces jointes et photos                            | P2-02               | —         | A   | À faire        |
-| P2-05 | Enquêtes                                                        | P2-03               | D-05      | A   | À faire        |
-| P2-06 | CAPA : création, affectation, suivi                             | P2-02               | —         | B   | À faire        |
-| P2-07 | CAPA : workflow, preuve, vérification d'efficacité, réouverture | P2-06               | D-05      | B   | À faire        |
-| P2-08 | Matrices de risques configurables et versionnées                | P2-02               | D-10      | C   | Partiel (D-10) |
-| P2-09 | Registre des risques : évaluations initiale et résiduelle       | P2-08               | —         | C   | À faire        |
-| P2-10 | Modèles de checklists versionnés                                | P2-02               | —         | D   | À faire        |
-| P2-11 | Inspections : planification, exécution, constats                | P2-10, P2-06        | —         | D   | À faire        |
-| P2-12 | Heures travaillées                                              | Phase 1 validée     | D-11      | E   | Bloqué (D-11)  |
-| P2-13 | Moteur de KPI et dictionnaire en configuration                  | P2-12, P2-03        | D-11      | E   | Bloqué (D-11)  |
-| P2-14 | Dashboard par rôle et périmètre                                 | P2-13, P2-07, P2-11 | D-11      | SEQ | Bloqué (D-11)  |
-| P2-15 | Exports CSV et XLSX                                             | P2-03, P2-07        | —         | F   | À faire        |
-| P2-16 | Exports PDF                                                     | P2-05, P2-07        | —         | F   | À faire        |
-| P2-17 | Notifications d'affectation et d'échéance (**à confirmer**)     | P2-07               | D-03      | F   | Bloqué (D-03)  |
-| P2-18 | Clôture de la Phase 2 : E2E de la chaîne complète, rapport      | Tous les lots P2    | —         | SEQ | À faire        |
+| ID    | Titre                                                           | Dépend de           | Décisions | //  | Statut                          |
+| ----- | --------------------------------------------------------------- | ------------------- | --------- | --- | ------------------------------- |
+| P2-01 | Référentiel de classification des incidents                     | Phase 1 validée     | D-10      | SEQ | Livré (contenu D-10 provisoire) |
+| P2-02 | Déclaration d'incident et moteur de machine à états             | P2-01               | D-05      | SEQ | À faire                         |
+| P2-03 | Incidents : qualification, traitement et clôture                | P2-02               | D-05      | A   | À faire                         |
+| P2-04 | Incidents : pièces jointes et photos                            | P2-02               | —         | A   | À faire                         |
+| P2-05 | Enquêtes                                                        | P2-03               | D-05      | A   | À faire                         |
+| P2-06 | CAPA : création, affectation, suivi                             | P2-02               | —         | B   | À faire                         |
+| P2-07 | CAPA : workflow, preuve, vérification d'efficacité, réouverture | P2-06               | D-05      | B   | À faire                         |
+| P2-08 | Matrices de risques configurables et versionnées                | P2-02               | D-10      | C   | Partiel (D-10)                  |
+| P2-09 | Registre des risques : évaluations initiale et résiduelle       | P2-08               | —         | C   | À faire                         |
+| P2-10 | Modèles de checklists versionnés                                | P2-02               | —         | D   | À faire                         |
+| P2-11 | Inspections : planification, exécution, constats                | P2-10, P2-06        | —         | D   | À faire                         |
+| P2-12 | Heures travaillées                                              | Phase 1 validée     | D-11      | E   | Bloqué (D-11)                   |
+| P2-13 | Moteur de KPI et dictionnaire en configuration                  | P2-12, P2-03        | D-11      | E   | Bloqué (D-11)                   |
+| P2-14 | Dashboard par rôle et périmètre                                 | P2-13, P2-07, P2-11 | D-11      | SEQ | Bloqué (D-11)                   |
+| P2-15 | Exports CSV et XLSX                                             | P2-03, P2-07        | —         | F   | À faire                         |
+| P2-16 | Exports PDF                                                     | P2-05, P2-07        | —         | F   | À faire                         |
+| P2-17 | Notifications d'affectation et d'échéance (**à confirmer**)     | P2-07               | D-03      | F   | Bloqué (D-03)                   |
+| P2-18 | Clôture de la Phase 2 : E2E de la chaîne complète, rapport      | Tous les lots P2    | —         | SEQ | À faire                         |
 
 ### Parallélisation de la Phase 2
 
@@ -365,12 +365,13 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 - **Dépendances.** Phase 1 validée. Décision : D-10 (contenu « DÉMO »).
 - **Contenu.** Tables de référentiel (types d'événement, dont accident, presque-accident, observation ; niveaux de gravité réelle et potentielle) ; endpoints et écran d'administration ; jeu « DÉMO » dans le seed de démonstration uniquement.
 - **Critères d'acceptation.**
-  - [ ] Une valeur déjà utilisée ne peut être que désactivée, jamais supprimée ni vidée de son sens (son code est immuable).
-  - [ ] Résolution site → tenant : la valeur du site l'emporte si elle existe (tests des deux cas).
-  - [ ] Libellés saisis en FR et en EN ; l'absence d'une langue est signalée à l'enregistrement.
-  - [ ] Aucun référentiel n'est codé en dur dans le code métier (les types sont des données).
-  - [ ] Le jeu « DÉMO » est étiqueté comme tel à l'écran et absent d'un tenant créé hors seed de démonstration.
-  - [ ] Modifications tracées (CC-3) ; **CC-1, CC-2 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+  - [x] Une valeur déjà utilisée ne peut être que désactivée, jamais supprimée ni vidée de son sens (son code est immuable).
+  - [x] Résolution site → tenant : la valeur du site l'emporte si elle existe (tests des deux cas).
+  - [x] Libellés saisis en FR et en EN ; l'absence d'une langue est signalée à l'enregistrement.
+  - [x] Aucun référentiel n'est codé en dur dans le code métier (les types sont des données).
+  - [x] Le jeu « DÉMO » est étiqueté comme tel à l'écran et absent d'un tenant créé hors seed de démonstration.
+  - [x] Modifications tracées (CC-3) ; **CC-1, CC-2 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+- **Livré le 2026-12-04.** Aucune table « déjà utilisée » n'existe encore : la règle vaut pour toute valeur (aucune suppression possible, code immuable par déclencheur). Une valeur de site prend aussi l'état actif ou inactif : un site retire une valeur du tenant chez lui en créant la sienne, désactivée. Le jeu « DÉMO » reste provisoire tant que D-04 et D-10 sont sans réponse. Règles : `docs/ROLES-PERMISSIONS.md`.
 
 ### P2-02 — Déclaration d'incident et moteur de machine à états
 
