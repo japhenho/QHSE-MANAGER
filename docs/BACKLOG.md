@@ -329,7 +329,7 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 | P2-03 | Incidents : qualification, traitement et clôture                | P2-02               | D-05      | A   | Livré (2026-12-04)              |
 | P2-04 | Incidents : pièces jointes et photos                            | P2-02               | —         | A   | Livré (2026-12-04)              |
 | P2-05 | Enquêtes                                                        | P2-03               | D-05      | A   | Livré (2026-12-04)              |
-| P2-06 | CAPA : création, affectation, suivi                             | P2-02               | —         | B   | À faire                         |
+| P2-06 | CAPA : création, affectation, suivi                             | P2-02               | —         | B   | Livré (2026-12-04)              |
 | P2-07 | CAPA : workflow, preuve, vérification d'efficacité, réouverture | P2-06               | D-05      | B   | À faire                         |
 | P2-08 | Matrices de risques configurables et versionnées                | P2-02               | D-10      | C   | Partiel (D-10)                  |
 | P2-09 | Registre des risques : évaluations initiale et résiduelle       | P2-08               | —         | C   | À faire                         |
@@ -436,12 +436,13 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 - **Dépendances.** P2-02.
 - **Contenu.** Table des actions (numéro, type, priorité dont « critique », responsable, échéance, source = type + identifiant) ; endpoints et écrans : liste « mes actions », liste filtrable (retard, priorité, site), fiche. États de ce lot : `open` → `in_progress`.
 - **Critères d'acceptation.**
-  - [ ] Une source est validée par le module concerné : source inexistante, d'un autre tenant ou hors périmètre refusée (`404`).
-  - [ ] Le responsable désigné doit appartenir au tenant et avoir accès au périmètre de l'action.
-  - [ ] Le retard est calculé par le serveur à partir de l'échéance et du fuseau du site (tests autour de minuit).
-  - [ ] Tout changement d'échéance ou de responsable exige un motif et est tracé (CC-3).
-  - [ ] La fiche d'un incident liste ses actions sans que le module CAPA lise les tables d'incidents (passage par les services publics).
-  - [ ] **CC-1, CC-2 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+  - [x] Une source est validée par le module concerné : source inexistante, d'un autre tenant ou hors périmètre refusée (`404`).
+  - [x] Le responsable désigné doit appartenir au tenant et avoir accès au périmètre de l'action.
+  - [x] Le retard est calculé par le serveur à partir de l'échéance et du fuseau du site (tests autour de minuit).
+  - [x] Tout changement d'échéance ou de responsable exige un motif et est tracé (CC-3).
+  - [x] La fiche d'un incident liste ses actions sans que le module CAPA lise les tables d'incidents (passage par les services publics).
+  - [x] **CC-1, CC-2 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+- **Livré le 2026-12-04.** Seul type de source livré : l'incident (les autres modules ajouteront le leur). Le responsable doit détenir `capa:read` sur le site de l'action. Le démarrage (`open` → `in_progress`) est réservé au responsable. Le titre, la description, le type et la priorité se modifient sans motif mais avec la version ; la priorité est tracée avant/après. Règles : `docs/ROLES-PERMISSIONS.md`, § « Actions correctives et préventives (lot P2-06) ».
 
 ### P2-07 — CAPA : workflow, preuve, vérification d'efficacité, réouverture
 
