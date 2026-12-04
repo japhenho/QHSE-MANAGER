@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { type FileMediaType, type FileScanStatus } from './files';
 import { clientIdSchema } from './organization';
 import { paginationQuerySchema } from './pagination';
 import { localDateTimeSchema } from './zoned-time';
@@ -211,6 +212,8 @@ export const INCIDENT_ERROR_REASONS = [
   'reason_required',
   'not_qualified',
   'separation_of_duties',
+  'too_many_attachments',
+  'already_removed',
 ] as const;
 export type IncidentErrorReason = (typeof INCIDENT_ERROR_REASONS)[number];
 
@@ -221,4 +224,64 @@ export function missingIncidentFields(incident: {
   return INCIDENT_REQUIRED_FIELDS.filter(
     (field) => incident[field] === null || incident[field] === undefined,
   );
+}
+
+// ---------------------------------------------------------------- attachments (P2-04)
+
+/** Active attachments an incident may carry at most. */
+export const INCIDENT_ATTACHMENT_LIMIT = 20;
+export const INCIDENT_ATTACHMENT_CAPTION_MAX_LENGTH = 200;
+/** Upper bound of the weight a client may declare for the file before it compressed it. */
+export const INCIDENT_ATTACHMENT_ORIGINAL_SIZE_LIMIT = 1024 * 1024 * 1024;
+
+/** Text fields sent with the file (multipart): every value arrives as a string. */
+export const incidentAttachmentFieldsSchema = z.strictObject({
+  /** Identifier chosen by the client, so that a retried upload adds the attachment once. */
+  id: clientIdSchema.optional(),
+  caption: z
+    .string()
+    .trim()
+    .max(INCIDENT_ATTACHMENT_CAPTION_MAX_LENGTH)
+    .transform((value) => (value === '' ? undefined : value))
+    .optional(),
+  /** Weight of the file the user chose, before the client resized or compressed it. */
+  originalSize: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(INCIDENT_ATTACHMENT_ORIGINAL_SIZE_LIMIT)
+    .optional(),
+});
+export type IncidentAttachmentFields = z.infer<typeof incidentAttachmentFieldsSchema>;
+
+export interface IncidentAttachmentView {
+  id: string;
+  caption: string | null;
+  /** Weight declared by the client before compression; null when it sent the original. */
+  originalSizeBytes: number | null;
+  file: {
+    id: string;
+    originalName: string;
+    mediaType: FileMediaType;
+    /** Weight actually received and stored. */
+    sizeBytes: number;
+    sha256: string;
+    scanStatus: FileScanStatus;
+  };
+  createdBy: { id: string; email: string };
+  /** ISO 8601 UTC, server time. */
+  createdAt: string;
+  /** Removed attachments stay listed (and downloadable): removal is logical. */
+  archivedAt: string | null;
+  archivedBy: { id: string; email: string } | null;
+  /** Whether the caller may remove it now (the server decides again on removal). */
+  canRemove: boolean;
+}
+
+/** What the caller may do with the attachments of one incident, and the list. */
+export interface IncidentAttachmentList {
+  items: IncidentAttachmentView[];
+  /** Whether the caller may add one now (state, author, permission, limit). */
+  canAdd: boolean;
+  limit: number;
 }

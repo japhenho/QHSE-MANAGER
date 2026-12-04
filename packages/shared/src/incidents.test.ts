@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  incidentAttachmentFieldsSchema,
   createIncidentSchema,
   incidentListQuerySchema,
   incidentQualificationSchema,
@@ -90,5 +91,24 @@ describe('incident schemas', () => {
         description: null,
       }),
     ).toEqual(['eventTypeId', 'description']);
+  });
+});
+
+describe('incident attachment fields (P2-04)', () => {
+  it('reads the multipart strings, drops an empty caption, bounds the original weight', () => {
+    expect(incidentAttachmentFieldsSchema.parse({ caption: '  ', originalSize: '2048' })).toEqual({
+      caption: undefined,
+      originalSize: 2048,
+    });
+    expect(incidentAttachmentFieldsSchema.parse({ caption: ' Vue du raccord ' })).toEqual({
+      caption: 'Vue du raccord',
+    });
+    for (const originalSize of ['0', '-1', '1.5', 'abc', String(2 ** 31)]) {
+      expect(incidentAttachmentFieldsSchema.safeParse({ originalSize }).success).toBe(false);
+    }
+    expect(incidentAttachmentFieldsSchema.safeParse({ caption: 'x'.repeat(201) }).success).toBe(
+      false,
+    );
+    expect(incidentAttachmentFieldsSchema.safeParse({ status: 'CLOSED' }).success).toBe(false);
   });
 });

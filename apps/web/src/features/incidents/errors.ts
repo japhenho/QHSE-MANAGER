@@ -17,6 +17,8 @@ const REASON_LABELS = {
   reason_required: 'incidents.errors.reason_required',
   not_qualified: 'incidents.errors.not_qualified',
   separation_of_duties: 'incidents.errors.separation_of_duties',
+  too_many_attachments: 'incidents.errors.too_many_attachments',
+  already_removed: 'incidents.errors.already_removed',
 } as const satisfies Record<IncidentErrorReason, string>;
 
 export function incidentErrorReason(error: unknown): IncidentErrorReason | undefined {

@@ -841,6 +841,9 @@ export const fr = {
         'Qualifiez l’incident (type confirmé, gravités réelle et potentielle) avant cette action.',
       separation_of_duties:
         'Sur ce site, le déclarant d’un incident ne peut pas le clôturer lui-même.',
+      too_many_attachments:
+        'Cet incident porte déjà le nombre maximal de pièces jointes : retirez-en une avant d’en ajouter.',
+      already_removed: 'Cette pièce jointe a déjà été retirée.',
     },
   },
   incidentClassification: {

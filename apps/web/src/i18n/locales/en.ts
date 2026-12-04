@@ -826,6 +826,9 @@ export const en: Translation = {
       not_qualified:
         'Qualify the incident (confirmed type, actual and potential severity) before this action.',
       separation_of_duties: 'On this site, the reporter of an incident may not close it.',
+      too_many_attachments:
+        'This incident already carries the maximum number of attachments: remove one before adding another.',
+      already_removed: 'This attachment has already been removed.',
     },
   },
   incidentClassification: {
