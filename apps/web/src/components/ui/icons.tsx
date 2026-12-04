@@ -196,6 +196,10 @@ export const TargetIcon = createIcon(
   </>,
 );
 
+export const ListChecksIcon = createIcon(
+  <path d="M3 6l2 2 3-3M3 13l2 2 3-3M3 20h5M11 6h10M11 13h10M11 20h10" />,
+);
+
 export const GridIcon = createIcon(
   <>
     <rect x="3" y="3" width="18" height="18" rx="2" />

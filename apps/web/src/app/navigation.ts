@@ -11,6 +11,7 @@ import {
   HomeIcon,
   type IconComponent,
   KeyIcon,
+  ListChecksIcon,
   ScrollIcon,
   SearchIcon,
   TagIcon,
@@ -66,6 +67,9 @@ export const ROUTES = {
   riskMatrices: '/risk-matrices',
   riskMatrix: '/risk-matrices/:id',
   riskMatrixVersion: '/risk-matrices/:id/versions/:versionId',
+  checklists: '/checklists',
+  checklist: '/checklists/:id',
+  checklistVersion: '/checklists/:id/versions/:versionId',
   incidentClassification: '/incident-classification',
   incidentClassificationNew: '/incident-classification/new',
   incidentClassificationValue: '/incident-classification/:id',
@@ -132,6 +136,16 @@ export function riskMatrixPath(id: string): string {
 /** Path of a version of a risk matrix. */
 export function riskMatrixVersionPath(matrixId: string, versionId: string): string {
   return ROUTES.riskMatrixVersion.replace(':id', matrixId).replace(':versionId', versionId);
+}
+
+/** Path of a checklist template's page. */
+export function checklistPath(id: string): string {
+  return ROUTES.checklist.replace(':id', id);
+}
+
+/** Path of a version of a checklist template. */
+export function checklistVersionPath(checklistId: string, versionId: string): string {
+  return ROUTES.checklistVersion.replace(':id', checklistId).replace(':versionId', versionId);
 }
 
 /** Path of one CAPA action's page. */
@@ -244,6 +258,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.riskMatrices',
     icon: GridIcon,
     permission: PERMISSIONS.RISK_MATRIX_READ,
+    anyScope: true,
+  },
+  {
+    id: 'checklists',
+    path: ROUTES.checklists,
+    labelKey: 'nav.checklists',
+    icon: ListChecksIcon,
+    permission: PERMISSIONS.CHECKLIST_READ,
     anyScope: true,
   },
   {

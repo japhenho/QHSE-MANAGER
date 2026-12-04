@@ -256,6 +256,23 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.CHECKLIST_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.checklists,
+                    ...lazyPage(() => import('../features/checklists/ChecklistsPage')),
+                  },
+                  {
+                    path: ROUTES.checklist,
+                    ...lazyPage(() => import('../features/checklists/ChecklistPage')),
+                  },
+                  {
+                    path: ROUTES.checklistVersion,
+                    ...lazyPage(() => import('../features/checklists/ChecklistVersionPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.CAPA_MANAGE} anyScope />,
                 children: [
                   {
