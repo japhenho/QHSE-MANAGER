@@ -19,6 +19,8 @@ export const PERMISSIONS = {
   FILE_UPLOAD: 'file:upload',
   DOCUMENT_READ: 'document:read',
   DOCUMENT_MANAGE: 'document:manage',
+  INCIDENT_CLASSIFICATION_READ: 'incident-classification:read',
+  INCIDENT_CLASSIFICATION_MANAGE: 'incident-classification:manage',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -52,6 +54,13 @@ export const PERMISSION_GROUPS: readonly {
   },
   { resource: 'file', permissions: [PERMISSIONS.FILE_READ, PERMISSIONS.FILE_UPLOAD] },
   { resource: 'document', permissions: [PERMISSIONS.DOCUMENT_READ, PERMISSIONS.DOCUMENT_MANAGE] },
+  {
+    resource: 'incident-classification',
+    permissions: [
+      PERMISSIONS.INCIDENT_CLASSIFICATION_READ,
+      PERMISSIONS.INCIDENT_CLASSIFICATION_MANAGE,
+    ],
+  },
 ];
 
 /** Stable keys of the roles installed with every tenant. */
@@ -82,7 +91,7 @@ export const REFERENCE_ROLES: readonly {
     key: 'qhse-manager',
     name: 'Responsable QHSE',
     description:
-      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit.',
+      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents.',
     isSystem: false,
     permissions: [
       PERMISSIONS.ROLE_READ,
@@ -90,6 +99,8 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.AUDIT_LOG_READ,
       PERMISSIONS.ORGANIZATION_READ,
       PERMISSIONS.DOCUMENT_READ,
+      PERMISSIONS.INCIDENT_CLASSIFICATION_READ,
+      PERMISSIONS.INCIDENT_CLASSIFICATION_MANAGE,
     ],
   },
   {

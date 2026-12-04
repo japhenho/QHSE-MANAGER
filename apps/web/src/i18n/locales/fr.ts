@@ -128,6 +128,7 @@ export const fr = {
       organization: 'Organisation',
       file: 'Fichiers',
       document: 'Documents',
+      incident_classification: 'Classification des incidents',
     },
     permissions: {
       role_read: 'Consulter les rôles',
@@ -142,6 +143,9 @@ export const fr = {
       file_upload: 'Déposer des fichiers',
       document_read: 'Consulter et télécharger les documents',
       document_manage: 'Créer et archiver des documents, en publier des versions',
+      incident_classification_read: 'Consulter la classification des incidents',
+      incident_classification_manage:
+        'Configurer la classification des incidents (types d’événement, niveaux de gravité)',
     },
     errors: {
       missing_permissions: 'Ce rôle contient des droits que vous ne détenez pas vous-même.',

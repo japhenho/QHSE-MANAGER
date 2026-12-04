@@ -126,6 +126,7 @@ export const en: Translation = {
       organization: 'Organisation',
       file: 'Files',
       document: 'Documents',
+      incident_classification: 'Incident classification',
     },
     permissions: {
       role_read: 'View roles',
@@ -140,6 +141,9 @@ export const en: Translation = {
       file_upload: 'Upload files',
       document_read: 'View and download documents',
       document_manage: 'Create and archive documents, publish their versions',
+      incident_classification_read: 'View the incident classification',
+      incident_classification_manage:
+        'Configure the incident classification (event types, severity levels)',
     },
     errors: {
       missing_permissions: 'This role carries rights you do not hold yourself.',
