@@ -8,7 +8,19 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Lot en cours
 
-Aucun : P2-01 est livré. Prochain lot : **P2-02**, dont le plan sera écrit ici au démarrage.
+**P2-02 — Déclaration d'incident et moteur de machine à états.** Plan :
+
+1. Module technique `workflow` (API) : une machine se déclare par une table de transitions (état de départ, action, état d'arrivée, permission requise, motif exigé ou non, condition). Le moteur refuse :
+   - une action absente de la table pour l'état courant : `409` (`transition_not_allowed`) ;
+   - une action listée sans la permission requise sur le site de l'enregistrement : `403` (`transition_forbidden`) ;
+   - une action dont le motif exigé manque : `400` (`reason_required`).
+     Chaque transition réussie change l'état (contrôle de `version`) et écrit l'audit (avant, après, motif) dans la même transaction. Test générique sur toutes les paires d'états et toutes les actions.
+2. Table `incidents` : numéro `INC-0001` tiré à la création, site, date et heure de l'événement, type et gravité (valeurs de la classification P2-01 applicables au site), titre, description, lieu précis, déclarant, état. États de ce lot : `DRAFT` → `SUBMITTED` (action `submit`).
+3. Date de l'événement saisie en heure locale du site, convertie et stockée en UTC par le serveur ; une date future est refusée.
+4. Permissions `incident:read` et `incident:report`, avec périmètre de site. Un brouillon n'est visible que de son auteur ; un incident soumis l'est selon le périmètre de lecture. Le brouillon accepte une saisie incomplète ; la soumission exige tous les champs obligatoires, et une classification encore active sur le site.
+5. Endpoints : liste, fiche, création, modification du brouillon (avec `version`), transition (`POST /incidents/:id/transitions`). Le statut ne change que par la transition : un `status` envoyé en modification est refusé. Après soumission, la déclaration n'est plus modifiable par le déclarant. Tests CC-1, CC-2, CC-3 et de périmètre ; revue d'isolation et documentation générée à jour.
+6. Écrans web FR/EN : liste filtrable, déclaration utilisable sur téléphone (360 px) avec brouillon enregistré automatiquement, fiche.
+7. Jeu « DÉMO » : quelques incidents soumis, écrits par le seul seed de démonstration.
 
 ## Livré et vérifié
 
