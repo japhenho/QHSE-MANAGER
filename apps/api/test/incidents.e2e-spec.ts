@@ -471,6 +471,12 @@ describe('incident reporting (lot P2-02)', () => {
       const nobody = await userWith([]);
       const readerOnly = await userWith([READ]);
       await expectPermissionRequired(app, { method: 'get', url: BASE }, nobody);
+      for (const url of [
+        `${BASE}/reporting-sites`,
+        `${BASE}/reporting-sites/${id.S1}/classification`,
+      ]) {
+        await expectPermissionRequired(app, { method: 'get', url }, readerOnly);
+      }
       await expectPermissionRequired(
         app,
         { method: 'post', url: BASE, body: { siteId: id.S1 } },
@@ -491,6 +497,15 @@ describe('incident reporting (lot P2-02)', () => {
         );
       }
       await expectListExcludes(app, `${BASE}?pageSize=100`, tokenB, [inS1.id, inS2.id, inS3.id]);
+      // The sites of A are not offered to B, nor their classification.
+      const sitesOfB = await api(tokenB).get('/reporting-sites').expect(200);
+      expect(sitesOfB.body.map((site: { id: string }) => site.id)).toEqual([id.SB]);
+      await expectInvisibleAcrossTenants(
+        app,
+        { method: 'get', url: `${BASE}/reporting-sites/${id.S1}/classification` },
+        `${BASE}/reporting-sites/${uuidv7()}/classification`,
+        tokenB,
+      );
       // Neither a site of A for a new draft, nor a classification of A on a site of B.
       await api(tokenB).post('', { siteId: id.S1 }).expect(404);
       const onB = await api(tokenB)
@@ -520,6 +535,25 @@ describe('incident reporting (lot P2-02)', () => {
     });
 
     it('scope: a reporter of S1 reports on S1 only', async () => {
+      const sites = await api(reporterS1).get('/reporting-sites').expect(200);
+      expect(sites.body).toEqual([
+        { id: id.S1, name: 'Site S1', companyName: 'Company C1', timeZone: ZONE },
+      ]);
+      const options = await api(reporterS1)
+        .get(`/reporting-sites/${id.S1}/classification`)
+        .expect(200);
+      const offered = options.body.map((item: { id: string }) => item.id);
+      expect(offered).toEqual(
+        expect.arrayContaining([value.nearMiss, value.accident, value.minor]),
+      );
+      expect(offered).not.toContain(value.spillS2);
+      expect(offered).not.toContain(value.withdrawn);
+      await expectInvisibleOutsideScope(
+        app,
+        { method: 'get', url: `${BASE}/reporting-sites/${id.S2}/classification` },
+        `${BASE}/reporting-sites/${uuidv7()}/classification`,
+        reporterS1,
+      );
       await api(reporterS1).post('', { siteId: id.S2 }).expect(404);
       await api(reporterS1).post('', { siteId: id.S3 }).expect(404);
       const created = await draft(reporterS1);

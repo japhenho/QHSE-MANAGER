@@ -271,6 +271,16 @@ function incidentRoutes(): Record<string, EndpointReview> {
   return {
     [`GET ${base}`]: { access: read, isolation: readIsolation, permission: [INC_CC2] },
     [`GET ${base}/{id}`]: { access: read, isolation: readIsolation, permission: [INC_CC2] },
+    [`GET ${base}/reporting-sites`]: {
+      access: report,
+      isolation: [INC_CC1, INC_REPORT_SCOPE],
+      permission: [INC_CC2],
+    },
+    [`GET ${base}/reporting-sites/{siteId}/classification`]: {
+      access: report,
+      isolation: [INC_CC1, INC_REPORT_SCOPE],
+      permission: [INC_CC2],
+    },
     [`POST ${base}`]: {
       access: report,
       isolation: [INC_CC1, INC_REPORT_SCOPE],

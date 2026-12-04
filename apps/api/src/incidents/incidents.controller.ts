@@ -10,6 +10,8 @@ import {
   type IncidentView,
   type Paginated,
   PERMISSIONS,
+  type ReportingSite,
+  type ResolvedClassificationValue,
   type UpdateIncidentRequest,
   updateIncidentSchema,
   uuidParamSchema,
@@ -39,6 +41,23 @@ export class IncidentsController {
     @Query(new ZodValidationPipe(incidentListQuerySchema)) query: IncidentListQuery,
   ): Promise<Paginated<IncidentView>> {
     return this.incidents.list(actor, query);
+  }
+
+  @Get('reporting-sites')
+  @RequirePermission(REPORT, { scoped: true })
+  @ApiOperation({ summary: 'Active sites where the caller may report an incident' })
+  reportingSites(@CurrentActor() actor: Actor): Promise<ReportingSite[]> {
+    return this.incidents.reportingSites(actor);
+  }
+
+  @Get('reporting-sites/:siteId/classification')
+  @RequirePermission(REPORT, { scoped: true })
+  @ApiOperation({ summary: 'Event types and severities that apply on a site, for reporting' })
+  reportingClassification(
+    @CurrentActor() actor: Actor,
+    @Param('siteId', uuid) siteId: string,
+  ): Promise<ResolvedClassificationValue[]> {
+    return this.incidents.reportingClassification(actor, siteId);
   }
 
   @Get(':id')

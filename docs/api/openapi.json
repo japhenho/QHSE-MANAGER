@@ -1550,6 +1550,55 @@
         ]
       }
     },
+    "/api/v1/incidents/reporting-sites": {
+      "get": {
+        "operationId": "IncidentsController_reportingSites_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Active sites where the caller may report an incident",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
+    "/api/v1/incidents/reporting-sites/{siteId}/classification": {
+      "get": {
+        "operationId": "IncidentsController_reportingClassification_v1",
+        "parameters": [
+          {
+            "name": "siteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Event types and severities that apply on a site, for reporting",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
     "/api/v1/incidents/{id}": {
       "get": {
         "operationId": "IncidentsController_get_v1",

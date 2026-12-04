@@ -13,6 +13,8 @@ import {
   missingIncidentFields,
   type Paginated,
   type PermissionKey,
+  type ReportingSite,
+  type ResolvedClassificationValue,
   PERMISSIONS,
   type UpdateIncidentRequest,
   utcToZonedLocal,
@@ -174,6 +176,42 @@ export class IncidentsService {
 
   get(actor: Actor, id: string): Promise<IncidentView> {
     return this.db.run(async (tx) => this.toView(actor, await this.requireVisible(tx, actor, id)));
+  }
+
+  /** Active sites where the caller may report, by name (the server-side maximum: 500). */
+  reportingSites(actor: Actor): Promise<ReportingSite[]> {
+    return this.db.run(async (tx) => {
+      const rows = await tx.site.findMany({
+        where: { AND: [actor.scopeOf(REPORT).siteFilter(), { archivedAt: null }] },
+        include: { company: { select: { name: true } } },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        take: 500,
+      });
+      return rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        companyName: row.company.name,
+        timeZone: row.timeZone,
+      }));
+    });
+  }
+
+  /**
+   * Event types and severities a declaration may use on a site where the caller reports
+   * (no classification permission needed). Elsewhere: the answer of an unknown site.
+   */
+  reportingClassification(actor: Actor, siteId: string): Promise<ResolvedClassificationValue[]> {
+    return this.db.run(async (tx) => {
+      const site = await this.requireReportableSite(tx, actor, siteId);
+      return (await this.classification.applicable(tx, site.id)).map((row) => ({
+        id: row.id,
+        kind: row.kind,
+        code: row.code,
+        labels: labelsOf(row.labels),
+        rank: row.rank,
+        origin: row.siteId === null ? ('tenant' as const) : ('site' as const),
+      }));
+    });
   }
 
   create(actor: Actor, input: CreateIncidentRequest): Promise<IncidentView> {

@@ -90,6 +90,14 @@ export const incidentListQuerySchema = paginationQuerySchema.extend({
 });
 export type IncidentListQuery = z.infer<typeof incidentListQuerySchema>;
 
+/** `GET /incidents/reporting-sites`: an active site where the caller may report. */
+export interface ReportingSite {
+  id: string;
+  name: string;
+  companyName: string;
+  timeZone: string;
+}
+
 export interface IncidentClassificationRef {
   id: string;
   code: string;
