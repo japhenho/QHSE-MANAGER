@@ -249,6 +249,46 @@ function incidentClassificationRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const INC = 'incidents.e2e-spec.ts';
+const INC_CC1 = ref(INC, 'CC-1: a user of another tenant gets the answer of an unknown incident');
+const INC_CC2 = ref(INC, 'CC-2: every route needs its permission');
+const INC_READ_SCOPE = ref(
+  INC,
+  'scope: a reader of S1 sees the submitted incidents of S1, nothing of S2',
+);
+const INC_COMPANY_SCOPE = ref(INC, 'scope: a reader of company C1 sees S1 and S2, not S3');
+const INC_REPORT_SCOPE = ref(INC, 'scope: a reporter of S1 reports on S1 only');
+const INC_DRAFT_PRIVATE = ref(
+  INC,
+  'is visible to its author alone, not even to a tenant administrator',
+);
+
+function incidentRoutes(): Record<string, EndpointReview> {
+  const read = scoped(PERMISSIONS.INCIDENT_READ);
+  const report = scoped(PERMISSIONS.INCIDENT_REPORT);
+  const base = '/api/v1/incidents';
+  const readIsolation = [INC_CC1, INC_READ_SCOPE, INC_COMPANY_SCOPE, INC_DRAFT_PRIVATE];
+  return {
+    [`GET ${base}`]: { access: read, isolation: readIsolation, permission: [INC_CC2] },
+    [`GET ${base}/{id}`]: { access: read, isolation: readIsolation, permission: [INC_CC2] },
+    [`POST ${base}`]: {
+      access: report,
+      isolation: [INC_CC1, INC_REPORT_SCOPE],
+      permission: [INC_CC2],
+    },
+    [`PATCH ${base}/{id}`]: {
+      access: report,
+      isolation: [INC_CC1, INC_REPORT_SCOPE, INC_DRAFT_PRIVATE],
+      permission: [INC_CC2],
+    },
+    [`POST ${base}/{id}/transitions`]: {
+      access: read,
+      isolation: [INC_CC1, INC_DRAFT_PRIVATE],
+      permission: [INC_CC2],
+    },
+  };
+}
+
 // -------------------------------------------------------------- the list
 
 export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
@@ -546,6 +586,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
 
   // Incident classification (P2-01).
   ...incidentClassificationRoutes(),
+  ...incidentRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

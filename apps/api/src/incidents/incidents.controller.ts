@@ -1,0 +1,84 @@
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  type CreateIncidentRequest,
+  createIncidentSchema,
+  type IncidentListQuery,
+  incidentListQuerySchema,
+  type IncidentTransitionRequest,
+  incidentTransitionSchema,
+  type IncidentView,
+  type Paginated,
+  PERMISSIONS,
+  type UpdateIncidentRequest,
+  updateIncidentSchema,
+  uuidParamSchema,
+} from '@qhse/shared';
+import { type Actor, CurrentActor, RequirePermission } from '../auth/access.decorators.js';
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
+import { IncidentsService } from './incidents.service.js';
+
+const uuid = new ZodValidationPipe(uuidParamSchema);
+const READ = PERMISSIONS.INCIDENT_READ;
+const REPORT = PERMISSIONS.INCIDENT_REPORT;
+
+// Every route is `scoped`: incidents are located on a site (see the service). No DELETE
+// route, and no route that writes the status: only `transitions`, through the state
+// machine, changes it.
+@ApiTags('incidents')
+@ApiBearerAuth()
+@Controller('incidents')
+export class IncidentsController {
+  constructor(private readonly incidents: IncidentsService) {}
+
+  @Get()
+  @RequirePermission(READ, { scoped: true })
+  @ApiOperation({ summary: 'List the caller’s drafts and the submitted incidents in scope' })
+  list(
+    @CurrentActor() actor: Actor,
+    @Query(new ZodValidationPipe(incidentListQuerySchema)) query: IncidentListQuery,
+  ): Promise<Paginated<IncidentView>> {
+    return this.incidents.list(actor, query);
+  }
+
+  @Get(':id')
+  @RequirePermission(READ, { scoped: true })
+  get(@CurrentActor() actor: Actor, @Param('id', uuid) id: string): Promise<IncidentView> {
+    return this.incidents.get(actor, id);
+  }
+
+  @Post()
+  @RequirePermission(REPORT, { scoped: true })
+  @ApiOperation({ summary: 'Start a draft on a site; its number is drawn by the server' })
+  create(
+    @CurrentActor() actor: Actor,
+    @Body(new ZodValidationPipe(createIncidentSchema)) body: CreateIncidentRequest,
+  ): Promise<IncidentView> {
+    return this.incidents.create(actor, body);
+  }
+
+  @Patch(':id')
+  @RequirePermission(REPORT, { scoped: true })
+  @ApiOperation({ summary: 'Change a draft (its reporter only), with the version read' })
+  update(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+    @Body(new ZodValidationPipe(updateIncidentSchema)) body: UpdateIncidentRequest,
+  ): Promise<IncidentView> {
+    return this.incidents.update(actor, id, body);
+  }
+
+  @Post(':id/transitions')
+  @HttpCode(200)
+  @RequirePermission(READ, { scoped: true })
+  @ApiOperation({
+    summary: 'Apply an action of the incident state machine (each one needs its own permission)',
+  })
+  transition(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+    @Body(new ZodValidationPipe(incidentTransitionSchema)) body: IncidentTransitionRequest,
+  ): Promise<IncidentView> {
+    return this.incidents.transition(actor, id, body);
+  }
+}

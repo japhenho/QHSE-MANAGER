@@ -29,6 +29,7 @@ pnpm --filter @qhse/api docs:generate
 - **Numéros métier** tirés de `number_sequences` dans la transaction de création.
 - **Versions de document immuables** (déclencheur) ; une seule version courante par
   document (index unique partiel).
+- **Classification des incidents et incidents** (P2-01, P2-02) : ni suppression ni changement d'identité (déclencheurs) ; la déclaration d'un incident soumis ne change plus, et un incident soumis porte tous ses champs obligatoires (contrainte `incidents_submission_check`).
 - Table hors tenant : `tenants`, le registre des tenants. Sa RLS est activée sans être forcée (le propriétaire y crée les tenants) ; la politique `tenants_read_own` ne laisse lire à l'API que la ligne du tenant courant.
 
 ## Domaines
@@ -44,6 +45,7 @@ pnpm --filter @qhse/api docs:generate
 | `files.prisma`        | `stored_files`                                                         |
 | `numbering.prisma`    | `number_sequences`                                                     |
 | `documents.prisma`    | `documents`, `document_versions`                                       |
+| `incidents.prisma`    | `incident_classification_values`, `incidents`                          |
 
 <!-- prettier-ignore-start -->
 <!-- schema:begin -->
@@ -73,6 +75,11 @@ erDiagram
   users ||--o{ incident_classification_values : "incident_classification_values_tenant_id_created_by_fkey"
   tenants ||--o{ incident_classification_values : "incident_classification_values_tenant_id_fkey"
   sites ||--o{ incident_classification_values : "incident_classification_values_tenant_id_site_id_fkey"
+  incident_classification_values ||--o{ incidents : "incidents_tenant_id_event_type_id_fkey"
+  tenants ||--o{ incidents : "incidents_tenant_id_fkey"
+  users ||--o{ incidents : "incidents_tenant_id_reported_by_fkey"
+  incident_classification_values ||--o{ incidents : "incidents_tenant_id_severity_id_fkey"
+  sites ||--o{ incidents : "incidents_tenant_id_site_id_fkey"
   tenants ||--o{ login_throttles : "login_throttles_tenant_id_fkey"
   tenants ||--o{ number_sequences : "number_sequences_tenant_id_fkey"
   tenants ||--o{ refresh_tokens : "refresh_tokens_tenant_id_fkey"
@@ -344,8 +351,47 @@ Contraintes, index uniques et déclencheurs :
 - `incident_classification_values_pkey` : `PRIMARY KEY (id)`
 - `incident_classification_values_site_code_key` : `CREATE UNIQUE INDEX incident_classification_values_site_code_key ON public.incident_classification_values USING btree (tenant_id, site_id, kind, code) WHERE (site_id IS NOT NULL)`
 - `incident_classification_values_tenant_code_key` : `CREATE UNIQUE INDEX incident_classification_values_tenant_code_key ON public.incident_classification_values USING btree (tenant_id, kind, code) WHERE (site_id IS NULL)`
-- `incident_classification_values_tenant_id_id_key` : `CREATE UNIQUE INDEX incident_classification_values_tenant_id_id_key ON public.incident_classification_values USING btree (tenant_id, id)`
 - déclencheur `incident_classification_values_identity_immutable` → `incident_classification_values_refuse_change()`
+
+### `incidents`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | character varying(32) | non |  |
+| `status` | incident_status | non | `'DRAFT'::incident_status` |
+| `site_id` | uuid | non |  |
+| `occurred_at` | timestamp(3) with time zone | oui |  |
+| `event_type_id` | uuid | oui |  |
+| `severity_id` | uuid | oui |  |
+| `title` | character varying(200) | oui |  |
+| `description` | text | oui |  |
+| `location_detail` | character varying(200) | oui |  |
+| `reported_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `submitted_at` | timestamp(3) with time zone | oui |  |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `incidents_description_check` : `CHECK (((description IS NULL) OR ((btrim(description) <> ''::text) AND (char_length(description) <= 4000))))`
+- `incidents_location_detail_check` : `CHECK (((location_detail IS NULL) OR (btrim((location_detail)::text) <> ''::text)))`
+- `incidents_submission_check` : `CHECK ((((status = 'DRAFT'::incident_status) AND (submitted_at IS NULL)) OR ((status <> 'DRAFT'::incident_status) AND (submitted_at IS NOT NULL) AND (occurred_at IS NOT NULL) AND (event_type_id IS NOT NULL) AND (severity_id IS NOT NULL) AND (title IS NOT NULL) AND (description IS NOT NULL))))`
+- `incidents_title_check` : `CHECK (((title IS NULL) OR (btrim((title)::text) <> ''::text)))`
+- `incidents_version_check` : `CHECK ((version >= 1))`
+- `incidents_tenant_id_event_type_id_fkey` : `FOREIGN KEY (tenant_id, event_type_id) REFERENCES incident_classification_values(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `incidents_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `incidents_tenant_id_reported_by_fkey` : `FOREIGN KEY (tenant_id, reported_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `incidents_tenant_id_severity_id_fkey` : `FOREIGN KEY (tenant_id, severity_id) REFERENCES incident_classification_values(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `incidents_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `incidents_pkey` : `PRIMARY KEY (id)`
+- `incidents_tenant_id_id_key` : `CREATE UNIQUE INDEX incidents_tenant_id_id_key ON public.incidents USING btree (tenant_id, id)`
+- `incidents_tenant_id_number_key` : `CREATE UNIQUE INDEX incidents_tenant_id_number_key ON public.incidents USING btree (tenant_id, number)`
+- déclencheur `incidents_declaration_immutable` → `incidents_refuse_change()`
 
 ### `login_throttles`
 

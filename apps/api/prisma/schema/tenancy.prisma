@@ -45,6 +45,7 @@ model Tenant {
   numberSequences              NumberSequence[]
   documents                    Document[]
   incidentClassificationValues IncidentClassificationValue[]
+  incidents                    Incident[]
   documentVersions             DocumentVersion[]
 
   @@map("tenants")
@@ -76,6 +77,7 @@ model User {
   storedFiles                  StoredFile[]
   documents                    Document[]
   incidentClassificationValues IncidentClassificationValue[]
+  incidents                    Incident[]
   documentVersions             DocumentVersion[]
 
   @@unique([tenantId, email])

@@ -58,8 +58,18 @@ interface ValueRow {
   site: { name: string } | null;
 }
 
+/** A value that applies on a site, as stored. */
+export interface ApplicableValue {
+  id: string;
+  kind: IncidentClassificationKind;
+  code: string;
+  labels: unknown;
+  rank: number;
+  siteId: string | null;
+}
+
 /** Labels as stored (JSONB): only the strings of supported languages are kept. */
-function labelsOf(raw: unknown): Partial<LocalizedLabels> {
+export function labelsOf(raw: unknown): Partial<LocalizedLabels> {
   const labels: Partial<LocalizedLabels> = {};
   if (raw && typeof raw === 'object') {
     for (const locale of SUPPORTED_LOCALES) {
@@ -179,18 +189,7 @@ export class IncidentClassificationService {
         const site = await tx.site.findFirst({ where: { id: query.siteId } });
         if (!site || !actor.scopeOf(READ).coversSite(site)) throw notFound('Site');
       }
-      const rows = await tx.incidentClassificationValue.findMany({
-        where: {
-          AND: [
-            query.siteId ? { OR: [{ siteId: null }, { siteId: query.siteId }] } : { siteId: null },
-            query.kind ? { kind: query.kind } : {},
-          ],
-        },
-      });
-      return resolveClassification(
-        rows.map((row) => ({ ...row, active: row.deactivatedAt === null })),
-        query.siteId ?? null,
-      ).map((row) => ({
+      return (await this.applicable(tx, query.siteId ?? null, query.kind)).map((row) => ({
         id: row.id,
         kind: row.kind,
         code: row.code,
@@ -199,6 +198,30 @@ export class IncidentClassificationService {
         origin: row.siteId === null ? 'tenant' : 'site',
       }));
     });
+  }
+
+  /**
+   * Active values that apply on a site (its own winning over the tenant's), or those of
+   * the whole tenant without a site. No scope check: the caller has located the site.
+   * Used by the incidents module to validate a declaration.
+   */
+  async applicable(
+    tx: TenantTransaction,
+    siteId: string | null,
+    kind?: IncidentClassificationKind,
+  ): Promise<ApplicableValue[]> {
+    const rows = await tx.incidentClassificationValue.findMany({
+      where: {
+        AND: [
+          siteId ? { OR: [{ siteId: null }, { siteId }] } : { siteId: null },
+          kind ? { kind } : {},
+        ],
+      },
+    });
+    return resolveClassification(
+      rows.map((row) => ({ ...row, active: row.deactivatedAt === null })),
+      siteId,
+    );
   }
 
   create(actor: Actor, input: CreateClassificationValueRequest): Promise<ClassificationValueView> {

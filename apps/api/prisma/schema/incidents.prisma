@@ -1,4 +1,5 @@
-// Incidents domain (Phase 2). Lot P2-01: the classification referential.
+// Incidents domain (Phase 2). Lot P2-01: the classification referential. Lot P2-02:
+// incident reporting (draft, then submission).
 
 /// What a classification value classifies. One severity scale serves both the actual and
 /// the potential severity of an event.
@@ -35,9 +36,57 @@ model IncidentClassificationValue {
   site    Site?  @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
   creator User   @relation(fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
 
+  incidentsAsEventType Incident[] @relation("IncidentEventType")
+  incidentsAsSeverity  Incident[] @relation("IncidentSeverity")
+
   // Uniqueness of (kind, code) per tenant and per site: partial unique indexes in the
   // migration (a NULL site_id would make an ordinary unique constraint ineffective).
   @@unique([tenantId, id])
   @@index([tenantId, kind, siteId])
   @@map("incident_classification_values")
+}
+
+/// Status of an incident. It changes only through a transition of the incident state
+/// machine (`src/incidents/incident.workflow.ts`), each one recorded in the audit log.
+enum IncidentStatus {
+  DRAFT
+  SUBMITTED
+
+  @@map("incident_status")
+}
+
+/// A reported incident, near miss or observation. A draft accepts an incomplete input
+/// and is visible to its author alone; a submitted incident has every required field
+/// (database check) and its declaration no longer changes (trigger). Never deleted.
+model Incident {
+  id             String         @id @db.Uuid
+  tenantId       String         @map("tenant_id") @db.Uuid
+  /// Business number drawn by the server at creation, e.g. "INC-0001".
+  number         String         @db.VarChar(32)
+  status         IncidentStatus @default(DRAFT)
+  siteId         String         @map("site_id") @db.Uuid
+  /// UTC instant of the event (typed in the site's time zone).
+  occurredAt     DateTime?      @map("occurred_at") @db.Timestamptz(3)
+  eventTypeId    String?        @map("event_type_id") @db.Uuid
+  severityId     String?        @map("severity_id") @db.Uuid
+  title          String?        @db.VarChar(200)
+  description    String?
+  locationDetail String?        @map("location_detail") @db.VarChar(200)
+  reportedBy     String         @map("reported_by") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  submittedAt    DateTime?      @map("submitted_at") @db.Timestamptz(3)
+  version        Int            @default(1)
+
+  tenant    Tenant                       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site      Site                         @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  eventType IncidentClassificationValue? @relation("IncidentEventType", fields: [tenantId, eventTypeId], references: [tenantId, id], onDelete: Restrict)
+  severity  IncidentClassificationValue? @relation("IncidentSeverity", fields: [tenantId, severityId], references: [tenantId, id], onDelete: Restrict)
+  reporter  User                         @relation(fields: [tenantId, reportedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, status, siteId])
+  @@index([tenantId, reportedBy])
+  @@map("incidents")
 }

@@ -50,6 +50,7 @@ model Site {
   roleAssignments              RoleAssignment[]
   documents                    Document[]
   incidentClassificationValues IncidentClassificationValue[]
+  incidents                    Incident[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])
