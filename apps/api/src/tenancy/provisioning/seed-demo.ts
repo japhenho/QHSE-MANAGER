@@ -6,6 +6,7 @@ import {
   checklistGaps,
   DOCUMENT_NUMBER_DEFAULTS,
   INCIDENT_NUMBER_DEFAULTS,
+  INSPECTION_NUMBER_DEFAULTS,
   type DocumentType,
   type IncidentClassificationKind,
   type LocalizedLabels,
@@ -71,6 +72,7 @@ export interface DemoSeedResult {
     riskMatrices: number;
     risks: number;
     checklists: number;
+    inspections: number;
   };
 }
 
@@ -398,6 +400,27 @@ const CHECKLIST: ChecklistDefinition = checklistDefinitionSchema.parse({
 });
 if (checklistGaps(CHECKLIST).length > 0)
   throw new Error('The demonstration checklist is incomplete');
+
+/**
+ * Inspections (P2-11) on the demonstration checklist, done by the QHSE manager: one planned
+ * on S2 a week after the seed, one under way on S1 with two answers saved, the second "not
+ * compliant". None is completed: point 3 asks for a photo, and the seed writes no file.
+ */
+const INSPECTIONS = [
+  { site: 'S2', inDays: 7, answers: [] },
+  {
+    site: 'S1',
+    inDays: 0,
+    answers: [
+      { point: 1, value: 'COMPLIANT', comment: null },
+      {
+        point: 2,
+        value: 'NON_COMPLIANT',
+        comment: `${DEMO_LABEL} Permis de travail absent du poste au passage.`,
+      },
+    ],
+  },
+] as const;
 
 const VIA = JSON.stringify({ via: 'demo-seed' });
 
@@ -860,6 +883,101 @@ async function insertDemo(
     );
   }
 
+  // Inspections, planned as the API does; the one under way is started and partly answered.
+  for (const planned of INSPECTIONS) {
+    const site = SITES.find((candidate) => candidate.key === planned.site);
+    if (!site) throw new Error('A demonstration inspection has no site');
+    const day = new Date(`${todayIn(site.timeZone, new Date())}T00:00:00Z`);
+    const plannedDate = new Date(day.getTime() + planned.inDays * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const inspectionId = uuidv7();
+    const number = await drawNumber('inspection', INSPECTION_NUMBER_DEFAULTS);
+    await client.query(
+      `INSERT INTO inspections
+         (id, tenant_id, number, site_id, template_id, inspector_id, planned_date, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        inspectionId,
+        tenantId,
+        number,
+        siteIds[site.key],
+        checklistId,
+        qhseManager.id,
+        plannedDate,
+        qhseManager.id,
+      ],
+    );
+    const events: [string, [string, string] | null, Record<string, string | number | null>][] = [
+      [
+        'inspection.created',
+        null,
+        {
+          via: 'demo-seed',
+          number,
+          siteId: siteIds[site.key] ?? null,
+          templateId: checklistId,
+          templateNumber: checklistNumber,
+          inspectorId: qhseManager.id,
+          plannedDate,
+        },
+      ],
+    ];
+    if (planned.answers.length > 0) {
+      await client.query(
+        `UPDATE inspections
+            SET status = 'IN_PROGRESS', checklist_version_id = $2, started_at = now(),
+                updated_at = now(), version = version + 1
+          WHERE id = $1`,
+        [inspectionId, checklistVersionId],
+      );
+      events.push([
+        'inspection.started',
+        ['PLANNED', 'IN_PROGRESS'],
+        { via: 'demo-seed', action: 'start', number, siteId: siteIds[site.key] ?? null },
+      ]);
+      for (const answer of planned.answers) {
+        const point = CHECKLIST.sections.flatMap((section) => section.points)[answer.point - 1];
+        if (!point) throw new Error('A demonstration answer has no point');
+        await client.query(
+          `INSERT INTO inspection_answers
+             (id, tenant_id, inspection_id, point_id, answer, comment, answered_by)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+          [
+            uuidv7(),
+            tenantId,
+            inspectionId,
+            point.id,
+            JSON.stringify({ type: 'CONFORMITY', value: answer.value }),
+            answer.comment,
+            qhseManager.id,
+          ],
+        );
+        events.push([
+          'inspection.answer_saved',
+          null,
+          { via: 'demo-seed', number, pointId: point.id, type: 'CONFORMITY', version: 1 },
+        ]);
+      }
+    }
+    for (const [action, transition, metadata] of events) {
+      await client.query(
+        `INSERT INTO audit_events
+           (id, tenant_id, actor_type, action, resource_type, resource_id, from_status, to_status, metadata)
+         VALUES ($1, $2, 'SYSTEM', $3, 'inspection', $4, $5, $6, $7)`,
+        [
+          uuidv7(),
+          tenantId,
+          action,
+          inspectionId,
+          transition?.[0] ?? null,
+          transition?.[1] ?? null,
+          JSON.stringify(metadata),
+        ],
+      );
+    }
+  }
+
   return {
     tenant,
     accounts: [
@@ -879,6 +997,7 @@ async function insertDemo(
       riskMatrices: 1,
       risks: RISKS.length,
       checklists: 1,
+      inspections: INSPECTIONS.length,
     },
   };
 }

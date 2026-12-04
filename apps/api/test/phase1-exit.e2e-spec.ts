@@ -331,6 +331,50 @@ describe('Phase 1 exit (lot P1-15)', () => {
       ]);
     });
 
+    it('seeds a planned inspection and one under way with a "not compliant" answer', async () => {
+      const seeded = await asTenant(owner, a.tenantId, async () => {
+        const rows = await owner.query<{
+          number: string;
+          site: string;
+          status: string;
+          frozen: boolean;
+          inspector: string;
+          answers: { value: string; comment: string | null }[] | null;
+        }>(
+          `SELECT i.number, s.code AS site, i.status,
+                  i.checklist_version_id IS NOT NULL AS frozen, u.email AS inspector,
+                  (SELECT json_agg(json_build_object('value', a.answer->>'value', 'comment', a.comment)
+                                   ORDER BY a.answered_at, a.id)
+                     FROM inspection_answers a WHERE a.inspection_id = i.id) AS answers
+             FROM inspections i
+             JOIN sites s ON s.id = i.site_id
+             JOIN users u ON u.id = i.inspector_id
+            ORDER BY i.number`,
+        );
+        const events = await owner.query<{ action: string }>(
+          `SELECT action FROM audit_events WHERE resource_type = 'inspection' ORDER BY action`,
+        );
+        return { rows: rows.rows, events: events.rows.map((row) => row.action) };
+      });
+      expect(
+        seeded.rows.map((row) => [row.number, row.site, row.status, row.frozen, row.inspector]),
+      ).toEqual([
+        ['INS-0001', 'DEMO-S2', 'PLANNED', false, 'qhse@demo-a.example.test'],
+        ['INS-0002', 'DEMO-S1', 'IN_PROGRESS', true, 'qhse@demo-a.example.test'],
+      ]);
+      expect(seeded.rows[0]?.answers).toBeNull();
+      const answers = seeded.rows[1]?.answers ?? [];
+      expect(answers.map((row) => row.value)).toEqual(['COMPLIANT', 'NON_COMPLIANT']);
+      expect(answers[1]?.comment?.startsWith(DEMO_LABEL)).toBe(true);
+      expect(seeded.events).toEqual([
+        'inspection.answer_saved',
+        'inspection.answer_saved',
+        'inspection.created',
+        'inspection.created',
+        'inspection.started',
+      ]);
+    });
+
     it('refuses to run when NODE_ENV=production, before sending any query', async () => {
       const sent: string[] = [];
       const recorder = {
