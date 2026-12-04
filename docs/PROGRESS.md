@@ -8,7 +8,17 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Lot en cours
 
-Aucun : P2-10 livré. Prochain lot ci-dessous.
+**P2-11 — Inspections : planification, exécution, constats** (piste D). D-11 (définitions KPI, heures travaillées) est citée comme bloquante, mais ce lot ne calcule aucun KPI ni aucune heure : rien de ce qui suit n'en dépend (les KPI d'inspection viendront avec P2-13). Plan :
+
+1. Une inspection (`inspections`) : numéro `INS-0001` tiré par le serveur, site, modèle de checklist publié choisi à la planification (modèle du tenant ou du site), inspecteur (utilisateur ayant le droit d'exécuter sur ce site), date prévue (date du calendrier du site). États `PLANNED` → `IN_PROGRESS` → `COMPLETED` → `CLOSED`, `CANCELLED` avec motif depuis `PLANNED` ou `IN_PROGRESS`, dans une machine à états ; aucune suppression.
+2. Le démarrage **fige la version publiée** du modèle (clé étrangère vers `checklist_template_versions`) ; une version publiée ensuite ne change rien (test). Un modèle archivé ou sans version publiée ne peut être ni planifié ni démarré.
+3. Réponses (`inspection_answers`, une par point, clé (inspection, identifiant de point)) enregistrées **une à une** par l'inspecteur seul, avec la `version` de la réponse : conforme / non conforme / sans objet, nombre (bornes indicatives du point), texte, commentaire. Une photo de réponse suit le modèle des pièces jointes d'enregistrement (P2-04). Le point doit exister dans la version figée.
+4. Terminer exige une réponse à chaque point obligatoire et une photo là où elle est exigée (`409` avec la liste des manques, refait par le déclencheur, retiré de `availableActions`). Une inspection terminée est en lecture seule (déclencheur).
+5. Chaque réponse « non conforme » crée un constat (`inspection_findings`), retiré si la réponse change avant la fin ; une action CAPA peut être créée depuis un constat (source `INSPECTION_FINDING` validée par `InspectionsService.actionSource`, composant web `SourceActions`).
+6. « En retard » calculé par le serveur dans le fuseau du site (`todayIn` / `isOverdue`) pour une inspection planifiée ou en cours dont la date est passée ; filtre dans la liste.
+7. Permissions `inspection:read`, `inspection:manage` (planifier, réaffecter, annuler, clôturer) et `inspection:perform` (exécuter quand on est l'inspecteur désigné), limitables au site ; CC-1, CC-2, périmètre ; audit `inspection.*` ; revue d'isolation et documents générés.
+8. Web : entrée « Inspections », liste (état, en retard), planification, fiche (réponses, constats et actions, historique), **écran d'exécution conçu pour le téléphone** (grandes cibles, une réponse enregistrée à chaque saisie, reprise après rechargement vérifiée dans l'application lancée), lecture seule une fois terminée ; FR/EN, 390 px sans défilement horizontal.
+9. Seed « DÉMO » : une inspection planifiée sur S1 et une terminée avec un constat, sur le modèle « DÉMO ».
 
 ## Livré et vérifié
 
