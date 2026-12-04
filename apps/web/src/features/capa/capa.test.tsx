@@ -36,6 +36,11 @@ function action(overrides: Partial<CapaView> = {}): CapaView {
     companyName: 'DÉMO Société',
     createdBy: OTHER,
     startedAt: null,
+    completedAt: null,
+    verification: null,
+    closedAt: null,
+    requirements: { evidence: false, verification: false },
+    evidenceCount: 0,
     version: 1,
     availableActions: [],
     canManage: true,
@@ -49,12 +54,30 @@ const summary = (overrides: Partial<CapaSummary> = {}): CapaSummary => {
     companyName,
     createdBy,
     startedAt,
+    completedAt,
+    verification,
+    closedAt,
+    requirements,
+    evidenceCount,
     version,
     availableActions,
     canManage,
     ...rest
   } = action();
-  void [description, companyName, createdBy, startedAt, version, availableActions, canManage];
+  void [
+    description,
+    companyName,
+    createdBy,
+    startedAt,
+    completedAt,
+    verification,
+    closedAt,
+    requirements,
+    evidenceCount,
+    version,
+    availableActions,
+    canManage,
+  ];
   return { ...rest, ...overrides };
 };
 
@@ -104,6 +127,7 @@ function stubApi(handlers: Record<string, Handler>) {
   const calls: Call[] = [];
   const all: Record<string, Handler> = {
     [`GET /capa/${ID}/history`]: () => jsonResponse([]),
+    [`GET /capa/${ID}/evidence`]: () => jsonResponse({ items: [], canAdd: false, limit: 20 }),
     [`GET /capa/owner-candidates`]: () => jsonResponse([OWNER, OTHER]),
     ...handlers,
   };
@@ -346,6 +370,149 @@ describe('action page', () => {
         reason: 'DÉMO Départ en congé',
       }),
     );
+  });
+});
+
+describe('workflow (P2-07)', () => {
+  it('asks the owner for a report before marking the action as done', async () => {
+    let stored = action({
+      status: 'IN_PROGRESS',
+      startedAt: '2026-12-02T08:00:00.000Z',
+      canManage: false,
+      availableActions: ['complete'],
+    });
+    const calls = stubApi({
+      [`GET /capa/${ID}`]: () => jsonResponse(stored),
+      [`POST /capa/${ID}/transitions`]: () => {
+        stored = action({
+          ...stored,
+          status: 'COMPLETED',
+          completedAt: '2026-12-03T08:00:00.000Z',
+          availableActions: [],
+          version: 2,
+        });
+        return jsonResponse(stored);
+      },
+    });
+    const { user } = renderApp(`/capa/${ID}`, {
+      status: 'authenticated',
+      identity: OWNER_IDENTITY,
+    });
+
+    await user.click(await screen.findByRole('button', { name: capa.actions.complete.label }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: capa.actions.complete.confirm }));
+    expect(await within(dialog).findByText(capa.actions.reasonMissing)).toBeInTheDocument();
+    expect(calls.some((call) => call.call.startsWith('POST'))).toBe(false);
+
+    await user.type(
+      within(dialog).getByLabelText(capa.actions.complete.reason),
+      'DÉMO Joint remplacé, essai concluant',
+    );
+    await user.click(within(dialog).getByRole('button', { name: capa.actions.complete.confirm }));
+    expect(await screen.findByText(capa.statuses.COMPLETED)).toBeInTheDocument();
+    expect(calls.find((call) => call.call.startsWith('POST'))?.body).toEqual({
+      action: 'complete',
+      version: 1,
+      reason: 'DÉMO Joint remplacé, essai concluant',
+    });
+  });
+
+  it('says what a critical action needs, and lets its owner add evidence', async () => {
+    stubApi({
+      [`GET /capa/${ID}`]: () =>
+        jsonResponse(
+          action({
+            status: 'IN_PROGRESS',
+            priority: 'CRITICAL',
+            startedAt: '2026-12-02T08:00:00.000Z',
+            requirements: { evidence: true, verification: true },
+            canManage: false,
+            // The server holds "complete" back until evidence is added.
+            availableActions: [],
+          }),
+        ),
+      [`GET /capa/${ID}/evidence`]: () => jsonResponse({ items: [], canAdd: true, limit: 20 }),
+    });
+    renderApp(`/capa/${ID}`, { status: 'authenticated', identity: OWNER_IDENTITY });
+
+    expect(
+      await screen.findByText(capa.requirements.evidence.replace('{{count}}', '0')),
+    ).toBeInTheDocument();
+    expect(screen.getByText(capa.requirements.verification)).toBeInTheDocument();
+    expect(await screen.findByText(capa.evidence.empty)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: capa.evidence.addTitle })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: capa.actions.complete.label }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('records a verification with its findings, and shows who verified', async () => {
+    const VERIFIER = {
+      id: '0193a000-0000-7000-8000-000000000013',
+      email: 'demo.verif@example.test',
+    };
+    let stored = action({
+      status: 'COMPLETED',
+      startedAt: '2026-12-02T08:00:00.000Z',
+      completedAt: '2026-12-03T08:00:00.000Z',
+      canManage: false,
+      availableActions: ['verify_effective', 'verify_ineffective', 'close'],
+    });
+    const calls = stubApi({
+      [`GET /capa/${ID}`]: () => jsonResponse(stored),
+      [`POST /capa/${ID}/transitions`]: () => {
+        stored = action({
+          ...stored,
+          status: 'VERIFIED',
+          verification: { by: VERIFIER, at: '2026-12-04T08:00:00.000Z' },
+          availableActions: ['close'],
+          version: 2,
+        });
+        return jsonResponse(stored);
+      },
+    });
+    const { user } = renderApp(`/capa/${ID}`);
+
+    await user.click(
+      await screen.findByRole('button', { name: capa.actions.verify_effective.label }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    await user.type(
+      within(dialog).getByLabelText(capa.actions.verify_effective.reason),
+      'DÉMO Aucune fuite après 7 jours',
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: capa.actions.verify_effective.confirm }),
+    );
+    expect(await screen.findByText(capa.statuses.VERIFIED)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(VERIFIER.email))).toBeInTheDocument();
+    expect(calls.find((call) => call.call.startsWith('POST'))?.body).toEqual({
+      action: 'verify_effective',
+      version: 1,
+      reason: 'DÉMO Aucune fuite après 7 jours',
+    });
+  });
+
+  it('shows the refusal of the server in the words of its reason', async () => {
+    stubApi({
+      [`GET /capa/${ID}`]: () =>
+        jsonResponse(
+          action({
+            status: 'COMPLETED',
+            startedAt: '2026-12-02T08:00:00.000Z',
+            completedAt: '2026-12-03T08:00:00.000Z',
+            availableActions: ['close'],
+          }),
+        ),
+      [`POST /capa/${ID}/transitions`]: () => apiError(409, 'CONFLICT', 'verification_required'),
+    });
+    const { user } = renderApp(`/capa/${ID}`);
+
+    await user.click(await screen.findByRole('button', { name: capa.actions.close.label }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: capa.actions.close.confirm }));
+    expect(await within(dialog).findByText(capa.errors.verification_required)).toBeInTheDocument();
   });
 });
 

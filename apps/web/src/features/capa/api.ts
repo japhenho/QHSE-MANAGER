@@ -1,5 +1,7 @@
 import type {
   CapaAction,
+  CapaEvidenceList,
+  CapaEvidenceView,
   CapaHistoryEntry,
   CapaPerson,
   CapaPriority,
@@ -8,9 +10,11 @@ import type {
   CapaSummary,
   CapaType,
   CapaView,
+  FileDownloadLink,
   Paginated,
 } from '@qhse/shared';
-import { apiFetch } from '../../lib/api';
+import type { RecordFileUpload } from '../../components/RecordAttachments';
+import { apiFetch, apiUpload } from '../../lib/api';
 
 export const CAPA_PAGE_SIZE = 25;
 
@@ -29,6 +33,7 @@ export const capaKeys = {
   bySource: (incidentId: string) => ['capa', 'source', incidentId] as const,
   detail: (id: string) => ['capa', 'detail', id] as const,
   history: (id: string) => ['capa', 'history', id] as const,
+  evidence: (id: string) => ['capa', 'evidence', id] as const,
   sites: ['capa', 'creation-sites'] as const,
   candidates: (siteId: string) => ['capa', 'candidates', siteId] as const,
 };
@@ -140,7 +145,7 @@ export function reassignAction(
 
 export function applyActionTransition(
   id: string,
-  body: { action: CapaAction; version: number },
+  body: { action: CapaAction; version: number; reason?: string },
   idempotencyKey: string,
 ) {
   return apiFetch(`/capa/${id}/transitions`, {
@@ -148,5 +153,56 @@ export function applyActionTransition(
     body,
     idempotencyKey,
     parse: parseAction,
+  });
+}
+
+// ---------------------------------------------------------------- evidence (P2-07)
+
+function parseEvidence(data: unknown): CapaEvidenceView {
+  if (!isRecord(data) || typeof data['id'] !== 'string' || !isRecord(data['file'])) {
+    throw new TypeError('evidence');
+  }
+  return data as unknown as CapaEvidenceView;
+}
+
+export function listEvidence(actionId: string, signal?: AbortSignal) {
+  return apiFetch(`/capa/${actionId}/evidence`, {
+    signal,
+    parse: (data): CapaEvidenceList => {
+      if (!isRecord(data) || !Array.isArray(data['items'])) throw new TypeError('evidence list');
+      return data as unknown as CapaEvidenceList;
+    },
+  });
+}
+
+export function addEvidence(actionId: string, upload: RecordFileUpload): Promise<CapaEvidenceView> {
+  const form = new FormData();
+  form.append('id', upload.id);
+  if (upload.caption) form.append('caption', upload.caption);
+  if (upload.originalSize !== undefined) form.append('originalSize', String(upload.originalSize));
+  form.append('file', upload.file, upload.file.name);
+  return apiUpload(`/capa/${actionId}/evidence`, {
+    form,
+    parse: parseEvidence,
+    onProgress: upload.onProgress,
+    signal: upload.signal,
+  });
+}
+
+export function removeEvidence(actionId: string, evidenceId: string, idempotencyKey: string) {
+  return apiFetch(`/capa/${actionId}/evidence/${evidenceId}/archive`, {
+    method: 'POST',
+    idempotencyKey,
+    parse: parseEvidence,
+  });
+}
+
+export function requestEvidenceLink(actionId: string, evidenceId: string) {
+  return apiFetch(`/capa/${actionId}/evidence/${evidenceId}/download-link`, {
+    method: 'POST',
+    parse: (data): FileDownloadLink => {
+      if (!isRecord(data) || typeof data['url'] !== 'string') throw new TypeError('link');
+      return data as unknown as FileDownloadLink;
+    },
   });
 }

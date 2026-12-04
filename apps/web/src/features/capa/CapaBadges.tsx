@@ -5,6 +5,10 @@ import { Badge, type StatusTone } from '../../components/ui';
 const STATUS_TONES = {
   OPEN: 'info',
   IN_PROGRESS: 'warning',
+  COMPLETED: 'info',
+  VERIFIED: 'success',
+  CLOSED: 'neutral',
+  CANCELLED: 'neutral',
 } as const satisfies Record<CapaStatus, StatusTone>;
 
 const PRIORITY_TONES = {

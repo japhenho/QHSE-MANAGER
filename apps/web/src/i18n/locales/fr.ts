@@ -160,6 +160,9 @@ export const fr = {
       investigation_approve: 'Approuver une enquête ou la renvoyer à son équipe',
       capa_read: 'Consulter les actions correctives et préventives',
       capa_manage: 'Créer, décrire et affecter les actions correctives et préventives',
+      capa_verify: 'Vérifier l’efficacité des actions (jamais les siennes)',
+      capa_close: 'Clôturer les actions',
+      capa_reopen: 'Rouvrir les actions clôturées ou annulées',
       incident_classification_manage:
         'Configurer la classification des incidents (types d’événement, niveaux de gravité)',
     },
@@ -310,6 +313,11 @@ export const fr = {
         selfApproval: 'L’équipe peut approuver sa propre enquête',
         selfApprovalHint:
           'Désactivé par défaut : une enquête est alors approuvée par une personne qui n’a jamais fait partie de son équipe (séparation des tâches).',
+        capaEvidence: 'Une action critique peut être réalisée et clôturée sans preuve',
+        capaEvidenceHint: 'Désactivé par défaut : une action critique exige au moins une preuve.',
+        capaVerification: 'Une action critique peut être clôturée sans vérification d’efficacité',
+        capaVerificationHint:
+          'Désactivé par défaut. Quel que soit ce réglage, le responsable ne vérifie jamais sa propre action.',
         tenantWideOnly:
           'Seul un gestionnaire de l’organisation sur tout le tenant peut modifier cette règle.',
       },
@@ -1059,6 +1067,10 @@ export const fr = {
     statuses: {
       OPEN: 'Ouverte',
       IN_PROGRESS: 'En cours',
+      COMPLETED: 'Réalisée',
+      VERIFIED: 'Vérifiée',
+      CLOSED: 'Clôturée',
+      CANCELLED: 'Annulée',
     },
     types: {
       CORRECTIVE: 'Corrective',
@@ -1098,6 +1110,10 @@ export const fr = {
       createdBy: 'Créée par',
       startedAt: 'Démarrée le',
       required: 'Ce champ est obligatoire.',
+      completedAt: 'Réalisée le',
+      verification: 'Vérification d’efficacité',
+      verifiedBy: 'Efficace selon {{email}}, le {{date}}',
+      closedAt: 'Clôturée le',
     },
     create: {
       fromIncident: 'Action issue de l’incident {{number}} : elle est placée sur son site.',
@@ -1125,6 +1141,52 @@ export const fr = {
         description: 'Vous indiquez que vous commencez à traiter cette action.',
         confirm: 'Démarrer',
       },
+      complete: {
+        label: 'Déclarer réalisée',
+        title: 'Déclarer réalisée l’action {{number}}',
+        description:
+          'Décrivez ce qui a été fait. L’action sera ensuite vérifiée par une autre personne.',
+        confirm: 'Déclarer réalisée',
+        reason: 'Compte rendu de réalisation',
+      },
+      verify_effective: {
+        label: 'Efficace',
+        title: 'Vérification de l’action {{number}} : efficace',
+        description:
+          'Vous constatez que l’action a produit l’effet attendu. Vous ne pouvez pas être son responsable.',
+        confirm: 'Enregistrer : efficace',
+        reason: 'Constat de vérification',
+      },
+      verify_ineffective: {
+        label: 'Inefficace',
+        title: 'Vérification de l’action {{number}} : inefficace',
+        description:
+          'L’action repart en traitement chez son responsable ; elle ne pourra pas être clôturée en l’état.',
+        confirm: 'Enregistrer : inefficace',
+        reason: 'Constat et raison',
+      },
+      close: {
+        label: 'Clôturer',
+        title: 'Clôturer l’action {{number}}',
+        description:
+          'L’action sera en lecture seule. Seule une réouverture motivée pourra la reprendre.',
+        confirm: 'Clôturer',
+      },
+      cancel: {
+        label: 'Annuler l’action',
+        title: 'Annuler l’action {{number}}',
+        description: 'L’action n’est plus à mener. Le motif est enregistré dans l’historique.',
+        confirm: 'Annuler l’action',
+        reason: 'Motif de l’annulation',
+      },
+      reopen: {
+        label: 'Rouvrir',
+        title: 'Rouvrir l’action {{number}}',
+        description: 'L’action reprend ; sa vérification précédente est effacée.',
+        confirm: 'Rouvrir',
+        reason: 'Motif de la réouverture',
+      },
+      reasonMissing: 'Ce texte est obligatoire.',
     },
     history: {
       title: 'Historique',
@@ -1136,6 +1198,59 @@ export const fr = {
       updated: 'Description modifiée',
       reassigned: 'Responsable ou échéance changés',
       started: 'Action démarrée',
+      completed: 'Action déclarée réalisée',
+      verified_effective: 'Vérifiée : efficace',
+      verified_ineffective: 'Vérifiée : inefficace, renvoyée en traitement',
+      closed: 'Action clôturée',
+      cancelled: 'Action annulée',
+      reopened: 'Action rouverte',
+      evidence_added: 'Preuve ajoutée',
+      evidence_removed: 'Preuve retirée',
+      evidence_download_link_issued: 'Preuve téléchargée',
+    },
+    requirements: {
+      title: 'Avant la clôture',
+      evidence:
+        'Action critique : une preuve au moins est exigée pour la déclarer réalisée et la clôturer ({{count}} active).',
+      verification:
+        'Action critique : une vérification d’efficacité par une autre personne que le responsable est exigée avant la clôture.',
+      none: 'Aucune preuve ni vérification n’est exigée pour cette action ; une vérification reste possible.',
+    },
+    evidence: {
+      title: 'Preuves de réalisation',
+      empty: 'Aucune preuve.',
+      addTitle: 'Ajouter une preuve',
+      hint: 'Photo, compte rendu, bon d’intervention… Une photo est réduite avant l’envoi ; son poids d’origine est conservé.',
+      takePhoto: 'Prendre une photo',
+      chooseFile: 'Joindre un fichier',
+      noneChosen: 'Aucun fichier choisi.',
+      preparing: 'Préparation de la photo…',
+      ready: '{{name}} · {{size}}',
+      readyReduced: '{{name}} · {{size}} (au lieu de {{original}})',
+      caption: 'Légende (facultative)',
+      send: 'Ajouter',
+      retry: 'Reprendre l’envoi',
+      retryHint: 'L’envoi peut être repris : la preuve ne sera pas ajoutée deux fois.',
+      cancel: 'Annuler l’envoi',
+      cancelled: 'Envoi annulé.',
+      progressLabel: 'Progression de l’envoi',
+      sending: 'Envoi : {{percent}} %',
+      added: 'Preuve ajoutée.',
+      reducedWeight: '{{size}} (réduite, {{original}} à l’origine)',
+      addedBy: 'Ajoutée par {{email}} le {{date}}',
+      removedBy: 'Retirée par {{email}} le {{date}}',
+      removedTitle: 'Preuves retirées ({{count}})',
+      limitReached:
+        'Nombre maximal de preuves atteint ({{limit}}) : retirez-en une pour en ajouter.',
+      download: 'Télécharger',
+      downloadNamed: 'Télécharger {{name}}',
+      remove: 'Retirer',
+      removeNamed: 'Retirer {{name}}',
+      removeTitle: 'Retirer « {{name}} » ?',
+      removeDescription:
+        'La preuve reste consultable parmi les preuves retirées, et son retrait est inscrit à l’historique.',
+      removeConfirm: 'Retirer',
+      keep: 'Conserver',
     },
     incidentBlock: {
       title: 'Actions correctives et préventives',
@@ -1153,7 +1268,14 @@ export const fr = {
       transition_not_allowed: 'Cette action n’est plus possible : rechargez la page.',
       transition_forbidden: 'Votre rôle ne permet pas cette opération sur cette action.',
       reason_required: 'Le motif est obligatoire.',
-      owner_only: 'Seul le responsable de l’action la démarre.',
+      owner_only: 'Seul le responsable de l’action peut faire cela.',
+      not_editable: 'L’action n’est plus modifiable : elle est réalisée, clôturée ou annulée.',
+      evidence_required: 'Action critique : ajoutez au moins une preuve avant.',
+      verification_required:
+        'Action critique : son efficacité doit d’abord être vérifiée par une autre personne que le responsable.',
+      verifier_is_owner: 'Le responsable de l’action ne peut pas vérifier sa propre action.',
+      too_many_evidence: 'Nombre maximal de preuves atteint : retirez-en une pour en ajouter.',
+      already_removed: 'Cette preuve est déjà retirée.',
     },
   },
   incidentClassification: {

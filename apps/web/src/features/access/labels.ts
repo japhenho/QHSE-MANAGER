@@ -28,6 +28,9 @@ export const PERMISSION_LABELS = {
   'investigation:approve': 'access.permissions.investigation_approve',
   'capa:read': 'access.permissions.capa_read',
   'capa:manage': 'access.permissions.capa_manage',
+  'capa:verify': 'access.permissions.capa_verify',
+  'capa:close': 'access.permissions.capa_close',
+  'capa:reopen': 'access.permissions.capa_reopen',
 } as const satisfies Record<PermissionKey, string>;
 
 export const GROUP_LABELS = {

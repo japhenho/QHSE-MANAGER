@@ -27,6 +27,8 @@ const SITE: SiteView = {
   currencyCode: 'XAF',
   incidentSelfClosureAllowed: false,
   investigationSelfApprovalAllowed: false,
+  capaClosureWithoutEvidenceAllowed: false,
+  capaClosureWithoutVerificationAllowed: false,
   version: 4,
   createdAt: '2026-11-13T10:00:00.000Z',
   archivedAt: null,
@@ -473,8 +475,34 @@ describe('workflow rules of a site', () => {
     const box = await screen.findByRole('checkbox', { name: fr.sites.rules.selfClosure });
     expect(box).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: fr.sites.rules.selfApproval })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: fr.sites.rules.capaEvidence })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: fr.sites.rules.capaVerification })).toBeDisabled();
     // Said once per rule.
-    expect(screen.getAllByText(fr.sites.rules.tenantWideOnly)).toHaveLength(2);
+    expect(screen.getAllByText(fr.sites.rules.tenantWideOnly)).toHaveLength(4);
+  });
+
+  it('a manager of the whole tenant lifts the evidence and verification requirements of critical actions (lot P2-07)', async () => {
+    const calls = stubApi({
+      [`GET /sites/${SITE.id}`]: () => jsonResponse(SITE),
+      [`PATCH /sites/${SITE.id}`]: (call) =>
+        jsonResponse({ ...SITE, ...(call.body as object), version: SITE.version + 1 }),
+    });
+    const { user } = renderApp(`/organization/sites/${SITE.id}`);
+
+    const evidence = await screen.findByRole('checkbox', { name: fr.sites.rules.capaEvidence });
+    expect(screen.getByText(fr.sites.rules.capaEvidenceHint)).toBeInTheDocument();
+    await user.click(evidence);
+    await waitFor(() => expect(evidence).toBeChecked());
+
+    const verification = screen.getByRole('checkbox', { name: fr.sites.rules.capaVerification });
+    await user.click(verification);
+    await waitFor(() => expect(verification).toBeChecked());
+
+    const patches = calls.filter((call) => call.method === 'PATCH').map((call) => call.body);
+    expect(patches).toEqual([
+      { version: SITE.version, capaClosureWithoutEvidenceAllowed: true },
+      { version: SITE.version + 1, capaClosureWithoutVerificationAllowed: true },
+    ]);
   });
 
   it('a manager of the whole tenant lets a team approve its own investigation (lot P2-05)', async () => {

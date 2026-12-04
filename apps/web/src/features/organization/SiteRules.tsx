@@ -8,15 +8,22 @@ import { usePermissions } from '../../lib/auth';
 import { organizationKeys, updateEntity } from './api';
 import { describeOrganizationError } from './errors';
 
-type Rule = 'incidentSelfClosureAllowed' | 'investigationSelfApprovalAllowed';
+type Rule =
+  | 'incidentSelfClosureAllowed'
+  | 'investigationSelfApprovalAllowed'
+  | 'capaClosureWithoutEvidenceAllowed'
+  | 'capaClosureWithoutVerificationAllowed';
 
 const RULES = [
   { rule: 'incidentSelfClosureAllowed', label: 'selfClosure' },
   { rule: 'investigationSelfApprovalAllowed', label: 'selfApproval' },
+  { rule: 'capaClosureWithoutEvidenceAllowed', label: 'capaEvidence' },
+  { rule: 'capaClosureWithoutVerificationAllowed', label: 'capaVerification' },
 ] as const satisfies readonly { rule: Rule; label: string }[];
 
 /**
- * Workflow rules of a site (separation of duties, D-05). Strict by default; only a
+ * Workflow rules of a site (separation of duties, D-05; closure of critical actions, master
+ * prompt 5.3). Strict by default; only a
  * manager of the whole tenant relaxes them, the server checks it too. Saved at once.
  */
 export function SiteRules({ site }: { site: SiteView }) {

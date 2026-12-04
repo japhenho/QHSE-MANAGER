@@ -1,4 +1,5 @@
 import {
+  CAPA_ACTIONS_REQUIRING_REASON,
   CAPA_DESCRIPTION_MAX_LENGTH,
   CAPA_PRIORITIES,
   CAPA_REASON_MAX_LENGTH,
@@ -27,6 +28,7 @@ import {
   TextAreaField,
   TextField,
 } from '../../components/ui';
+import { RecordAttachments, type RecordFileSource } from '../../components/RecordAttachments';
 import { UnsavedChangesDialog } from '../../components/UnsavedChangesDialog';
 import { incidentPath, ROUTES } from '../../app/navigation';
 import { getCurrentLocale } from '../../i18n';
@@ -36,15 +38,19 @@ import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { useUnsavedChangesWarning } from '../../lib/hooks/useUnsavedChangesWarning';
 import { ListStates } from '../access/ListStates';
 import {
+  addEvidence,
   applyActionTransition,
   capaKeys,
   getAction,
   getActionHistory,
+  listEvidence,
   reassignAction,
+  removeEvidence,
+  requestEvidenceLink,
   updateAction,
 } from './api';
 import { CapaPriorityBadge, CapaStatusBadge, OverdueBadge } from './CapaBadges';
-import { describeCapaError } from './errors';
+import { capaErrorReason, describeCapaError } from './errors';
 import { OwnerField } from './OwnerField';
 
 /** `/capa/:id`: the action, its follow-up, its description, its assignment, its history. */
@@ -99,7 +105,9 @@ export default function CapaActionPage() {
         {data ? (
           <div className="flex flex-col gap-6">
             <Summary action={data} />
+            <RequirementsCard action={data} />
             <FollowUpCard action={data} />
+            <EvidenceCard action={data} />
             {data.canManage ? (
               <>
                 <DescriptionCard
@@ -149,6 +157,7 @@ function Summary({ action }: { action: CapaView }) {
   const can = usePermissions();
   const locale = getCurrentLocale();
   const source = action.source;
+  const date = (iso: string) => formatDateTime(iso, { locale, timeZone: action.siteTimeZone });
   return (
     <Card>
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -179,15 +188,70 @@ function Summary({ action }: { action: CapaView }) {
         </Item>
         <Item label={t('capa.fields.createdBy')}>{action.createdBy.email}</Item>
         {action.startedAt ? (
-          <Item label={t('capa.fields.startedAt')}>
-            {formatDateTime(action.startedAt, { locale, timeZone: action.siteTimeZone })}
+          <Item label={t('capa.fields.startedAt')}>{date(action.startedAt)}</Item>
+        ) : null}
+        {action.completedAt ? (
+          <Item label={t('capa.fields.completedAt')}>{date(action.completedAt)}</Item>
+        ) : null}
+        {action.verification ? (
+          <Item label={t('capa.fields.verification')}>
+            {t('capa.fields.verifiedBy', {
+              email: action.verification.by.email,
+              date: date(action.verification.at),
+            })}
           </Item>
+        ) : null}
+        {action.closedAt ? (
+          <Item label={t('capa.fields.closedAt')}>{date(action.closedAt)}</Item>
         ) : null}
         <Item label={t('capa.fields.description')} wide>
           {action.description ?? '—'}
         </Item>
       </dl>
     </Card>
+  );
+}
+
+// ------------------------------------------------------------------ closure rules
+
+/** What the action needs before closure (master prompt 5.3), while it is still open. */
+function RequirementsCard({ action }: { action: CapaView }) {
+  const { t } = useTranslation();
+  if (action.status === 'CLOSED' || action.status === 'CANCELLED') return null;
+  const { evidence, verification } = action.requirements;
+  return (
+    <Card title={t('capa.requirements.title')}>
+      <ul className="flex flex-col gap-2 text-fg">
+        {evidence ? (
+          <li>{t('capa.requirements.evidence', { count: action.evidenceCount })}</li>
+        ) : null}
+        {verification ? <li>{t('capa.requirements.verification')}</li> : null}
+        {!evidence && !verification ? <li>{t('capa.requirements.none')}</li> : null}
+      </ul>
+    </Card>
+  );
+}
+
+// ------------------------------------------------------------------ evidence
+
+function EvidenceCard({ action }: { action: CapaView }) {
+  const queryClient = useQueryClient();
+  const source: RecordFileSource = {
+    queryKey: capaKeys.evidence(action.id),
+    list: (signal) => listEvidence(action.id, signal),
+    add: (upload) => addEvidence(action.id, upload),
+    remove: (itemId, key) => removeEvidence(action.id, itemId, key),
+    link: (itemId) => requestEvidenceLink(action.id, itemId),
+    errorReason: capaErrorReason,
+    describeError: describeCapaError,
+    // The count of evidence decides which transitions are open.
+    onChanged: () => {
+      void queryClient.invalidateQueries({ queryKey: capaKeys.detail(action.id) });
+      void queryClient.invalidateQueries({ queryKey: capaKeys.history(action.id) });
+    },
+  };
+  return (
+    <RecordAttachments source={source} labels="capa.evidence" timeZone={action.siteTimeZone} />
   );
 }
 
@@ -229,9 +293,16 @@ function TransitionDialog({
   const { t } = useTranslation();
   const updated = useActionUpdated();
   const keys = useRef(new IdempotencyKeys()).current;
+  const needsReason = CAPA_ACTIONS_REQUIRING_REASON.includes(transition);
+  const [reason, setReason] = useState('');
+  const [showErrors, setShowErrors] = useState(false);
   const apply = useMutation({
     mutationFn: () => {
-      const body = { action: transition, version: action.version };
+      const body = {
+        action: transition,
+        version: action.version,
+        ...(needsReason ? { reason: reason.trim() } : {}),
+      };
       return applyActionTransition(action.id, body, keys.keyFor(['transition', action.id, body]));
     },
     onSuccess: (result) => {
@@ -251,12 +322,32 @@ function TransitionDialog({
           <Button variant="secondary" onClick={onClose} disabled={apply.isPending}>
             {t('capa.cancel')}
           </Button>
-          <Button loading={apply.isPending} onClick={() => apply.mutate()}>
+          <Button
+            loading={apply.isPending}
+            onClick={() => {
+              if (needsReason && !reason.trim()) {
+                setShowErrors(true);
+                return;
+              }
+              apply.mutate();
+            }}
+          >
             {t(`capa.actions.${transition}.confirm`)}
           </Button>
         </>
       }
     >
+      {needsReason ? (
+        <TextAreaField
+          label={t(`capa.actions.${transition as 'complete'}.reason`)}
+          value={reason}
+          rows={4}
+          maxLength={CAPA_REASON_MAX_LENGTH}
+          disabled={apply.isPending}
+          error={showErrors && !reason.trim() ? t('capa.actions.reasonMissing') : undefined}
+          onChange={(event) => setReason(event.target.value)}
+        />
+      ) : null}
       <div role="alert">
         {apply.error ? <Notice tone="danger">{describeCapaError(apply.error, t)}</Notice> : null}
       </div>
@@ -471,7 +562,21 @@ function AssignmentCard({ action, onDirtyChange }: FormCardProps) {
 
 // ------------------------------------------------------------------ history
 
-const KNOWN_EVENTS = new Set(['created', 'updated', 'reassigned', 'started']);
+const KNOWN_EVENTS = new Set([
+  'created',
+  'updated',
+  'reassigned',
+  'started',
+  'completed',
+  'verified_effective',
+  'verified_ineffective',
+  'closed',
+  'cancelled',
+  'reopened',
+  'evidence_added',
+  'evidence_removed',
+  'evidence_download_link_issued',
+]);
 
 function HistoryCard({ action }: { action: CapaView }) {
   const { t } = useTranslation();
