@@ -40,6 +40,9 @@ export const PERMISSIONS = {
   RISK_VALIDATE: 'risk:validate',
   CHECKLIST_READ: 'checklist:read',
   CHECKLIST_MANAGE: 'checklist:manage',
+  INSPECTION_READ: 'inspection:read',
+  INSPECTION_MANAGE: 'inspection:manage',
+  INSPECTION_PERFORM: 'inspection:perform',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -116,6 +119,14 @@ export const PERMISSION_GROUPS: readonly {
     resource: 'checklist',
     permissions: [PERMISSIONS.CHECKLIST_READ, PERMISSIONS.CHECKLIST_MANAGE],
   },
+  {
+    resource: 'inspection',
+    permissions: [
+      PERMISSIONS.INSPECTION_READ,
+      PERMISSIONS.INSPECTION_MANAGE,
+      PERMISSIONS.INSPECTION_PERFORM,
+    ],
+  },
 ];
 
 /** Stable keys of the roles installed with every tenant. */
@@ -146,7 +157,7 @@ export const REFERENCE_ROLES: readonly {
     key: 'qhse-manager',
     name: 'Responsable QHSE',
     description:
-      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists.',
+      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists ; planifie, réalise et clôture les inspections.',
     isSystem: false,
     permissions: [
       PERMISSIONS.ROLE_READ,
@@ -173,6 +184,9 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.RISK_VALIDATE,
       PERMISSIONS.CHECKLIST_READ,
       PERMISSIONS.CHECKLIST_MANAGE,
+      PERMISSIONS.INSPECTION_READ,
+      PERMISSIONS.INSPECTION_MANAGE,
+      PERMISSIONS.INSPECTION_PERFORM,
     ],
   },
   {

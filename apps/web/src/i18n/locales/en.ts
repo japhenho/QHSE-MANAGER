@@ -140,6 +140,7 @@ export const en: Translation = {
       risk_matrix: 'Risk matrices',
       risk: 'Risk register',
       checklist: 'Checklists',
+      inspection: 'Inspections',
     },
     permissions: {
       role_read: 'View roles',
@@ -174,6 +175,9 @@ export const en: Translation = {
       risk_validate: 'Validate risk assessments',
       checklist_read: 'View checklist templates',
       checklist_manage: 'Create, version, publish and archive checklist templates',
+      inspection_read: 'View inspections, their answers and their findings',
+      inspection_manage: 'Plan, reassign, cancel and close inspections',
+      inspection_perform: 'Carry out the inspections one is the appointed inspector of',
       incident_classification_manage:
         'Configure the incident classification (event types, severity levels)',
     },

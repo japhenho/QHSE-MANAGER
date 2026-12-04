@@ -142,6 +142,7 @@ export const fr = {
       risk_matrix: 'Matrices de risques',
       risk: 'Registre des risques',
       checklist: 'Checklists',
+      inspection: 'Inspections',
     },
     permissions: {
       role_read: 'Consulter les rôles',
@@ -176,6 +177,9 @@ export const fr = {
       risk_validate: 'Valider les évaluations de risques',
       checklist_read: 'Consulter les modèles de checklist',
       checklist_manage: 'Créer, versionner, publier et archiver les modèles de checklist',
+      inspection_read: 'Consulter les inspections, leurs réponses et leurs constats',
+      inspection_manage: 'Planifier, réaffecter, annuler et clôturer les inspections',
+      inspection_perform: 'Réaliser les inspections dont on est l’inspecteur désigné',
       incident_classification_manage:
         'Configurer la classification des incidents (types d’événement, niveaux de gravité)',
     },

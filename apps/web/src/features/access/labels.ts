@@ -38,6 +38,9 @@ export const PERMISSION_LABELS = {
   'risk:validate': 'access.permissions.risk_validate',
   'checklist:read': 'access.permissions.checklist_read',
   'checklist:manage': 'access.permissions.checklist_manage',
+  'inspection:read': 'access.permissions.inspection_read',
+  'inspection:manage': 'access.permissions.inspection_manage',
+  'inspection:perform': 'access.permissions.inspection_perform',
 } as const satisfies Record<PermissionKey, string>;
 
 export const GROUP_LABELS = {
@@ -54,6 +57,7 @@ export const GROUP_LABELS = {
   'risk-matrix': 'access.groups.risk_matrix',
   risk: 'access.groups.risk',
   checklist: 'access.groups.checklist',
+  inspection: 'access.groups.inspection',
 } as const;
 
 const REFERENCE_ROLE_LABELS = {

@@ -82,7 +82,7 @@ export const CAPA_PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
 export type CapaPriority = (typeof CAPA_PRIORITIES)[number];
 
 /** Kinds of record an action may come from. */
-export const CAPA_SOURCE_TYPES = ['INCIDENT', 'RISK'] as const;
+export const CAPA_SOURCE_TYPES = ['INCIDENT', 'RISK', 'INSPECTION_FINDING'] as const;
 export type CapaSourceType = (typeof CAPA_SOURCE_TYPES)[number];
 
 export const CAPA_NUMBER_DEFAULTS = { prefix: 'ACT', padding: 4 } as const;
