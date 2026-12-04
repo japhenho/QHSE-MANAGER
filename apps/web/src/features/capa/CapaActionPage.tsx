@@ -136,6 +136,8 @@ function useActionUpdated() {
   return (updated: CapaView) => {
     queryClient.setQueryData(capaKeys.detail(updated.id), updated);
     void queryClient.invalidateQueries({ queryKey: capaKeys.history(updated.id) });
+    // Whether evidence may still be added or removed follows the status.
+    void queryClient.invalidateQueries({ queryKey: capaKeys.evidence(updated.id) });
     void queryClient.invalidateQueries({ queryKey: [...capaKeys.all, 'list'] });
     void queryClient.invalidateQueries({ queryKey: [...capaKeys.all, 'source'] });
   };

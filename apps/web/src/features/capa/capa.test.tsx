@@ -383,6 +383,9 @@ describe('workflow (P2-07)', () => {
     });
     const calls = stubApi({
       [`GET /capa/${ID}`]: () => jsonResponse(stored),
+      // Evidence may be added only while the action is being worked on.
+      [`GET /capa/${ID}/evidence`]: () =>
+        jsonResponse({ items: [], canAdd: stored.status === 'IN_PROGRESS', limit: 20 }),
       [`POST /capa/${ID}/transitions`]: () => {
         stored = action({
           ...stored,
@@ -399,7 +402,8 @@ describe('workflow (P2-07)', () => {
       identity: OWNER_IDENTITY,
     });
 
-    await user.click(await screen.findByRole('button', { name: capa.actions.complete.label }));
+    expect(await screen.findByRole('region', { name: capa.evidence.addTitle })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: capa.actions.complete.label }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: capa.actions.complete.confirm }));
     expect(await within(dialog).findByText(capa.actions.reasonMissing)).toBeInTheDocument();
@@ -411,6 +415,11 @@ describe('workflow (P2-07)', () => {
     );
     await user.click(within(dialog).getByRole('button', { name: capa.actions.complete.confirm }));
     expect(await screen.findByText(capa.statuses.COMPLETED)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('region', { name: capa.evidence.addTitle }),
+      ).not.toBeInTheDocument(),
+    );
     expect(calls.find((call) => call.call.startsWith('POST'))?.body).toEqual({
       action: 'complete',
       version: 1,
