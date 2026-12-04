@@ -4,21 +4,21 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Phase en cours
 
-**Phase 1 — Fondations : livrée, en attente de validation humaine.** Lots P1-01 à P1-08 et P1-10 à P1-15 livrés ; P1-09 reporté (D-09). Rapport : `docs/rapports/RAPPORT-PHASE-1.md`. **Aucun lot de la Phase 2 n'est ouvert avant validation.**
+**Phase 2 — MVP QHSE**, ouverte le 2026-12-04 après validation de la Phase 1 par le responsable (`docs/rapports/RAPPORT-PHASE-1.md`, § 8). P1-09 (MFA) reste reporté (D-09), à livrer avant tout pilote réel. D-04 et D-10 sans réponse : les contenus de démonstration suivent l'hypothèse provisoire « DÉMO — à valider ».
 
 ## Lot en cours
 
-Aucun : P1-15 (clôture de la Phase 1) est livré. Arrêt en fin de phase, en attente de validation.
+**P2-01 — Référentiel de classification des incidents.** Plan :
 
-Plan suivi pour P1-15 :
-
-1. Jeu de démonstration « DÉMO » refusé en production (`pnpm demo:seed`), en une transaction.
-2. Scénario de sortie : chef du site S1 du tenant A face à S2 et au tenant B, après une vraie connexion.
-3. Revue d'isolation de toutes les routes, liste vérifiée par un test contre l'application.
-4. Documentation générée (OpenAPI, schéma de base) et vérifiée ; variables d'environnement ; guide de contribution.
-5. Installation depuis zéro dans un clone neuf en suivant le seul README ; écarts corrigés.
-6. CI : rejouée à l'identique en local ; exécution sur GitHub en attente d'une décision (pas de `main`, pas de pull request).
-7. Rapport de phase.
+1. Une table `incident_classification_values` : types d'événement et niveaux de gravité (une seule échelle, servant à la gravité réelle et potentielle). Chaque valeur est définie pour tout le tenant ou pour un site. Code immuable (déclencheur), jamais de suppression : une valeur se désactive. RLS et clés étrangères composites.
+2. Résolution par site : pour un même type et un même code, la valeur du site l'emporte sur celle du tenant, y compris son état actif ou inactif.
+3. Libellés obligatoires dans chaque langue supportée (FR, EN) : une langue absente est refusée à l'enregistrement, avec le champ en cause.
+4. Permissions `incident-classification:read` et `incident-classification:manage`, avec périmètre :
+   - une valeur de site suit le périmètre du site ;
+   - une valeur du tenant est lisible par tout détenteur de la lecture, et modifiable seulement avec la gestion sur tout le tenant.
+5. Endpoints : liste, fiche, création, modification (avec `version`), désactivation, réactivation, et valeurs appliquées à un site. Chaque transition est tracée dans l'audit ; tests CC-1, CC-2 et de périmètre ; revue d'isolation et documentation générée à jour.
+6. Écran web « Classification des incidents » en FR et EN.
+7. Jeu « DÉMO » ajouté au seul seed de démonstration ; un tenant créé autrement n'a aucune valeur.
 
 ## Livré et vérifié
 
@@ -115,10 +115,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**Aucun : la Phase 1 n'est pas encore validée** (réponse du 2026-12-04, `docs/rapports/RAPPORT-PHASE-1.md`, § 8). Le rejeu local de la CI est accepté comme preuve. Restent à obtenir :
-
-- validation de la phase ;
-- D-09, ou le report de P1-09 ;
-- D-04 et D-10.
-
-Après validation : **P2-01** (référentiel de classification des incidents).
+**P2-02** (déclaration d'incident et moteur de machine à états), après P2-01.

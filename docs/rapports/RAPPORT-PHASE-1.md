@@ -143,3 +143,4 @@ version figée.
 - **Validation de la Phase 1 : pas encore.** La Phase 2 reste fermée ; aucun lot P2 n'est commencé.
 - **CI : le rejeu local suffit** comme preuve du critère « CI verte » (option c). Le workflow GitHub reste inchangé ; il s'exécutera à la première pull request ou au premier push sur `main`.
 - **D-09 : sans réponse.** P1-09 reste bloqué.
+- **Validation de la Phase 1 : accordée le 2026-12-04**, ouverture de la Phase 2 par P2-01. D-09 sans réponse : P1-09 reste reporté, à livrer avant tout pilote réel.
