@@ -1,4 +1,4 @@
-import { riskMatrixGaps, type RiskMatrixDefinition } from '@qhse/shared';
+import { riskLevelOf, riskMatrixGaps, type RiskMatrixDefinition } from '@qhse/shared';
 import type pg from 'pg';
 import request from 'supertest';
 import { hashPassword } from '../src/auth/password.service.js';
@@ -236,6 +236,58 @@ describe('Phase 1 exit (lot P1-15)', () => {
       expect(seeded.events).toEqual([
         { action: 'risk_matrix.created', to_status: null },
         { action: 'risk_matrix.version_published', to_status: 'PUBLISHED' },
+      ]);
+    });
+
+    it('seeds two "DÉMO" risks, each validated on the published matrix with its levels', async () => {
+      const seeded = await asTenant(owner, a.tenantId, async () => {
+        const risks = await owner.query<{
+          number: string;
+          site: string;
+          hazard: string;
+          status: string;
+          initial: [number, number];
+          residual: [number, number];
+          initial_level: string;
+          residual_level: string;
+          measures: unknown[];
+          definition: RiskMatrixDefinition;
+          matrix_status: string;
+        }>(
+          `SELECT r.number, s.code AS site, r.hazard, a.status,
+                  ARRAY[a.initial_likelihood, a.initial_severity] AS initial,
+                  ARRAY[a.residual_likelihood, a.residual_severity] AS residual,
+                  a.initial_level, a.residual_level, a.measures,
+                  v.definition, v.status AS matrix_status
+             FROM risks r
+             JOIN sites s ON s.id = r.site_id
+             JOIN risk_assessments a ON a.risk_id = r.id
+             JOIN risk_matrix_versions v ON v.id = a.matrix_version_id
+            ORDER BY r.number`,
+        );
+        const events = await owner.query<{ action: string }>(
+          `SELECT action FROM audit_events WHERE resource_type = 'risk' ORDER BY action`,
+        );
+        return { risks: risks.rows, events: events.rows.map((row) => row.action) };
+      });
+      expect(seeded.risks.map((row) => [row.number, row.site, row.status])).toEqual([
+        ['RSK-0001', 'DEMO-S1', 'VALIDATED'],
+        ['RSK-0002', 'DEMO-S2', 'VALIDATED'],
+      ]);
+      for (const row of seeded.risks) {
+        expect(row.hazard.startsWith(DEMO_LABEL)).toBe(true);
+        expect(row.matrix_status).toBe('PUBLISHED');
+        expect(row.measures.length).toBeGreaterThan(0);
+        expect(row.initial_level).toBe(riskLevelOf(row.definition, ...row.initial)?.code);
+        expect(row.residual_level).toBe(riskLevelOf(row.definition, ...row.residual)?.code);
+      }
+      expect(seeded.events).toEqual([
+        'risk.assessment_created',
+        'risk.assessment_created',
+        'risk.assessment_validated',
+        'risk.assessment_validated',
+        'risk.created',
+        'risk.created',
       ]);
     });
 

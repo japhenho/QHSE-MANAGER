@@ -8,7 +8,12 @@ import {
   organizationCodeSchema,
   PERMISSIONS,
   type PermissionKey,
+  assessRisk,
+  RISK_NUMBER_DEFAULTS,
+  riskAssessmentBlockers,
   riskMatrixDefinitionSchema,
+  type RiskMeasure,
+  type RiskRating,
   riskMatrixGaps,
   type RiskMatrixDefinition,
   todayIn,
@@ -60,6 +65,7 @@ export interface DemoSeedResult {
     incidents: number;
     capaActions: number;
     riskMatrices: number;
+    risks: number;
   };
 }
 
@@ -293,12 +299,51 @@ const RISK_MATRIX: RiskMatrixDefinition = riskMatrixDefinitionSchema.parse({
 if (riskMatrixGaps(RISK_MATRIX).length > 0)
   throw new Error('The demonstration matrix is incomplete');
 
+/** Two risks of the register, each with an assessment validated on the matrix above. */
+const RISKS: readonly {
+  site: DemoSite['key'];
+  activity: string;
+  hazard: string;
+  consequences: string;
+  initial: RiskRating;
+  residual: RiskRating;
+  measures: RiskMeasure[];
+}[] = [
+  {
+    site: 'S1',
+    activity: `${DEMO_LABEL} Chargement des citernes`,
+    hazard: `${DEMO_LABEL} Débordement de produit`,
+    consequences: `${DEMO_LABEL} Pollution du sol, risque d’incendie.`,
+    initial: { likelihood: 3, severity: 4 },
+    residual: { likelihood: 2, severity: 3 },
+    measures: [
+      { description: `${DEMO_LABEL} Détecteur de niveau haut`, status: 'EXISTING' },
+      { description: `${DEMO_LABEL} Bac de rétention sous le bras`, status: 'PLANNED' },
+    ],
+  },
+  {
+    site: 'S2',
+    activity: `${DEMO_LABEL} Manutention au chariot élévateur`,
+    hazard: `${DEMO_LABEL} Heurt d’un piéton`,
+    consequences: `${DEMO_LABEL} Blessure grave.`,
+    initial: { likelihood: 3, severity: 5 },
+    residual: { likelihood: 2, severity: 5 },
+    measures: [{ description: `${DEMO_LABEL} Allées piétonnes balisées`, status: 'EXISTING' }],
+  },
+];
+for (const risk of RISKS) {
+  if (riskAssessmentBlockers(RISK_MATRIX, risk).length > 0) {
+    throw new Error('A demonstration risk cannot be validated on the demonstration matrix');
+  }
+}
+
 const VIA = JSON.stringify({ via: 'demo-seed' });
 
 /**
  * Creates a demonstration tenant, labelled "DÉMO" in every name: two companies, three
  * sites in two countries, departments, documents, an incident classification, two
- * incidents, a corrective action, a published risk matrix, and four accounts showing the access scopes (administrator, site manager limited to S1, QHSE
+ * incidents, a corrective action, a published risk matrix, two assessed risks, and four
+ * accounts showing the access scopes (administrator, site manager limited to S1, QHSE
  * manager, auditor).
  *
  * Refused when NODE_ENV=production, before any query. Everything is written in one
@@ -615,6 +660,89 @@ async function insertDemo(
     );
   }
 
+  // The register: each risk recorded, then assessed and validated on the published matrix.
+  for (const risk of RISKS) {
+    const riskId = uuidv7();
+    const assessmentId = uuidv7();
+    const levels = assessRisk(RISK_MATRIX, risk.initial, risk.residual);
+    await client.query(
+      `INSERT INTO risks (id, tenant_id, number, site_id, activity, hazard, consequences, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        riskId,
+        tenantId,
+        await drawNumber('risk', RISK_NUMBER_DEFAULTS),
+        siteIds[risk.site],
+        risk.activity,
+        risk.hazard,
+        risk.consequences,
+        qhseManager.id,
+      ],
+    );
+    await client.query(
+      `INSERT INTO risk_assessments
+         (id, tenant_id, risk_id, number, initial_likelihood, initial_severity,
+          residual_likelihood, residual_severity, initial_level, residual_level, measures,
+          matrix_version_id, created_by)
+       VALUES ($1, $2, $3, 1, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+      [
+        assessmentId,
+        tenantId,
+        riskId,
+        risk.initial.likelihood,
+        risk.initial.severity,
+        risk.residual.likelihood,
+        risk.residual.severity,
+        levels.initial?.code ?? null,
+        levels.residual?.code ?? null,
+        JSON.stringify(risk.measures),
+        matrixVersionId,
+        qhseManager.id,
+      ],
+    );
+    await client.query(
+      `UPDATE risk_assessments
+          SET status = 'VALIDATED', validated_by = $2, validated_at = now(), version = version + 1
+        WHERE id = $1`,
+      [assessmentId, qhseManager.id],
+    );
+    for (const [action, transition, metadata] of [
+      ['risk.created', null, { via: 'demo-seed' }],
+      [
+        'risk.assessment_created',
+        null,
+        { via: 'demo-seed', assessmentId, assessmentNumber: 1, copiedFrom: null },
+      ],
+      [
+        'risk.assessment_validated',
+        ['DRAFT', 'VALIDATED'],
+        {
+          via: 'demo-seed',
+          assessmentId,
+          assessmentNumber: 1,
+          matrixVersionId,
+          initialLevel: levels.initial?.code ?? null,
+          residualLevel: levels.residual?.code ?? null,
+        },
+      ],
+    ] as const) {
+      await client.query(
+        `INSERT INTO audit_events
+           (id, tenant_id, actor_type, action, resource_type, resource_id, from_status, to_status, metadata)
+         VALUES ($1, $2, 'SYSTEM', $3, 'risk', $4, $5, $6, $7)`,
+        [
+          uuidv7(),
+          tenantId,
+          action,
+          riskId,
+          transition?.[0] ?? null,
+          transition?.[1] ?? null,
+          JSON.stringify(metadata),
+        ],
+      );
+    }
+  }
+
   return {
     tenant,
     accounts: [
@@ -632,6 +760,7 @@ async function insertDemo(
       incidents: INCIDENTS.length,
       capaActions: 1,
       riskMatrices: 1,
+      risks: RISKS.length,
     },
   };
 }
