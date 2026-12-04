@@ -12,8 +12,12 @@ export interface TransitionRule<S extends string, A extends string, C> {
   readonly from: S;
   readonly action: A;
   readonly to: S;
-  /** Held on the record's place (site...), as the caller's scope says. */
-  readonly permission: PermissionKey;
+  /**
+   * Held on the record's place (site...), as the caller's scope says. `null`: no
+   * permission, the condition alone decides who may (the lead of an investigation...);
+   * such a rule must have a condition.
+   */
+  readonly permission: PermissionKey | null;
   /** A non-empty reason must be given. */
   readonly requiresReason: boolean;
   /** Extra condition on the record and the caller (author only...); false refuses. */
@@ -74,6 +78,11 @@ export class StateMachine<S extends string, A extends string, C> {
       if (!actions.includes(rule.action))
         throw new Error(`${domain}: unknown action ${rule.action}`);
       if (!EVENT_PATTERN.test(rule.event)) throw new Error(`${domain}: bad event ${rule.event}`);
+      if (rule.permission === null && !rule.condition) {
+        throw new Error(
+          `${domain}: ${rule.from}:${rule.action} has neither permission nor condition`,
+        );
+      }
       const key = `${rule.from}:${rule.action}`;
       if (this.byKey.has(key)) throw new Error(`${domain}: two rules for ${key}`);
       this.byKey.set(key, rule);
@@ -99,7 +108,7 @@ export class StateMachine<S extends string, A extends string, C> {
         `Action "${request.action}" is not possible from status ${request.from}`,
       );
     }
-    if (!request.holds(rule.permission)) {
+    if (rule.permission !== null && !request.holds(rule.permission)) {
       throw refused('transition_forbidden', `Action "${request.action}" is not allowed to you`);
     }
     if (rule.condition && !rule.condition(request.context)) {
@@ -121,7 +130,7 @@ export class StateMachine<S extends string, A extends string, C> {
       .filter(
         (rule) =>
           rule.from === from &&
-          holds(rule.permission) &&
+          (rule.permission === null || holds(rule.permission)) &&
           (!rule.condition || rule.condition(context)),
       )
       .map((rule) => rule.action);

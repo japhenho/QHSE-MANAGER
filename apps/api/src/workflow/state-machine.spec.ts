@@ -46,7 +46,8 @@ const machine = new StateMachine<State, Action, Context>(
 
 function refusalOf(
   run: () => unknown,
-): { status: number; reason: TransitionRefusal | 'separation_of_duties' } | undefined {
+):
+  { status: number; reason: TransitionRefusal | 'separation_of_duties' | 'lead_only' } | undefined {
   try {
     run();
     return undefined;
@@ -172,6 +173,33 @@ describe('StateMachine', () => {
     });
   });
 
+  it('lets a rule without permission be decided by its condition alone', () => {
+    const byCondition = new StateMachine<State, Action, Context>(
+      'sample',
+      ['OPEN', 'REVIEW', 'CLOSED'],
+      ['send', 'reject', 'close'],
+      [
+        {
+          from: 'OPEN',
+          action: 'send',
+          to: 'REVIEW',
+          permission: null,
+          requiresReason: false,
+          condition: (context) => context.isAuthor,
+          refusal: 'lead_only',
+          event: 'sent',
+        },
+      ],
+    );
+    const request = { ...everything, holds: () => false, from: 'OPEN', action: 'send' } as const;
+    expect(refusalOf(() => byCondition.authorize(request))).toBeUndefined();
+    expect(
+      refusalOf(() => byCondition.authorize({ ...request, context: { isAuthor: false } })),
+    ).toEqual({ status: 403, reason: 'lead_only' });
+    expect(byCondition.available('OPEN', { isAuthor: true }, () => false)).toEqual(['send']);
+    expect(byCondition.available('OPEN', { isAuthor: false }, () => true)).toEqual([]);
+  });
+
   it('refuses an ill-formed table', () => {
     const rule = {
       from: 'OPEN',
@@ -188,5 +216,8 @@ describe('StateMachine', () => {
     expect(() => new StateMachine('bad', ['OPEN', 'REVIEW'], ['other'], [rule])).toThrow(
       /unknown action/,
     );
+    expect(
+      () => new StateMachine('bad', ['OPEN', 'REVIEW'], ['send'], [{ ...rule, permission: null }]),
+    ).toThrow(/neither permission nor condition/);
   });
 });
