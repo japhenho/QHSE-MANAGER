@@ -1,5 +1,8 @@
 import type {
+  FileDownloadLink,
   IncidentAction,
+  IncidentAttachmentList,
+  IncidentAttachmentView,
   IncidentHistoryEntry,
   IncidentQualificationRequest,
   IncidentStatus,
@@ -8,7 +11,7 @@ import type {
   ReportingSite,
   ResolvedClassificationValue,
 } from '@qhse/shared';
-import { apiFetch } from '../../lib/api';
+import { apiFetch, apiUpload } from '../../lib/api';
 
 export const INCIDENTS_PAGE_SIZE = 25;
 
@@ -27,6 +30,7 @@ export const incidentKeys = {
   classification: (siteId: string) => ['incidents', 'classification', siteId] as const,
   history: (id: string) => ['incidents', 'history', id] as const,
   applicable: (id: string) => ['incidents', 'applicable', id] as const,
+  attachments: (id: string) => ['incidents', 'attachments', id] as const,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -139,5 +143,68 @@ export function qualifyIncident(
     body,
     idempotencyKey,
     parse: parseIncident,
+  });
+}
+
+// ---------------------------------------------------------------- attachments (P2-04)
+
+function parseAttachment(data: unknown): IncidentAttachmentView {
+  if (!isRecord(data) || typeof data['id'] !== 'string' || !isRecord(data['file'])) {
+    throw new TypeError('attachment');
+  }
+  return data as unknown as IncidentAttachmentView;
+}
+
+export function listAttachments(incidentId: string, signal?: AbortSignal) {
+  return apiFetch(`/incidents/${incidentId}/attachments`, {
+    signal,
+    parse: (data): IncidentAttachmentList => {
+      if (!isRecord(data) || !Array.isArray(data['items'])) throw new TypeError('attachments');
+      return data as unknown as IncidentAttachmentList;
+    },
+  });
+}
+
+export interface AddAttachmentRequest {
+  incidentId: string;
+  file: File;
+  caption: string;
+  /** Weight of the file the user chose, sent only when the client compressed it. */
+  originalSize?: number;
+  /** Chosen once per selected file: a retry sends the same one. */
+  id: string;
+  onProgress: (fraction: number) => void;
+  signal: AbortSignal;
+}
+
+export function addAttachment(request: AddAttachmentRequest): Promise<IncidentAttachmentView> {
+  const form = new FormData();
+  form.append('id', request.id);
+  if (request.caption) form.append('caption', request.caption);
+  if (request.originalSize !== undefined) form.append('originalSize', String(request.originalSize));
+  form.append('file', request.file, request.file.name);
+  return apiUpload(`/incidents/${request.incidentId}/attachments`, {
+    form,
+    parse: parseAttachment,
+    onProgress: request.onProgress,
+    signal: request.signal,
+  });
+}
+
+export function removeAttachment(incidentId: string, attachmentId: string, idempotencyKey: string) {
+  return apiFetch(`/incidents/${incidentId}/attachments/${attachmentId}/archive`, {
+    method: 'POST',
+    idempotencyKey,
+    parse: parseAttachment,
+  });
+}
+
+export function requestAttachmentLink(incidentId: string, attachmentId: string) {
+  return apiFetch(`/incidents/${incidentId}/attachments/${attachmentId}/download-link`, {
+    method: 'POST',
+    parse: (data): FileDownloadLink => {
+      if (!isRecord(data) || typeof data['url'] !== 'string') throw new TypeError('link');
+      return data as unknown as FileDownloadLink;
+    },
   });
 }

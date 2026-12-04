@@ -26,6 +26,7 @@ import {
   updateIncident,
 } from './api';
 import { describeIncidentError } from './errors';
+import { IncidentAttachments } from './IncidentAttachments';
 
 /** Pause after the last keystroke before the draft is saved. */
 export const AUTOSAVE_DELAY_MS = 1500;
@@ -383,6 +384,7 @@ export function IncidentForm({ incident: initial }: { incident?: IncidentView })
           <p className="text-sm text-fg-muted">{t('incidents.submitHint')}</p>
         </div>
       </form>
+      {incident ? <IncidentAttachments incident={incident} /> : null}
     </>
   );
 }

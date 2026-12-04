@@ -9,9 +9,11 @@ import {
   DataStates,
   DataTable,
   type DataTableColumn,
+  FileChooser,
   Notice,
   PageHeader,
   Pagination,
+  ProgressBar,
   SearchBar,
   SelectField,
   type SortOrder,
@@ -124,8 +126,23 @@ function FieldsSection() {
           <Checkbox label={t('designSystem.fields.notify')} defaultChecked />
           <Checkbox label={t('designSystem.fields.locked')} disabled />
         </div>
+        <FileSample />
       </div>
     </Section>
+  );
+}
+
+function FileSample() {
+  const { t } = useTranslation();
+  const [name, setName] = useState<string | undefined>();
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <FileChooser
+        label={t('designSystem.fields.chooseFile')}
+        onChoose={(file) => setName(file?.name)}
+      />
+      <p className="text-sm text-fg-muted">{name ?? t('designSystem.fields.noFile')}</p>
+    </div>
   );
 }
 
@@ -149,6 +166,7 @@ function StatusesSection() {
           <Spinner className="text-primary" />
           {t('designSystem.statuses.spinner')}
         </p>
+        <ProgressBar label={t('designSystem.statuses.progress')} percent={40} />
       </div>
     </Section>
   );

@@ -171,6 +171,8 @@ function stubApi(overrides: Record<string, Handler> = {}, sites: ReportingSite[]
       ]),
     'GET /incidents/reporting-sites': () => jsonResponse(sites),
     [`GET /incidents/${INCIDENT_ID}/history`]: () => jsonResponse(HISTORY),
+    [`GET /incidents/${INCIDENT_ID}/attachments`]: () =>
+      jsonResponse({ items: [], canAdd: false, limit: 20 }),
     [`GET /incidents/${INCIDENT_ID}/applicable-classification`]: () =>
       jsonResponse([NEAR_MISS, MAJOR]),
     [`GET /incidents/reporting-sites/${SITE_A.id}/classification`]: () =>

@@ -311,6 +311,9 @@ const KNOWN_EVENTS = new Set([
   'sent_back',
   'closed',
   'reopened',
+  'attachment_added',
+  'attachment_removed',
+  'attachment_download_link_issued',
 ]);
 
 function IncidentHistory({ incident }: { incident: IncidentView }) {

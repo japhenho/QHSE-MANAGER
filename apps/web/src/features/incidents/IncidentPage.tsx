@@ -9,6 +9,7 @@ import { getCurrentLocale } from '../../i18n';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { ListStates } from '../access/ListStates';
 import { getIncident, incidentKeys } from './api';
+import { IncidentAttachments } from './IncidentAttachments';
 import { IncidentForm } from './IncidentForm';
 import { IncidentReview } from './IncidentReview';
 import { IncidentStatusBadge } from './IncidentStatusBadge';
@@ -74,6 +75,7 @@ export default function IncidentPage() {
           ) : (
             <>
               <IncidentDetail incident={data} />
+              <IncidentAttachments incident={data} />
               <IncidentReview incident={data} />
             </>
           )
