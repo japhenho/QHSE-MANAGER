@@ -48,6 +48,18 @@ export function formatDate(
   }).format(date);
 }
 
+/** A day of the calendar (`YYYY-MM-DD`, no zone: a due date...) in the user's language. */
+export function formatCalendarDate(value: string, locale: string): string {
+  const date = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'UTC',
+  }).format(date);
+}
+
 /**
  * Amount in a currency, with the number of decimals defined by ISO 4217 for that
  * currency: none for the CFA franc (XAF), two for the euro.
