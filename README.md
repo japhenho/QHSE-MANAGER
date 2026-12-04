@@ -7,21 +7,26 @@ Plateforme QHSE intégrée pour les entreprises industrielles onshore et offshor
 ## Prérequis
 
 - Node.js 22 (voir `.nvmrc`) et pnpm 10
-- PostgreSQL 16 (via Docker Compose ou installé localement)
+- Docker avec Docker Compose v2, démarré — ou, sans Docker, PostgreSQL 16 et un stockage compatible S3 (MinIO) installés localement (voir plus bas)
+- Ports libres : 5432 (PostgreSQL), 9000 et 9001 (MinIO), 3000 (API), 5173 (web). Pour d'autres ports de PostgreSQL ou MinIO : `POSTGRES_PORT`, `MINIO_PORT`, `MINIO_CONSOLE_PORT` dans `.env`, et adapter les adresses qui les utilisent.
 
 ## Démarrage
 
 ```bash
-pnpm install
-cp .env.example .env        # puis adapter les valeurs ; ne jamais commiter .env
-pnpm db:up                  # PostgreSQL ; crée les deux rôles et les bases qhse_dev et qhse_test
+pnpm install                # l'avertissement « Ignored build scripts: @scarf/scarf » est attendu
+cp .env.example .env        # valeurs prêtes pour le développement local ; ne jamais commiter .env
+pnpm db:up                  # PostgreSQL et MinIO ; crée les deux rôles et les bases qhse_dev et qhse_test
 pnpm build
 pnpm db:migrate             # applique les migrations avec le rôle propriétaire
 pnpm dev:api                # http://localhost:3000/api/v1/health/ready — docs : /api/docs
 pnpm dev:web                # http://localhost:5173
 ```
 
-Un seul fichier `.env` à la racine sert à l'API et au web (variables `VITE_*`).
+Un seul fichier `.env` à la racine sert à l'API et au web (variables `VITE_*`). Les valeurs de `.env.example` sont des valeurs de développement : **toutes celles marquées secret** dans `docs/VARIABLES-ENVIRONNEMENT.md` doivent être changées sur tout autre environnement.
+
+Le script de création des rôles ne s'exécute qu'à la **création** du volume PostgreSQL. Après une modification des mots de passe dans `.env`, repartir d'un volume neuf (`docker compose down -v`, qui efface les données) ou rejouer `pnpm db:init` (voir ci-dessous).
+
+Pour vérifier l'installation, se connecter sur http://localhost:5173 avec un compte du jeu de démonstration (voir « Données de démonstration »).
 
 ### Base de données : deux rôles
 
