@@ -23,6 +23,9 @@ export const PERMISSIONS = {
   INCIDENT_CLASSIFICATION_MANAGE: 'incident-classification:manage',
   INCIDENT_READ: 'incident:read',
   INCIDENT_REPORT: 'incident:report',
+  INCIDENT_QUALIFY: 'incident:qualify',
+  INCIDENT_CLOSE: 'incident:close',
+  INCIDENT_REOPEN: 'incident:reopen',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -63,7 +66,16 @@ export const PERMISSION_GROUPS: readonly {
       PERMISSIONS.INCIDENT_CLASSIFICATION_MANAGE,
     ],
   },
-  { resource: 'incident', permissions: [PERMISSIONS.INCIDENT_READ, PERMISSIONS.INCIDENT_REPORT] },
+  {
+    resource: 'incident',
+    permissions: [
+      PERMISSIONS.INCIDENT_READ,
+      PERMISSIONS.INCIDENT_REPORT,
+      PERMISSIONS.INCIDENT_QUALIFY,
+      PERMISSIONS.INCIDENT_CLOSE,
+      PERMISSIONS.INCIDENT_REOPEN,
+    ],
+  },
 ];
 
 /** Stable keys of the roles installed with every tenant. */
@@ -94,7 +106,7 @@ export const REFERENCE_ROLES: readonly {
     key: 'qhse-manager',
     name: 'Responsable QHSE',
     description:
-      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte et déclare les incidents.',
+      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents.',
     isSystem: false,
     permissions: [
       PERMISSIONS.ROLE_READ,
@@ -106,6 +118,8 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.INCIDENT_CLASSIFICATION_MANAGE,
       PERMISSIONS.INCIDENT_READ,
       PERMISSIONS.INCIDENT_REPORT,
+      PERMISSIONS.INCIDENT_QUALIFY,
+      PERMISSIONS.INCIDENT_CLOSE,
     ],
   },
   {

@@ -149,6 +149,9 @@ export const fr = {
       incident_classification_read: 'Consulter la classification des incidents',
       incident_read: 'Consulter les incidents soumis',
       incident_report: 'Déclarer un incident (brouillon puis soumission)',
+      incident_qualify: 'Prendre en charge, qualifier, rejeter un incident, proposer sa clôture',
+      incident_close: 'Clôturer un incident ou le renvoyer en traitement',
+      incident_reopen: 'Rouvrir un incident clôturé ou rejeté',
       incident_classification_manage:
         'Configurer la classification des incidents (types d’événement, niveaux de gravité)',
     },
@@ -663,6 +666,11 @@ export const fr = {
     statuses: {
       DRAFT: 'Brouillon',
       SUBMITTED: 'Soumis',
+      UNDER_REVIEW: 'En traitement',
+      INVESTIGATING: 'En enquête',
+      PENDING_CLOSURE: 'Clôture proposée',
+      CLOSED: 'Clôturé',
+      REJECTED: 'Rejeté',
     },
     columns: {
       number: 'Numéro',
@@ -730,6 +738,10 @@ export const fr = {
       transition_not_allowed: 'Cette action n’est pas possible dans l’état actuel de l’incident.',
       transition_forbidden: 'Vous n’êtes pas autorisé à effectuer cette action.',
       reason_required: 'Un motif est obligatoire pour cette action.',
+      not_qualified:
+        'Qualifiez l’incident (type confirmé, gravités réelle et potentielle) avant cette action.',
+      separation_of_duties:
+        'Sur ce site, le déclarant d’un incident ne peut pas le clôturer lui-même.',
     },
   },
   incidentClassification: {

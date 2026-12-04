@@ -15,6 +15,8 @@ const REASON_LABELS = {
   transition_not_allowed: 'incidents.errors.transition_not_allowed',
   transition_forbidden: 'incidents.errors.transition_forbidden',
   reason_required: 'incidents.errors.reason_required',
+  not_qualified: 'incidents.errors.not_qualified',
+  separation_of_duties: 'incidents.errors.separation_of_duties',
 } as const satisfies Record<IncidentErrorReason, string>;
 
 export function incidentErrorReason(error: unknown): IncidentErrorReason | undefined {

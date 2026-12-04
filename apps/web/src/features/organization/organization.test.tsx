@@ -25,6 +25,7 @@ const SITE: SiteView = {
   countryCode: 'CG',
   timeZone: 'Africa/Brazzaville',
   currencyCode: 'XAF',
+  incidentSelfClosureAllowed: false,
   version: 4,
   createdAt: '2026-11-13T10:00:00.000Z',
   archivedAt: null,

@@ -4,15 +4,36 @@ import { paginationQuerySchema } from './pagination';
 import { localDateTimeSchema } from './zoned-time';
 
 /**
- * Incident reporting (lot P2-02). An incident is first a draft, visible to its author
+ * Incidents (lots P2-02, P2-03). An incident is first a draft, visible to its author
  * alone, that accepts an incomplete input; submitting it requires every field below.
- * Its status changes only through a transition of its state machine (server side).
+ * It is then reviewed (qualified), possibly investigated, and closed or rejected. Its
+ * status changes only through a transition of its state machine (server side).
  */
-export const INCIDENT_STATUSES = ['DRAFT', 'SUBMITTED'] as const;
+export const INCIDENT_STATUSES = [
+  'DRAFT',
+  'SUBMITTED',
+  'UNDER_REVIEW',
+  'INVESTIGATING',
+  'PENDING_CLOSURE',
+  'CLOSED',
+  'REJECTED',
+] as const;
 export type IncidentStatus = (typeof INCIDENT_STATUSES)[number];
 
-/** Actions of the incident state machine, in this lot. */
-export const INCIDENT_ACTIONS = ['submit'] as const;
+/** Statuses where the qualification may still change. */
+export const INCIDENT_QUALIFIABLE_STATUSES = ['UNDER_REVIEW', 'INVESTIGATING'] as const;
+
+/** Actions of the incident state machine. */
+export const INCIDENT_ACTIONS = [
+  'submit',
+  'review',
+  'reject',
+  'investigate',
+  'propose_closure',
+  'send_back',
+  'close',
+  'reopen',
+] as const;
 export type IncidentAction = (typeof INCIDENT_ACTIONS)[number];
 
 export const INCIDENT_NUMBER_DEFAULTS = { prefix: 'INC', padding: 4 } as const;
@@ -64,6 +85,18 @@ export const updateIncidentSchema = z
   })
   .refine((value) => Object.keys(value).length > 1, { message: 'Nothing to change' });
 export type UpdateIncidentRequest = z.infer<typeof updateIncidentSchema>;
+
+/**
+ * `PUT /incidents/:id/qualification`: the event type confirmed by the reviewer and the
+ * actual and potential severities, all three on the same scale as the declaration.
+ */
+export const incidentQualificationSchema = z.strictObject({
+  version: z.number().int().min(1),
+  eventTypeId: z.uuid(),
+  actualSeverityId: z.uuid(),
+  potentialSeverityId: z.uuid(),
+});
+export type IncidentQualificationRequest = z.infer<typeof incidentQualificationSchema>;
 
 /** `POST /incidents/:id/transitions`. */
 export const incidentTransitionSchema = z.strictObject({
@@ -126,10 +159,34 @@ export interface IncidentView {
   createdAt: string;
   updatedAt: string;
   submittedAt: string | null;
+  /** Set by the reviewer; the declaration above stays as declared. */
+  qualification: IncidentQualificationView | null;
   /** Actions the caller may take now (computed by the server, a courtesy to the screen). */
   availableActions: IncidentAction[];
+  /** The caller may change the qualification now. */
+  canQualify: boolean;
   /** Required fields still empty; a draft cannot be submitted until this is empty. */
   missingFields: IncidentRequiredField[];
+}
+
+export interface IncidentQualificationView {
+  eventType: IncidentClassificationRef;
+  actualSeverity: IncidentClassificationRef;
+  potentialSeverity: IncidentClassificationRef;
+  qualifiedBy: { id: string; email: string };
+  qualifiedAt: string;
+}
+
+/** One line of `GET /incidents/:id/history`, read from the audit log. */
+export interface IncidentHistoryEntry {
+  id: string;
+  occurredAt: string;
+  /** `incident.created`, `incident.submitted`, `incident.qualified`, `incident.closed`… */
+  action: string;
+  actorEmail: string | null;
+  fromStatus: IncidentStatus | null;
+  toStatus: IncidentStatus | null;
+  reason: string | null;
 }
 
 /** Stable reasons carried in `details.reason` of incident errors. */
@@ -145,6 +202,8 @@ export const INCIDENT_ERROR_REASONS = [
   'transition_not_allowed',
   'transition_forbidden',
   'reason_required',
+  'not_qualified',
+  'separation_of_duties',
 ] as const;
 export type IncidentErrorReason = (typeof INCIDENT_ERROR_REASONS)[number];
 

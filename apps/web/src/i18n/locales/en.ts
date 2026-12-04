@@ -147,6 +147,9 @@ export const en: Translation = {
       incident_classification_read: 'View the incident classification',
       incident_read: 'View submitted incidents',
       incident_report: 'Report an incident (draft, then submission)',
+      incident_qualify: 'Take up, qualify or reject an incident, propose its closure',
+      incident_close: 'Close an incident or send it back for review',
+      incident_reopen: 'Reopen a closed or rejected incident',
       incident_classification_manage:
         'Configure the incident classification (event types, severity levels)',
     },
@@ -649,6 +652,11 @@ export const en: Translation = {
     statuses: {
       DRAFT: 'Draft',
       SUBMITTED: 'Submitted',
+      UNDER_REVIEW: 'Under review',
+      INVESTIGATING: 'Under investigation',
+      PENDING_CLOSURE: 'Closure proposed',
+      CLOSED: 'Closed',
+      REJECTED: 'Rejected',
     },
     columns: {
       number: 'Number',
@@ -715,6 +723,9 @@ export const en: Translation = {
       transition_not_allowed: 'This action is not possible in the current state of the incident.',
       transition_forbidden: 'You are not allowed to perform this action.',
       reason_required: 'A reason is required for this action.',
+      not_qualified:
+        'Qualify the incident (confirmed type, actual and potential severity) before this action.',
+      separation_of_duties: 'On this site, the reporter of an incident may not close it.',
     },
   },
   incidentClassification: {

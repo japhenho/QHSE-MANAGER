@@ -82,6 +82,12 @@ export const updateSiteSchema = atLeastOneChange({
   countryCode: countryCode.optional(),
   timeZone: timeZone.optional(),
   currencyCode: currencyCode.optional(),
+  /**
+   * Separation of duties (D-05): whether the reporter of an incident may close it
+   * themselves. Off by default; changed only with `organization:manage` on the whole
+   * tenant.
+   */
+  incidentSelfClosureAllowed: z.boolean().optional(),
 });
 export type UpdateSiteRequest = z.infer<typeof updateSiteSchema>;
 
@@ -149,6 +155,7 @@ export interface SiteView extends Archivable {
   countryCode: string;
   timeZone: string;
   currencyCode: string;
+  incidentSelfClosureAllowed: boolean;
 }
 
 export interface DepartmentView extends Archivable {

@@ -21,6 +21,9 @@ export const PERMISSION_LABELS = {
   'incident-classification:manage': 'access.permissions.incident_classification_manage',
   'incident:read': 'access.permissions.incident_read',
   'incident:report': 'access.permissions.incident_report',
+  'incident:qualify': 'access.permissions.incident_qualify',
+  'incident:close': 'access.permissions.incident_close',
+  'incident:reopen': 'access.permissions.incident_reopen',
 } as const satisfies Record<PermissionKey, string>;
 
 export const GROUP_LABELS = {

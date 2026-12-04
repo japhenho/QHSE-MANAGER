@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createIncidentSchema,
   incidentListQuerySchema,
+  incidentQualificationSchema,
   incidentTransitionSchema,
   missingIncidentFields,
   updateIncidentSchema,
@@ -41,9 +42,34 @@ describe('incident schemas', () => {
     expect(updateIncidentSchema.safeParse({ version: 2 }).success).toBe(false);
   });
 
-  it('knows only the actions of this lot', () => {
+  it('knows only the actions of the state machine', () => {
     expect(incidentTransitionSchema.safeParse({ action: 'submit', version: 1 }).success).toBe(true);
-    expect(incidentTransitionSchema.safeParse({ action: 'close', version: 1 }).success).toBe(false);
+    expect(
+      incidentTransitionSchema.safeParse({ action: 'reopen', version: 1, reason: ' Erreur ' }).data,
+    ).toEqual({ action: 'reopen', version: 1, reason: 'Erreur' });
+    expect(incidentTransitionSchema.safeParse({ action: 'delete', version: 1 }).success).toBe(
+      false,
+    );
+    expect(
+      incidentTransitionSchema.safeParse({ action: 'reject', version: 1, reason: '   ' }).success,
+    ).toBe(false);
+  });
+
+  it('takes a complete qualification, with the version, and nothing else', () => {
+    const qualification = {
+      version: 3,
+      eventTypeId: SITE,
+      actualSeverityId: SITE,
+      potentialSeverityId: SITE,
+    };
+    expect(incidentQualificationSchema.safeParse(qualification).success).toBe(true);
+    expect(
+      incidentQualificationSchema.safeParse({ ...qualification, potentialSeverityId: undefined })
+        .success,
+    ).toBe(false);
+    expect(
+      incidentQualificationSchema.safeParse({ ...qualification, status: 'CLOSED' }).success,
+    ).toBe(false);
   });
 
   it('lists the newest first by default, and reads `mine` as a boolean', () => {

@@ -66,6 +66,8 @@ function incident(overrides: Partial<IncidentView> = {}): IncidentView {
     submittedAt: null,
     availableActions: ['submit'],
     missingFields: ['occurredAtLocal', 'eventTypeId', 'severityId', 'title', 'description'],
+    qualification: null,
+    canQualify: false,
     ...overrides,
   };
 }
