@@ -11,6 +11,7 @@ import { ListStates } from '../access/ListStates';
 import { getIncident, incidentKeys } from './api';
 import { IncidentAttachments } from './IncidentAttachments';
 import { IncidentForm } from './IncidentForm';
+import { IncidentInvestigation } from './IncidentInvestigation';
 import { IncidentReview } from './IncidentReview';
 import { IncidentStatusBadge } from './IncidentStatusBadge';
 
@@ -76,6 +77,7 @@ export default function IncidentPage() {
             <>
               <IncidentDetail incident={data} />
               <IncidentAttachments incident={data} />
+              <IncidentInvestigation incident={data} />
               <IncidentReview incident={data} />
             </>
           )

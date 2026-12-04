@@ -190,6 +190,15 @@ export const routes: RouteObject[] = [
                   },
                 ],
               },
+              // Any signed-in user: the team of an investigation may hold no role at all.
+              {
+                path: ROUTES.investigations,
+                ...lazyPage(() => import('../features/investigations/InvestigationsPage')),
+              },
+              {
+                path: ROUTES.investigation,
+                ...lazyPage(() => import('../features/investigations/InvestigationPage')),
+              },
               {
                 element: <RequirePermission permission={PERMISSIONS.INCIDENT_REPORT} anyScope />,
                 children: [

@@ -9,6 +9,7 @@ import {
   type IconComponent,
   KeyIcon,
   ScrollIcon,
+  SearchIcon,
   TagIcon,
   UsersIcon,
 } from '../components/ui';
@@ -50,6 +51,8 @@ export const ROUTES = {
   incidents: '/incidents',
   incidentNew: '/incidents/new',
   incident: '/incidents/:id',
+  investigations: '/investigations',
+  investigation: '/investigations/:id',
   incidentClassification: '/incident-classification',
   incidentClassificationNew: '/incident-classification/new',
   incidentClassificationValue: '/incident-classification/:id',
@@ -86,6 +89,11 @@ export function documentPath(id: string): string {
 /** Path of one incident's page. */
 export function incidentPath(id: string): string {
   return ROUTES.incident.replace(':id', id);
+}
+
+/** Path of one investigation's page. */
+export function investigationPath(id: string): string {
+  return ROUTES.investigation.replace(':id', id);
 }
 
 /** Path of one incident classification value's page. */
@@ -157,6 +165,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: AlertTriangleIcon,
     permission: PERMISSIONS.INCIDENT_READ,
     anyScope: true,
+  },
+  // No permission: the team of an investigation works on it outside its scope, whatever
+  // its role; the server shows each one only what it may see.
+  {
+    id: 'investigations',
+    path: ROUTES.investigations,
+    labelKey: 'nav.investigations',
+    icon: SearchIcon,
   },
   {
     id: 'incident-classification',

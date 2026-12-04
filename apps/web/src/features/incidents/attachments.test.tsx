@@ -56,6 +56,8 @@ const INCIDENT: IncidentView = {
   missingFields: [],
   qualification: null,
   canQualify: false,
+  investigation: null,
+  canOpenInvestigation: false,
 };
 
 function attachment(overrides: Partial<IncidentAttachmentView> = {}): IncidentAttachmentView {

@@ -172,3 +172,10 @@ export const TagIcon = createIcon(
     <path d="M7.5 7.5h.01" />
   </>,
 );
+
+export const SearchIcon = createIcon(
+  <>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-4-4" />
+  </>,
+);

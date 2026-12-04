@@ -24,6 +24,8 @@ export const PERMISSION_LABELS = {
   'incident:qualify': 'access.permissions.incident_qualify',
   'incident:close': 'access.permissions.incident_close',
   'incident:reopen': 'access.permissions.incident_reopen',
+  'investigation:manage': 'access.permissions.investigation_manage',
+  'investigation:approve': 'access.permissions.investigation_approve',
 } as const satisfies Record<PermissionKey, string>;
 
 export const GROUP_LABELS = {
@@ -35,6 +37,7 @@ export const GROUP_LABELS = {
   document: 'access.groups.document',
   'incident-classification': 'access.groups.incident_classification',
   incident: 'access.groups.incident',
+  investigation: 'access.groups.investigation',
 } as const;
 
 const REFERENCE_ROLE_LABELS = {

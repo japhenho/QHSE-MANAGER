@@ -26,6 +26,7 @@ const SITE: SiteView = {
   timeZone: 'Africa/Brazzaville',
   currencyCode: 'XAF',
   incidentSelfClosureAllowed: false,
+  investigationSelfApprovalAllowed: false,
   version: 4,
   createdAt: '2026-11-13T10:00:00.000Z',
   archivedAt: null,
@@ -471,7 +472,29 @@ describe('workflow rules of a site', () => {
 
     const box = await screen.findByRole('checkbox', { name: fr.sites.rules.selfClosure });
     expect(box).toBeDisabled();
-    expect(screen.getByText(fr.sites.rules.tenantWideOnly)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: fr.sites.rules.selfApproval })).toBeDisabled();
+    // Said once per rule.
+    expect(screen.getAllByText(fr.sites.rules.tenantWideOnly)).toHaveLength(2);
+  });
+
+  it('a manager of the whole tenant lets a team approve its own investigation (lot P2-05)', async () => {
+    const calls = stubApi({
+      [`GET /sites/${SITE.id}`]: () => jsonResponse(SITE),
+      [`PATCH /sites/${SITE.id}`]: (call) =>
+        jsonResponse({ ...SITE, ...(call.body as object), version: SITE.version + 1 }),
+    });
+    const { user } = renderApp(`/organization/sites/${SITE.id}`);
+
+    const box = await screen.findByRole('checkbox', { name: fr.sites.rules.selfApproval });
+    expect(box).not.toBeChecked();
+    expect(screen.getByText(fr.sites.rules.selfApprovalHint)).toBeInTheDocument();
+    await user.click(box);
+
+    await waitFor(() => expect(box).toBeChecked());
+    const patch = calls.find((call) => call.method === 'PATCH');
+    expect(patch?.body).toEqual({ version: SITE.version, investigationSelfApprovalAllowed: true });
+    // The other rule is left as it was.
+    expect(screen.getByRole('checkbox', { name: fr.sites.rules.selfClosure })).not.toBeChecked();
   });
 });
 

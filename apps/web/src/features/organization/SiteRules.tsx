@@ -8,6 +8,13 @@ import { usePermissions } from '../../lib/auth';
 import { organizationKeys, updateEntity } from './api';
 import { describeOrganizationError } from './errors';
 
+type Rule = 'incidentSelfClosureAllowed' | 'investigationSelfApprovalAllowed';
+
+const RULES = [
+  { rule: 'incidentSelfClosureAllowed', label: 'selfClosure' },
+  { rule: 'investigationSelfApprovalAllowed', label: 'selfApproval' },
+] as const satisfies readonly { rule: Rule; label: string }[];
+
 /**
  * Workflow rules of a site (separation of duties, D-05). Strict by default; only a
  * manager of the whole tenant relaxes them, the server checks it too. Saved at once.
@@ -20,8 +27,8 @@ export function SiteRules({ site }: { site: SiteView }) {
   const editable = can(PERMISSIONS.ORGANIZATION_MANAGE) && site.archivedAt === null;
 
   const save = useMutation({
-    mutationFn: (allowed: boolean) => {
-      const body = { version: site.version, incidentSelfClosureAllowed: allowed };
+    mutationFn: ({ rule, allowed }: { rule: Rule; allowed: boolean }) => {
+      const body = { version: site.version, [rule]: allowed };
       return updateEntity('sites', site.id, body, keys.keyFor(['rules', site.id, body]));
     },
     onSuccess: (updated) => {
@@ -32,17 +39,22 @@ export function SiteRules({ site }: { site: SiteView }) {
 
   return (
     <Card title={t('organization.sites.rules.title')} className="mt-6">
-      <Checkbox
-        label={t('organization.sites.rules.selfClosure')}
-        description={
-          editable
-            ? t('organization.sites.rules.selfClosureHint')
-            : t('organization.sites.rules.tenantWideOnly')
-        }
-        checked={site.incidentSelfClosureAllowed}
-        disabled={!editable || save.isPending}
-        onChange={(event) => save.mutate(event.target.checked)}
-      />
+      <div className="flex flex-col gap-4">
+        {RULES.map(({ rule, label }) => (
+          <Checkbox
+            key={rule}
+            label={t(`organization.sites.rules.${label}`)}
+            description={
+              editable
+                ? t(`organization.sites.rules.${label}Hint`)
+                : t('organization.sites.rules.tenantWideOnly')
+            }
+            checked={site[rule]}
+            disabled={!editable || save.isPending}
+            onChange={(event) => save.mutate({ rule, allowed: event.target.checked })}
+          />
+        ))}
+      </div>
       <div role="alert">
         {save.error ? (
           <Notice tone="danger" className="mt-3">
