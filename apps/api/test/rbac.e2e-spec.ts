@@ -166,6 +166,13 @@ describe('access control (RBAC)', () => {
         'GET /api/v1/auth/me',
         'PATCH /api/v1/auth/me',
         'POST /api/v1/auth/password',
+        // The team of an investigation works on it outside its scope (lot P2-05): the
+        // service answers 404 to whoever neither sees its site nor is on its team.
+        'GET /api/v1/investigations',
+        'GET /api/v1/investigations/{id}',
+        'GET /api/v1/investigations/{id}/history',
+        'PATCH /api/v1/investigations/{id}',
+        'POST /api/v1/investigations/{id}/transitions',
       ]);
 
       const document = SwaggerModule.createDocument(app, new DocumentBuilder().build());

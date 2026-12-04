@@ -7,6 +7,7 @@ import {
   type IncidentClassificationRef,
   type IncidentErrorReason,
   type IncidentHistoryEntry,
+  type IncidentInvestigationRef,
   type IncidentListQuery,
   type IncidentQualificationRequest,
   type IncidentQualificationView,
@@ -41,6 +42,7 @@ const UNIQUE_VIOLATION = 'P2002';
 const READ = PERMISSIONS.INCIDENT_READ;
 const REPORT = PERMISSIONS.INCIDENT_REPORT;
 const QUALIFY = PERMISSIONS.INCIDENT_QUALIFY;
+const MANAGE_INVESTIGATION = PERMISSIONS.INVESTIGATION_MANAGE;
 /** The history shows at most this many events (an incident has a few dozen at most). */
 const HISTORY_LIMIT = 500;
 
@@ -85,6 +87,7 @@ const INCLUDE = {
   actualSeverity: CLASSIFICATION_SELECT,
   potentialSeverity: CLASSIFICATION_SELECT,
   qualifier: { select: { id: true, email: true } },
+  investigation: { select: { id: true, number: true, status: true } },
 } as const;
 
 interface ClassificationRow {
@@ -128,6 +131,7 @@ interface IncidentRow {
   actualSeverity: ClassificationRow | null;
   potentialSeverity: ClassificationRow | null;
   qualifier: { id: string; email: string } | null;
+  investigation: IncidentInvestigationRef | null;
 }
 
 function qualificationOf(row: IncidentRow): IncidentQualificationView | null {
@@ -374,6 +378,9 @@ export class IncidentsService {
       if (ACTIONS_NEEDING_QUALIFICATION.includes(rule.action) && incident.qualifiedAt === null) {
         throw failure('not_qualified', 'Qualify the incident first');
       }
+      if (rule.action === 'propose_closure' && !this.investigationSettled(incident)) {
+        throw failure('investigation_not_approved', 'Its investigation is not approved yet');
+      }
 
       const now = this.clock.now();
       if (rule.to === 'SUBMITTED') await this.assertSubmittable(tx, incident);
@@ -489,6 +496,14 @@ export class IncidentsService {
         reason: event.reason,
       }));
     });
+  }
+
+  /**
+   * Under investigation, the incident moves on only with its investigation approved (lot
+   * P2-05; the database checks it too). Elsewhere nothing waits for an investigation.
+   */
+  private investigationSettled(incident: IncidentRow): boolean {
+    return incident.status !== 'INVESTIGATING' || incident.investigation?.status === 'APPROVED';
   }
 
   private contextOf(actor: Actor, incident: IncidentRow) {
@@ -626,9 +641,16 @@ export class IncidentsService {
       updatedAt: row.updatedAt.toISOString(),
       submittedAt: row.submittedAt?.toISOString() ?? null,
       qualification: qualificationOf(row),
-      availableActions: INCIDENT_WORKFLOW.available(row.status, this.contextOf(actor, row), holds),
+      availableActions: INCIDENT_WORKFLOW.available(
+        row.status,
+        this.contextOf(actor, row),
+        holds,
+      ).filter((action) => action !== 'propose_closure' || this.investigationSettled(row)),
       canQualify: isQualifiable(row.status) && holds(QUALIFY),
       missingFields: missingIncidentFields({ ...row, occurredAtLocal }),
+      investigation: row.investigation,
+      canOpenInvestigation:
+        row.status === 'INVESTIGATING' && row.investigation === null && holds(MANAGE_INVESTIGATION),
     };
   }
 }

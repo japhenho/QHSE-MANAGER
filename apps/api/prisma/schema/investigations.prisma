@@ -1,0 +1,72 @@
+// Investigations domain (lot P2-05). Row-Level Security and integrity triggers are
+// written in SQL inside the migration.
+
+enum InvestigationStatus {
+  IN_PROGRESS
+  SUBMITTED
+  APPROVED
+
+  @@map("investigation_status")
+}
+
+/// The investigation of an incident: one per incident. Its content changes only in
+/// progress; once approved, nothing changes until a reasoned return (trigger).
+model Investigation {
+  id              String              @id @db.Uuid
+  tenantId        String              @map("tenant_id") @db.Uuid
+  /// Business number drawn by the server at opening, e.g. "ENQ-0001".
+  number          String              @db.VarChar(32)
+  status          InvestigationStatus @default(IN_PROGRESS)
+  incidentId      String              @map("incident_id") @db.Uuid
+  leadId          String              @map("lead_id") @db.Uuid
+  /// [{ "at": UTC instant, "text": ... }], in time order.
+  timeline        Json                @default("[]")
+  /// Texts, in the order the team gave them.
+  immediateCauses Json                @default("[]") @map("immediate_causes")
+  rootCauses      Json                @default("[]") @map("root_causes")
+  conclusions     String?
+  createdBy       String              @map("created_by") @db.Uuid
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  submittedAt     DateTime?           @map("submitted_at") @db.Timestamptz(3)
+  /// Both set exactly when approved (database check).
+  approvedAt      DateTime?           @map("approved_at") @db.Timestamptz(3)
+  approvedBy      String?             @map("approved_by") @db.Uuid
+  version         Int                 @default(1)
+
+  tenant   Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  incident Incident              @relation(fields: [tenantId, incidentId], references: [tenantId, id], onDelete: Restrict)
+  lead     User                  @relation("InvestigationLead", fields: [tenantId, leadId], references: [tenantId, id], onDelete: Restrict)
+  opener   User                  @relation("InvestigationOpener", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  approver User?                 @relation("InvestigationApprover", fields: [tenantId, approvedBy], references: [tenantId, id], onDelete: Restrict)
+  members  InvestigationMember[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@unique([tenantId, incidentId])
+  @@index([tenantId, leadId])
+  @@map("investigations")
+}
+
+/// A member of the team besides the lead. Removal is logical: the row stays, so that
+/// whoever was ever on the team is known (separation of duties).
+model InvestigationMember {
+  id              String    @id @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  investigationId String    @map("investigation_id") @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  addedBy         String    @map("added_by") @db.Uuid
+  addedAt         DateTime  @default(now()) @map("added_at") @db.Timestamptz(3)
+  removedAt       DateTime? @map("removed_at") @db.Timestamptz(3)
+  removedBy       String?   @map("removed_by") @db.Uuid
+
+  tenant        Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  investigation Investigation @relation(fields: [tenantId, investigationId], references: [tenantId, id], onDelete: Restrict)
+  user          User          @relation("InvestigationMembership", fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict)
+  adder         User          @relation("InvestigationMemberAdder", fields: [tenantId, addedBy], references: [tenantId, id], onDelete: Restrict)
+  remover       User?         @relation("InvestigationMemberRemover", fields: [tenantId, removedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@index([tenantId, investigationId])
+  @@index([tenantId, userId])
+  @@map("investigation_members")
+}

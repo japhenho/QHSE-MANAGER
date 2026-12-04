@@ -160,6 +160,40 @@ describe('incident review, qualification and closure (lot P2-03)', () => {
     return act(tokenA, await qualified(reviewed, tokenA), 'propose_closure');
   }
 
+  /** Opened by the administrator, written and submitted by the reporter as lead, approved. */
+  async function approvedInvestigation(incidentId: string): Promise<void> {
+    const opened = (
+      await http(tokenA)
+        .post('/investigations', { incidentId, leadId: reporterAccount.userId })
+        .expect(201)
+    ).body as { id: string; version: number };
+    const written = (
+      await http(reporter)
+        .patch(`/investigations/${opened.id}`, {
+          version: opened.version,
+          timeline: [{ atLocal: '2026-11-30T08:15', text: 'Glissade près de la pompe P-12.' }],
+          immediateCauses: ['Sol mouillé'],
+          rootCauses: ['Fuite de la garniture non signalée'],
+          conclusions: 'Réparer la garniture.',
+        })
+        .expect(200)
+    ).body as { version: number };
+    const submitted = (
+      await http(reporter)
+        .post(`/investigations/${opened.id}/transitions`, {
+          action: 'submit',
+          version: written.version,
+        })
+        .expect(200)
+    ).body as { version: number };
+    await http(tokenA)
+      .post(`/investigations/${opened.id}/transitions`, {
+        action: 'approve',
+        version: submitted.version,
+      })
+      .expect(200);
+  }
+
   const sqlA = <T extends pg.QueryResultRow>(sql: string, values: unknown[] = []) =>
     asTenant(owner, adminA.tenantId, async () => (await owner.query<T>(sql, values)).rows);
 
@@ -259,6 +293,15 @@ describe('incident review, qualification and closure (lot P2-03)', () => {
           )
           .expect(200)
       ).body as IncidentBody;
+      // Under investigation, closure waits for the approved investigation (lot P2-05).
+      const early = await api(qualifier)
+        .post(`/${requalified.id}/transitions`, {
+          action: 'propose_closure',
+          version: requalified.version,
+        })
+        .expect(409);
+      expect(early.body.details).toEqual({ reason: 'investigation_not_approved' });
+      await approvedInvestigation(requalified.id);
       const proposed = await act(qualifier, requalified, 'propose_closure');
       expect(proposed).toMatchObject({ status: 'PENDING_CLOSURE', canQualify: false });
       expect((await api(closer).get(`/${proposed.id}`).expect(200)).body.availableActions).toEqual([

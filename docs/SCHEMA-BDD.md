@@ -89,6 +89,16 @@ erDiagram
   users ||--o{ incidents : "incidents_tenant_id_reported_by_fkey"
   incident_classification_values ||--o{ incidents : "incidents_tenant_id_severity_id_fkey"
   sites ||--o{ incidents : "incidents_tenant_id_site_id_fkey"
+  users ||--o{ investigation_members : "investigation_members_tenant_id_added_by_fkey"
+  tenants ||--o{ investigation_members : "investigation_members_tenant_id_fkey"
+  investigations ||--o{ investigation_members : "investigation_members_tenant_id_investigation_id_fkey"
+  users ||--o{ investigation_members : "investigation_members_tenant_id_removed_by_fkey"
+  users ||--o{ investigation_members : "investigation_members_tenant_id_user_id_fkey"
+  users ||--o{ investigations : "investigations_tenant_id_approved_by_fkey"
+  users ||--o{ investigations : "investigations_tenant_id_created_by_fkey"
+  tenants ||--o{ investigations : "investigations_tenant_id_fkey"
+  incidents ||--o{ investigations : "investigations_tenant_id_incident_id_fkey"
+  users ||--o{ investigations : "investigations_tenant_id_lead_id_fkey"
   tenants ||--o{ login_throttles : "login_throttles_tenant_id_fkey"
   tenants ||--o{ number_sequences : "number_sequences_tenant_id_fkey"
   tenants ||--o{ refresh_tokens : "refresh_tokens_tenant_id_fkey"
@@ -441,6 +451,72 @@ Contraintes, index uniques et déclencheurs :
 - `incidents_pkey` : `PRIMARY KEY (id)`
 - `incidents_tenant_id_number_key` : `CREATE UNIQUE INDEX incidents_tenant_id_number_key ON public.incidents USING btree (tenant_id, number)`
 - déclencheur `incidents_declaration_immutable` → `incidents_refuse_change()`
+- déclencheur `incidents_investigation_guard` → `incidents_investigation_guard()`
+
+### `investigation_members`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `investigation_id` | uuid | non |  |
+| `user_id` | uuid | non |  |
+| `added_by` | uuid | non |  |
+| `added_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `removed_at` | timestamp(3) with time zone | oui |  |
+| `removed_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `investigation_members_removal_check` : `CHECK ((num_nulls(removed_at, removed_by) = ANY (ARRAY[0, 2])))`
+- `investigation_members_tenant_id_added_by_fkey` : `FOREIGN KEY (tenant_id, added_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `investigation_members_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `investigation_members_tenant_id_investigation_id_fkey` : `FOREIGN KEY (tenant_id, investigation_id) REFERENCES investigations(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `investigation_members_tenant_id_removed_by_fkey` : `FOREIGN KEY (tenant_id, removed_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `investigation_members_tenant_id_user_id_fkey` : `FOREIGN KEY (tenant_id, user_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `investigation_members_pkey` : `PRIMARY KEY (id)`
+- `investigation_members_active_key` : `CREATE UNIQUE INDEX investigation_members_active_key ON public.investigation_members USING btree (tenant_id, investigation_id, user_id) WHERE (removed_at IS NULL)`
+- déclencheur `investigation_members_guard` → `investigation_members_guard()`
+
+### `investigations`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | character varying(32) | non |  |
+| `status` | investigation_status | non | `'IN_PROGRESS'::investigation_status` |
+| `incident_id` | uuid | non |  |
+| `lead_id` | uuid | non |  |
+| `timeline` | jsonb | non | `'[]'::jsonb` |
+| `immediate_causes` | jsonb | non | `'[]'::jsonb` |
+| `root_causes` | jsonb | non | `'[]'::jsonb` |
+| `conclusions` | text | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `submitted_at` | timestamp(3) with time zone | oui |  |
+| `approved_at` | timestamp(3) with time zone | oui |  |
+| `approved_by` | uuid | oui |  |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `investigations_approval_check` : `CHECK ((((status = 'APPROVED'::investigation_status) = (approved_at IS NOT NULL)) AND (num_nulls(approved_at, approved_by) = ANY (ARRAY[0, 2]))))`
+- `investigations_content_check` : `CHECK (((jsonb_typeof(timeline) = 'array'::text) AND (jsonb_typeof(immediate_causes) = 'array'::text) AND (jsonb_typeof(root_causes) = 'array'::text)))`
+- `investigations_tenant_id_approved_by_fkey` : `FOREIGN KEY (tenant_id, approved_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `investigations_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `investigations_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `investigations_tenant_id_incident_id_fkey` : `FOREIGN KEY (tenant_id, incident_id) REFERENCES incidents(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `investigations_tenant_id_lead_id_fkey` : `FOREIGN KEY (tenant_id, lead_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `investigations_pkey` : `PRIMARY KEY (id)`
+- `investigations_tenant_id_incident_id_key` : `CREATE UNIQUE INDEX investigations_tenant_id_incident_id_key ON public.investigations USING btree (tenant_id, incident_id)`
+- `investigations_tenant_id_number_key` : `CREATE UNIQUE INDEX investigations_tenant_id_number_key ON public.investigations USING btree (tenant_id, number)`
+- déclencheur `investigations_guard` → `investigations_guard()`
 
 ### `login_throttles`
 
@@ -599,6 +675,7 @@ Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_i
 | `archived_at` | timestamp(3) with time zone | oui |  |
 | `archived_by` | uuid | oui |  |
 | `incident_self_closure_allowed` | boolean | non | `false` |
+| `investigation_self_approval_allowed` | boolean | non | `false` |
 
 Contraintes, index uniques et déclencheurs :
 

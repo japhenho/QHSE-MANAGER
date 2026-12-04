@@ -48,6 +48,8 @@ model Tenant {
   incidents                    Incident[]
   documentVersions             DocumentVersion[]
   incidentAttachments          IncidentAttachment[]
+  investigations               Investigation[]
+  investigationMembers         InvestigationMember[]
 
   @@map("tenants")
 }
@@ -83,6 +85,12 @@ model User {
   documentVersions             DocumentVersion[]
   addedIncidentAttachments     IncidentAttachment[]          @relation("IncidentAttachmentAuthor")
   removedIncidentAttachments   IncidentAttachment[]          @relation("IncidentAttachmentRemover")
+  ledInvestigations            Investigation[]               @relation("InvestigationLead")
+  openedInvestigations         Investigation[]               @relation("InvestigationOpener")
+  approvedInvestigations       Investigation[]               @relation("InvestigationApprover")
+  investigationMemberships     InvestigationMember[]         @relation("InvestigationMembership")
+  addedInvestigationMembers    InvestigationMember[]         @relation("InvestigationMemberAdder")
+  removedInvestigationMembers  InvestigationMember[]         @relation("InvestigationMemberRemover")
 
   @@unique([tenantId, email])
   /// Target of composite foreign keys (tenant_id, <fk>) from other tenant-scoped tables.

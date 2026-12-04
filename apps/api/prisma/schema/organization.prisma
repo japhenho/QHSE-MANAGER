@@ -26,25 +26,28 @@ model Company {
 
 /// A place of operations. Carries what makes dates, money and rules local.
 model Site {
-  id                         String    @id @db.Uuid
-  tenantId                   String    @map("tenant_id") @db.Uuid
-  companyId                  String    @map("company_id") @db.Uuid
-  code                       String
-  name                       String
+  id                               String    @id @db.Uuid
+  tenantId                         String    @map("tenant_id") @db.Uuid
+  companyId                        String    @map("company_id") @db.Uuid
+  code                             String
+  name                             String
   /// ISO 3166-1 alpha-2.
-  countryCode                String    @map("country_code") @db.Char(2)
+  countryCode                      String    @map("country_code") @db.Char(2)
   /// IANA identifier, e.g. "Africa/Brazzaville". Dates are stored in UTC and shown in it.
-  timeZone                   String    @map("time_zone")
+  timeZone                         String    @map("time_zone")
   /// ISO 4217, e.g. "XAF".
-  currencyCode               String    @map("currency_code") @db.Char(3)
+  currencyCode                     String    @map("currency_code") @db.Char(3)
   /// Separation of duties (D-05): the reporter of an incident may close it themselves.
   /// Off by default; changed only with organization:manage on the whole tenant.
-  incidentSelfClosureAllowed Boolean   @default(false) @map("incident_self_closure_allowed")
-  createdAt                  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt                  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  version                    Int       @default(1)
-  archivedAt                 DateTime? @map("archived_at") @db.Timestamptz(3)
-  archivedBy                 String?   @map("archived_by") @db.Uuid
+  incidentSelfClosureAllowed       Boolean   @default(false) @map("incident_self_closure_allowed")
+  /// Separation of duties (D-05, lot P2-05): a lead or member of an investigation may
+  /// approve it. Off by default.
+  investigationSelfApprovalAllowed Boolean   @default(false) @map("investigation_self_approval_allowed")
+  createdAt                        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version                          Int       @default(1)
+  archivedAt                       DateTime? @map("archived_at") @db.Timestamptz(3)
+  archivedBy                       String?   @map("archived_by") @db.Uuid
 
   tenant                       Tenant                        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   /// Composite key: a site can only belong to a company of the same tenant.

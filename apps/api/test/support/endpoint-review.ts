@@ -16,7 +16,10 @@ export interface TestRef {
 
 export type Access =
   | { kind: 'public' }
-  /** Any signed-in user, acting on their own account only. */
+  /**
+   * Any signed-in user: acting on their own account, or on a record the service shows
+   * them only (the team of an investigation).
+   */
   | { kind: 'session' }
   | { kind: 'permission'; permission: PermissionKey; scoped: boolean };
 
@@ -273,6 +276,43 @@ const IA_CC1 = ref(IA, 'CC-1: a user of another tenant gets the answer of an unk
 const IA_CC2 = ref(IA, 'CC-2: reading needs incident:read, adding incident:report');
 const IA_SCOPE = ref(IA, 'scope: a reporter of S1 neither sees nor adds to an incident of S2');
 const IA_DRAFT = ref(IA, 'lets the reporter attach to their draft, which nobody else sees');
+
+const INV = 'investigations.e2e-spec.ts';
+const INV_CC1 = ref(
+  INV,
+  'CC-1: a user of another tenant gets the answer of an unknown investigation',
+);
+const INV_CC2 = ref(
+  INV,
+  'CC-2: opening and composing need investigation:manage; the rest a session and a place on the investigation',
+);
+const INV_SCOPE = ref(INV, 'scope: a manager of S2 neither sees nor opens an investigation of S1');
+const INV_TEAM = ref(
+  INV,
+  'the team works outside its scope while the investigation lasts, and no longer',
+);
+const INV_REMOVED = ref(INV, 'a member removed from the team loses access at once');
+
+function investigationRoutes(): Record<string, EndpointReview> {
+  const manage = scoped(PERMISSIONS.INVESTIGATION_MANAGE);
+  const base = '/api/v1/investigations';
+  const managed = { access: manage, isolation: [INV_CC1, INV_SCOPE], permission: [INV_CC2] };
+  const team = {
+    access: SESSION,
+    isolation: [INV_CC1, INV_SCOPE, INV_TEAM, INV_REMOVED],
+    permission: [INV_CC2, SESSION_ONLY],
+  };
+  return {
+    [`GET ${base}`]: team,
+    [`GET ${base}/team-candidates`]: managed,
+    [`GET ${base}/{id}`]: team,
+    [`GET ${base}/{id}/history`]: team,
+    [`POST ${base}`]: managed,
+    [`PUT ${base}/{id}/team`]: managed,
+    [`PATCH ${base}/{id}`]: team,
+    [`POST ${base}/{id}/transitions`]: team,
+  };
+}
 
 function incidentRoutes(): Record<string, EndpointReview> {
   const read = scoped(PERMISSIONS.INCIDENT_READ);
@@ -643,6 +683,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   // Incident classification (P2-01).
   ...incidentClassificationRoutes(),
   ...incidentRoutes(),
+  ...investigationRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

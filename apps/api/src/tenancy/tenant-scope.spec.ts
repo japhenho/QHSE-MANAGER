@@ -211,6 +211,8 @@ describe('scopeArgs (barrier 1)', () => {
       'Incident',
       'IncidentAttachment',
       'IncidentClassificationValue',
+      'Investigation',
+      'InvestigationMember',
       'LoginThrottle',
       'NumberSequence',
       'RefreshToken',
