@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CAPA_EDITABLE_STATUSES,
+  CAPA_PENDING_STATUSES,
   calendarDateSchema,
+  capaRequirements,
   capaAssignmentSchema,
   capaListQuerySchema,
   createCapaSchema,
@@ -75,10 +78,12 @@ describe('creating an action', () => {
   });
 
   it('accepts an action from a source, which gives the site', () => {
-    const { siteId: _site, ...rest } = standalone;
-    expect(
-      createCapaSchema.safeParse({ ...rest, source: { type: 'INCIDENT', id: INCIDENT } }).success,
-    ).toBe(true);
+    const fromSource: Record<string, unknown> = {
+      ...standalone,
+      source: { type: 'INCIDENT', id: INCIDENT },
+    };
+    delete fromSource.siteId;
+    expect(createCapaSchema.safeParse(fromSource).success).toBe(true);
   });
 
   it.each([
@@ -125,5 +130,43 @@ describe('listing actions', () => {
     expect(
       capaListQuerySchema.safeParse({ sourceType: 'INCIDENT', sourceId: INCIDENT }).success,
     ).toBe(true);
+  });
+});
+
+describe('capaRequirements (P2-07)', () => {
+  const strict = {
+    capaClosureWithoutEvidenceAllowed: false,
+    capaClosureWithoutVerificationAllowed: false,
+  };
+
+  it('asks evidence and verification of a critical action on a strict site', () => {
+    expect(capaRequirements('CRITICAL', strict)).toEqual({ evidence: true, verification: true });
+  });
+
+  it('asks nothing of an action that is not critical', () => {
+    for (const priority of ['LOW', 'MEDIUM', 'HIGH'] as const) {
+      expect(capaRequirements(priority, strict)).toEqual({ evidence: false, verification: false });
+    }
+  });
+
+  it('lets a site relax each rule on its own', () => {
+    expect(
+      capaRequirements('CRITICAL', { ...strict, capaClosureWithoutEvidenceAllowed: true }),
+    ).toEqual({ evidence: false, verification: true });
+    expect(
+      capaRequirements('CRITICAL', { ...strict, capaClosureWithoutVerificationAllowed: true }),
+    ).toEqual({ evidence: true, verification: false });
+  });
+});
+
+describe('CAPA statuses (P2-07)', () => {
+  it('lets only open and started actions be late or change', () => {
+    expect(CAPA_PENDING_STATUSES).toEqual(['OPEN', 'IN_PROGRESS']);
+    expect(CAPA_EDITABLE_STATUSES).toEqual(['OPEN', 'IN_PROGRESS']);
+    for (const status of ['COMPLETED', 'VERIFIED', 'CLOSED', 'CANCELLED'] as const) {
+      expect(isOverdue({ status, dueDate: '2020-01-01' }, 'Africa/Brazzaville', new Date())).toBe(
+        false,
+      );
+    }
   });
 });

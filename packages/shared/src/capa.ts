@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import type { FileMediaType, FileScanStatus } from './files';
+import { incidentAttachmentFieldsSchema } from './incidents';
 import { clientIdSchema } from './organization';
 import { paginationQuerySchema } from './pagination';
 import { utcToZonedLocal } from './zoned-time';
@@ -7,20 +9,70 @@ import { utcToZonedLocal } from './zoned-time';
  * Corrective and preventive actions — CAPA (lot P2-06). An action is located on a site,
  * has an owner and a due date, and may come from a source (for now an incident), named
  * by a pair (type, identifier) that the source's own module validates. Its status
- * changes only through a transition (server side). This lot covers its creation, its
- * assignment and its follow-up: `OPEN` → `IN_PROGRESS`.
+ * changes only through a transition (server side): it is started and completed by its
+ * owner, its effectiveness is verified by someone else, then it is closed (P2-07).
+ * `COMPLETED` means "done, awaiting verification".
  */
-export const CAPA_STATUSES = ['OPEN', 'IN_PROGRESS'] as const;
+export const CAPA_STATUSES = [
+  'OPEN',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'VERIFIED',
+  'CLOSED',
+  'CANCELLED',
+] as const;
 export type CapaStatus = (typeof CAPA_STATUSES)[number];
 
 /** Statuses in which an action is still to be done: only those can be late. */
 export const CAPA_PENDING_STATUSES: readonly CapaStatus[] = ['OPEN', 'IN_PROGRESS'];
 
-export const CAPA_ACTIONS = ['start'] as const;
+/** Statuses in which the content, the assignment and the evidence may still change. */
+export const CAPA_EDITABLE_STATUSES: readonly CapaStatus[] = ['OPEN', 'IN_PROGRESS'];
+
+export const CAPA_ACTIONS = [
+  'start',
+  'complete',
+  'verify_effective',
+  'verify_ineffective',
+  'close',
+  'cancel',
+  'reopen',
+] as const;
 export type CapaAction = (typeof CAPA_ACTIONS)[number];
 
-/** Actions that need a non-empty reason (the server's table decides; tested equal). */
-export const CAPA_ACTIONS_REQUIRING_REASON: readonly CapaAction[] = [];
+/**
+ * Actions that need a non-empty reason (the server's table decides; tested equal). For
+ * `complete` it is the report of what was done; for a verification, what was observed.
+ */
+export const CAPA_ACTIONS_REQUIRING_REASON: readonly CapaAction[] = [
+  'complete',
+  'verify_effective',
+  'verify_ineffective',
+  'cancel',
+  'reopen',
+];
+
+/** Rules of a site for its critical actions; each strict unless the site relaxes it. */
+export interface CapaSiteRules {
+  capaClosureWithoutEvidenceAllowed: boolean;
+  capaClosureWithoutVerificationAllowed: boolean;
+}
+
+/** What an action must have before it is closed (master prompt 5.3): only critical ones. */
+export interface CapaRequirements {
+  /** At least one active piece of evidence, before completion and closure. */
+  evidence: boolean;
+  /** An effectiveness verification recorded by someone else than the owner. */
+  verification: boolean;
+}
+
+export function capaRequirements(priority: CapaPriority, rules: CapaSiteRules): CapaRequirements {
+  const critical = priority === 'CRITICAL';
+  return {
+    evidence: critical && !rules.capaClosureWithoutEvidenceAllowed,
+    verification: critical && !rules.capaClosureWithoutVerificationAllowed,
+  };
+}
 
 export const CAPA_TYPES = ['CORRECTIVE', 'PREVENTIVE'] as const;
 export type CapaType = (typeof CAPA_TYPES)[number];
@@ -197,11 +249,57 @@ export interface CapaView extends CapaSummary {
   companyName: string;
   createdBy: CapaPerson;
   startedAt: string | null;
+  /** When the owner declared it done (cleared when it goes back to work). */
+  completedAt: string | null;
+  /** The effectiveness verification in force, if any (cleared when it goes back). */
+  verification: { by: CapaPerson; at: string } | null;
+  closedAt: string | null;
+  /** What this action needs before closure, from its priority and its site's rules. */
+  requirements: CapaRequirements;
+  /** Active pieces of evidence. */
+  evidenceCount: number;
   version: number;
   /** Actions the caller may take now (computed by the server, a courtesy to the screen). */
   availableActions: CapaAction[];
   /** The caller may change the description, the owner and the due date. */
   canManage: boolean;
+}
+
+// ---------------------------------------------------------------- evidence (P2-07)
+
+/** Active pieces of evidence an action may carry at most. */
+export const CAPA_EVIDENCE_LIMIT = 20;
+
+/** Text fields sent with an evidence file (multipart): the same as an incident's. */
+export const capaEvidenceFieldsSchema = incidentAttachmentFieldsSchema;
+export type CapaEvidenceFields = z.infer<typeof capaEvidenceFieldsSchema>;
+
+export interface CapaEvidenceView {
+  id: string;
+  caption: string | null;
+  /** Weight declared by the client before compression; null when it sent the original. */
+  originalSizeBytes: number | null;
+  file: {
+    id: string;
+    originalName: string;
+    mediaType: FileMediaType;
+    sizeBytes: number;
+    sha256: string;
+    scanStatus: FileScanStatus;
+  };
+  createdBy: CapaPerson;
+  createdAt: string;
+  /** Removed evidence stays listed (and downloadable): removal is logical. */
+  archivedAt: string | null;
+  archivedBy: CapaPerson | null;
+  canRemove: boolean;
+}
+
+export interface CapaEvidenceList {
+  items: CapaEvidenceView[];
+  /** Whether the caller may add one now (status, owner or manager, limit). */
+  canAdd: boolean;
+  limit: number;
 }
 
 /** One site where the caller may create actions (`GET /capa/creation-sites`). */
@@ -216,7 +314,7 @@ export interface CapaSite {
 export interface CapaHistoryEntry {
   id: string;
   occurredAt: string;
-  /** `capa.created`, `capa.updated`, `capa.reassigned`, `capa.started`… */
+  /** `capa.created`, `capa.reassigned`, `capa.started`, `capa.evidence_added`… */
   action: string;
   actorEmail: string | null;
   fromStatus: CapaStatus | null;
@@ -236,5 +334,11 @@ export const CAPA_ERROR_REASONS = [
   'transition_forbidden',
   'reason_required',
   'owner_only',
+  'not_editable',
+  'evidence_required',
+  'verification_required',
+  'verifier_is_owner',
+  'too_many_evidence',
+  'already_removed',
 ] as const;
 export type CapaErrorReason = (typeof CAPA_ERROR_REASONS)[number];

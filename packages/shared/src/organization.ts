@@ -94,6 +94,14 @@ export const updateSiteSchema = atLeastOneChange({
    * tenant.
    */
   investigationSelfApprovalAllowed: z.boolean().optional(),
+  /**
+   * Master prompt 5.3 (lot P2-07): whether a critical action of the site may be completed
+   * and closed without evidence, or closed without a verification of effectiveness. Off
+   * by default; changed only with `organization:manage` on the whole tenant. The verifier
+   * is never the owner, whatever the site says.
+   */
+  capaClosureWithoutEvidenceAllowed: z.boolean().optional(),
+  capaClosureWithoutVerificationAllowed: z.boolean().optional(),
 });
 export type UpdateSiteRequest = z.infer<typeof updateSiteSchema>;
 
@@ -163,6 +171,10 @@ export interface SiteView extends Archivable {
   currencyCode: string;
   incidentSelfClosureAllowed: boolean;
   investigationSelfApprovalAllowed: boolean;
+  /** A critical action of the site may be completed and closed without evidence. */
+  capaClosureWithoutEvidenceAllowed: boolean;
+  /** A critical action of the site may be closed without a verification of effectiveness. */
+  capaClosureWithoutVerificationAllowed: boolean;
 }
 
 export interface DepartmentView extends Archivable {
