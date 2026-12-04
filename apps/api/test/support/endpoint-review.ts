@@ -268,6 +268,12 @@ const IR_CC1 = ref(IR, 'CC-1: a user of another tenant gets the answer of an unk
 const IR_CC2 = ref(IR, 'CC-2: the history needs incident:read, the qualification incident:qualify');
 const IR_SCOPE = ref(IR, 'scope: a qualifier of S1 neither sees nor qualifies an incident of S2');
 
+const IA = 'incident-attachments.e2e-spec.ts';
+const IA_CC1 = ref(IA, 'CC-1: a user of another tenant gets the answer of an unknown incident');
+const IA_CC2 = ref(IA, 'CC-2: reading needs incident:read, adding incident:report');
+const IA_SCOPE = ref(IA, 'scope: a reporter of S1 neither sees nor adds to an incident of S2');
+const IA_DRAFT = ref(IA, 'lets the reporter attach to their draft, which nobody else sees');
+
 function incidentRoutes(): Record<string, EndpointReview> {
   const read = scoped(PERMISSIONS.INCIDENT_READ);
   const report = scoped(PERMISSIONS.INCIDENT_REPORT);
@@ -315,6 +321,26 @@ function incidentRoutes(): Record<string, EndpointReview> {
       access: scoped(PERMISSIONS.INCIDENT_QUALIFY),
       isolation: [IR_CC1, IR_SCOPE],
       permission: [IR_CC2],
+    },
+    [`GET ${base}/{id}/attachments`]: {
+      access: read,
+      isolation: [IA_CC1, IA_SCOPE, IA_DRAFT],
+      permission: [IA_CC2],
+    },
+    [`POST ${base}/{id}/attachments`]: {
+      access: report,
+      isolation: [IA_CC1, IA_SCOPE, IA_DRAFT],
+      permission: [IA_CC2],
+    },
+    [`POST ${base}/{id}/attachments/{attachmentId}/archive`]: {
+      access: read,
+      isolation: [IA_CC1, IA_SCOPE],
+      permission: [IA_CC2],
+    },
+    [`POST ${base}/{id}/attachments/{attachmentId}/download-link`]: {
+      access: read,
+      isolation: [IA_CC1, IA_SCOPE, IA_DRAFT],
+      permission: [IA_CC2],
     },
   };
 }

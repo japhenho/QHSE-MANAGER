@@ -103,10 +103,38 @@ model Incident {
   actualSeverity     IncidentClassificationValue? @relation("IncidentActualSeverity", fields: [tenantId, actualSeverityId], references: [tenantId, id], onDelete: Restrict)
   potentialSeverity  IncidentClassificationValue? @relation("IncidentPotentialSeverity", fields: [tenantId, potentialSeverityId], references: [tenantId, id], onDelete: Restrict)
   qualifier          User?                        @relation("IncidentQualifier", fields: [tenantId, qualifiedBy], references: [tenantId, id], onDelete: Restrict)
+  attachments        IncidentAttachment[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, number])
   @@index([tenantId, status, siteId])
   @@index([tenantId, reportedBy])
   @@map("incidents")
+}
+
+/// Photo or document attached to an incident (lot P2-04). The file is reached only
+/// through the incident, under its access rules. Never deleted: removal is logical.
+/// No addition nor removal once the incident is closed or rejected (trigger).
+model IncidentAttachment {
+  id                String    @id @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  incidentId        String    @map("incident_id") @db.Uuid
+  fileId            String    @map("file_id") @db.Uuid
+  caption           String?   @db.VarChar(200)
+  /// Weight declared by the client before it resized or compressed the file.
+  originalSizeBytes Int?      @map("original_size_bytes")
+  createdBy         String    @map("created_by") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  archivedAt        DateTime? @map("archived_at") @db.Timestamptz(3)
+  archivedBy        String?   @map("archived_by") @db.Uuid
+
+  tenant   Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  incident Incident   @relation(fields: [tenantId, incidentId], references: [tenantId, id], onDelete: Restrict)
+  file     StoredFile @relation(fields: [tenantId, fileId], references: [tenantId, id], onDelete: Restrict)
+  author   User       @relation("IncidentAttachmentAuthor", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  remover  User?      @relation("IncidentAttachmentRemover", fields: [tenantId, archivedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, fileId])
+  @@index([tenantId, incidentId, createdAt])
+  @@map("incident_attachments")
 }

@@ -162,6 +162,16 @@ interface DraftValues {
   locationDetail?: string | null;
 }
 
+/** Drafts of the caller, and submitted incidents of the sites where they read incidents. */
+export function incidentsVisibleTo(actor: Actor): object {
+  return {
+    OR: [
+      { status: 'DRAFT', reportedBy: actor.userId },
+      { status: { not: 'DRAFT' }, site: { is: actor.scopeOf(READ).siteFilter() } },
+    ],
+  };
+}
+
 const isUniqueViolation = (error: unknown) =>
   (error as { code?: string }).code === UNIQUE_VIOLATION;
 
@@ -488,14 +498,8 @@ export class IncidentsService {
     };
   }
 
-  /** Drafts of the caller, and submitted incidents of the sites where they read incidents. */
   private visibleTo(actor: Actor): object {
-    return {
-      OR: [
-        { status: 'DRAFT', reportedBy: actor.userId },
-        { status: { not: 'DRAFT' }, site: { is: actor.scopeOf(READ).siteFilter() } },
-      ],
-    };
+    return incidentsVisibleTo(actor);
   }
 
   private async requireVisible(

@@ -72,6 +72,11 @@ erDiagram
   users ||--o{ documents : "documents_tenant_id_created_by_fkey"
   tenants ||--o{ documents : "documents_tenant_id_fkey"
   tenants ||--o{ idempotency_keys : "idempotency_keys_tenant_id_fkey"
+  users ||--o{ incident_attachments : "incident_attachments_tenant_id_archived_by_fkey"
+  users ||--o{ incident_attachments : "incident_attachments_tenant_id_created_by_fkey"
+  stored_files ||--o{ incident_attachments : "incident_attachments_tenant_id_file_id_fkey"
+  tenants ||--o{ incident_attachments : "incident_attachments_tenant_id_fkey"
+  incidents ||--o{ incident_attachments : "incident_attachments_tenant_id_incident_id_fkey"
   users ||--o{ incident_classification_values : "incident_classification_values_tenant_id_created_by_fkey"
   tenants ||--o{ incident_classification_values : "incident_classification_values_tenant_id_fkey"
   sites ||--o{ incident_classification_values : "incident_classification_values_tenant_id_site_id_fkey"
@@ -322,6 +327,36 @@ Contraintes, index uniques et déclencheurs :
 - `idempotency_keys_pkey` : `PRIMARY KEY (id)`
 - `idempotency_keys_tenant_id_key_key` : `CREATE UNIQUE INDEX idempotency_keys_tenant_id_key_key ON public.idempotency_keys USING btree (tenant_id, key)`
 
+### `incident_attachments`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `incident_id` | uuid | non |  |
+| `file_id` | uuid | non |  |
+| `caption` | character varying(200) | oui |  |
+| `original_size_bytes` | integer | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `incident_attachments_archive_check` : `CHECK ((num_nulls(archived_at, archived_by) = ANY (ARRAY[0, 2])))`
+- `incident_attachments_original_size_check` : `CHECK (((original_size_bytes IS NULL) OR (original_size_bytes > 0)))`
+- `incident_attachments_tenant_id_archived_by_fkey` : `FOREIGN KEY (tenant_id, archived_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `incident_attachments_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `incident_attachments_tenant_id_file_id_fkey` : `FOREIGN KEY (tenant_id, file_id) REFERENCES stored_files(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `incident_attachments_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `incident_attachments_tenant_id_incident_id_fkey` : `FOREIGN KEY (tenant_id, incident_id) REFERENCES incidents(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `incident_attachments_pkey` : `PRIMARY KEY (id)`
+- `incident_attachments_tenant_id_file_id_key` : `CREATE UNIQUE INDEX incident_attachments_tenant_id_file_id_key ON public.incident_attachments USING btree (tenant_id, file_id)`
+- déclencheur `incident_attachments_guard` → `incident_attachments_guard()`
+
 ### `incident_classification_values`
 
 Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
@@ -404,7 +439,6 @@ Contraintes, index uniques et déclencheurs :
 - `incidents_tenant_id_severity_id_fkey` : `FOREIGN KEY (tenant_id, severity_id) REFERENCES incident_classification_values(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `incidents_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `incidents_pkey` : `PRIMARY KEY (id)`
-- `incidents_tenant_id_id_key` : `CREATE UNIQUE INDEX incidents_tenant_id_id_key ON public.incidents USING btree (tenant_id, id)`
 - `incidents_tenant_id_number_key` : `CREATE UNIQUE INDEX incidents_tenant_id_number_key ON public.incidents USING btree (tenant_id, number)`
 - déclencheur `incidents_declaration_immutable` → `incidents_refuse_change()`
 

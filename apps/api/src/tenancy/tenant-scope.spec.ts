@@ -209,6 +209,7 @@ describe('scopeArgs (barrier 1)', () => {
       'DocumentVersion',
       'IdempotencyKey',
       'Incident',
+      'IncidentAttachment',
       'IncidentClassificationValue',
       'LoginThrottle',
       'NumberSequence',
