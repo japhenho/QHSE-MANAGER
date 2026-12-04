@@ -23,7 +23,7 @@ Ajouter un endpoint impose donc de l'inscrire dans la liste, avec ses tests. Pou
 régénérer la table après une modification de la liste :
 
 ```bash
-pnpm --filter @qhse/api review:isolation
+pnpm --filter @qhse/api docs:generate
 ```
 
 ## Lecture

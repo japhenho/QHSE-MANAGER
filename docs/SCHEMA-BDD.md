@@ -1,0 +1,555 @@
+# Schéma de la base de données
+
+Le schéma est défini par les fichiers Prisma de `apps/api/prisma/schema/` (un par domaine)
+et **construit par les migrations** de `apps/api/prisma/migrations/`, qui seules ajoutent
+ce que Prisma n'exprime pas : sécurité au niveau des lignes (RLS), déclencheurs, index
+partiels. La partie « Relations » et « Tables » ci-dessous est **générée depuis le
+catalogue de la base migrée** ; le test `apps/api/test/generated-docs.e2e-spec.ts` échoue
+si elle ne correspond plus aux migrations. Pour la régénérer :
+
+```bash
+pnpm --filter @qhse/api docs:generate
+```
+
+## Conventions
+
+- **Clés primaires UUID v7**, générées par l'application (ADR 0004) ; une création peut
+  recevoir l'`id` du client (écritures hors ligne).
+- **`tenant_id` sur toute donnée métier.** Chaque table qui le porte a la RLS activée
+  **et forcée**, avec la politique `tenant_isolation` (le tenant vient de
+  `app.tenant_id`, fixé par l'API pour chaque transaction). Les clés étrangères entre
+  tables d'un tenant sont **composites** (`tenant_id`, `id`) : une ligne ne peut pas
+  pointer vers un autre tenant, même par erreur (ADR 0002).
+- **Deux rôles** : le propriétaire possède le schéma et exécute les migrations ; le rôle
+  d'exécution de l'API n'a ni DDL ni `BYPASSRLS`.
+- **Archivage logique** (`archived_at`), jamais de suppression physique des données
+  métier ; **`version`** pour le verrouillage optimiste des modifications.
+- **Journal d'audit en ajout seul** : `audit_events` refuse `UPDATE`, `DELETE` et
+  `TRUNCATE` par déclencheurs (ADR 0005).
+- **Numéros métier** tirés de `number_sequences` dans la transaction de création.
+- **Versions de document immuables** (déclencheur) ; une seule version courante par
+  document (index unique partiel).
+- Table hors tenant : `tenants`, le registre des tenants. Sa RLS est activée sans être forcée (le propriétaire y crée les tenants) ; la politique `tenants_read_own` ne laisse lire à l'API que la ligne du tenant courant.
+
+## Domaines
+
+| Fichier Prisma        | Tables                                                                 |
+| --------------------- | ---------------------------------------------------------------------- |
+| `tenancy.prisma`      | `tenants`, `users`                                                     |
+| `auth.prisma`         | `auth_sessions`, `refresh_tokens`, `login_throttles`, `account_tokens` |
+| `rbac.prisma`         | `roles`, `role_permissions`, `role_assignments`                        |
+| `organization.prisma` | `companies`, `sites`, `departments`                                    |
+| `audit.prisma`        | `audit_events`                                                         |
+| `idempotency.prisma`  | `idempotency_keys`                                                     |
+| `files.prisma`        | `stored_files`                                                         |
+| `numbering.prisma`    | `number_sequences`                                                     |
+| `documents.prisma`    | `documents`, `document_versions`                                       |
+
+<!-- prettier-ignore-start -->
+<!-- schema:begin -->
+
+## Relations
+
+```mermaid
+erDiagram
+  tenants ||--o{ account_tokens : "account_tokens_tenant_id_fkey"
+  users ||--o{ account_tokens : "account_tokens_tenant_id_user_id_fkey"
+  users ||--o{ audit_events : "audit_events_tenant_id_actor_user_id_fkey"
+  tenants ||--o{ audit_events : "audit_events_tenant_id_fkey"
+  tenants ||--o{ auth_sessions : "auth_sessions_tenant_id_fkey"
+  users ||--o{ auth_sessions : "auth_sessions_tenant_id_user_id_fkey"
+  tenants ||--o{ companies : "companies_tenant_id_fkey"
+  tenants ||--o{ departments : "departments_tenant_id_fkey"
+  sites ||--o{ departments : "departments_tenant_id_site_id_fkey"
+  users ||--o{ document_versions : "document_versions_tenant_id_created_by_fkey"
+  documents ||--o{ document_versions : "document_versions_tenant_id_document_id_fkey"
+  stored_files ||--o{ document_versions : "document_versions_tenant_id_file_id_fkey"
+  tenants ||--o{ document_versions : "document_versions_tenant_id_fkey"
+  companies ||--o{ documents : "documents_tenant_id_company_id_fkey"
+  sites ||--o{ documents : "documents_tenant_id_company_id_site_id_fkey"
+  users ||--o{ documents : "documents_tenant_id_created_by_fkey"
+  tenants ||--o{ documents : "documents_tenant_id_fkey"
+  tenants ||--o{ idempotency_keys : "idempotency_keys_tenant_id_fkey"
+  tenants ||--o{ login_throttles : "login_throttles_tenant_id_fkey"
+  tenants ||--o{ number_sequences : "number_sequences_tenant_id_fkey"
+  tenants ||--o{ refresh_tokens : "refresh_tokens_tenant_id_fkey"
+  auth_sessions ||--o{ refresh_tokens : "refresh_tokens_tenant_id_session_id_fkey"
+  companies ||--o{ role_assignments : "role_assignments_tenant_id_company_id_fkey"
+  departments ||--o{ role_assignments : "role_assignments_tenant_id_department_id_fkey"
+  tenants ||--o{ role_assignments : "role_assignments_tenant_id_fkey"
+  roles ||--o{ role_assignments : "role_assignments_tenant_id_role_id_fkey"
+  sites ||--o{ role_assignments : "role_assignments_tenant_id_site_id_fkey"
+  users ||--o{ role_assignments : "role_assignments_tenant_id_user_id_fkey"
+  tenants ||--o{ role_permissions : "role_permissions_tenant_id_fkey"
+  roles ||--o{ role_permissions : "role_permissions_tenant_id_role_id_fkey"
+  tenants ||--o{ roles : "roles_tenant_id_fkey"
+  companies ||--o{ sites : "sites_tenant_id_company_id_fkey"
+  tenants ||--o{ sites : "sites_tenant_id_fkey"
+  tenants ||--o{ stored_files : "stored_files_tenant_id_fkey"
+  users ||--o{ stored_files : "stored_files_tenant_id_uploaded_by_fkey"
+  tenants ||--o{ users : "users_tenant_id_fkey"
+```
+
+## Tables
+
+### `account_tokens`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `user_id` | uuid | non |  |
+| `purpose` | account_token_purpose | non |  |
+| `token_hash` | text | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `expires_at` | timestamp(3) with time zone | non |  |
+| `used_at` | timestamp(3) with time zone | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `account_tokens_expiry_check` : `CHECK ((expires_at > created_at))`
+- `account_tokens_hash_format_check` : `CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text))`
+- `account_tokens_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `account_tokens_tenant_id_user_id_fkey` : `FOREIGN KEY (tenant_id, user_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `account_tokens_pkey` : `PRIMARY KEY (id)`
+- `account_tokens_token_hash_key` : `CREATE UNIQUE INDEX account_tokens_token_hash_key ON public.account_tokens USING btree (token_hash)`
+
+### `audit_events`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `occurred_at` | timestamp(6) with time zone | non | `CURRENT_TIMESTAMP` |
+| `actor_type` | audit_actor_type | non |  |
+| `actor_user_id` | uuid | oui |  |
+| `action` | text | non |  |
+| `resource_type` | text | oui |  |
+| `resource_id` | uuid | oui |  |
+| `from_status` | text | oui |  |
+| `to_status` | text | oui |  |
+| `reason` | text | oui |  |
+| `metadata` | jsonb | non | `'{}'::jsonb` |
+| `request_id` | text | oui |  |
+| `session_id` | uuid | oui |  |
+| `ip_address` | inet | oui |  |
+| `user_agent` | text | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `audit_events_action_format_check` : `CHECK (((action ~ '^[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_]*)+$'::text) AND (char_length(action) <= 100)))`
+- `audit_events_actor_check` : `CHECK (((actor_type = 'USER'::audit_actor_type) = (actor_user_id IS NOT NULL)))`
+- `audit_events_metadata_object_check` : `CHECK ((jsonb_typeof(metadata) = 'object'::text))`
+- `audit_events_resource_check` : `CHECK (((resource_id IS NULL) OR (resource_type IS NOT NULL)))`
+- `audit_events_transition_check` : `CHECK (((from_status IS NULL) = (to_status IS NULL)))`
+- `audit_events_tenant_id_actor_user_id_fkey` : `FOREIGN KEY (tenant_id, actor_user_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `audit_events_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `audit_events_pkey` : `PRIMARY KEY (id)`
+- déclencheur `audit_events_no_truncate` → `audit_events_refuse_change()`
+- déclencheur `audit_events_no_update_delete` → `audit_events_refuse_change()`
+- déclencheur `audit_events_server_time` → `audit_events_set_occurred_at()`
+
+### `auth_sessions`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `user_id` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `expires_at` | timestamp(3) with time zone | non |  |
+| `revoked_at` | timestamp(3) with time zone | oui |  |
+| `revoked_reason` | text | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `auth_sessions_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `auth_sessions_tenant_id_user_id_fkey` : `FOREIGN KEY (tenant_id, user_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `auth_sessions_pkey` : `PRIMARY KEY (id)`
+
+### `companies`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `code` | text | non |  |
+| `name` | text | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `companies_archive_check` : `CHECK (((archived_at IS NULL) = (archived_by IS NULL)))`
+- `companies_code_format_check` : `CHECK (((code ~ '^[A-Z0-9]+(-[A-Z0-9]+)*$'::text) AND ((char_length(code) >= 2) AND (char_length(code) <= 20))))`
+- `companies_name_check` : `CHECK (((char_length(btrim(name)) >= 2) AND (char_length(btrim(name)) <= 120)))`
+- `companies_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `companies_pkey` : `PRIMARY KEY (id)`
+- `companies_tenant_id_code_key` : `CREATE UNIQUE INDEX companies_tenant_id_code_key ON public.companies USING btree (tenant_id, code)`
+
+### `departments`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `site_id` | uuid | non |  |
+| `name` | text | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `departments_archive_check` : `CHECK (((archived_at IS NULL) = (archived_by IS NULL)))`
+- `departments_name_check` : `CHECK (((char_length(btrim(name)) >= 2) AND (char_length(btrim(name)) <= 120)))`
+- `departments_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `departments_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `departments_pkey` : `PRIMARY KEY (id)`
+- `departments_tenant_id_site_id_name_key` : `CREATE UNIQUE INDEX departments_tenant_id_site_id_name_key ON public.departments USING btree (tenant_id, site_id, name)`
+
+### `document_versions`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `document_id` | uuid | non |  |
+| `version_number` | integer | non |  |
+| `file_id` | uuid | non |  |
+| `change_note` | character varying(500) | oui |  |
+| `is_current` | boolean | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `document_versions_number_check` : `CHECK ((version_number >= 1))`
+- `document_versions_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `document_versions_tenant_id_document_id_fkey` : `FOREIGN KEY (tenant_id, document_id) REFERENCES documents(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `document_versions_tenant_id_file_id_fkey` : `FOREIGN KEY (tenant_id, file_id) REFERENCES stored_files(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `document_versions_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `document_versions_pkey` : `PRIMARY KEY (id)`
+- `document_versions_one_current_idx` : `CREATE UNIQUE INDEX document_versions_one_current_idx ON public.document_versions USING btree (tenant_id, document_id) WHERE is_current`
+- `document_versions_tenant_id_document_id_version_number_key` : `CREATE UNIQUE INDEX document_versions_tenant_id_document_id_version_number_key ON public.document_versions USING btree (tenant_id, document_id, version_number)`
+- `document_versions_tenant_id_file_id_key` : `CREATE UNIQUE INDEX document_versions_tenant_id_file_id_key ON public.document_versions USING btree (tenant_id, file_id)`
+- déclencheur `document_versions_immutable` → `document_versions_refuse_change()`
+
+### `documents`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | character varying(30) | non |  |
+| `type` | document_type | non |  |
+| `title` | character varying(200) | non |  |
+| `company_id` | uuid | non |  |
+| `site_id` | uuid | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `documents_number_check` : `CHECK ((length(btrim((number)::text)) > 0))`
+- `documents_title_check` : `CHECK ((length(btrim((title)::text)) >= 2))`
+- `documents_version_check` : `CHECK ((version >= 1))`
+- `documents_tenant_id_company_id_fkey` : `FOREIGN KEY (tenant_id, company_id) REFERENCES companies(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `documents_tenant_id_company_id_site_id_fkey` : `FOREIGN KEY (tenant_id, company_id, site_id) REFERENCES sites(tenant_id, company_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `documents_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `documents_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `documents_pkey` : `PRIMARY KEY (id)`
+- `documents_tenant_id_number_key` : `CREATE UNIQUE INDEX documents_tenant_id_number_key ON public.documents USING btree (tenant_id, number)`
+- déclencheur `documents_identity_immutable` → `documents_refuse_change()`
+
+### `idempotency_keys`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `user_id` | uuid | non |  |
+| `key` | text | non |  |
+| `request_hash` | text | non |  |
+| `status_code` | integer | non |  |
+| `response` | jsonb | oui |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `idempotency_keys_hash_format_check` : `CHECK ((request_hash ~ '^[0-9a-f]{64}$'::text))`
+- `idempotency_keys_key_format_check` : `CHECK ((key ~ '^[A-Za-z0-9_.:-]{8,100}$'::text))`
+- `idempotency_keys_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `idempotency_keys_pkey` : `PRIMARY KEY (id)`
+- `idempotency_keys_tenant_id_key_key` : `CREATE UNIQUE INDEX idempotency_keys_tenant_id_key_key ON public.idempotency_keys USING btree (tenant_id, key)`
+
+### `login_throttles`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `email` | text | non |  |
+| `failed_count` | integer | non | `0` |
+| `last_failed_at` | timestamp(3) with time zone | non |  |
+| `locked_until` | timestamp(3) with time zone | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `login_throttles_email_lowercase_check` : `CHECK ((email = lower(email)))`
+- `login_throttles_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `login_throttles_pkey` : `PRIMARY KEY (id)`
+- `login_throttles_tenant_id_email_key` : `CREATE UNIQUE INDEX login_throttles_tenant_id_email_key ON public.login_throttles USING btree (tenant_id, email)`
+
+### `number_sequences`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `tenant_id` | uuid | non |  |
+| `sequence_key` | character varying(60) | non |  |
+| `prefix` | character varying(10) | non |  |
+| `padding` | integer | non |  |
+| `last_value` | integer | non | `0` |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `number_sequences_key_format_check` : `CHECK (((sequence_key)::text ~ '^[a-z][a-z0-9_-]*(\.[A-Za-z0-9_-]+)*$'::text))`
+- `number_sequences_last_value_check` : `CHECK ((last_value >= 0))`
+- `number_sequences_padding_check` : `CHECK (((padding >= 1) AND (padding <= 10)))`
+- `number_sequences_prefix_format_check` : `CHECK (((prefix)::text ~ '^[A-Z][A-Z0-9]{0,9}$'::text))`
+- `number_sequences_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `number_sequences_pkey` : `PRIMARY KEY (tenant_id, sequence_key)`
+- déclencheur `number_sequences_monotonic` → `number_sequences_refuse_rewind()`
+
+### `refresh_tokens`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `session_id` | uuid | non |  |
+| `token_hash` | text | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `expires_at` | timestamp(3) with time zone | non |  |
+| `used_at` | timestamp(3) with time zone | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `refresh_tokens_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `refresh_tokens_tenant_id_session_id_fkey` : `FOREIGN KEY (tenant_id, session_id) REFERENCES auth_sessions(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `refresh_tokens_pkey` : `PRIMARY KEY (id)`
+- `refresh_tokens_token_hash_key` : `CREATE UNIQUE INDEX refresh_tokens_token_hash_key ON public.refresh_tokens USING btree (token_hash)`
+
+### `role_assignments`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `user_id` | uuid | non |  |
+| `role_id` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `assigned_by` | uuid | oui |  |
+| `company_id` | uuid | oui |  |
+| `department_id` | uuid | oui |  |
+| `scope_key` | text | non | `'tenant'::text` |
+| `scope_type` | access_scope_type | non | `'TENANT'::access_scope_type` |
+| `site_id` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `role_assignments_scope_check` : `CHECK ( CASE scope_type WHEN 'TENANT'::access_scope_type THEN ((company_id IS NULL) AND (site_id IS NULL) AND (department_id IS NULL) AND (scope_key = 'tenant'::text)) WHEN 'COMPANY'::access_scope_type THEN ((company_id IS NOT NULL) AND (site_id IS NULL) AND (department_id IS NULL) AND (scope_key = (company_id)::text)) WHEN 'SITE'::access_scope_type THEN ((site_id IS NOT NULL) AND (company_id IS NULL) AND (department_id IS NULL) AND (scope_key = (site_id)::text)) WHEN 'DEPARTMENT'::access_scope_type THEN ((department_id IS NOT NULL) AND (company_id IS NULL) AND (site_id IS NULL) AND (scope_key = (department_id)::text)) ELSE NULL::boolean END)`
+- `role_assignments_tenant_id_company_id_fkey` : `FOREIGN KEY (tenant_id, company_id) REFERENCES companies(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `role_assignments_tenant_id_department_id_fkey` : `FOREIGN KEY (tenant_id, department_id) REFERENCES departments(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `role_assignments_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `role_assignments_tenant_id_role_id_fkey` : `FOREIGN KEY (tenant_id, role_id) REFERENCES roles(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `role_assignments_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `role_assignments_tenant_id_user_id_fkey` : `FOREIGN KEY (tenant_id, user_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `role_assignments_pkey` : `PRIMARY KEY (id)`
+- `role_assignments_tenant_id_user_id_role_id_scope_key_key` : `CREATE UNIQUE INDEX role_assignments_tenant_id_user_id_role_id_scope_key_key ON public.role_assignments USING btree (tenant_id, user_id, role_id, scope_key)`
+
+### `role_permissions`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `tenant_id` | uuid | non |  |
+| `role_id` | uuid | non |  |
+| `permission` | text | non |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `role_permissions_key_format_check` : `CHECK ((permission ~ '^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$'::text))`
+- `role_permissions_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `role_permissions_tenant_id_role_id_fkey` : `FOREIGN KEY (tenant_id, role_id) REFERENCES roles(tenant_id, id) ON UPDATE CASCADE ON DELETE CASCADE`
+- `role_permissions_pkey` : `PRIMARY KEY (role_id, permission)`
+
+### `roles`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `name` | text | non |  |
+| `description` | text | oui |  |
+| `reference_key` | text | oui |  |
+| `is_system` | boolean | non | `false` |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `roles_name_check` : `CHECK (((char_length(btrim(name)) >= 2) AND (char_length(btrim(name)) <= 80)))`
+- `roles_system_reference_check` : `CHECK (((NOT is_system) OR (reference_key = 'administrator'::text)))`
+- `roles_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `roles_pkey` : `PRIMARY KEY (id)`
+- `roles_tenant_id_name_key` : `CREATE UNIQUE INDEX roles_tenant_id_name_key ON public.roles USING btree (tenant_id, name)`
+- `roles_tenant_id_reference_key_key` : `CREATE UNIQUE INDEX roles_tenant_id_reference_key_key ON public.roles USING btree (tenant_id, reference_key)`
+
+### `sites`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `company_id` | uuid | non |  |
+| `code` | text | non |  |
+| `name` | text | non |  |
+| `country_code` | character(2) | non |  |
+| `time_zone` | text | non |  |
+| `currency_code` | character(3) | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `sites_archive_check` : `CHECK (((archived_at IS NULL) = (archived_by IS NULL)))`
+- `sites_code_format_check` : `CHECK (((code ~ '^[A-Z0-9]+(-[A-Z0-9]+)*$'::text) AND ((char_length(code) >= 2) AND (char_length(code) <= 20))))`
+- `sites_country_format_check` : `CHECK ((country_code ~ '^[A-Z]{2}$'::text))`
+- `sites_currency_format_check` : `CHECK ((currency_code ~ '^[A-Z]{3}$'::text))`
+- `sites_name_check` : `CHECK (((char_length(btrim(name)) >= 2) AND (char_length(btrim(name)) <= 120)))`
+- `sites_tenant_id_company_id_fkey` : `FOREIGN KEY (tenant_id, company_id) REFERENCES companies(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `sites_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `sites_pkey` : `PRIMARY KEY (id)`
+- `sites_tenant_id_code_key` : `CREATE UNIQUE INDEX sites_tenant_id_code_key ON public.sites USING btree (tenant_id, code)`
+
+### `stored_files`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `storage_key` | text | non |  |
+| `original_name` | character varying(200) | non |  |
+| `media_type` | character varying(127) | non |  |
+| `size_bytes` | integer | non |  |
+| `sha256` | character(64) | non |  |
+| `scan_status` | file_scan_status | non | `'NOT_SCANNED'::file_scan_status` |
+| `uploaded_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `stored_files_key_prefix_check` : `CHECK (starts_with(storage_key, (('tenants/'::text \|\| (tenant_id)::text) \|\| '/files/'::text)))`
+- `stored_files_name_check` : `CHECK ((length(btrim((original_name)::text)) > 0))`
+- `stored_files_sha256_format_check` : `CHECK ((sha256 ~ '^[0-9a-f]{64}$'::text))`
+- `stored_files_size_check` : `CHECK ((size_bytes > 0))`
+- `stored_files_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `stored_files_tenant_id_uploaded_by_fkey` : `FOREIGN KEY (tenant_id, uploaded_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `stored_files_pkey` : `PRIMARY KEY (id)`
+- `stored_files_storage_key_key` : `CREATE UNIQUE INDEX stored_files_storage_key_key ON public.stored_files USING btree (storage_key)`
+- déclencheur `stored_files_immutable` → `stored_files_refuse_change()`
+
+### `tenants`
+
+Sécurité au niveau des lignes : activée — politiques : `tenants_read_own` (SELECT).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `slug` | text | non |  |
+| `name` | text | non |  |
+| `status` | tenant_status | non | `'ACTIVE'::tenant_status` |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `tenants_slug_format_check` : `CHECK (((slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text) AND ((char_length(slug) >= 3) AND (char_length(slug) <= 50))))`
+- `tenants_pkey` : `PRIMARY KEY (id)`
+- `tenants_slug_key` : `CREATE UNIQUE INDEX tenants_slug_key ON public.tenants USING btree (slug)`
+
+### `users`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `email` | text | non |  |
+| `status` | user_status | non | `'ACTIVE'::user_status` |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+| `password_hash` | text | oui |  |
+| `locale` | character varying(10) | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `users_email_lowercase_check` : `CHECK ((email = lower(email)))`
+- `users_locale_format_check` : `CHECK (((locale IS NULL) OR ((locale)::text ~ '^[a-z]{2}(-[A-Z]{2})?$'::text)))`
+- `users_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `users_pkey` : `PRIMARY KEY (id)`
+- `users_tenant_id_email_key` : `CREATE UNIQUE INDEX users_tenant_id_email_key ON public.users USING btree (tenant_id, email)`
+
+<!-- schema:end -->
+<!-- prettier-ignore-end -->

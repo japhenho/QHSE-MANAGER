@@ -1,6 +1,6 @@
 import { type INestApplication, VersioningType } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { REQUEST_ID_HEADER, requestIdMiddleware } from './common/logging/request-id.js';
@@ -36,13 +36,7 @@ export function configureApp(app: INestApplication): Env {
   app.enableShutdownHooks();
 
   if (env.API_DOCS_ENABLED) {
-    const config = new DocumentBuilder()
-      .setTitle('QHSE Manager API')
-      .setDescription('REST API of the QHSE Manager platform.')
-      .setVersion(DEFAULT_API_VERSION)
-      .addBearerAuth()
-      .build();
-    const document = SwaggerModule.createDocument(app, config);
+    const document = buildOpenApiDocument(app);
     SwaggerModule.setup(DOCS_PATH, app, document, {
       jsonDocumentUrl: DOCS_JSON_PATH,
       raw: ['json'],
@@ -50,4 +44,18 @@ export function configureApp(app: INestApplication): Env {
   }
 
   return env;
+}
+
+/**
+ * The OpenAPI description of the routes, as served on /api/docs-json and exported to
+ * docs/api/openapi.json (kept identical by a test).
+ */
+export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
+  const config = new DocumentBuilder()
+    .setTitle('QHSE Manager API')
+    .setDescription('REST API of the QHSE Manager platform.')
+    .setVersion(DEFAULT_API_VERSION)
+    .addBearerAuth()
+    .build();
+  return SwaggerModule.createDocument(app, config);
 }

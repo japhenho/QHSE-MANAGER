@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
@@ -12,11 +12,10 @@ import {
 import { IS_PUBLIC_KEY } from '../src/auth/public.decorator.js';
 import { createTestApp, type TestApp } from './create-test-app.js';
 import { type Access, ENDPOINT_REVIEW, renderReviewTable } from './support/endpoint-review.js';
+import { generatedSection, UPDATE_GENERATED_DOCS } from './support/generated-docs.js';
 
 const TEST_DIR = import.meta.dirname;
 const REVIEW_DOC = join(TEST_DIR, '../../../docs/REVUE-ISOLATION.md');
-const BEGIN = '<!-- review:begin -->';
-const END = '<!-- review:end -->';
 
 /** `POST /api/v1/sites/{id}` → access declared on its handler. */
 function declaredAccess(app: TestApp): Map<string, Access> {
@@ -121,17 +120,12 @@ describe('Isolation review: every endpoint, its access rule and its tests (e2e)'
   });
 
   it('is published as is in docs/REVUE-ISOLATION.md', () => {
-    const doc = readFileSync(REVIEW_DOC, 'utf8');
-    const start = doc.indexOf(BEGIN);
-    const end = doc.indexOf(END);
-    expect(start).toBeGreaterThanOrEqual(0);
-    expect(end).toBeGreaterThan(start);
-    // To refresh it: `pnpm --filter @qhse/api review:isolation` (rewrites the table only).
-    if (process.env['UPDATE_ISOLATION_REVIEW'] === '1') {
-      const table = `${BEGIN}\n\n${renderReviewTable()}\n\n${END}`;
-      writeFileSync(REVIEW_DOC, doc.slice(0, start) + table + doc.slice(end + END.length));
+    // To refresh it: `pnpm --filter @qhse/api docs:generate`.
+    const section = generatedSection(REVIEW_DOC, 'review');
+    if (UPDATE_GENERATED_DOCS) {
+      section.write(renderReviewTable());
       return;
     }
-    expect(doc.slice(start + BEGIN.length, end).trim()).toBe(renderReviewTable());
+    expect(section.read()).toBe(renderReviewTable());
   });
 });
