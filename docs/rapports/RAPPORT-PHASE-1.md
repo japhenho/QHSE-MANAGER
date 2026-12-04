@@ -137,3 +137,9 @@ version figée.
 
 3. **D-09** : choisir les méthodes MFA ou confirmer le report de P1-09 après la Phase 2. Le report est acceptable tant qu'aucun pilote réel n'est ouvert.
 4. **Avant la Phase 2** : D-04 (client pilote et modules prioritaires) et D-10 (classification des incidents « DÉMO ») conditionnent P2-01. Sans réponse, P2-01 démarre sur la proposition « DÉMO » du backlog, étiquetée comme telle.
+
+## 8. Réponses reçues (2026-12-04)
+
+- **Validation de la Phase 1 : pas encore.** La Phase 2 reste fermée ; aucun lot P2 n'est commencé.
+- **CI : le rejeu local suffit** comme preuve du critère « CI verte » (option c). Le workflow GitHub reste inchangé ; il s'exécutera à la première pull request ou au premier push sur `main`.
+- **D-09 : sans réponse.** P1-09 reste bloqué.

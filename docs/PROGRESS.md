@@ -110,15 +110,14 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 - **D-09** (méthodes MFA) bloque P1-09.
 - **D-13** (provisionnement des tenants) reste ouverte : P1-02 et P1-04 reposent sur son hypothèse provisoire (commande serveur, aucun compte transverse).
-- **CI jamais exécutée sur GitHub** : le dépôt distant n'a pas de branche `main` (sa branche par défaut est `claude/admiring-dirac-s00prq`) et aucune pull request n'est ouverte. Décision demandée dans le rapport de phase.
+- **CI jamais exécutée sur GitHub** : le dépôt distant n'a pas de branche `main` (sa branche par défaut est `claude/admiring-dirac-s00prq`) et aucune pull request n'est ouverte. Le responsable accepte le rejeu local comme preuve (2026-12-04).
 - Avant tout pilote réel : **D-01** (hébergement, lois sur les données) et **D-06** (durées de conservation).
 
 ## Prochain lot
 
-**Aucun avant validation humaine de la Phase 1** (`docs/rapports/RAPPORT-PHASE-1.md`, § 7) :
+**Aucun : la Phase 1 n'est pas encore validée** (réponse du 2026-12-04, `docs/rapports/RAPPORT-PHASE-1.md`, § 8). Le rejeu local de la CI est accepté comme preuve. Restent à obtenir :
 
 - validation de la phase ;
-- choix pour la CI sur GitHub ;
 - D-09, ou le report de P1-09 ;
 - D-04 et D-10.
 
