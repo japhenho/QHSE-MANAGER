@@ -327,7 +327,7 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 | P2-01 | Référentiel de classification des incidents                     | Phase 1 validée     | D-10      | SEQ | Livré (contenu D-10 provisoire) |
 | P2-02 | Déclaration d'incident et moteur de machine à états             | P2-01               | D-05      | SEQ | Livré (2026-12-04)              |
 | P2-03 | Incidents : qualification, traitement et clôture                | P2-02               | D-05      | A   | Livré (2026-12-04)              |
-| P2-04 | Incidents : pièces jointes et photos                            | P2-02               | —         | A   | À faire                         |
+| P2-04 | Incidents : pièces jointes et photos                            | P2-02               | —         | A   | Livré (2026-12-04)              |
 | P2-05 | Enquêtes                                                        | P2-03               | D-05      | A   | À faire                         |
 | P2-06 | CAPA : création, affectation, suivi                             | P2-02               | —         | B   | À faire                         |
 | P2-07 | CAPA : workflow, preuve, vérification d'efficacité, réouverture | P2-06               | D-05      | B   | À faire                         |
@@ -409,11 +409,12 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 - **Objectif.** Joindre des photos et des documents à un incident.
 - **Dépendances.** P2-02 (et P1-13).
 - **Critères d'acceptation.**
-  - [ ] Ajout et retrait (archivage logique) de pièces jointes tant que l'état l'autorise ; refus sur un incident clôturé.
-  - [ ] Les images sont redimensionnées ou compressées avant envoi côté client ; l'original n'est pas exigé (poids mesuré et consigné).
-  - [ ] L'accès à une pièce jointe suit la permission et le périmètre **de l'incident**, par URL signée.
-  - [ ] Un envoi interrompu peut être repris sans doublon.
-  - [ ] Ajout et retrait tracés (CC-3) ; **CC-1, CC-2 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+  - [x] Ajout et retrait (archivage logique) de pièces jointes tant que l'état l'autorise ; refus sur un incident clôturé.
+  - [x] Les images sont redimensionnées ou compressées avant envoi côté client ; l'original n'est pas exigé (poids mesuré et consigné).
+  - [x] L'accès à une pièce jointe suit la permission et le périmètre **de l'incident**, par URL signée.
+  - [x] Un envoi interrompu peut être repris sans doublon.
+  - [x] Ajout et retrait tracés (CC-3) ; **CC-1, CC-2 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+- **Livré le 2026-12-04.** Ajout : `incident:report` sur le site et voir l'incident (un brouillon : son déclarant). Retrait : l'auteur ou un détenteur de `incident:qualify` sur le site. Les pièces retirées restent listées et téléchargeables. Poids mesuré : JPEG 4 000 × 3 000 de 5,7 Mo envoyé en 407,5 ko (1 920 × 1 440). Une photo HEIC, que la plupart des navigateurs ne savent pas décoder, part telle quelle. Règles : `docs/ROLES-PERMISSIONS.md`, § « Pièces jointes des incidents ».
 
 ### P2-05 — Enquêtes
 

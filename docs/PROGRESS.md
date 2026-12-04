@@ -8,17 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Lot en cours
 
-**P2-04 — Incidents : pièces jointes et photos.** Plan :
-
-1. Table `incident_attachments` : incident, fichier (stockage P1-13, jamais accessible par `/files`), légende facultative, poids d'origine déclaré par le client avant compression, auteur, date ; archivage logique (`archived_at`, `archived_by`). RLS. Déclencheur : aucune suppression, identité immuable, archivage une seule fois, et aucun ajout ni retrait sur un incident `CLOSED` ou `REJECTED` (ligne de l'incident verrouillée pour qu'une clôture concurrente ne passe pas entre les deux).
-2. Routes, sous l'incident :
-   - `GET /incidents/:id/attachments` : qui voit l'incident (brouillon : son déclarant seul) ; pièces actives et retirées (qui, quand) ;
-   - `POST /incidents/:id/attachments` (multipart `file`, `id` client, `caption`, `originalSize`) : `incident:report` sur le site et voir l'incident ; brouillon : son déclarant seul ; clos ou rejeté : `409` (`not_editable`) ; 20 pièces actives au plus (`409` `too_many_attachments`) ; reprise sous le même `id` sans doublon (même contenu rendu, autre contenu `409` `id_taken`) ;
-   - `POST /incidents/:id/attachments/:attachmentId/archive` : son auteur, ou un détenteur de `incident:qualify` sur le site ; mêmes états ;
-   - `POST /incidents/:id/attachments/:attachmentId/download-link` : qui voit l'incident ; lien signé de 5 minutes ; tracé.
-3. Audit dans la même transaction : `incident.attachment_added` (fichier, empreinte, type, poids envoyé et poids d'origine), `incident.attachment_removed`, `incident.attachment_download_link_issued` ; ces événements apparaissent dans l'historique de l'incident.
-4. Web : panneau « Pièces jointes » sur la fiche et sur le brouillon une fois créé : photo (appareil sur mobile) ou document, progression, annulation, reprise ; une image JPEG, PNG ou WebP est redimensionnée (1 920 px au plus) et recompressée en JPEG avant envoi si cela la rend plus légère ; poids avant et après affichés et envoyés ; retrait avec confirmation ; téléchargement.
-5. Tests : CC-1, CC-2 et périmètre pour chaque route, règles d'état et d'auteur, reprise sans doublon, refus en base, mutation ; calcul de redimensionnement testé ; compression vérifiée dans un vrai navigateur. Revue d'isolation et documentation générée à jour.
+Aucun : P2-04 est livré. Le plan du lot suivant (P2-05) sera écrit ici avant tout code.
 
 ## Livré et vérifié
 
@@ -70,7 +60,23 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
   - incident clos ou rejeté en lecture seule, réouverture seule avec `incident:reopen` ; historique lu dans le seul journal d'audit ;
   - permissions `incident:qualify`, `incident:close`, `incident:reopen` ; 3 routes nouvelles (historique, qualification, valeurs applicables), 75 routes à la revue d'isolation ; le moteur accepte un code de refus propre à une condition ;
   - écrans FR/EN : actions disponibles avec motif demandé quand il est exigé, qualification, historique, réglage dans la fiche du site. Règles : `docs/ROLES-PERMISSIONS.md`, § « Traitement des incidents ».
+- **P2-04** : pièces jointes et photos des incidents :
+  - table `incident_attachments` (RLS ; déclencheur : aucune suppression, pièce immuable, retrait unique, rien d'ajouté ni de retiré sur un incident clos ou rejeté, ligne de l'incident verrouillée) ; fichiers dans le stockage P1-13, exclus de `/files` ;
+  - 4 routes sous l'incident (liste, ajout multipart, retrait logique, lien signé), qui suivent la visibilité de l'incident ; 79 routes à la revue d'isolation ; reprise d'un envoi sous le même `id` sans doublon ; 20 pièces actives au plus ;
+  - audit `incident.attachment_added` (empreinte, type, poids reçu, poids d'origine), `incident.attachment_removed`, `incident.attachment_download_link_issued`, visibles dans l'historique de l'incident ;
+  - web : panneau sur la fiche et sur le brouillon enregistré, « Prendre une photo » (appareil arrière sur mobile) ou « Joindre un fichier », photo réduite à 1 920 px et réencodée en JPEG quand cela l'allège, poids avant/après affichés, progression, annulation, reprise ; composants communs `FileChooser` et `ProgressBar` (repris par les écrans Fichiers et Documents). Règles : `docs/ROLES-PERMISSIONS.md`, § « Pièces jointes des incidents ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0008, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-04, lot P2-04 (commandes lancées à la racine) :
+
+| Commande                                                               | Résultat                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck`       | OK                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `pnpm test`                                                            | OK — shared 92, API 322, web 286                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `pnpm test:e2e`                                                        | OK — 420 (dont pièces jointes 14)                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Migrations                                                             | OK — 15 migrations (la nouvelle : `20261204111721_incident_attachments`)                                                                                                                                                                                                                                                                                                                                                               |
+| Tests de mutation (retirés puis restaurés)                             | contrôle de l'auteur au retrait, refus sur incident clos (la base refuse encore : défense en profondeur), périmètre de `incident:report` à l'ajout, envoi du poids d'origine et réutilisation de l'identifiant côté web : chaque fois au moins un test échoue                                                                                                                                                                          |
+| Application lancée (`pnpm dev:api`, `pnpm dev:web`, Chromium à 360 px) | OK — tenant `demo:seed` neuf, chef du site S1 : photo JPEG 4 000 × 3 000 de 5,7 Mo réduite à 407,5 ko avant envoi ; premier envoi coupé par le réseau, reprise proposée puis réussie, **une seule** pièce en base (poids d'origine 6 025 492 octets consigné) ; fichier téléchargé : JPEG 1 920 × 1 440 ; retrait après confirmation, pièce listée à part ; historique « ajoutée, téléchargée, retirée » ; aucun défilement horizontal |
 
 Preuves du 2026-12-04, lot P2-03 (commandes lancées à la racine) :
 
@@ -168,4 +174,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P2-04** (incidents : pièces jointes et photos), dans les mêmes fichiers que P2-03 (piste A), puis **P2-05** (enquêtes). Les pistes B (`capa`, P2-06), C (`risks`, P2-08) et D (`inspections`, P2-10) peuvent démarrer en parallèle (`docs/BACKLOG.md`, « Parallélisation de la Phase 2 »).
+**P2-05** (enquêtes), qui termine la piste A. Les pistes B (`capa`, P2-06), C (`risks`, P2-08) et D (`inspections`, P2-10) peuvent démarrer en parallèle (`docs/BACKLOG.md`, « Parallélisation de la Phase 2 »).
