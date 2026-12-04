@@ -1,6 +1,8 @@
 import {
   DOCUMENT_NUMBER_DEFAULTS,
   type DocumentType,
+  type IncidentClassificationKind,
+  type LocalizedLabels,
   organizationCodeSchema,
   PERMISSIONS,
   type PermissionKey,
@@ -43,7 +45,13 @@ export interface DemoAccount {
 export interface DemoSeedResult {
   tenant: { id: string; slug: string; name: string };
   accounts: DemoAccount[];
-  counts: { companies: number; sites: number; departments: number; documents: number };
+  counts: {
+    companies: number;
+    sites: number;
+    departments: number;
+    documents: number;
+    classificationValues: number;
+  };
 }
 
 interface DemoSite {
@@ -114,7 +122,65 @@ const DOCUMENTS: readonly {
   { type: 'FORM', title: `${DEMO_LABEL} Permis de travail`, company: 'services', site: 'S3' },
 ];
 
-/** Role of the site manager: manages the organisation and documents of their site only. */
+/**
+ * Incident classification (P2-01): a provisional scale, to be validated with the client
+ * (decisions D-04 and D-10). Every label, in every language, starts with "DÉMO". Site S1
+ * adds its own event type: the resolution on S1 shows it, the other sites do not.
+ */
+const CLASSIFICATION: readonly {
+  kind: IncidentClassificationKind;
+  code: string;
+  rank: number;
+  labels: LocalizedLabels;
+  site?: DemoSite['key'];
+}[] = [
+  ...(
+    [
+      ['ACCIDENT', 'Accident avec blessure', 'Injury accident'],
+      ['INCIDENT', 'Incident sans blessure', 'Incident without injury'],
+      ['NEAR_MISS', 'Presque-accident', 'Near miss'],
+      ['HAZARD', 'Situation dangereuse', 'Hazardous situation'],
+      ['ENVIRONMENT', 'Événement environnemental', 'Environmental event'],
+    ] as const
+  ).map(([code, fr, en], index) => ({
+    kind: 'EVENT_TYPE' as const,
+    code,
+    rank: index + 1,
+    labels: { fr: `${DEMO_LABEL} ${fr}`, en: `${DEMO_LABEL} ${en}` },
+  })),
+  ...(
+    [
+      ['MINOR', 'Mineure', 'Minor'],
+      ['MODERATE', 'Modérée', 'Moderate'],
+      ['SERIOUS', 'Sérieuse', 'Serious'],
+      ['MAJOR', 'Majeure', 'Major'],
+      ['CRITICAL', 'Critique', 'Critical'],
+    ] as const
+  ).map(([code, fr, en], index) => ({
+    kind: 'SEVERITY' as const,
+    code,
+    rank: index + 1,
+    labels: {
+      fr: `${DEMO_LABEL} ${String(index + 1)} — ${fr}`,
+      en: `${DEMO_LABEL} ${String(index + 1)} — ${en}`,
+    },
+  })),
+  {
+    kind: 'EVENT_TYPE',
+    code: 'SPILL',
+    rank: 6,
+    labels: {
+      fr: `${DEMO_LABEL} Déversement au terminal`,
+      en: `${DEMO_LABEL} Terminal spill`,
+    },
+    site: 'S1',
+  },
+];
+
+/**
+ * Role of the site manager: manages the organisation, the documents and the incident
+ * classification of their site only.
+ */
 const SITE_MANAGER_ROLE: { name: string; permissions: readonly PermissionKey[] } = {
   name: `${DEMO_LABEL} Chef de site`,
   permissions: [
@@ -122,6 +188,8 @@ const SITE_MANAGER_ROLE: { name: string; permissions: readonly PermissionKey[] }
     PERMISSIONS.ORGANIZATION_MANAGE,
     PERMISSIONS.DOCUMENT_READ,
     PERMISSIONS.DOCUMENT_MANAGE,
+    PERMISSIONS.INCIDENT_CLASSIFICATION_READ,
+    PERMISSIONS.INCIDENT_CLASSIFICATION_MANAGE,
   ],
 };
 
@@ -129,8 +197,9 @@ const VIA = JSON.stringify({ via: 'demo-seed' });
 
 /**
  * Creates a demonstration tenant, labelled "DÉMO" in every name: two companies, three
- * sites in two countries, departments, documents, and four accounts showing the access
- * scopes (administrator, site manager limited to S1, QHSE manager, auditor).
+ * sites in two countries, departments, documents, an incident classification, and four
+ * accounts showing the access scopes (administrator, site manager limited to S1, QHSE
+ * manager, auditor).
  *
  * Refused when NODE_ENV=production, before any query. Everything is written in one
  * transaction: a failure leaves nothing behind. Needs a connection of the OWNER role.
@@ -250,7 +319,7 @@ async function insertDemo(
       siteManagerRole,
       tenantId,
       SITE_MANAGER_ROLE.name,
-      'Gère l’organisation et les documents de son site.',
+      'Gère l’organisation, les documents et la classification des incidents de son site.',
     ],
   );
   for (const permission of SITE_MANAGER_ROLE.permissions) {
@@ -312,6 +381,26 @@ async function insertDemo(
     await audit('document.created', 'document', id);
   }
 
+  for (const value of CLASSIFICATION) {
+    const id = uuidv7();
+    await client.query(
+      `INSERT INTO incident_classification_values
+         (id, tenant_id, kind, code, labels, rank, site_id, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        id,
+        tenantId,
+        value.kind,
+        value.code,
+        JSON.stringify(value.labels),
+        value.rank,
+        value.site ? siteIds[value.site] : null,
+        administrator.id,
+      ],
+    );
+    await audit('incident_classification.value_created', 'incident_classification_value', id);
+  }
+
   return {
     tenant,
     accounts: [
@@ -325,6 +414,7 @@ async function insertDemo(
       sites: SITES.length,
       departments,
       documents: DOCUMENTS.length,
+      classificationValues: CLASSIFICATION.length,
     },
   };
 }

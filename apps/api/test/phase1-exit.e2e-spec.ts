@@ -136,6 +136,36 @@ describe('Phase 1 exit (lot P1-15)', () => {
       ]);
     });
 
+    it('seeds a "DÉMO" incident classification, with a value of its own on S1', async () => {
+      const values = await asTenant(
+        owner,
+        a.tenantId,
+        async () =>
+          (
+            await owner.query<{
+              kind: string;
+              code: string;
+              labels: Record<string, string>;
+              site: string | null;
+            }>(
+              `SELECT v.kind, v.code, v.labels, s.code AS site
+             FROM incident_classification_values v LEFT JOIN sites s ON s.id = v.site_id
+             ORDER BY v.kind, v.rank`,
+            )
+          ).rows,
+      );
+      expect(values.filter((value) => value.kind === 'EVENT_TYPE')).toHaveLength(6);
+      expect(values.filter((value) => value.kind === 'SEVERITY')).toHaveLength(5);
+      for (const value of values) {
+        expect(Object.keys(value.labels).sort()).toEqual(['en', 'fr']);
+        for (const label of Object.values(value.labels))
+          expect(label.startsWith(DEMO_LABEL)).toBe(true);
+      }
+      expect(values.filter((value) => value.site !== null)).toEqual([
+        expect.objectContaining({ code: 'SPILL', site: 'DEMO-S1' }),
+      ]);
+    });
+
     it('refuses to run when NODE_ENV=production, before sending any query', async () => {
       const sent: string[] = [];
       const recorder = {
@@ -198,6 +228,23 @@ describe('Phase 1 exit (lot P1-15)', () => {
       // A company contains S2 as well: it is not within a site scope.
       const companies = await as(token).get('/companies?status=all').expect(200);
       expect(companies.body).toMatchObject({ items: [], total: 0 });
+    });
+
+    it('the classification of S1 adds its own type; that of S2 is not reachable', async () => {
+      const resolved = await as(token)
+        .get(`/incident-classification/resolved?siteId=${a.sites['DEMO-S1'] ?? ''}`)
+        .expect(200);
+      const codes = (resolved.body as { code: string; origin: string }[]).map(
+        (value) => `${value.code}:${value.origin}`,
+      );
+      expect(codes).toContain('SPILL:site');
+      expect(codes).toContain('NEAR_MISS:tenant');
+      await as(token)
+        .get(`/incident-classification/resolved?siteId=${a.sites['DEMO-S2'] ?? ''}`)
+        .expect(404);
+      await as(token)
+        .get(`/incident-classification/resolved?siteId=${b.sites['DEMO-S1'] ?? ''}`)
+        .expect(404);
     });
 
     it('a record of S2, of the company above, or of tenant B answers as if it did not exist', async () => {
