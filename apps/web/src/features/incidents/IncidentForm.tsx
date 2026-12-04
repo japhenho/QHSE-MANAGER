@@ -136,8 +136,12 @@ export function IncidentForm({ incident: initial }: { incident?: IncidentView })
   const current = normalized(values);
   const changed = FIELDS.filter((field) => current[field] !== saved[field]);
   const dirty = changed.length > 0;
+  // A site alone (chosen for the user when there is only one) is not a declaration yet:
+  // no draft, and no number drawn, before something is typed.
+  const started =
+    incident !== undefined || FIELDS.some((field) => field !== 'siteId' && current[field] !== '');
 
-  const { blocker, allowNextNavigation } = useUnsavedChangesWarning(dirty || saving);
+  const { blocker, allowNextNavigation } = useUnsavedChangesWarning((dirty && started) || saving);
 
   /** Saves what changed and is valid; resolves with the saved draft (undefined on failure). */
   async function save(): Promise<IncidentView | undefined> {
@@ -196,7 +200,7 @@ export function IncidentForm({ incident: initial }: { incident?: IncidentView })
 
   // Autosave: a pause in typing saves the draft.
   useEffect(() => {
-    if (!dirty || !values.siteId) return;
+    if (!dirty || !started || !values.siteId) return;
     const timer = setTimeout(() => void save(), AUTOSAVE_DELAY_MS);
     return () => clearTimeout(timer);
     // `save` reads the latest state through a ref: it need not be a dependency.

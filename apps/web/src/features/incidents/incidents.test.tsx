@@ -278,6 +278,15 @@ describe('incident declaration', () => {
     expect(update?.idempotencyKey).not.toBe(creations[0]?.idempotencyKey);
   }, 15_000);
 
+  it('creates no draft while only the site is chosen', async () => {
+    const calls = stubApi();
+    renderApp('/incidents/new', { status: 'authenticated', identity: REPORTER });
+    const site = await screen.findByLabelText(inc.fields.site);
+    await waitFor(() => expect(site).toHaveValue(SITE_A.id));
+    await new Promise((resolve) => setTimeout(resolve, AUTOSAVE_DELAY_MS + 300));
+    expect(calls.some((entry) => entry.call === 'POST /incidents')).toBe(false);
+  });
+
   it('shows the missing fields and does not submit an incomplete draft', async () => {
     const calls = stubApi();
     const { user } = renderApp('/incidents/new', { status: 'authenticated', identity: REPORTER });
