@@ -205,6 +205,8 @@ describe('scopeArgs (barrier 1)', () => {
       'AuthSession',
       'CapaAction',
       'CapaEvidence',
+      'ChecklistTemplate',
+      'ChecklistTemplateVersion',
       'Company',
       'Department',
       'Document',

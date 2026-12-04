@@ -367,6 +367,43 @@ function riskMatrixRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const CK = 'checklists.e2e-spec.ts';
+const CK_CC1 = ref(CK, 'CC-1: a user of another tenant gets the answer of an unknown template');
+const CK_CC2 = ref(CK, 'CC-2: checklist routes need checklist:read or checklist:manage');
+const CK_SCOPE = ref(CK, 'scope: a holder of S1 neither sees nor changes a template of S2');
+const CK_READERS = ref(CK, 'a reader of S1 sees the tenant templates and S1’s, changes nothing');
+const CK_TENANT = ref(CK, 'a tenant template needs the permission on the whole tenant');
+const CK_SITES = ref(CK, 'a manager of S1 creates a template of S1, not of S2');
+const CK_PLACES = ref(CK, 'offers the tenant and the active sites of the caller’s scope');
+
+function checklistRoutes(): Record<string, EndpointReview> {
+  const read = scoped(PERMISSIONS.CHECKLIST_READ);
+  const manage = scoped(PERMISSIONS.CHECKLIST_MANAGE);
+  const base = '/api/v1/checklists';
+  const one = { isolation: [CK_CC1, CK_SCOPE], permission: [CK_CC2] };
+  return {
+    [`GET ${base}`]: {
+      access: read,
+      isolation: [CK_CC1, CK_SCOPE, CK_READERS],
+      permission: [CK_CC2],
+    },
+    [`GET ${base}/places`]: { access: manage, isolation: [CK_PLACES], permission: [CK_CC2] },
+    [`POST ${base}`]: {
+      access: manage,
+      isolation: [CK_CC1, CK_SITES, CK_TENANT],
+      permission: [CK_CC2],
+    },
+    [`GET ${base}/{id}`]: { access: read, ...one },
+    [`PATCH ${base}/{id}`]: { access: manage, ...one },
+    [`POST ${base}/{id}/transitions`]: { access: manage, ...one },
+    [`GET ${base}/{id}/history`]: { access: read, ...one },
+    [`POST ${base}/{id}/versions`]: { access: manage, ...one },
+    [`GET ${base}/{id}/versions/{versionId}`]: { access: read, ...one },
+    [`PATCH ${base}/{id}/versions/{versionId}`]: { access: manage, ...one },
+    [`POST ${base}/{id}/versions/{versionId}/transitions`]: { access: manage, ...one },
+  };
+}
+
 const RK = 'risks.e2e-spec.ts';
 const RK_CC1 = ref(RK, 'CC-1: a user of another tenant gets the answer of an unknown risk');
 const RK_CC2 = ref(RK, 'CC-2: risk routes need risk:read, risk:manage or risk:validate');
@@ -801,6 +838,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...capaRoutes(),
   ...riskMatrixRoutes(),
   ...riskRoutes(),
+  ...checklistRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

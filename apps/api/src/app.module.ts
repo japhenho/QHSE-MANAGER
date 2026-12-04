@@ -16,6 +16,7 @@ import { IncidentClassificationModule } from './incident-classification/incident
 import { IncidentsModule } from './incidents/incidents.module.js';
 import { CapaModule } from './capa/capa.module.js';
 import { RisksModule } from './risks/risks.module.js';
+import { ChecklistsModule } from './checklists/checklists.module.js';
 import { InvestigationsModule } from './investigations/investigations.module.js';
 import { UsersModule } from './users/users.module.js';
 import { OrganizationModule } from './organization/organization.module.js';
@@ -42,6 +43,7 @@ import { TenancyModule } from './tenancy/tenancy.module.js';
     InvestigationsModule,
     CapaModule,
     RisksModule,
+    ChecklistsModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: ApiExceptionFilter }],

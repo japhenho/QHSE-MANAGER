@@ -56,6 +56,8 @@ model Tenant {
   riskMatrixVersions           RiskMatrixVersion[]
   risks                        Risk[]
   riskAssessments              RiskAssessment[]
+  checklistTemplates           ChecklistTemplate[]
+  checklistTemplateVersions    ChecklistTemplateVersion[]
 
   @@map("tenants")
 }
@@ -106,6 +108,9 @@ model User {
   createdRiskMatrixVersions    RiskMatrixVersion[]           @relation("RiskMatrixVersionCreator")
   publishedRiskMatrixVersions  RiskMatrixVersion[]           @relation("RiskMatrixVersionPublisher")
   createdRisks                 Risk[]                        @relation("RiskCreator")
+  createdChecklists            ChecklistTemplate[]           @relation("ChecklistTemplateCreator")
+  createdChecklistVersions     ChecklistTemplateVersion[]    @relation("ChecklistVersionCreator")
+  publishedChecklistVersions   ChecklistTemplateVersion[]    @relation("ChecklistVersionPublisher")
   createdRiskAssessments       RiskAssessment[]              @relation("RiskAssessmentCreator")
   validatedRiskAssessments     RiskAssessment[]              @relation("RiskAssessmentValidator")
 

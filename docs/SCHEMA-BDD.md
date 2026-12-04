@@ -70,6 +70,13 @@ erDiagram
   users ||--o{ capa_evidence : "capa_evidence_tenant_id_created_by_fkey"
   stored_files ||--o{ capa_evidence : "capa_evidence_tenant_id_file_id_fkey"
   tenants ||--o{ capa_evidence : "capa_evidence_tenant_id_fkey"
+  users ||--o{ checklist_template_versions : "checklist_template_versions_tenant_id_created_by_fkey"
+  tenants ||--o{ checklist_template_versions : "checklist_template_versions_tenant_id_fkey"
+  users ||--o{ checklist_template_versions : "checklist_template_versions_tenant_id_published_by_fkey"
+  checklist_templates ||--o{ checklist_template_versions : "checklist_template_versions_tenant_id_template_id_fkey"
+  users ||--o{ checklist_templates : "checklist_templates_tenant_id_created_by_fkey"
+  tenants ||--o{ checklist_templates : "checklist_templates_tenant_id_fkey"
+  sites ||--o{ checklist_templates : "checklist_templates_tenant_id_site_id_fkey"
   tenants ||--o{ companies : "companies_tenant_id_fkey"
   tenants ||--o{ departments : "departments_tenant_id_fkey"
   sites ||--o{ departments : "departments_tenant_id_site_id_fkey"
@@ -304,6 +311,72 @@ Contraintes, index uniques et déclencheurs :
 - `capa_evidence_pkey` : `PRIMARY KEY (id)`
 - `capa_evidence_tenant_id_file_id_key` : `CREATE UNIQUE INDEX capa_evidence_tenant_id_file_id_key ON public.capa_evidence USING btree (tenant_id, file_id)`
 - déclencheur `capa_evidence_guard` → `capa_evidence_guard()`
+
+### `checklist_template_versions`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `template_id` | uuid | non |  |
+| `number` | integer | non |  |
+| `status` | checklist_version_status | non | `'DRAFT'::checklist_version_status` |
+| `definition` | jsonb | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `published_by` | uuid | oui |  |
+| `published_at` | timestamp(3) with time zone | oui |  |
+| `retired_at` | timestamp(3) with time zone | oui |  |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `checklist_template_versions_definition_check` : `CHECK (((jsonb_typeof(definition) = 'object'::text) AND (jsonb_typeof((definition -> 'sections'::text)) = 'array'::text)))`
+- `checklist_template_versions_number_check` : `CHECK ((number >= 1))`
+- `checklist_template_versions_published_check` : `CHECK ((((status = 'DRAFT'::checklist_version_status) = (published_at IS NULL)) AND ((published_at IS NULL) = (published_by IS NULL))))`
+- `checklist_template_versions_retired_check` : `CHECK (((status = 'RETIRED'::checklist_version_status) = (retired_at IS NOT NULL)))`
+- `checklist_template_versions_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `checklist_template_versions_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `checklist_template_versions_tenant_id_published_by_fkey` : `FOREIGN KEY (tenant_id, published_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `checklist_template_versions_tenant_id_template_id_fkey` : `FOREIGN KEY (tenant_id, template_id) REFERENCES checklist_templates(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `checklist_template_versions_pkey` : `PRIMARY KEY (id)`
+- `checklist_template_versions_one_draft_idx` : `CREATE UNIQUE INDEX checklist_template_versions_one_draft_idx ON public.checklist_template_versions USING btree (template_id) WHERE (status = 'DRAFT'::checklist_version_status)`
+- `checklist_template_versions_one_published_idx` : `CREATE UNIQUE INDEX checklist_template_versions_one_published_idx ON public.checklist_template_versions USING btree (template_id) WHERE (status = 'PUBLISHED'::checklist_version_status)`
+- `checklist_template_versions_template_id_number_key` : `CREATE UNIQUE INDEX checklist_template_versions_template_id_number_key ON public.checklist_template_versions USING btree (template_id, number)`
+- `checklist_template_versions_tenant_id_id_key` : `CREATE UNIQUE INDEX checklist_template_versions_tenant_id_id_key ON public.checklist_template_versions USING btree (tenant_id, id)`
+- déclencheur `checklist_template_versions_guard` → `checklist_template_versions_guard()`
+
+### `checklist_templates`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | character varying(32) | non |  |
+| `status` | checklist_status | non | `'ACTIVE'::checklist_status` |
+| `site_id` | uuid | oui |  |
+| `title` | jsonb | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `checklist_templates_archived_check` : `CHECK (((status = 'ARCHIVED'::checklist_status) = (archived_at IS NOT NULL)))`
+- `checklist_templates_title_check` : `CHECK ((jsonb_typeof(title) = 'object'::text))`
+- `checklist_templates_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `checklist_templates_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `checklist_templates_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `checklist_templates_pkey` : `PRIMARY KEY (id)`
+- `checklist_templates_tenant_id_number_key` : `CREATE UNIQUE INDEX checklist_templates_tenant_id_number_key ON public.checklist_templates USING btree (tenant_id, number)`
+- déclencheur `checklist_templates_guard` → `checklist_templates_guard()`
 
 ### `companies`
 

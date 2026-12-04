@@ -64,6 +64,7 @@ model Site {
   capaActions                  CapaAction[]
   riskMatrices                 RiskMatrix[]
   risks                        Risk[]
+  checklistTemplates           ChecklistTemplate[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])

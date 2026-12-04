@@ -52,6 +52,8 @@ export const TENANT_SCOPE: Readonly<Record<Prisma.ModelName, ScopeRule>> = {
   InvestigationMember: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   CapaAction: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   CapaEvidence: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
+  ChecklistTemplate: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
+  ChecklistTemplateVersion: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   Risk: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   RiskAssessment: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   RiskMatrix: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },

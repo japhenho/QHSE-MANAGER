@@ -1,0 +1,75 @@
+// Checklist templates (lot P2-10). Row-Level Security and integrity triggers are written in
+// SQL inside the migration.
+
+enum ChecklistStatus {
+  ACTIVE
+  ARCHIVED
+
+  @@map("checklist_status")
+}
+
+enum ChecklistVersionStatus {
+  DRAFT
+  PUBLISHED
+  RETIRED
+
+  @@map("checklist_version_status")
+}
+
+/// A checklist template of the whole tenant (no site) or of one site. Never deleted
+/// (trigger); archived and restored through transitions.
+model ChecklistTemplate {
+  id         String          @id @db.Uuid
+  tenantId   String          @map("tenant_id") @db.Uuid
+  /// `CHK-0001`, drawn by the server.
+  number     String          @db.VarChar(32)
+  status     ChecklistStatus @default(ACTIVE)
+  siteId     String?         @map("site_id") @db.Uuid
+  /// Title in every supported language, validated by `localizedLabelsSchema`.
+  title      Json            @db.JsonB
+  createdBy  String          @map("created_by") @db.Uuid
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt DateTime?       @map("archived_at") @db.Timestamptz(3)
+  /// Bumped with every change and every new version: numbering versions is serialised here.
+  version    Int             @default(1)
+
+  tenant   Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site     Site?                      @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  creator  User                       @relation("ChecklistTemplateCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  versions ChecklistTemplateVersion[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@map("checklist_templates")
+}
+
+/// A version of a template. A draft changes; a published or retired version never does
+/// (trigger). At most one draft and one published version per template (partial unique
+/// indexes written in SQL).
+model ChecklistTemplateVersion {
+  id          String                 @id @db.Uuid
+  tenantId    String                 @map("tenant_id") @db.Uuid
+  templateId  String                 @map("template_id") @db.Uuid
+  /// 1, 2, 3… within the template, drawn by the server.
+  number      Int
+  status      ChecklistVersionStatus @default(DRAFT)
+  /// Sections and control points, validated by `checklistDefinitionSchema` (packages/shared).
+  definition  Json                   @db.JsonB
+  createdBy   String                 @map("created_by") @db.Uuid
+  createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  publishedBy String?                @map("published_by") @db.Uuid
+  publishedAt DateTime?              @map("published_at") @db.Timestamptz(3)
+  retiredAt   DateTime?              @map("retired_at") @db.Timestamptz(3)
+  version     Int                    @default(1)
+
+  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  template  ChecklistTemplate @relation(fields: [tenantId, templateId], references: [tenantId, id], onDelete: Restrict)
+  creator   User              @relation("ChecklistVersionCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  publisher User?             @relation("ChecklistVersionPublisher", fields: [tenantId, publishedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([templateId, number])
+  @@map("checklist_template_versions")
+}
