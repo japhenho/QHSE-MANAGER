@@ -8,6 +8,9 @@ import {
   organizationCodeSchema,
   PERMISSIONS,
   type PermissionKey,
+  riskMatrixDefinitionSchema,
+  riskMatrixGaps,
+  type RiskMatrixDefinition,
   todayIn,
 } from '@qhse/shared';
 import type pg from 'pg';
@@ -56,6 +59,7 @@ export interface DemoSeedResult {
     classificationValues: number;
     incidents: number;
     capaActions: number;
+    riskMatrices: number;
   };
 }
 
@@ -251,12 +255,50 @@ const CAPA_ACTION = {
   dueInDays: 14,
 } as const;
 
+/**
+ * The tenant's risk matrix (P2-08): 5 × 5, four levels, published. Provisional content to be
+ * validated by the client (D-04): every label says so.
+ */
+const RISK_SCALE = (fr: string[], en: string[]) =>
+  fr.map((label, index) => ({
+    labels: { fr: `${DEMO_LABEL} ${label}`, en: `DEMO ${en[index] ?? ''}` },
+  }));
+const RISK_MATRIX: RiskMatrixDefinition = riskMatrixDefinitionSchema.parse({
+  likelihood: RISK_SCALE(
+    ['Très improbable', 'Improbable', 'Possible', 'Probable', 'Quasi certain'],
+    ['Very unlikely', 'Unlikely', 'Possible', 'Likely', 'Almost certain'],
+  ),
+  severity: RISK_SCALE(
+    ['Négligeable', 'Mineure', 'Modérée', 'Majeure', 'Catastrophique'],
+    ['Negligible', 'Minor', 'Moderate', 'Major', 'Catastrophic'],
+  ),
+  levels: [
+    ['LOW', 'Faible — à valider', 'Low — to be validated', 'green', false],
+    ['MEDIUM', 'Moyen — à valider', 'Medium — to be validated', 'yellow', false],
+    ['HIGH', 'Élevé — à valider', 'High — to be validated', 'orange', true],
+    ['CRITICAL', 'Critique — à valider', 'Critical — to be validated', 'red', true],
+  ].map(([code, fr, en, color, requiresMeasures]) => ({
+    code,
+    labels: { fr: `${DEMO_LABEL} ${String(fr)}`, en: `DEMO ${String(en)}` },
+    color,
+    requiresMeasures,
+  })),
+  grid: Array.from({ length: 5 }, (_, l) =>
+    Array.from({ length: 5 }, (_, s) => {
+      const score = (l + 1) * (s + 1);
+      return score <= 4 ? 'LOW' : score <= 9 ? 'MEDIUM' : score <= 15 ? 'HIGH' : 'CRITICAL';
+    }),
+  ),
+});
+if (riskMatrixGaps(RISK_MATRIX).length > 0)
+  throw new Error('The demonstration matrix is incomplete');
+
 const VIA = JSON.stringify({ via: 'demo-seed' });
 
 /**
  * Creates a demonstration tenant, labelled "DÉMO" in every name: two companies, three
  * sites in two countries, departments, documents, an incident classification, two
- * incidents, a corrective action, and four accounts showing the access scopes (administrator, site manager limited to S1, QHSE
+ * incidents, a corrective action, a published risk matrix, and four accounts showing the access scopes (administrator, site manager limited to S1, QHSE
  * manager, auditor).
  *
  * Refused when NODE_ENV=production, before any query. Everything is written in one
@@ -530,6 +572,49 @@ async function insertDemo(
   );
   await audit('capa.created', 'capa', capaId);
 
+  // The tenant's matrix, written as a draft and then published, as the API does.
+  const matrixId = uuidv7();
+  const matrixVersionId = uuidv7();
+  await client.query(
+    `INSERT INTO risk_matrices (id, tenant_id, site_id, created_by) VALUES ($1, $2, NULL, $3)`,
+    [matrixId, tenantId, qhseManager.id],
+  );
+  await client.query(
+    `INSERT INTO risk_matrix_versions (id, tenant_id, matrix_id, number, status, definition, created_by)
+     VALUES ($1, $2, $3, 1, 'DRAFT', $4, $5)`,
+    [matrixVersionId, tenantId, matrixId, JSON.stringify(RISK_MATRIX), qhseManager.id],
+  );
+  await client.query(
+    `UPDATE risk_matrix_versions
+        SET status = 'PUBLISHED', published_by = $2, published_at = now(), version = version + 1
+      WHERE id = $1`,
+    [matrixVersionId, qhseManager.id],
+  );
+  const matrixMetadata = JSON.stringify({
+    via: 'demo-seed',
+    versionId: matrixVersionId,
+    versionNumber: 1,
+  });
+  for (const [action, transition] of [
+    ['risk_matrix.created', null],
+    ['risk_matrix.version_published', ['DRAFT', 'PUBLISHED']],
+  ] as const) {
+    await client.query(
+      `INSERT INTO audit_events
+         (id, tenant_id, actor_type, action, resource_type, resource_id, from_status, to_status, metadata)
+       VALUES ($1, $2, 'SYSTEM', $3, 'risk_matrix', $4, $5, $6, $7)`,
+      [
+        uuidv7(),
+        tenantId,
+        action,
+        matrixId,
+        transition?.[0] ?? null,
+        transition?.[1] ?? null,
+        matrixMetadata,
+      ],
+    );
+  }
+
   return {
     tenant,
     accounts: [
@@ -546,6 +631,7 @@ async function insertDemo(
       classificationValues: CLASSIFICATION.length,
       incidents: INCIDENTS.length,
       capaActions: 1,
+      riskMatrices: 1,
     },
   };
 }

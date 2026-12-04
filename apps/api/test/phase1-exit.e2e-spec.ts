@@ -1,3 +1,4 @@
+import { riskMatrixGaps, type RiskMatrixDefinition } from '@qhse/shared';
 import type pg from 'pg';
 import request from 'supertest';
 import { hashPassword } from '../src/auth/password.service.js';
@@ -201,6 +202,40 @@ describe('Phase 1 exit (lot P1-15)', () => {
         { action: 'incident.created', from_status: null },
         { action: 'incident.submitted', from_status: 'DRAFT' },
         { action: 'incident.submitted', from_status: 'DRAFT' },
+      ]);
+    });
+
+    it('seeds a published "DÉMO" risk matrix for the whole tenant, audited', async () => {
+      const seeded = await asTenant(owner, a.tenantId, async () => {
+        const versions = await owner.query<{
+          site_id: string | null;
+          number: number;
+          status: string;
+          definition: RiskMatrixDefinition;
+        }>(
+          `SELECT m.site_id, v.number, v.status, v.definition
+             FROM risk_matrix_versions v JOIN risk_matrices m ON m.id = v.matrix_id`,
+        );
+        const events = await owner.query<{ action: string; to_status: string | null }>(
+          `SELECT action, to_status FROM audit_events WHERE resource_type = 'risk_matrix'
+            ORDER BY action`,
+        );
+        return { versions: versions.rows, events: events.rows };
+      });
+      expect(seeded.versions.map((row) => [row.site_id, row.number, row.status])).toEqual([
+        [null, 1, 'PUBLISHED'],
+      ]);
+      const definition = seeded.versions[0]?.definition;
+      if (!definition) throw new Error('no matrix');
+      expect(riskMatrixGaps(definition)).toEqual([]);
+      expect([definition.likelihood.length, definition.severity.length]).toEqual([5, 5]);
+      for (const level of definition.levels) {
+        expect(level.labels.fr.startsWith(DEMO_LABEL)).toBe(true);
+        expect(level.labels.fr).toContain('à valider');
+      }
+      expect(seeded.events).toEqual([
+        { action: 'risk_matrix.created', to_status: null },
+        { action: 'risk_matrix.version_published', to_status: 'PUBLISHED' },
       ]);
     });
 
