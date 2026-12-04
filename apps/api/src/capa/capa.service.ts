@@ -1,0 +1,538 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import {
+  CAPA_NUMBER_DEFAULTS,
+  CAPA_PENDING_STATUSES,
+  CAPA_STATUSES,
+  type CapaAssignmentRequest,
+  type CapaErrorReason,
+  type CapaHistoryEntry,
+  type CapaListQuery,
+  type CapaPerson,
+  type CapaPriority,
+  type CapaSite,
+  type CapaSourceType,
+  type CapaStatus,
+  type CapaSummary,
+  type CapaTransitionRequest,
+  type CapaType,
+  type CapaView,
+  type CreateCapaRequest,
+  ERROR_CODES,
+  isOverdue,
+  type Paginated,
+  PERMISSIONS,
+  todayIn,
+  type UpdateCapaRequest,
+} from '@qhse/shared';
+import { AuditService } from '../audit/index.js';
+import type { Actor } from '../auth/access.decorators.js';
+import { Clock } from '../common/clock.js';
+import { AppException } from '../common/errors/app.exception.js';
+import { IncidentsService } from '../incidents/incidents.service.js';
+import { NumberingService } from '../numbering/numbering.service.js';
+import { activeHoldersOn, loadGrants, type SiteLocation } from '../rbac/access-scope.js';
+import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
+import { CAPA_WORKFLOW } from './capa.workflow.js';
+
+const READ = PERMISSIONS.CAPA_READ;
+const MANAGE = PERMISSIONS.CAPA_MANAGE;
+const UNIQUE_VIOLATION = 'P2002';
+const HISTORY_LIMIT = 500;
+const CANDIDATE_LIMIT = 500;
+const SITE_LIMIT = 500;
+
+const notFound = (what: string) => new AppException(ERROR_CODES.NOT_FOUND, `${what} not found`);
+const failure = (
+  reason: CapaErrorReason,
+  message: string,
+  status: HttpStatus.CONFLICT | HttpStatus.BAD_REQUEST = HttpStatus.CONFLICT,
+) =>
+  new AppException(
+    status === HttpStatus.CONFLICT ? ERROR_CODES.CONFLICT : ERROR_CODES.BAD_REQUEST,
+    message,
+    { status, details: { reason } },
+  );
+const forbidden = (message: string) => new AppException(ERROR_CODES.FORBIDDEN, message);
+const idTaken = () => failure('id_taken', 'This identifier is already used');
+const stale = () => failure('stale_version', 'The action was modified meanwhile; reload it');
+const isUniqueViolation = (error: unknown) =>
+  (error as { code?: string }).code === UNIQUE_VIOLATION;
+const asStatus = (value: string | null): CapaStatus | null =>
+  value !== null && (CAPA_STATUSES as readonly string[]).includes(value)
+    ? (value as CapaStatus)
+    : null;
+
+/** A `date` column holds the day at UTC midnight. */
+const toDay = (date: Date) => date.toISOString().slice(0, 10);
+const fromDay = (day: string) => new Date(`${day}T00:00:00.000Z`);
+
+const PERSON = { select: { id: true, email: true } } as const;
+const INCLUDE = {
+  site: {
+    select: { name: true, timeZone: true, companyId: true, company: { select: { name: true } } },
+  },
+  owner: PERSON,
+  creator: PERSON,
+} as const;
+
+interface CapaRow {
+  id: string;
+  number: string;
+  status: CapaStatus;
+  type: CapaType;
+  priority: CapaPriority;
+  title: string;
+  description: string | null;
+  siteId: string;
+  ownerId: string;
+  dueDate: Date;
+  sourceType: CapaSourceType | null;
+  sourceId: string | null;
+  sourceReference: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  startedAt: Date | null;
+  version: number;
+  site: { name: string; timeZone: string; companyId: string; company: { name: string } };
+  owner: CapaPerson;
+  creator: CapaPerson;
+}
+
+interface SiteRow {
+  id: string;
+  companyId: string;
+  timeZone: string;
+  archivedAt: Date | null;
+}
+
+const locationOf = (row: { siteId: string; site: { companyId: string } }): SiteLocation => ({
+  id: row.siteId,
+  companyId: row.site.companyId,
+});
+
+/**
+ * Corrective and preventive actions (lot P2-06).
+ *
+ * An action is located on a site: whoever holds `capa:read` or `capa:manage` there sees
+ * it; elsewhere it does not exist (404). `capa:manage` on the site creates it, describes
+ * it and assigns it — a change of owner or due date always with a reason. Its owner, who
+ * reads the actions of the site, starts it. An action from an incident is checked by the
+ * incidents module (`IncidentsService.actionSource`): this module never reads another
+ * module's tables. Late or not is decided here, on the clocks of the action's site.
+ */
+@Injectable()
+export class CapaService {
+  constructor(
+    private readonly db: TenantDatabase,
+    private readonly audit: AuditService,
+    private readonly clock: Clock,
+    private readonly numbering: NumberingService,
+    private readonly incidents: IncidentsService,
+  ) {}
+
+  list(actor: Actor, query: CapaListQuery): Promise<Paginated<CapaSummary>> {
+    return this.db.run(async (tx) => {
+      const where = {
+        AND: [
+          this.visibleTo(actor),
+          query.status ? { status: query.status } : {},
+          query.priority ? { priority: query.priority } : {},
+          query.siteId ? { siteId: query.siteId } : {},
+          query.mine ? { ownerId: actor.userId } : {},
+          query.sourceType && query.sourceId
+            ? { sourceType: query.sourceType, sourceId: query.sourceId }
+            : {},
+          query.overdue ? await this.overdueFilter(tx) : {},
+          query.search
+            ? {
+                OR: [
+                  { number: { contains: query.search, mode: 'insensitive' as const } },
+                  { title: { contains: query.search, mode: 'insensitive' as const } },
+                ],
+              }
+            : {},
+        ],
+      };
+      const [rows, total] = await Promise.all([
+        tx.capaAction.findMany({
+          where,
+          include: INCLUDE,
+          orderBy: [{ [query.sort]: query.order }, { number: 'asc' as const }],
+          skip: (query.page - 1) * query.pageSize,
+          take: query.pageSize,
+        }),
+        tx.capaAction.count({ where }),
+      ]);
+      const now = this.clock.now();
+      return {
+        items: rows.map((row) => this.toSummary(row, now)),
+        page: query.page,
+        pageSize: query.pageSize,
+        total,
+      };
+    });
+  }
+
+  get(actor: Actor, id: string): Promise<CapaView> {
+    return this.db.run(async (tx) => this.toView(actor, await this.requireVisible(tx, actor, id)));
+  }
+
+  /** Active sites where the caller may create actions, by name. */
+  creationSites(actor: Actor): Promise<CapaSite[]> {
+    return this.db.run(async (tx) => {
+      const sites = await tx.site.findMany({
+        where: { AND: [{ archivedAt: null }, actor.scopeOf(MANAGE).siteFilter()] },
+        select: { id: true, name: true, timeZone: true, company: { select: { name: true } } },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        take: SITE_LIMIT,
+      });
+      return sites.map((site) => ({
+        id: site.id,
+        name: site.name,
+        companyName: site.company.name,
+        timeZone: site.timeZone,
+      }));
+    });
+  }
+
+  /** Who may own an action of a site: active accounts that read the site's actions. */
+  ownerCandidates(actor: Actor, siteId: string): Promise<CapaPerson[]> {
+    return this.db.run(async (tx) => {
+      const site = await this.requireManagedSite(tx, actor, siteId);
+      return activeHoldersOn(tx, READ, site, CANDIDATE_LIMIT);
+    });
+  }
+
+  create(actor: Actor, input: CreateCapaRequest): Promise<CapaView> {
+    const { id: clientId } = input;
+    return this.db.run(async (tx) => {
+      if (clientId) {
+        const existing = await tx.capaAction.findUnique({ where: { id: clientId } });
+        if (existing) {
+          // A retried creation (lost answer) gives the same action back to its author.
+          if (existing.createdBy !== actor.userId) throw idTaken();
+          return this.toView(actor, await this.requireVisible(tx, actor, existing.id));
+        }
+      }
+
+      let site: SiteRow;
+      let source: { type: CapaSourceType; id: string; reference: string } | null = null;
+      if (input.source) {
+        // The incidents module decides what the caller sees: unknown, outside their
+        // scope or a draft → 404 from there.
+        const incident = await this.incidents.actionSource(actor, input.source.id);
+        if (incident.settled) throw failure('source_closed', 'The incident is closed');
+        site = await this.requireSite(tx, incident.siteId);
+        if (!actor.scopeOf(MANAGE).coversSite(site)) {
+          throw forbidden('Creating actions needs capa:manage on the site of the incident');
+        }
+        source = { type: input.source.type, id: incident.id, reference: incident.number };
+      } else {
+        site = await this.requireManagedSite(tx, actor, input.siteId ?? '');
+      }
+      if (site.archivedAt !== null) throw failure('site_archived', 'The site is archived');
+      this.assertFutureOrToday(input.dueDate, site.timeZone);
+      await this.assertOwner(tx, input.ownerId, site);
+
+      const id = clientId ?? uuidv7();
+      const number = await this.numbering.next(tx, 'capa', CAPA_NUMBER_DEFAULTS);
+      try {
+        await tx.capaAction.create({
+          data: {
+            id,
+            tenantId: actor.tenantId,
+            number,
+            type: input.type,
+            priority: input.priority,
+            title: input.title,
+            description: input.description ?? null,
+            siteId: site.id,
+            ownerId: input.ownerId,
+            dueDate: fromDay(input.dueDate),
+            sourceType: source?.type ?? null,
+            sourceId: source?.id ?? null,
+            sourceReference: source?.reference ?? null,
+            createdBy: actor.userId,
+          },
+        });
+      } catch (error) {
+        // Identifier used in another tenant (invisible here) or by a concurrent creation.
+        if (clientId && isUniqueViolation(error)) throw idTaken();
+        throw error;
+      }
+      await this.audit.record(tx, {
+        action: 'capa.created',
+        resource: { type: 'capa', id },
+        metadata: {
+          number,
+          siteId: site.id,
+          type: input.type,
+          priority: input.priority,
+          ownerId: input.ownerId,
+          dueDate: input.dueDate,
+          source,
+        },
+      });
+      return this.toView(actor, await this.requireVisible(tx, actor, id));
+    });
+  }
+
+  /** What describes the action. The priority is audited before and after. */
+  update(actor: Actor, id: string, input: UpdateCapaRequest): Promise<CapaView> {
+    return this.db.run(async (tx) => {
+      const row = await this.requireManaged(tx, actor, id);
+      if (row.version !== input.version) throw stale();
+      const { version, ...fields } = input;
+      const changed = Object.fromEntries(
+        Object.entries(fields).filter(
+          ([key, value]) => value !== undefined && row[key as keyof typeof fields] !== value,
+        ),
+      ) as Omit<UpdateCapaRequest, 'version'>;
+      const { count } = await tx.capaAction.updateMany({
+        where: { id, version },
+        data: { ...changed, version: { increment: 1 } },
+      });
+      if (count === 0) throw stale();
+      await this.audit.record(tx, {
+        action: 'capa.updated',
+        resource: { type: 'capa', id },
+        metadata: {
+          number: row.number,
+          fields: Object.keys(changed).sort(),
+          ...(changed.priority === undefined
+            ? {}
+            : { priority: { before: row.priority, after: changed.priority } }),
+          ...(changed.type === undefined
+            ? {}
+            : { type: { before: row.type, after: changed.type } }),
+        },
+      });
+      return this.toView(actor, await this.requireVisible(tx, actor, id));
+    });
+  }
+
+  /** Owner and due date, with a reason, audited before and after. */
+  reassign(actor: Actor, id: string, input: CapaAssignmentRequest): Promise<CapaView> {
+    return this.db.run(async (tx) => {
+      const row = await this.requireManaged(tx, actor, id);
+      if (row.version !== input.version) throw stale();
+      const before = { ownerId: row.ownerId, dueDate: toDay(row.dueDate) };
+      if (input.dueDate !== before.dueDate) {
+        this.assertFutureOrToday(input.dueDate, row.site.timeZone);
+      }
+      if (input.ownerId !== before.ownerId) {
+        await this.assertOwner(tx, input.ownerId, locationOf(row));
+      }
+      const { count } = await tx.capaAction.updateMany({
+        where: { id, version: input.version },
+        data: {
+          ownerId: input.ownerId,
+          dueDate: fromDay(input.dueDate),
+          version: { increment: 1 },
+        },
+      });
+      if (count === 0) throw stale();
+      await this.audit.record(tx, {
+        action: 'capa.reassigned',
+        resource: { type: 'capa', id },
+        // The status does not change; the transition carries the reason to the journal.
+        transition: { from: row.status, to: row.status, reason: input.reason },
+        metadata: {
+          number: row.number,
+          before,
+          after: { ownerId: input.ownerId, dueDate: input.dueDate },
+        },
+      });
+      return this.toView(actor, await this.requireVisible(tx, actor, id));
+    });
+  }
+
+  transition(actor: Actor, id: string, input: CapaTransitionRequest): Promise<CapaView> {
+    return this.db.run(async (tx) => {
+      const row = await this.requireVisible(tx, actor, id);
+      const location = locationOf(row);
+      const rule = CAPA_WORKFLOW.authorize({
+        from: row.status,
+        action: input.action,
+        reason: input.reason,
+        context: { isOwner: row.ownerId === actor.userId },
+        holds: (permission) => actor.scopeOf(permission).coversSite(location),
+      });
+      if (row.version !== input.version) throw stale();
+      const { count } = await tx.capaAction.updateMany({
+        where: { id, version: input.version, status: rule.from },
+        data: {
+          status: rule.to,
+          ...(rule.to === 'IN_PROGRESS' ? { startedAt: this.clock.now() } : {}),
+          version: { increment: 1 },
+        },
+      });
+      if (count === 0) throw stale();
+      await this.audit.record(
+        tx,
+        CAPA_WORKFLOW.auditEntry(rule, { type: 'capa', id }, input.reason, {
+          number: row.number,
+          siteId: row.siteId,
+        }),
+      );
+      return this.toView(actor, await this.requireVisible(tx, actor, id));
+    });
+  }
+
+  /** What happened to an action, oldest first, read from the audit log. */
+  history(actor: Actor, id: string): Promise<CapaHistoryEntry[]> {
+    return this.db.run(async (tx) => {
+      await this.requireVisible(tx, actor, id);
+      const events = await tx.auditEvent.findMany({
+        where: { resourceType: 'capa', resourceId: id },
+        orderBy: [{ occurredAt: 'asc' }, { id: 'asc' }],
+        include: { actor: { select: { email: true } } },
+        take: HISTORY_LIMIT,
+      });
+      return events.map((event) => ({
+        id: event.id,
+        occurredAt: event.occurredAt.toISOString(),
+        action: event.action,
+        actorEmail: event.actor?.email ?? null,
+        fromStatus: asStatus(event.fromStatus),
+        toStatus: asStatus(event.toStatus),
+        reason: event.reason,
+      }));
+    });
+  }
+
+  // ---------------------------------------------------------------- rules
+
+  /** Actions seen by a caller: those of the sites where they read or manage actions. */
+  private visibleTo(actor: Actor): object {
+    return {
+      OR: [READ, MANAGE].map((permission) => ({
+        site: { is: actor.scopeOf(permission).siteFilter() },
+      })),
+    };
+  }
+
+  /**
+   * Late actions: still to be done, due before today — today being, for each time zone
+   * of the tenant's sites, the date on that zone's clocks.
+   */
+  private async overdueFilter(tx: TenantTransaction): Promise<object> {
+    const zones = await tx.site.findMany({ select: { timeZone: true }, distinct: ['timeZone'] });
+    const now = this.clock.now();
+    return {
+      status: { in: [...CAPA_PENDING_STATUSES] },
+      OR: zones.map(({ timeZone }) => ({
+        site: { is: { timeZone } },
+        dueDate: { lt: fromDay(todayIn(timeZone, now)) },
+      })),
+    };
+  }
+
+  /** A due date is never set in the past of the site's calendar. */
+  private assertFutureOrToday(dueDate: string, timeZone: string): void {
+    if (dueDate < todayIn(timeZone, this.clock.now())) {
+      throw failure('due_date_past', 'The due date is over', HttpStatus.BAD_REQUEST);
+    }
+  }
+
+  /** The owner is an active account that reads the actions of the site. */
+  private async assertOwner(tx: TenantTransaction, ownerId: string, site: SiteLocation) {
+    const user = await tx.user.findFirst({
+      where: { id: ownerId, status: 'ACTIVE', archivedAt: null },
+      select: { id: true },
+    });
+    const grants = user ? await loadGrants(tx, user.id) : undefined;
+    if (!grants?.scopeOf(READ).coversSite(site)) {
+      throw failure(
+        'owner_unavailable',
+        'The owner must be an active account that reads the actions of the site',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  // -------------------------------------------------------------- reading
+
+  private async requireSite(tx: TenantTransaction, siteId: string): Promise<SiteRow> {
+    const site = await tx.site.findFirst({
+      where: { id: siteId },
+      select: { id: true, companyId: true, timeZone: true, archivedAt: true },
+    });
+    if (!site) throw notFound('Site');
+    return site;
+  }
+
+  /** A site where the caller manages actions; elsewhere, the answer of an unknown site. */
+  private async requireManagedSite(
+    tx: TenantTransaction,
+    actor: Actor,
+    siteId: string,
+  ): Promise<SiteRow> {
+    const site = await tx.site.findFirst({
+      where: { AND: [{ id: siteId }, actor.scopeOf(MANAGE).siteFilter()] },
+      select: { id: true, companyId: true, timeZone: true, archivedAt: true },
+    });
+    if (!site) throw notFound('Site');
+    return site;
+  }
+
+  private async requireVisible(tx: TenantTransaction, actor: Actor, id: string): Promise<CapaRow> {
+    const row = await tx.capaAction.findFirst({
+      where: { AND: [{ id }, this.visibleTo(actor)] },
+      include: INCLUDE,
+    });
+    if (!row) throw notFound('Action');
+    return row;
+  }
+
+  /** An action the caller sees and manages; seen but not managed: 403. */
+  private async requireManaged(tx: TenantTransaction, actor: Actor, id: string): Promise<CapaRow> {
+    const row = await this.requireVisible(tx, actor, id);
+    if (!actor.scopeOf(MANAGE).coversSite(locationOf(row))) {
+      throw forbidden('Changing an action needs capa:manage on its site');
+    }
+    return row;
+  }
+
+  private toSummary(row: CapaRow, now: Date): CapaSummary {
+    const dueDate = toDay(row.dueDate);
+    return {
+      id: row.id,
+      number: row.number,
+      status: row.status,
+      type: row.type,
+      priority: row.priority,
+      title: row.title,
+      siteId: row.siteId,
+      siteName: row.site.name,
+      siteTimeZone: row.site.timeZone,
+      owner: row.owner,
+      dueDate,
+      overdue: isOverdue({ status: row.status, dueDate }, row.site.timeZone, now),
+      source:
+        row.sourceType && row.sourceId && row.sourceReference
+          ? { type: row.sourceType, id: row.sourceId, reference: row.sourceReference }
+          : null,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  }
+
+  private toView(actor: Actor, row: CapaRow): CapaView {
+    const location = locationOf(row);
+    return {
+      ...this.toSummary(row, this.clock.now()),
+      description: row.description,
+      companyName: row.site.company.name,
+      createdBy: row.creator,
+      startedAt: row.startedAt?.toISOString() ?? null,
+      version: row.version,
+      availableActions: CAPA_WORKFLOW.available(
+        row.status,
+        { isOwner: row.ownerId === actor.userId },
+        (permission) => actor.scopeOf(permission).coversSite(location),
+      ),
+      canManage: actor.scopeOf(MANAGE).coversSite(location),
+    };
+  }
+}

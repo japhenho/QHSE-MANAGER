@@ -1,0 +1,84 @@
+import { CAPA_ACTIONS_REQUIRING_REASON, type CapaAction, type CapaStatus } from '@qhse/shared';
+import { AppException } from '../common/errors/app.exception.js';
+import { CAPA_WORKFLOW, type CapaTransitionContext } from './capa.workflow.js';
+
+/** The expected table, written out: any difference with the module fails. */
+const EXPECTED: Record<string, { to: CapaStatus; permission: string | null; reason: boolean }> = {
+  'OPEN:start': { to: 'IN_PROGRESS', permission: null, reason: false },
+};
+
+const owner: CapaTransitionContext = { isOwner: true };
+
+function refusal(
+  from: CapaStatus,
+  action: CapaAction,
+  extra: Partial<{
+    context: CapaTransitionContext;
+    holds: () => boolean;
+    reason: string | undefined;
+  }> = {},
+): unknown {
+  try {
+    CAPA_WORKFLOW.authorize({
+      from,
+      action,
+      reason: 'motif',
+      context: owner,
+      holds: () => true,
+      ...extra,
+    });
+    return undefined;
+  } catch (error) {
+    if (!(error instanceof AppException)) throw error;
+    return { status: error.getStatus(), ...(error.details as object) };
+  }
+}
+
+describe('CAPA state machine (lot P2-06)', () => {
+  const cells = CAPA_WORKFLOW.states.flatMap((from) =>
+    CAPA_WORKFLOW.actions.map((action) => ({ from, action })),
+  );
+
+  it.each(cells)('$from × $action is exactly as the table says', ({ from, action }) => {
+    const expected = EXPECTED[`${from}:${action}`];
+    const rule = CAPA_WORKFLOW.rule(from, action);
+    if (!expected) {
+      expect(rule).toBeUndefined();
+      expect(refusal(from, action)).toEqual({ status: 409, reason: 'transition_not_allowed' });
+      return;
+    }
+    expect(rule).toMatchObject({
+      to: expected.to,
+      permission: expected.permission,
+      requiresReason: expected.reason,
+    });
+    expect(refusal(from, action)).toBeUndefined();
+    expect(refusal(from, action, { holds: () => false })).toEqual(
+      expected.permission === null ? undefined : { status: 403, reason: 'transition_forbidden' },
+    );
+    expect(refusal(from, action, { reason: undefined })).toEqual(
+      expected.reason ? { status: 400, reason: 'reason_required' } : undefined,
+    );
+  });
+
+  it('lists every rule of the module in the expected table', () => {
+    expect(CAPA_WORKFLOW.rules.map((rule) => `${rule.from}:${rule.action}`).sort()).toEqual(
+      Object.keys(EXPECTED).sort(),
+    );
+  });
+
+  it('the shared list of actions needing a reason is that of the table', () => {
+    const fromTable = new Set(
+      CAPA_WORKFLOW.rules.filter((rule) => rule.requiresReason).map((rule) => rule.action),
+    );
+    expect([...fromTable].sort()).toEqual([...CAPA_ACTIONS_REQUIRING_REASON].sort());
+  });
+
+  it('only the owner starts the action, whatever the permissions held', () => {
+    expect(refusal('OPEN', 'start', { context: { isOwner: false } })).toEqual({
+      status: 403,
+      reason: 'owner_only',
+    });
+    expect(CAPA_WORKFLOW.available('OPEN', { isOwner: false }, () => true)).toEqual([]);
+  });
+});

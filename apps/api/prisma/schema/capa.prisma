@@ -1,0 +1,71 @@
+// CAPA domain (lot P2-06). Row-Level Security and integrity triggers are written in SQL
+// inside the migration.
+
+enum CapaStatus {
+  OPEN
+  IN_PROGRESS
+
+  @@map("capa_status")
+}
+
+enum CapaType {
+  CORRECTIVE
+  PREVENTIVE
+
+  @@map("capa_type")
+}
+
+/// Declared from the least to the most urgent: sorting follows this order.
+enum CapaPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+
+  @@map("capa_priority")
+}
+
+enum CapaSourceType {
+  INCIDENT
+
+  @@map("capa_source_type")
+}
+
+/// A corrective or preventive action. Its source is a pair (type, identifier) checked by
+/// the source's module, deliberately without a foreign key to the source's table.
+model CapaAction {
+  id              String          @id @db.Uuid
+  tenantId        String          @map("tenant_id") @db.Uuid
+  /// Business number drawn by the server at creation, e.g. "ACT-0001".
+  number          String          @db.VarChar(32)
+  status          CapaStatus      @default(OPEN)
+  type            CapaType
+  priority        CapaPriority
+  title           String          @db.VarChar(200)
+  description     String?
+  siteId          String          @map("site_id") @db.Uuid
+  ownerId         String          @map("owner_id") @db.Uuid
+  /// A day of the site's calendar: late from the next midnight, site time.
+  dueDate         DateTime        @map("due_date") @db.Date
+  sourceType      CapaSourceType? @map("source_type")
+  sourceId        String?         @map("source_id") @db.Uuid
+  /// Business number of the source when the action was created (it never changes).
+  sourceReference String?         @map("source_reference") @db.VarChar(32)
+  createdBy       String          @map("created_by") @db.Uuid
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  startedAt       DateTime?       @map("started_at") @db.Timestamptz(3)
+  version         Int             @default(1)
+
+  tenant  Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site    Site   @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  owner   User   @relation("CapaOwner", fields: [tenantId, ownerId], references: [tenantId, id], onDelete: Restrict)
+  creator User   @relation("CapaCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, siteId, dueDate])
+  @@index([tenantId, ownerId])
+  @@index([tenantId, sourceType, sourceId])
+  @@map("capa_actions")
+}

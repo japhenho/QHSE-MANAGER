@@ -314,6 +314,37 @@ function investigationRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const CAPA = 'capa.e2e-spec.ts';
+const CAPA_CC1 = ref(CAPA, 'CC-1: a user of another tenant gets the answer of an unknown action');
+const CAPA_CC2 = ref(CAPA, 'CC-2: every CAPA route needs its permission');
+const CAPA_SCOPE = ref(CAPA, 'scope: a holder of S2 neither sees nor changes an action of S1');
+const CAPA_SOURCE = ref(
+  CAPA,
+  'source: an incident the caller does not see is the answer of an unknown incident',
+);
+
+function capaRoutes(): Record<string, EndpointReview> {
+  const read = scoped(PERMISSIONS.CAPA_READ);
+  const manage = scoped(PERMISSIONS.CAPA_MANAGE);
+  const base = '/api/v1/capa';
+  const one = { isolation: [CAPA_CC1, CAPA_SCOPE], permission: [CAPA_CC2] };
+  return {
+    [`GET ${base}`]: { access: read, ...one },
+    [`GET ${base}/creation-sites`]: { access: manage, ...one },
+    [`GET ${base}/owner-candidates`]: { access: manage, ...one },
+    [`GET ${base}/{id}`]: { access: read, ...one },
+    [`GET ${base}/{id}/history`]: { access: read, ...one },
+    [`POST ${base}`]: {
+      access: manage,
+      isolation: [CAPA_CC1, CAPA_SCOPE, CAPA_SOURCE],
+      permission: [CAPA_CC2],
+    },
+    [`PATCH ${base}/{id}`]: { access: manage, ...one },
+    [`PUT ${base}/{id}/assignment`]: { access: manage, ...one },
+    [`POST ${base}/{id}/transitions`]: { access: read, ...one },
+  };
+}
+
 function incidentRoutes(): Record<string, EndpointReview> {
   const read = scoped(PERMISSIONS.INCIDENT_READ);
   const report = scoped(PERMISSIONS.INCIDENT_REPORT);
@@ -684,6 +715,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...incidentClassificationRoutes(),
   ...incidentRoutes(),
   ...investigationRoutes(),
+  ...capaRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

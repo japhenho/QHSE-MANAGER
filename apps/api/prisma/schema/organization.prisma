@@ -57,6 +57,7 @@ model Site {
   documents                    Document[]
   incidentClassificationValues IncidentClassificationValue[]
   incidents                    Incident[]
+  capaActions                  CapaAction[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])

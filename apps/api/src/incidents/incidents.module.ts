@@ -18,5 +18,6 @@ import { IncidentsService } from './incidents.service.js';
   ],
   controllers: [IncidentsController, IncidentAttachmentsController],
   providers: [IncidentsService, IncidentAttachmentsService],
+  exports: [IncidentsService],
 })
 export class IncidentsModule {}

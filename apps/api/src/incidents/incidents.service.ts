@@ -176,6 +176,15 @@ export function incidentsVisibleTo(actor: Actor): object {
   };
 }
 
+/** An incident as a source of another module's record. */
+export interface IncidentActionSource {
+  id: string;
+  number: string;
+  siteId: string;
+  /** Closed or rejected: nothing more is attached to it. */
+  settled: boolean;
+}
+
 const isUniqueViolation = (error: unknown) =>
   (error as { code?: string }).code === UNIQUE_VIOLATION;
 
@@ -402,6 +411,27 @@ export class IncidentsService {
         }),
       );
       return this.toView(actor, await this.requireVisible(tx, actor, id));
+    });
+  }
+
+  /**
+   * What another module needs to attach a record to an incident (a CAPA action...): the
+   * incident as the caller sees it. Unknown, outside the caller's scope or still a draft:
+   * the answer of an unknown incident. Called inside the caller's unit of work.
+   */
+  actionSource(actor: Actor, id: string): Promise<IncidentActionSource> {
+    return this.db.run(async (tx) => {
+      const incident = await tx.incident.findFirst({
+        where: { AND: [{ id, status: { not: 'DRAFT' } }, this.visibleTo(actor)] },
+        select: { id: true, number: true, status: true, siteId: true },
+      });
+      if (!incident) throw notFound('Incident');
+      return {
+        id: incident.id,
+        number: incident.number,
+        siteId: incident.siteId,
+        settled: incident.status === 'CLOSED' || incident.status === 'REJECTED',
+      };
     });
   }
 

@@ -14,6 +14,7 @@ import { FilesModule } from './files/files.module.js';
 import { DocumentsModule } from './documents/documents.module.js';
 import { IncidentClassificationModule } from './incident-classification/incident-classification.module.js';
 import { IncidentsModule } from './incidents/incidents.module.js';
+import { CapaModule } from './capa/capa.module.js';
 import { InvestigationsModule } from './investigations/investigations.module.js';
 import { UsersModule } from './users/users.module.js';
 import { OrganizationModule } from './organization/organization.module.js';
@@ -38,6 +39,7 @@ import { TenancyModule } from './tenancy/tenancy.module.js';
     IncidentClassificationModule,
     IncidentsModule,
     InvestigationsModule,
+    CapaModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: ApiExceptionFilter }],

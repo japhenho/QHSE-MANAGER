@@ -203,6 +203,7 @@ describe('scopeArgs (barrier 1)', () => {
       'AccountToken',
       'AuditEvent',
       'AuthSession',
+      'CapaAction',
       'Company',
       'Department',
       'Document',

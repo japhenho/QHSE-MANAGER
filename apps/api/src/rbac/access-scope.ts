@@ -185,3 +185,31 @@ export async function loadGrants(tx: TenantTransaction, userId: string): Promise
     ),
   );
 }
+
+/**
+ * Active accounts that hold a permission on a site: assigned it on the whole tenant, on
+ * the site's company or on the site itself (a department scope covers no site), through
+ * a role that carries it or the administrator role. The counterpart of `coversSite`.
+ */
+export async function activeHoldersOn(
+  tx: TenantTransaction,
+  permission: PermissionKey,
+  site: SiteLocation,
+  limit: number,
+): Promise<{ id: string; email: string }[]> {
+  return tx.user.findMany({
+    where: {
+      status: 'ACTIVE',
+      archivedAt: null,
+      roleAssignments: {
+        some: {
+          OR: [{ scopeType: 'TENANT' }, { companyId: site.companyId }, { siteId: site.id }],
+          role: { OR: [{ isSystem: true }, { permissions: { some: { permission } } }] },
+        },
+      },
+    },
+    select: { id: true, email: true },
+    orderBy: [{ email: 'asc' }, { id: 'asc' }],
+    take: limit,
+  });
+}

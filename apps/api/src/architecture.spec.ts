@@ -101,3 +101,31 @@ describe('architecture: database access', () => {
     ).toHaveLength(1);
   });
 });
+
+/**
+ * Module boundary (lot P2-06): an action names its source by a pair (type, identifier)
+ * and asks the source's module about it through its public service. The CAPA module
+ * never reads the tables of another business module.
+ */
+const FOREIGN_TABLES = /\btx\.(incident\w*|investigation\w*)\b/g;
+
+export function findForeignReads(source: string): string[] {
+  return [...source.matchAll(FOREIGN_TABLES)].map((match) => match[0]);
+}
+
+describe('architecture: module boundaries', () => {
+  it('the CAPA module reads no table of the incident or investigation modules', () => {
+    const reads = sourceFiles(path.join(SRC, 'capa')).flatMap((file) =>
+      findForeignReads(readFileSync(file, 'utf8')).map(
+        (read) => `${path.relative(SRC, file)}: ${read}`,
+      ),
+    );
+    expect(reads).toEqual([]);
+  });
+
+  it('detects such a read', () => {
+    expect(findForeignReads('await tx.incident.findFirst({ where });')).toEqual(['tx.incident']);
+    expect(findForeignReads('tx.investigationMember.count()')).toEqual(['tx.investigationMember']);
+    expect(findForeignReads('await tx.capaAction.findMany()')).toEqual([]);
+  });
+});

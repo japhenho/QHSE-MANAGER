@@ -2100,6 +2100,226 @@
         ]
       }
     },
+    "/api/v1/capa": {
+      "get": {
+        "operationId": "CapaController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Actions of the caller’s scope, late ones computed by the server",
+        "tags": [
+          "capa"
+        ]
+      },
+      "post": {
+        "operationId": "CapaController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create an action, standalone on a site or from an incident",
+        "tags": [
+          "capa"
+        ]
+      }
+    },
+    "/api/v1/capa/creation-sites": {
+      "get": {
+        "operationId": "CapaController_creationSites_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Active sites where the caller may create actions",
+        "tags": [
+          "capa"
+        ]
+      }
+    },
+    "/api/v1/capa/owner-candidates": {
+      "get": {
+        "operationId": "CapaController_ownerCandidates_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Active accounts that may own an action of a site",
+        "tags": [
+          "capa"
+        ]
+      }
+    },
+    "/api/v1/capa/{id}": {
+      "get": {
+        "operationId": "CapaController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "capa"
+        ]
+      },
+      "patch": {
+        "operationId": "CapaController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the type, priority, title or description, with the version",
+        "tags": [
+          "capa"
+        ]
+      }
+    },
+    "/api/v1/capa/{id}/history": {
+      "get": {
+        "operationId": "CapaController_history_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What happened to the action, read from the audit log",
+        "tags": [
+          "capa"
+        ]
+      }
+    },
+    "/api/v1/capa/{id}/assignment": {
+      "put": {
+        "operationId": "CapaController_reassign_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the owner or the due date, with the version and a reason",
+        "tags": [
+          "capa"
+        ]
+      }
+    },
+    "/api/v1/capa/{id}/transitions": {
+      "post": {
+        "operationId": "CapaController_transition_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Apply an action of the CAPA state machine (start)",
+        "tags": [
+          "capa"
+        ]
+      }
+    },
     "/api/v1/health/live": {
       "get": {
         "operationId": "HealthController_live_v1",

@@ -60,6 +60,10 @@ erDiagram
   tenants ||--o{ audit_events : "audit_events_tenant_id_fkey"
   tenants ||--o{ auth_sessions : "auth_sessions_tenant_id_fkey"
   users ||--o{ auth_sessions : "auth_sessions_tenant_id_user_id_fkey"
+  users ||--o{ capa_actions : "capa_actions_tenant_id_created_by_fkey"
+  tenants ||--o{ capa_actions : "capa_actions_tenant_id_fkey"
+  users ||--o{ capa_actions : "capa_actions_tenant_id_owner_id_fkey"
+  sites ||--o{ capa_actions : "capa_actions_tenant_id_site_id_fkey"
   tenants ||--o{ companies : "companies_tenant_id_fkey"
   tenants ||--o{ departments : "departments_tenant_id_fkey"
   sites ||--o{ departments : "departments_tenant_id_site_id_fkey"
@@ -201,6 +205,46 @@ Contraintes, index uniques et déclencheurs :
 - `auth_sessions_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `auth_sessions_tenant_id_user_id_fkey` : `FOREIGN KEY (tenant_id, user_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `auth_sessions_pkey` : `PRIMARY KEY (id)`
+
+### `capa_actions`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | character varying(32) | non |  |
+| `status` | capa_status | non | `'OPEN'::capa_status` |
+| `type` | capa_type | non |  |
+| `priority` | capa_priority | non |  |
+| `title` | character varying(200) | non |  |
+| `description` | text | oui |  |
+| `site_id` | uuid | non |  |
+| `owner_id` | uuid | non |  |
+| `due_date` | date | non |  |
+| `source_type` | capa_source_type | oui |  |
+| `source_id` | uuid | oui |  |
+| `source_reference` | character varying(32) | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `started_at` | timestamp(3) with time zone | oui |  |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `capa_actions_source_check` : `CHECK ((num_nulls(source_type, source_id, source_reference) = ANY (ARRAY[0, 3])))`
+- `capa_actions_started_check` : `CHECK (((status = 'OPEN'::capa_status) = (started_at IS NULL)))`
+- `capa_actions_title_check` : `CHECK ((length(btrim((title)::text)) > 0))`
+- `capa_actions_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `capa_actions_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `capa_actions_tenant_id_owner_id_fkey` : `FOREIGN KEY (tenant_id, owner_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `capa_actions_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `capa_actions_pkey` : `PRIMARY KEY (id)`
+- `capa_actions_tenant_id_id_key` : `CREATE UNIQUE INDEX capa_actions_tenant_id_id_key ON public.capa_actions USING btree (tenant_id, id)`
+- `capa_actions_tenant_id_number_key` : `CREATE UNIQUE INDEX capa_actions_tenant_id_number_key ON public.capa_actions USING btree (tenant_id, number)`
+- déclencheur `capa_actions_guard` → `capa_actions_guard()`
 
 ### `companies`
 
