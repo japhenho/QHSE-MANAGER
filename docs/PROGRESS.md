@@ -8,19 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Lot en cours
 
-**P2-02 — Déclaration d'incident et moteur de machine à états.** Plan :
-
-1. Module technique `workflow` (API) : une machine se déclare par une table de transitions (état de départ, action, état d'arrivée, permission requise, motif exigé ou non, condition). Le moteur refuse :
-   - une action absente de la table pour l'état courant : `409` (`transition_not_allowed`) ;
-   - une action listée sans la permission requise sur le site de l'enregistrement : `403` (`transition_forbidden`) ;
-   - une action dont le motif exigé manque : `400` (`reason_required`).
-     Chaque transition réussie change l'état (contrôle de `version`) et écrit l'audit (avant, après, motif) dans la même transaction. Test générique sur toutes les paires d'états et toutes les actions.
-2. Table `incidents` : numéro `INC-0001` tiré à la création, site, date et heure de l'événement, type et gravité (valeurs de la classification P2-01 applicables au site), titre, description, lieu précis, déclarant, état. États de ce lot : `DRAFT` → `SUBMITTED` (action `submit`).
-3. Date de l'événement saisie en heure locale du site, convertie et stockée en UTC par le serveur ; une date future est refusée.
-4. Permissions `incident:read` et `incident:report`, avec périmètre de site. Un brouillon n'est visible que de son auteur ; un incident soumis l'est selon le périmètre de lecture. Le brouillon accepte une saisie incomplète ; la soumission exige tous les champs obligatoires, et une classification encore active sur le site.
-5. Endpoints : liste, fiche, création, modification du brouillon (avec `version`), transition (`POST /incidents/:id/transitions`). Le statut ne change que par la transition : un `status` envoyé en modification est refusé. Après soumission, la déclaration n'est plus modifiable par le déclarant. Tests CC-1, CC-2, CC-3 et de périmètre ; revue d'isolation et documentation générée à jour.
-6. Écrans web FR/EN : liste filtrable, déclaration utilisable sur téléphone (360 px) avec brouillon enregistré automatiquement, fiche.
-7. Jeu « DÉMO » : quelques incidents soumis, écrits par le seul seed de démonstration.
+Aucun. P2-02 est livré (voir ci-dessous) ; le prochain lot est indiqué en fin de document.
 
 ## Livré et vérifié
 
@@ -58,7 +46,24 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
   - 7 routes, auditées, inscrites à la revue d'isolation (65 routes) ;
   - écran « Classification des incidents » FR/EN : liste filtrable, création, modification, désactivation, valeurs applicables à un site avec leur origine ;
   - jeu « DÉMO » provisoire (5 types, 5 gravités, un type propre au site S1) écrit par le seul seed de démonstration. Règles : `docs/ROLES-PERMISSIONS.md`, § « Classification des incidents ».
+- **P2-02** : déclaration d'incident et moteur de machine à états :
+  - module technique `workflow` : table déclarative des transitions (état de départ, action, état d'arrivée, permission, condition, motif exigé) ; action non listée `409`, permission ou condition manquante `403`, motif absent `400` ; audit écrit dans la même transaction ; test générique sur toutes les paires d'états ;
+  - table `incidents` : numéro `INC-0001` tiré par le serveur, site, date de survenue saisie en heure locale du site et stockée en UTC (date future et heure inexistante refusées), type et gravité applicables au site, titre, description, lieu précis, déclarant ; RLS ; déclencheur : aucune suppression, identité immuable, déclaration figée après soumission ;
+  - états `DRAFT` → `SUBMITTED` ; statut changé uniquement par `POST /incidents/:id/transitions` ; brouillon visible de son seul déclarant ; incident soumis visible selon le périmètre ;
+  - permissions `incident:read` et `incident:report` avec périmètre ; 7 routes inscrites à la revue d'isolation (72 routes) ;
+  - écrans FR/EN : liste filtrable (statut, mes déclarations), déclaration utilisable à 360 px avec brouillon enregistré automatiquement (seuls les champs modifiés, avec la version et une clé d'idempotence), avertissement avant perte de saisie, fiche en lecture seule ;
+  - jeu « DÉMO » : deux incidents soumis (S1, S2), droits incidents donnés au chef du site S1. Règles : `docs/ROLES-PERMISSIONS.md`, § « Incidents ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0008, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-04, lot P2-02 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `pnpm test`                                                      | OK — shared 90, API 265, web 267                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `pnpm test:e2e`                                                  | OK — 392 (dont incidents 19, sortie de phase 17)                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Tests de mutation (retirés puis restaurés)                       | condition « déclarant » de la transition, filtre de périmètre, envoi des seuls champs modifiés, garde du brouillon vide : chaque fois au moins un test échoue                                                                                                                                                                                                                                                                                                                            |
+| Application lancée (`pnpm dev:api`, `pnpm dev:web`, Chromium)    | OK — tenant `demo:seed` neuf, chef du site S1 sur un écran de 360 px : liste réduite à S1, site présélectionné, brouillon numéroté à la première saisie, soumission incomplète refusée à l'écran, soumission complète puis fiche en lecture seule (date dans le fuseau du site avec décalage), avertissement de perte de saisie, aucun défilement horizontal ni cible sous 44 px. Ce contrôle a révélé qu'ouvrir le formulaire créait un brouillon vide : corrigé et couvert par un test |
 
 Preuves du 2026-12-04, lot P2-01 (commandes lancées à la racine) :
 
@@ -135,4 +140,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P2-02** (déclaration d'incident et moteur de machine à états). Il s'appuiera sur `GET /incident-classification/resolved` pour proposer les types et gravités du site de l'événement.
+**P2-03** (incidents : qualification, traitement et clôture), qui ajoute ses transitions à `src/incidents/incident.workflow.ts`. Les pistes B (`capa`, P2-06), C (`risks`, P2-08) et D (`inspections`, P2-10) peuvent désormais démarrer en parallèle (`docs/BACKLOG.md`, « Parallélisation de la Phase 2 »).

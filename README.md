@@ -88,7 +88,7 @@ Pour présenter l'application sans données réelles, créer un tenant de démon
 printf '%s' "$MOT_DE_PASSE" | pnpm demo:seed
 ```
 
-La commande crée le tenant `demo` (option `--slug` pour un autre code) : deux entreprises, trois sites dans deux pays, des départements, quatre documents, une classification des incidents provisoire (types d'événement et niveaux de gravité, dont un type propre au site S1), et quatre comptes `admin`, `chef.s1` (limité au site S1), `qhse` et `auditeur` sur le domaine `demo.example.test`. Chaque nom commence par « DÉMO ». Elle **refuse de s'exécuter si `NODE_ENV=production`**, n'écrit rien si une étape échoue, et ne recrée pas un tenant existant.
+La commande crée le tenant `demo` (option `--slug` pour un autre code) : deux entreprises, trois sites dans deux pays, des départements, quatre documents, une classification des incidents provisoire (types d'événement et niveaux de gravité, dont un type propre au site S1), deux incidents soumis (`INC-0001` sur S1, `INC-0002` sur S2), et quatre comptes `admin`, `chef.s1` (limité au site S1), `qhse` et `auditeur` sur le domaine `demo.example.test`. Chaque nom commence par « DÉMO ». Elle **refuse de s'exécuter si `NODE_ENV=production`**, n'écrit rien si une étape échoue, et ne recrée pas un tenant existant.
 
 ## Contrôles
 

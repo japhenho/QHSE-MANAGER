@@ -325,7 +325,7 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 | ID    | Titre                                                           | Dépend de           | Décisions | //  | Statut                          |
 | ----- | --------------------------------------------------------------- | ------------------- | --------- | --- | ------------------------------- |
 | P2-01 | Référentiel de classification des incidents                     | Phase 1 validée     | D-10      | SEQ | Livré (contenu D-10 provisoire) |
-| P2-02 | Déclaration d'incident et moteur de machine à états             | P2-01               | D-05      | SEQ | À faire                         |
+| P2-02 | Déclaration d'incident et moteur de machine à états             | P2-01               | D-05      | SEQ | Livré (2026-12-04)              |
 | P2-03 | Incidents : qualification, traitement et clôture                | P2-02               | D-05      | A   | À faire                         |
 | P2-04 | Incidents : pièces jointes et photos                            | P2-02               | —         | A   | À faire                         |
 | P2-05 | Enquêtes                                                        | P2-03               | D-05      | A   | À faire                         |
@@ -379,15 +379,16 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 - **Dépendances.** P2-01. Décision : D-05 (rôles par transition).
 - **Contenu.** Module technique `workflow` : table déclarative des transitions (état de départ, état d'arrivée, permission requise, conditions, motif obligatoire ou non), refus de toute transition non listée, écriture d'audit systématique. Table `incidents` (numéro métier, site, date et heure de l'événement, type, gravité, description, déclarant) ; endpoints de création, modification du brouillon, soumission, liste, détail ; écrans : formulaire de déclaration utilisable sur mobile (brouillon enregistré automatiquement), liste filtrable, fiche. États de ce lot : `draft` → `submitted`.
 - **Critères d'acceptation.**
-  - [ ] Moteur : une transition absente de la table est refusée (`409 CONFLICT`) ; une transition listée sans la permission requise est refusée (`403`) ; test générique parcourant **toutes** les paires d'états.
-  - [ ] Chaque transition réussie écrit un événement d'audit complet dans la même transaction (CC-3).
-  - [ ] Le changement de statut n'est possible que par l'endpoint de transition : une modification directe du champ `status` est ignorée ou refusée (test).
-  - [ ] Numéro attribué par le serveur à la création ; idempotence et `id` fourni par le client acceptés (P1-12).
-  - [ ] La date de l'événement est saisie dans le fuseau du site, stockée en UTC ; une date future est refusée.
-  - [ ] Un brouillon n'est visible que de son auteur ; un incident soumis l'est selon le périmètre.
-  - [ ] Après soumission, les champs de déclaration ne sont plus modifiables par le déclarant.
-  - [ ] **CC-1, CC-2 et test de périmètre** pour chaque endpoint.
-  - [ ] Formulaire : validation claire, avertissement avant perte de saisie, utilisable à 360 px ; CC-4 à CC-7.
+  - [x] Moteur : une transition absente de la table est refusée (`409 CONFLICT`) ; une transition listée sans la permission requise est refusée (`403`) ; test générique parcourant **toutes** les paires d'états.
+  - [x] Chaque transition réussie écrit un événement d'audit complet dans la même transaction (CC-3).
+  - [x] Le changement de statut n'est possible que par l'endpoint de transition : une modification directe du champ `status` est ignorée ou refusée (test).
+  - [x] Numéro attribué par le serveur à la création ; idempotence et `id` fourni par le client acceptés (P1-12).
+  - [x] La date de l'événement est saisie dans le fuseau du site, stockée en UTC ; une date future est refusée.
+  - [x] Un brouillon n'est visible que de son auteur ; un incident soumis l'est selon le périmètre.
+  - [x] Après soumission, les champs de déclaration ne sont plus modifiables par le déclarant.
+  - [x] **CC-1, CC-2 et test de périmètre** pour chaque endpoint.
+  - [x] Formulaire : validation claire, avertissement avant perte de saisie, utilisable à 360 px ; CC-4 à CC-7.
+- **Livré le 2026-12-04.** Moteur `src/workflow/state-machine.ts`, machine des incidents `src/incidents/incident.workflow.ts`. Choix : un brouillon n'est visible ni modifiable que par son déclarant (pas même un administrateur) ; ses enregistrements successifs ne sont pas audités, la création et chaque transition le sont ; un brouillon incomplet refusé à la soumission répond `409` (`incomplete`) avec les champs manquants ; le site d'un brouillon peut changer (classification revérifiée). Le formulaire n'enregistre rien tant que seul le site est choisi. Règles : `docs/ROLES-PERMISSIONS.md`, § « Incidents ».
 
 ### P2-03 — Incidents : qualification, traitement et clôture
 
