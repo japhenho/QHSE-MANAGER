@@ -16,3 +16,4 @@ export * from './incidents';
 export * from './investigations';
 export * from './capa';
 export * from './risk-matrix';
+export * from './risk';

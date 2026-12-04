@@ -35,6 +35,9 @@ export const PERMISSIONS = {
   CAPA_REOPEN: 'capa:reopen',
   RISK_MATRIX_READ: 'risk-matrix:read',
   RISK_MATRIX_MANAGE: 'risk-matrix:manage',
+  RISK_READ: 'risk:read',
+  RISK_MANAGE: 'risk:manage',
+  RISK_VALIDATE: 'risk:validate',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -103,6 +106,10 @@ export const PERMISSION_GROUPS: readonly {
     resource: 'risk-matrix',
     permissions: [PERMISSIONS.RISK_MATRIX_READ, PERMISSIONS.RISK_MATRIX_MANAGE],
   },
+  {
+    resource: 'risk',
+    permissions: [PERMISSIONS.RISK_READ, PERMISSIONS.RISK_MANAGE, PERMISSIONS.RISK_VALIDATE],
+  },
 ];
 
 /** Stable keys of the roles installed with every tenant. */
@@ -133,7 +140,7 @@ export const REFERENCE_ROLES: readonly {
     key: 'qhse-manager',
     name: 'Responsable QHSE',
     description:
-      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques.',
+      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations.',
     isSystem: false,
     permissions: [
       PERMISSIONS.ROLE_READ,
@@ -155,6 +162,9 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.CAPA_CLOSE,
       PERMISSIONS.RISK_MATRIX_READ,
       PERMISSIONS.RISK_MATRIX_MANAGE,
+      PERMISSIONS.RISK_READ,
+      PERMISSIONS.RISK_MANAGE,
+      PERMISSIONS.RISK_VALIDATE,
     ],
   },
   {

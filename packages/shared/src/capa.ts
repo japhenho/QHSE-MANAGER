@@ -7,7 +7,7 @@ import { utcToZonedLocal } from './zoned-time';
 
 /**
  * Corrective and preventive actions — CAPA (lot P2-06). An action is located on a site,
- * has an owner and a due date, and may come from a source (for now an incident), named
+ * has an owner and a due date, and may come from a source (an incident or a risk), named
  * by a pair (type, identifier) that the source's own module validates. Its status
  * changes only through a transition (server side): it is started and completed by its
  * owner, its effectiveness is verified by someone else, then it is closed (P2-07).
@@ -82,7 +82,7 @@ export const CAPA_PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
 export type CapaPriority = (typeof CAPA_PRIORITIES)[number];
 
 /** Kinds of record an action may come from. */
-export const CAPA_SOURCE_TYPES = ['INCIDENT'] as const;
+export const CAPA_SOURCE_TYPES = ['INCIDENT', 'RISK'] as const;
 export type CapaSourceType = (typeof CAPA_SOURCE_TYPES)[number];
 
 export const CAPA_NUMBER_DEFAULTS = { prefix: 'ACT', padding: 4 } as const;
