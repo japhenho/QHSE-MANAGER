@@ -1,4 +1,5 @@
 import {
+  CAPA_NUMBER_DEFAULTS,
   DOCUMENT_NUMBER_DEFAULTS,
   INCIDENT_NUMBER_DEFAULTS,
   type DocumentType,
@@ -7,6 +8,7 @@ import {
   organizationCodeSchema,
   PERMISSIONS,
   type PermissionKey,
+  todayIn,
 } from '@qhse/shared';
 import type pg from 'pg';
 import { z } from 'zod';
@@ -53,6 +55,7 @@ export interface DemoSeedResult {
     documents: number;
     classificationValues: number;
     incidents: number;
+    capaActions: number;
   };
 }
 
@@ -217,7 +220,8 @@ const INCIDENTS: readonly {
 
 /**
  * Role of the site manager: manages the organisation, the documents and the incident
- * classification of their site, and reports and reads its incidents.
+ * classification of their site, reports and reads its incidents, reads and owns its
+ * corrective actions.
  */
 const SITE_MANAGER_ROLE: { name: string; permissions: readonly PermissionKey[] } = {
   name: `${DEMO_LABEL} Chef de site`,
@@ -230,15 +234,29 @@ const SITE_MANAGER_ROLE: { name: string; permissions: readonly PermissionKey[] }
     PERMISSIONS.INCIDENT_CLASSIFICATION_MANAGE,
     PERMISSIONS.INCIDENT_READ,
     PERMISSIONS.INCIDENT_REPORT,
+    PERMISSIONS.CAPA_READ,
   ],
 };
+
+/**
+ * A corrective action (P2-06) from the incident of S1, owned by its site manager, due two
+ * weeks after the seed on the site's calendar. Fictitious.
+ */
+const CAPA_ACTION = {
+  incident: 0,
+  type: 'CORRECTIVE',
+  priority: 'HIGH',
+  title: `${DEMO_LABEL} Remplacer le joint du raccord du bras de chargement`,
+  description: `${DEMO_LABEL} Remplacer le joint usé et vérifier le serrage des raccords voisins.`,
+  dueInDays: 14,
+} as const;
 
 const VIA = JSON.stringify({ via: 'demo-seed' });
 
 /**
  * Creates a demonstration tenant, labelled "DÉMO" in every name: two companies, three
- * sites in two countries, departments, documents, an incident classification, and four
- * accounts showing the access scopes (administrator, site manager limited to S1, QHSE
+ * sites in two countries, departments, documents, an incident classification, two
+ * incidents, a corrective action, and four accounts showing the access scopes (administrator, site manager limited to S1, QHSE
  * manager, auditor).
  *
  * Refused when NODE_ENV=production, before any query. Everything is written in one
@@ -374,7 +392,7 @@ async function insertDemo(
       siteManagerRole,
       tenantId,
       SITE_MANAGER_ROLE.name,
-      'Gère l’organisation, les documents et la classification des incidents de son site ; déclare et consulte ses incidents.',
+      'Gère l’organisation, les documents et la classification des incidents de son site ; déclare et consulte ses incidents ; consulte et mène ses actions correctives.',
     ],
   );
   for (const permission of SITE_MANAGER_ROLE.permissions) {
@@ -451,6 +469,7 @@ async function insertDemo(
   }
 
   const reporters = { siteManager, qhseManager };
+  const incidentRefs: { id: string; number: string; site: DemoSite['key'] }[] = [];
   for (const incident of INCIDENTS) {
     const id = uuidv7();
     const number = await drawNumber('incident', INCIDENT_NUMBER_DEFAULTS);
@@ -477,7 +496,39 @@ async function insertDemo(
     );
     await audit('incident.created', 'incident', id);
     await audit('incident.submitted', 'incident', id, ['DRAFT', 'SUBMITTED']);
+    incidentRefs.push({ id, number, site: incident.site });
   }
+
+  const source = incidentRefs[CAPA_ACTION.incident];
+  const capaSite = SITES.find((site) => site.key === source?.site);
+  if (!source || !capaSite) throw new Error('The demonstration action has no incident');
+  const today = new Date(`${todayIn(capaSite.timeZone, new Date())}T00:00:00Z`);
+  const dueDate = new Date(today.getTime() + CAPA_ACTION.dueInDays * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const capaId = uuidv7();
+  await client.query(
+    `INSERT INTO capa_actions
+       (id, tenant_id, number, type, priority, title, description, site_id, owner_id, due_date,
+        source_type, source_id, source_reference, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'INCIDENT', $11, $12, $13)`,
+    [
+      capaId,
+      tenantId,
+      await drawNumber('capa', CAPA_NUMBER_DEFAULTS),
+      CAPA_ACTION.type,
+      CAPA_ACTION.priority,
+      CAPA_ACTION.title,
+      CAPA_ACTION.description,
+      siteIds[source.site],
+      siteManager.id,
+      dueDate,
+      source.id,
+      source.number,
+      qhseManager.id,
+    ],
+  );
+  await audit('capa.created', 'capa', capaId);
 
   return {
     tenant,
@@ -494,6 +545,7 @@ async function insertDemo(
       documents: DOCUMENTS.length,
       classificationValues: CLASSIFICATION.length,
       incidents: INCIDENTS.length,
+      capaActions: 1,
     },
   };
 }
