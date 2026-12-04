@@ -185,6 +185,7 @@ export interface InvestigationSummary {
   incidentNumber: string;
   incidentTitle: string | null;
   siteName: string;
+  siteTimeZone: string;
   lead: InvestigationPerson;
   createdAt: string;
   updatedAt: string;

@@ -236,7 +236,13 @@ export class InvestigationsService {
         tx.investigation.findMany({
           where,
           include: {
-            incident: { select: { number: true, title: true, site: { select: { name: true } } } },
+            incident: {
+              select: {
+                number: true,
+                title: true,
+                site: { select: { name: true, timeZone: true } },
+              },
+            },
             lead: PERSON,
           },
           orderBy: [{ [query.sort]: query.order }, { id: 'asc' as const }],
@@ -254,6 +260,7 @@ export class InvestigationsService {
           incidentNumber: row.incident.number,
           incidentTitle: row.incident.title,
           siteName: row.incident.site.name,
+          siteTimeZone: row.incident.site.timeZone,
           lead: row.lead,
           createdAt: row.createdAt.toISOString(),
           updatedAt: row.updatedAt.toISOString(),
