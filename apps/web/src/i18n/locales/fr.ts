@@ -130,6 +130,7 @@ export const fr = {
       file: 'Fichiers',
       document: 'Documents',
       incident_classification: 'Classification des incidents',
+      incident: 'Incidents',
     },
     permissions: {
       role_read: 'Consulter les rôles',
@@ -145,6 +146,8 @@ export const fr = {
       document_read: 'Consulter et télécharger les documents',
       document_manage: 'Créer et archiver des documents, en publier des versions',
       incident_classification_read: 'Consulter la classification des incidents',
+      incident_read: 'Consulter les incidents soumis',
+      incident_report: 'Déclarer un incident (brouillon puis soumission)',
       incident_classification_manage:
         'Configurer la classification des incidents (types d’événement, niveaux de gravité)',
     },

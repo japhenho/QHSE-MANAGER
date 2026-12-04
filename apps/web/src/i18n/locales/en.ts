@@ -128,6 +128,7 @@ export const en: Translation = {
       file: 'Files',
       document: 'Documents',
       incident_classification: 'Incident classification',
+      incident: 'Incidents',
     },
     permissions: {
       role_read: 'View roles',
@@ -143,6 +144,8 @@ export const en: Translation = {
       document_read: 'View and download documents',
       document_manage: 'Create and archive documents, publish their versions',
       incident_classification_read: 'View the incident classification',
+      incident_read: 'View submitted incidents',
+      incident_report: 'Report an incident (draft, then submission)',
       incident_classification_manage:
         'Configure the incident classification (event types, severity levels)',
     },
