@@ -4,6 +4,7 @@ import {
   AlertTriangleIcon,
   BookIcon,
   BuildingIcon,
+  ClipboardCheckIcon,
   FileIcon,
   HomeIcon,
   type IconComponent,
@@ -53,6 +54,9 @@ export const ROUTES = {
   incident: '/incidents/:id',
   investigations: '/investigations',
   investigation: '/investigations/:id',
+  capa: '/capa',
+  capaNew: '/capa/new',
+  capaAction: '/capa/:id',
   incidentClassification: '/incident-classification',
   incidentClassificationNew: '/incident-classification/new',
   incidentClassificationValue: '/incident-classification/:id',
@@ -94,6 +98,16 @@ export function incidentPath(id: string): string {
 /** Path of one investigation's page. */
 export function investigationPath(id: string): string {
   return ROUTES.investigation.replace(':id', id);
+}
+
+/** Path of one CAPA action's page. */
+export function capaPath(id: string): string {
+  return ROUTES.capaAction.replace(':id', id);
+}
+
+/** Path of the creation of an action from an incident. */
+export function capaFromIncidentPath(incidentId: string): string {
+  return `${ROUTES.capaNew}?${new URLSearchParams({ incidentId }).toString()}`;
 }
 
 /** Path of one incident classification value's page. */
@@ -173,6 +187,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: ROUTES.investigations,
     labelKey: 'nav.investigations',
     icon: SearchIcon,
+  },
+  {
+    id: 'capa',
+    path: ROUTES.capa,
+    labelKey: 'nav.capa',
+    icon: ClipboardCheckIcon,
+    permission: PERMISSIONS.CAPA_READ,
+    anyScope: true,
   },
   {
     id: 'incident-classification',

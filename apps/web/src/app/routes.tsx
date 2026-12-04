@@ -200,6 +200,28 @@ export const routes: RouteObject[] = [
                 ...lazyPage(() => import('../features/investigations/InvestigationPage')),
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.CAPA_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.capa,
+                    ...lazyPage(() => import('../features/capa/CapaListPage')),
+                  },
+                  {
+                    path: ROUTES.capaAction,
+                    ...lazyPage(() => import('../features/capa/CapaActionPage')),
+                  },
+                ],
+              },
+              {
+                element: <RequirePermission permission={PERMISSIONS.CAPA_MANAGE} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.capaNew,
+                    ...lazyPage(() => import('../features/capa/CapaNewPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.INCIDENT_REPORT} anyScope />,
                 children: [
                   {

@@ -26,6 +26,8 @@ export const PERMISSION_LABELS = {
   'incident:reopen': 'access.permissions.incident_reopen',
   'investigation:manage': 'access.permissions.investigation_manage',
   'investigation:approve': 'access.permissions.investigation_approve',
+  'capa:read': 'access.permissions.capa_read',
+  'capa:manage': 'access.permissions.capa_manage',
 } as const satisfies Record<PermissionKey, string>;
 
 export const GROUP_LABELS = {
@@ -38,6 +40,7 @@ export const GROUP_LABELS = {
   'incident-classification': 'access.groups.incident_classification',
   incident: 'access.groups.incident',
   investigation: 'access.groups.investigation',
+  capa: 'access.groups.capa',
 } as const;
 
 const REFERENCE_ROLE_LABELS = {

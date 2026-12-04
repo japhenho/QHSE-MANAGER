@@ -179,3 +179,11 @@ export const SearchIcon = createIcon(
     <path d="m20 20-4-4" />
   </>,
 );
+
+/** A clipboard with a tick: an action to carry out. */
+export const ClipboardCheckIcon = createIcon(
+  <>
+    <rect x="5" y="4" width="14" height="17" rx="2" />
+    <path d="M9 4V3h6v1M9 13l2 2 4-4" />
+  </>,
+);
