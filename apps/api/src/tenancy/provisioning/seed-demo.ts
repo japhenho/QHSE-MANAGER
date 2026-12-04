@@ -1,5 +1,6 @@
 import {
   DOCUMENT_NUMBER_DEFAULTS,
+  INCIDENT_NUMBER_DEFAULTS,
   type DocumentType,
   type IncidentClassificationKind,
   type LocalizedLabels,
@@ -51,6 +52,7 @@ export interface DemoSeedResult {
     departments: number;
     documents: number;
     classificationValues: number;
+    incidents: number;
   };
 }
 
@@ -178,8 +180,44 @@ const CLASSIFICATION: readonly {
 ];
 
 /**
+ * Submitted incidents (P2-02), one on S1 reported by its site manager, one on S2 reported
+ * by the QHSE manager: the manager of S1 sees the first only. Fictitious events.
+ */
+const INCIDENTS: readonly {
+  site: DemoSite['key'];
+  reporter: 'siteManager' | 'qhseManager';
+  eventType: string;
+  severity: string;
+  occurredAt: string;
+  title: string;
+  description: string;
+  locationDetail: string;
+}[] = [
+  {
+    site: 'S1',
+    reporter: 'siteManager',
+    eventType: 'SPILL',
+    severity: 'MODERATE',
+    occurredAt: '2026-11-18T06:40:00Z',
+    title: `${DEMO_LABEL} Égouttures d’hydrocarbure au poste de chargement`,
+    description: `${DEMO_LABEL} Fuite goutte à goutte sur un raccord du bras de chargement, contenue dans le bac de rétention.`,
+    locationDetail: `${DEMO_LABEL} Poste de chargement 2`,
+  },
+  {
+    site: 'S2',
+    reporter: 'qhseManager',
+    eventType: 'NEAR_MISS',
+    severity: 'SERIOUS',
+    occurredAt: '2026-11-25T13:15:00Z',
+    title: `${DEMO_LABEL} Chute d’un outil depuis un échafaudage`,
+    description: `${DEMO_LABEL} Une clé est tombée du deuxième niveau dans une zone balisée ; personne en dessous.`,
+    locationDetail: `${DEMO_LABEL} Magasin, façade est`,
+  },
+];
+
+/**
  * Role of the site manager: manages the organisation, the documents and the incident
- * classification of their site only.
+ * classification of their site, and reports and reads its incidents.
  */
 const SITE_MANAGER_ROLE: { name: string; permissions: readonly PermissionKey[] } = {
   name: `${DEMO_LABEL} Chef de site`,
@@ -190,6 +228,8 @@ const SITE_MANAGER_ROLE: { name: string; permissions: readonly PermissionKey[] }
     PERMISSIONS.DOCUMENT_MANAGE,
     PERMISSIONS.INCIDENT_CLASSIFICATION_READ,
     PERMISSIONS.INCIDENT_CLASSIFICATION_MANAGE,
+    PERMISSIONS.INCIDENT_READ,
+    PERMISSIONS.INCIDENT_REPORT,
   ],
 };
 
@@ -234,12 +274,27 @@ async function insertDemo(
 ): Promise<DemoSeedResult> {
   const tenant = await insertTenant(client, { slug, name: `${DEMO_LABEL} — ${slug}` });
   const tenantId = tenant.id;
-  const audit = (action: string, type: string, id: string) =>
+  const audit = (action: string, type: string, id: string, transition?: [string, string]) =>
     client.query(
-      `INSERT INTO audit_events (id, tenant_id, actor_type, action, resource_type, resource_id, metadata)
-       VALUES ($1, $2, 'SYSTEM', $3, $4, $5, $6)`,
-      [uuidv7(), tenantId, action, type, id, VIA],
+      `INSERT INTO audit_events
+         (id, tenant_id, actor_type, action, resource_type, resource_id, from_status, to_status, metadata)
+       VALUES ($1, $2, 'SYSTEM', $3, $4, $5, $6, $7, $8)`,
+      [uuidv7(), tenantId, action, type, id, transition?.[0] ?? null, transition?.[1] ?? null, VIA],
     );
+  // Business numbers drawn like the API does (ADR 0004 § 2).
+  const drawNumber = async (key: string, defaults: { prefix: string; padding: number }) => {
+    const drawn = await client.query<{ prefix: string; padding: number; last_value: number }>(
+      `INSERT INTO number_sequences (tenant_id, sequence_key, prefix, padding, last_value)
+       VALUES ($1::uuid, $2, $3, $4, 1)
+       ON CONFLICT (tenant_id, sequence_key)
+       DO UPDATE SET last_value = number_sequences.last_value + 1, updated_at = now()
+       RETURNING prefix, padding, last_value`,
+      [tenantId, key, defaults.prefix, defaults.padding],
+    );
+    const row = drawn.rows[0];
+    if (!row) throw new Error('Number sequence not drawn');
+    return formatBusinessNumber({ prefix: row.prefix, padding: row.padding }, row.last_value);
+  };
 
   // Organisation.
   const companyIds = {} as Record<keyof typeof COMPANIES, string>;
@@ -319,7 +374,7 @@ async function insertDemo(
       siteManagerRole,
       tenantId,
       SITE_MANAGER_ROLE.name,
-      'Gère l’organisation, les documents et la classification des incidents de son site.',
+      'Gère l’organisation, les documents et la classification des incidents de son site ; déclare et consulte ses incidents.',
     ],
   );
   for (const permission of SITE_MANAGER_ROLE.permissions) {
@@ -349,20 +404,12 @@ async function insertDemo(
   await assign(qhseManager.id, await referenceRole('qhse-manager'));
   await assign(auditor.id, await referenceRole('auditor'));
 
-  // Documents, numbered like the API does (ADR 0004 § 2), without versions: the seed
-  // does not write to the file storage.
+  // Documents, without versions: the seed does not write to the file storage.
   for (const document of DOCUMENTS) {
-    const defaults = DOCUMENT_NUMBER_DEFAULTS[document.type];
-    const drawn = await client.query<{ prefix: string; padding: number; last_value: number }>(
-      `INSERT INTO number_sequences (tenant_id, sequence_key, prefix, padding, last_value)
-       VALUES ($1::uuid, $2, $3, $4, 1)
-       ON CONFLICT (tenant_id, sequence_key)
-       DO UPDATE SET last_value = number_sequences.last_value + 1, updated_at = now()
-       RETURNING prefix, padding, last_value`,
-      [tenantId, `document.${document.type}`, defaults.prefix, defaults.padding],
+    const number = await drawNumber(
+      `document.${document.type}`,
+      DOCUMENT_NUMBER_DEFAULTS[document.type],
     );
-    const row = drawn.rows[0];
-    if (!row) throw new Error('Number sequence not drawn');
     const id = uuidv7();
     await client.query(
       `INSERT INTO documents (id, tenant_id, number, type, title, company_id, site_id, created_by)
@@ -370,7 +417,7 @@ async function insertDemo(
       [
         id,
         tenantId,
-        formatBusinessNumber({ prefix: row.prefix, padding: row.padding }, row.last_value),
+        number,
         document.type,
         document.title,
         companyIds[document.company],
@@ -381,8 +428,10 @@ async function insertDemo(
     await audit('document.created', 'document', id);
   }
 
+  const classificationIds = new Map<string, string>();
   for (const value of CLASSIFICATION) {
     const id = uuidv7();
+    classificationIds.set(value.code, id);
     await client.query(
       `INSERT INTO incident_classification_values
          (id, tenant_id, kind, code, labels, rank, site_id, created_by)
@@ -401,6 +450,35 @@ async function insertDemo(
     await audit('incident_classification.value_created', 'incident_classification_value', id);
   }
 
+  const reporters = { siteManager, qhseManager };
+  for (const incident of INCIDENTS) {
+    const id = uuidv7();
+    const number = await drawNumber('incident', INCIDENT_NUMBER_DEFAULTS);
+    const submittedAt = new Date(Date.parse(incident.occurredAt) + 2 * 3600_000).toISOString();
+    await client.query(
+      `INSERT INTO incidents
+         (id, tenant_id, number, status, site_id, occurred_at, event_type_id, severity_id,
+          title, description, location_detail, reported_by, submitted_at)
+       VALUES ($1, $2, $3, 'SUBMITTED', $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+      [
+        id,
+        tenantId,
+        number,
+        siteIds[incident.site],
+        incident.occurredAt,
+        classificationIds.get(incident.eventType),
+        classificationIds.get(incident.severity),
+        incident.title,
+        incident.description,
+        incident.locationDetail,
+        reporters[incident.reporter].id,
+        submittedAt,
+      ],
+    );
+    await audit('incident.created', 'incident', id);
+    await audit('incident.submitted', 'incident', id, ['DRAFT', 'SUBMITTED']);
+  }
+
   return {
     tenant,
     accounts: [
@@ -415,6 +493,7 @@ async function insertDemo(
       departments,
       documents: DOCUMENTS.length,
       classificationValues: CLASSIFICATION.length,
+      incidents: INCIDENTS.length,
     },
   };
 }

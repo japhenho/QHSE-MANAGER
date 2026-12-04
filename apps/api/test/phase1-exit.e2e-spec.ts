@@ -26,6 +26,8 @@ interface DemoIds {
   departments: Record<string, string[]>;
   /** Document ids by number. */
   documents: Record<string, string>;
+  /** Incident ids by site code. */
+  incidents: Record<string, string>;
 }
 
 /**
@@ -61,6 +63,11 @@ describe('Phase 1 exit (lot P1-15)', () => {
         departments,
         documents: Object.fromEntries(
           (await rows('SELECT id, number FROM documents')).map((row) => [row.number, row.id]),
+        ),
+        incidents: Object.fromEntries(
+          (await rows('SELECT i.id, s.code FROM incidents i JOIN sites s ON s.id = i.site_id')).map(
+            (row) => [row.code, row.id],
+          ),
         ),
       };
     });
@@ -166,6 +173,37 @@ describe('Phase 1 exit (lot P1-15)', () => {
       ]);
     });
 
+    it('seeds submitted "DÉMO" incidents, numbered and audited like the API does', async () => {
+      const incidents = await asTenant(owner, a.tenantId, async () => {
+        const rows = await owner.query<{
+          id: string;
+          number: string;
+          status: string;
+          title: string;
+          site: string;
+        }>(
+          `SELECT i.id, i.number, i.status, i.title, s.code AS site
+             FROM incidents i JOIN sites s ON s.id = i.site_id ORDER BY i.number`,
+        );
+        const events = await owner.query<{ action: string; from_status: string | null }>(
+          `SELECT action, from_status FROM audit_events WHERE resource_type = 'incident'
+            ORDER BY action`,
+        );
+        return { rows: rows.rows, events: events.rows };
+      });
+      expect(incidents.rows.map((row) => [row.number, row.status, row.site])).toEqual([
+        ['INC-0001', 'SUBMITTED', 'DEMO-S1'],
+        ['INC-0002', 'SUBMITTED', 'DEMO-S2'],
+      ]);
+      for (const row of incidents.rows) expect(row.title.startsWith(DEMO_LABEL)).toBe(true);
+      expect(incidents.events).toEqual([
+        { action: 'incident.created', from_status: null },
+        { action: 'incident.created', from_status: null },
+        { action: 'incident.submitted', from_status: 'DRAFT' },
+        { action: 'incident.submitted', from_status: 'DRAFT' },
+      ]);
+    });
+
     it('refuses to run when NODE_ENV=production, before sending any query', async () => {
       const sent: string[] = [];
       const recorder = {
@@ -245,6 +283,24 @@ describe('Phase 1 exit (lot P1-15)', () => {
       await as(token)
         .get(`/incident-classification/resolved?siteId=${b.sites['DEMO-S1'] ?? ''}`)
         .expect(404);
+    });
+
+    it('sees and reports the incidents of S1 only; the next number follows the seed', async () => {
+      const list = await as(token).get('/incidents').expect(200);
+      expect(idsIn(list.body)).toEqual([a.incidents['DEMO-S1']]);
+      await as(token)
+        .get(`/incidents/${a.incidents['DEMO-S2'] ?? ''}`)
+        .expect(404);
+      await as(token)
+        .get(`/incidents/${b.incidents['DEMO-S1'] ?? ''}`)
+        .expect(404);
+      const sites = await as(token).get('/incidents/reporting-sites').expect(200);
+      expect((sites.body as { id: string }[]).map((site) => site.id)).toEqual([a.sites['DEMO-S1']]);
+      const draft = await as(token)
+        .post('/incidents', { siteId: a.sites['DEMO-S1'], title: `${DEMO_LABEL} Brouillon` })
+        .expect(201);
+      expect(draft.body.number).toBe('INC-0003');
+      await as(token).post('/incidents', { siteId: a.sites['DEMO-S2'] }).expect(404);
     });
 
     it('a record of S2, of the company above, or of tenant B answers as if it did not exist', async () => {
