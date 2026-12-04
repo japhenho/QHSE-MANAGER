@@ -63,6 +63,7 @@ model Site {
   incidents                    Incident[]
   capaActions                  CapaAction[]
   riskMatrices                 RiskMatrix[]
+  risks                        Risk[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])

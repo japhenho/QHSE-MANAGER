@@ -322,6 +322,10 @@ const CAPA_SOURCE = ref(
   CAPA,
   'source: an incident the caller does not see is the answer of an unknown incident',
 );
+const CAPA_RISK_SOURCE = ref(
+  'risks.e2e-spec.ts',
+  'source: a risk the caller does not see is the answer of an unknown risk',
+);
 
 const CW = 'capa-workflow.e2e-spec.ts';
 const CW_CC1 = ref(CW, 'CC-1: a user of another tenant gets the answer of an unknown action');
@@ -363,6 +367,36 @@ function riskMatrixRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const RK = 'risks.e2e-spec.ts';
+const RK_CC1 = ref(RK, 'CC-1: a user of another tenant gets the answer of an unknown risk');
+const RK_CC2 = ref(RK, 'CC-2: risk routes need risk:read, risk:manage or risk:validate');
+const RK_SCOPE = ref(RK, 'scope: a holder of S1 neither sees nor changes a risk of S2');
+const RK_SITES = ref(RK, 'a manager of S1 records a risk, numbered by the server, on S1 only');
+
+function riskRoutes(): Record<string, EndpointReview> {
+  const read = scoped(PERMISSIONS.RISK_READ);
+  const manage = scoped(PERMISSIONS.RISK_MANAGE);
+  const base = '/api/v1/risks';
+  const one = { isolation: [RK_CC1, RK_SCOPE], permission: [RK_CC2] };
+  return {
+    [`GET ${base}`]: { access: read, ...one },
+    [`GET ${base}/creation-sites`]: {
+      access: manage,
+      isolation: [RK_SITES],
+      permission: [RK_CC2],
+    },
+    [`POST ${base}`]: { access: manage, isolation: [RK_CC1, RK_SITES], permission: [RK_CC2] },
+    [`GET ${base}/{id}`]: { access: read, ...one },
+    [`PATCH ${base}/{id}`]: { access: manage, ...one },
+    [`POST ${base}/{id}/transitions`]: { access: manage, ...one },
+    [`GET ${base}/{id}/history`]: { access: read, ...one },
+    [`POST ${base}/{id}/assessments`]: { access: manage, ...one },
+    [`GET ${base}/{id}/assessments/{assessmentId}`]: { access: read, ...one },
+    [`PATCH ${base}/{id}/assessments/{assessmentId}`]: { access: manage, ...one },
+    [`POST ${base}/{id}/assessments/{assessmentId}/transitions`]: { access: read, ...one },
+  };
+}
+
 function capaRoutes(): Record<string, EndpointReview> {
   const read = scoped(PERMISSIONS.CAPA_READ);
   const manage = scoped(PERMISSIONS.CAPA_MANAGE);
@@ -377,7 +411,7 @@ function capaRoutes(): Record<string, EndpointReview> {
     [`GET ${base}/{id}/history`]: { access: read, ...one },
     [`POST ${base}`]: {
       access: manage,
-      isolation: [CAPA_CC1, CAPA_SCOPE, CAPA_SOURCE],
+      isolation: [CAPA_CC1, CAPA_SCOPE, CAPA_SOURCE, CAPA_RISK_SOURCE],
       permission: [CAPA_CC2],
     },
     [`PATCH ${base}/{id}`]: { access: manage, ...one },
@@ -766,6 +800,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...investigationRoutes(),
   ...capaRoutes(),
   ...riskMatrixRoutes(),
+  ...riskRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

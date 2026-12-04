@@ -113,6 +113,11 @@ erDiagram
   tenants ||--o{ number_sequences : "number_sequences_tenant_id_fkey"
   tenants ||--o{ refresh_tokens : "refresh_tokens_tenant_id_fkey"
   auth_sessions ||--o{ refresh_tokens : "refresh_tokens_tenant_id_session_id_fkey"
+  users ||--o{ risk_assessments : "risk_assessments_tenant_id_created_by_fkey"
+  tenants ||--o{ risk_assessments : "risk_assessments_tenant_id_fkey"
+  risk_matrix_versions ||--o{ risk_assessments : "risk_assessments_tenant_id_matrix_version_id_fkey"
+  risks ||--o{ risk_assessments : "risk_assessments_tenant_id_risk_id_fkey"
+  users ||--o{ risk_assessments : "risk_assessments_tenant_id_validated_by_fkey"
   users ||--o{ risk_matrices : "risk_matrices_tenant_id_created_by_fkey"
   tenants ||--o{ risk_matrices : "risk_matrices_tenant_id_fkey"
   sites ||--o{ risk_matrices : "risk_matrices_tenant_id_site_id_fkey"
@@ -120,6 +125,9 @@ erDiagram
   tenants ||--o{ risk_matrix_versions : "risk_matrix_versions_tenant_id_fkey"
   risk_matrices ||--o{ risk_matrix_versions : "risk_matrix_versions_tenant_id_matrix_id_fkey"
   users ||--o{ risk_matrix_versions : "risk_matrix_versions_tenant_id_published_by_fkey"
+  users ||--o{ risks : "risks_tenant_id_created_by_fkey"
+  tenants ||--o{ risks : "risks_tenant_id_fkey"
+  sites ||--o{ risks : "risks_tenant_id_site_id_fkey"
   companies ||--o{ role_assignments : "role_assignments_tenant_id_company_id_fkey"
   departments ||--o{ role_assignments : "role_assignments_tenant_id_department_id_fkey"
   tenants ||--o{ role_assignments : "role_assignments_tenant_id_fkey"
@@ -678,6 +686,52 @@ Contraintes, index uniques et déclencheurs :
 - `refresh_tokens_pkey` : `PRIMARY KEY (id)`
 - `refresh_tokens_token_hash_key` : `CREATE UNIQUE INDEX refresh_tokens_token_hash_key ON public.refresh_tokens USING btree (token_hash)`
 
+### `risk_assessments`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `risk_id` | uuid | non |  |
+| `number` | integer | non |  |
+| `status` | risk_assessment_status | non | `'DRAFT'::risk_assessment_status` |
+| `initial_likelihood` | integer | oui |  |
+| `initial_severity` | integer | oui |  |
+| `residual_likelihood` | integer | oui |  |
+| `residual_severity` | integer | oui |  |
+| `initial_level` | character varying(32) | oui |  |
+| `residual_level` | character varying(32) | oui |  |
+| `measures` | jsonb | non | `'[]'::jsonb` |
+| `matrix_version_id` | uuid | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `validated_by` | uuid | oui |  |
+| `validated_at` | timestamp(3) with time zone | oui |  |
+| `superseded_at` | timestamp(3) with time zone | oui |  |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `risk_assessments_measures_check` : `CHECK ((jsonb_typeof(measures) = 'array'::text))`
+- `risk_assessments_number_check` : `CHECK ((number >= 1))`
+- `risk_assessments_ratings_check` : `CHECK (((COALESCE(initial_likelihood, 1) >= 1) AND (COALESCE(initial_severity, 1) >= 1) AND (COALESCE(residual_likelihood, 1) >= 1) AND (COALESCE(residual_severity, 1) >= 1)))`
+- `risk_assessments_superseded_check` : `CHECK (((status = 'SUPERSEDED'::risk_assessment_status) = (superseded_at IS NOT NULL)))`
+- `risk_assessments_validated_check` : `CHECK ((((status = 'DRAFT'::risk_assessment_status) = (validated_at IS NULL)) AND ((validated_at IS NULL) = (validated_by IS NULL))))`
+- `risk_assessments_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `risk_assessments_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `risk_assessments_tenant_id_matrix_version_id_fkey` : `FOREIGN KEY (tenant_id, matrix_version_id) REFERENCES risk_matrix_versions(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `risk_assessments_tenant_id_risk_id_fkey` : `FOREIGN KEY (tenant_id, risk_id) REFERENCES risks(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `risk_assessments_tenant_id_validated_by_fkey` : `FOREIGN KEY (tenant_id, validated_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `risk_assessments_pkey` : `PRIMARY KEY (id)`
+- `risk_assessments_one_draft_idx` : `CREATE UNIQUE INDEX risk_assessments_one_draft_idx ON public.risk_assessments USING btree (risk_id) WHERE (status = 'DRAFT'::risk_assessment_status)`
+- `risk_assessments_one_validated_idx` : `CREATE UNIQUE INDEX risk_assessments_one_validated_idx ON public.risk_assessments USING btree (risk_id) WHERE (status = 'VALIDATED'::risk_assessment_status)`
+- `risk_assessments_risk_id_number_key` : `CREATE UNIQUE INDEX risk_assessments_risk_id_number_key ON public.risk_assessments USING btree (risk_id, number)`
+- `risk_assessments_tenant_id_id_key` : `CREATE UNIQUE INDEX risk_assessments_tenant_id_id_key ON public.risk_assessments USING btree (tenant_id, id)`
+- déclencheur `risk_assessments_guard` → `risk_assessments_guard()`
+
 ### `risk_matrices`
 
 Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
@@ -734,8 +788,37 @@ Contraintes, index uniques et déclencheurs :
 - `risk_matrix_versions_matrix_id_number_key` : `CREATE UNIQUE INDEX risk_matrix_versions_matrix_id_number_key ON public.risk_matrix_versions USING btree (matrix_id, number)`
 - `risk_matrix_versions_one_draft_idx` : `CREATE UNIQUE INDEX risk_matrix_versions_one_draft_idx ON public.risk_matrix_versions USING btree (matrix_id) WHERE (status = 'DRAFT'::risk_matrix_version_status)`
 - `risk_matrix_versions_one_published_idx` : `CREATE UNIQUE INDEX risk_matrix_versions_one_published_idx ON public.risk_matrix_versions USING btree (matrix_id) WHERE (status = 'PUBLISHED'::risk_matrix_version_status)`
-- `risk_matrix_versions_tenant_id_id_key` : `CREATE UNIQUE INDEX risk_matrix_versions_tenant_id_id_key ON public.risk_matrix_versions USING btree (tenant_id, id)`
 - déclencheur `risk_matrix_versions_guard` → `risk_matrix_versions_guard()`
+
+### `risks`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | character varying(32) | non |  |
+| `status` | risk_status | non | `'ACTIVE'::risk_status` |
+| `site_id` | uuid | non |  |
+| `activity` | character varying(200) | non |  |
+| `hazard` | character varying(200) | non |  |
+| `consequences` | text | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `risks_archived_check` : `CHECK (((status = 'ARCHIVED'::risk_status) = (archived_at IS NOT NULL)))`
+- `risks_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `risks_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `risks_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `risks_pkey` : `PRIMARY KEY (id)`
+- `risks_tenant_id_number_key` : `CREATE UNIQUE INDEX risks_tenant_id_number_key ON public.risks USING btree (tenant_id, number)`
+- déclencheur `risks_guard` → `risks_guard()`
 
 ### `role_assignments`
 

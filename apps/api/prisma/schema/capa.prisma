@@ -31,6 +31,7 @@ enum CapaPriority {
 
 enum CapaSourceType {
   INCIDENT
+  RISK
 
   @@map("capa_source_type")
 }

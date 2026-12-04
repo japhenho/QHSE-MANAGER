@@ -2722,6 +2722,313 @@
         ]
       }
     },
+    "/api/v1/risks": {
+      "get": {
+        "operationId": "RisksController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Risks of the caller’s scope, with the levels in force",
+        "tags": [
+          "risks"
+        ]
+      },
+      "post": {
+        "operationId": "RisksController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "risks"
+        ]
+      }
+    },
+    "/api/v1/risks/creation-sites": {
+      "get": {
+        "operationId": "RisksController_creationSites_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sites where the caller may record risks",
+        "tags": [
+          "risks"
+        ]
+      }
+    },
+    "/api/v1/risks/{id}": {
+      "get": {
+        "operationId": "RisksController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "risks"
+        ]
+      },
+      "patch": {
+        "operationId": "RisksController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change what identifies the risk, with the version that was read",
+        "tags": [
+          "risks"
+        ]
+      }
+    },
+    "/api/v1/risks/{id}/transitions": {
+      "post": {
+        "operationId": "RisksController_transition_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive (with a reason) or restore the risk",
+        "tags": [
+          "risks"
+        ]
+      }
+    },
+    "/api/v1/risks/{id}/history": {
+      "get": {
+        "operationId": "RisksController_history_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What happened to the risk and its assessments, from the audit log",
+        "tags": [
+          "risks"
+        ]
+      }
+    },
+    "/api/v1/risks/{id}/assessments": {
+      "post": {
+        "operationId": "RisksController_createAssessment_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start an assessment draft, copied from the assessment in force",
+        "tags": [
+          "risks"
+        ]
+      }
+    },
+    "/api/v1/risks/{id}/assessments/{assessmentId}": {
+      "get": {
+        "operationId": "RisksController_getAssessment_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "assessmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "risks"
+        ]
+      },
+      "patch": {
+        "operationId": "RisksController_updateAssessment_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "assessmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replace the ratings and measures of a draft; levels are computed",
+        "tags": [
+          "risks"
+        ]
+      }
+    },
+    "/api/v1/risks/{id}/assessments/{assessmentId}/transitions": {
+      "post": {
+        "operationId": "RisksController_transitionAssessment_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "assessmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Validate a draft (risk:validate), superseding the one in force",
+        "tags": [
+          "risks"
+        ]
+      }
+    },
     "/api/v1/health/live": {
       "get": {
         "operationId": "HealthController_live_v1",

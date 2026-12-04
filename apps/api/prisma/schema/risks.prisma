@@ -1,4 +1,4 @@
-// Risk domain (lot P2-08: matrices). Row-Level Security and integrity triggers are written in
+// Risk domain (lot P2-08: matrices; lot P2-09: register). Row-Level Security and integrity triggers are written in
 // SQL inside the migration.
 
 enum RiskMatrixVersionStatus {
@@ -49,12 +49,99 @@ model RiskMatrixVersion {
   retiredAt   DateTime?               @map("retired_at") @db.Timestamptz(3)
   version     Int                     @default(1)
 
-  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  matrix    RiskMatrix @relation(fields: [tenantId, matrixId], references: [tenantId, id], onDelete: Restrict)
-  creator   User       @relation("RiskMatrixVersionCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
-  publisher User?      @relation("RiskMatrixVersionPublisher", fields: [tenantId, publishedBy], references: [tenantId, id], onDelete: Restrict)
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  matrix      RiskMatrix       @relation(fields: [tenantId, matrixId], references: [tenantId, id], onDelete: Restrict)
+  creator     User             @relation("RiskMatrixVersionCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  publisher   User?            @relation("RiskMatrixVersionPublisher", fields: [tenantId, publishedBy], references: [tenantId, id], onDelete: Restrict)
+  assessments RiskAssessment[]
 
   @@unique([tenantId, id])
   @@unique([matrixId, number])
   @@map("risk_matrix_versions")
+}
+
+enum RiskStatus {
+  ACTIVE
+  ARCHIVED
+
+  @@map("risk_status")
+}
+
+enum RiskAssessmentStatus {
+  DRAFT
+  VALIDATED
+  SUPERSEDED
+
+  @@map("risk_assessment_status")
+}
+
+/// A risk of the register: a hazard of an activity on a site. Never deleted (trigger);
+/// archived and restored through transitions.
+model Risk {
+  id           String     @id @db.Uuid
+  tenantId     String     @map("tenant_id") @db.Uuid
+  /// Business number drawn by the server at creation, e.g. "RSK-0001".
+  number       String     @db.VarChar(32)
+  status       RiskStatus @default(ACTIVE)
+  siteId       String     @map("site_id") @db.Uuid
+  activity     String     @db.VarChar(200)
+  hazard       String     @db.VarChar(200)
+  consequences String
+  createdBy    String     @map("created_by") @db.Uuid
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt   DateTime?  @map("archived_at") @db.Timestamptz(3)
+  version      Int        @default(1)
+
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site        Site             @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  creator     User             @relation("RiskCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  assessments RiskAssessment[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, siteId])
+  @@map("risks")
+}
+
+/// An assessment of a risk: initial and residual ratings, their levels computed by the
+/// server on a matrix version, and the control measures. A draft changes; a validated or
+/// superseded assessment never does (trigger). At most one draft and one validated
+/// assessment per risk (partial unique indexes written in SQL).
+model RiskAssessment {
+  id                 String               @id @db.Uuid
+  tenantId           String               @map("tenant_id") @db.Uuid
+  riskId             String               @map("risk_id") @db.Uuid
+  /// 1, 2, 3… within the risk, drawn by the server.
+  number             Int
+  status             RiskAssessmentStatus @default(DRAFT)
+  initialLikelihood  Int?                 @map("initial_likelihood")
+  initialSeverity    Int?                 @map("initial_severity")
+  residualLikelihood Int?                 @map("residual_likelihood")
+  residualSeverity   Int?                 @map("residual_severity")
+  /// Level codes computed by the server from `matrixVersionId`.
+  initialLevel       String?              @map("initial_level") @db.VarChar(32)
+  residualLevel      String?              @map("residual_level") @db.VarChar(32)
+  /// Control measures `{ description, status }[]`, validated by `riskMeasureSchema`.
+  measures           Json                 @default("[]") @db.JsonB
+  /// The matrix version rated on: the one in force at the last save of a draft, fixed
+  /// at validation. Never deleted (P2-08 trigger).
+  matrixVersionId    String?              @map("matrix_version_id") @db.Uuid
+  createdBy          String               @map("created_by") @db.Uuid
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  validatedBy        String?              @map("validated_by") @db.Uuid
+  validatedAt        DateTime?            @map("validated_at") @db.Timestamptz(3)
+  supersededAt       DateTime?            @map("superseded_at") @db.Timestamptz(3)
+  version            Int                  @default(1)
+
+  tenant        Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  risk          Risk               @relation(fields: [tenantId, riskId], references: [tenantId, id], onDelete: Restrict)
+  matrixVersion RiskMatrixVersion? @relation(fields: [tenantId, matrixVersionId], references: [tenantId, id], onDelete: Restrict)
+  creator       User               @relation("RiskAssessmentCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  validator     User?              @relation("RiskAssessmentValidator", fields: [tenantId, validatedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([riskId, number])
+  @@map("risk_assessments")
 }
