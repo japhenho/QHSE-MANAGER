@@ -8,7 +8,28 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Lot en cours
 
-Aucun. P2-02 est livré (voir ci-dessous) ; le prochain lot est indiqué en fin de document.
+**P2-03 — Incidents : qualification, traitement et clôture.** Plan :
+
+1. États ajoutés à la machine des incidents : `UNDER_REVIEW` (pris en charge), `INVESTIGATING` (enquête décidée), `PENDING_CLOSURE` (clôture proposée), `CLOSED`, `REJECTED`. Transitions :
+
+   | De                              | Action            | Vers              | Permission         | Motif | Condition                               |
+   | ------------------------------- | ----------------- | ----------------- | ------------------ | ----- | --------------------------------------- |
+   | `SUBMITTED`                     | `review`          | `UNDER_REVIEW`    | `incident:qualify` | non   | —                                       |
+   | `SUBMITTED`, `UNDER_REVIEW`     | `reject`          | `REJECTED`        | `incident:qualify` | oui   | —                                       |
+   | `UNDER_REVIEW`                  | `investigate`     | `INVESTIGATING`   | `incident:qualify` | non   | incident qualifié (409 `not_qualified`) |
+   | `UNDER_REVIEW`, `INVESTIGATING` | `propose_closure` | `PENDING_CLOSURE` | `incident:qualify` | non   | incident qualifié                       |
+   | `PENDING_CLOSURE`               | `send_back`       | `UNDER_REVIEW`    | `incident:close`   | oui   | —                                       |
+   | `PENDING_CLOSURE`               | `close`           | `CLOSED`          | `incident:close`   | non   | séparation des tâches (ci-dessous)      |
+   | `CLOSED`, `REJECTED`            | `reopen`          | `UNDER_REVIEW`    | `incident:reopen`  | oui   | —                                       |
+
+   La réouverture est une transition (vers `UNDER_REVIEW`), pas un état : l'historique la montre.
+
+2. Qualification : type d'événement confirmé, gravité réelle, gravité potentielle (valeurs applicables au site). Route `PUT /incidents/:id/qualification` avec `version`, possible seulement en `UNDER_REVIEW` et `INVESTIGATING`, auditée (`incident.qualified`, avant et après). Ce qui a été déclaré reste tel quel. La base refuse toute modification de la qualification hors de ces deux états.
+3. Séparation des tâches : réglage de site « le déclarant peut clôturer son propre incident », **désactivé par défaut** (D-05, option A). Tant qu'il l'est, `close` par le déclarant répond `403` (`separation_of_duties`). Le réglage se change avec `organization:manage` sur **tout le tenant** (un chef de site ne peut pas assouplir la règle qui le contrôle) ; changement audité.
+4. Incident clôturé ou rejeté : lecture seule ; seule `reopen`, avec la permission dédiée `incident:reopen` et un motif, est possible.
+5. Historique : `GET /incidents/:id/history`, lu dans le journal d'audit (création, transitions avec motif, qualifications), visible de qui voit l'incident.
+6. Permissions nouvelles `incident:qualify`, `incident:close`, `incident:reopen`, limitables à un site. Le Responsable QHSE reçoit `qualify` et `close` ; `reopen` reste à l'Administrateur (et aux rôles que le tenant compose).
+7. Écran de la fiche : actions disponibles (motif demandé quand il est exigé), formulaire de qualification, historique ; réglage dans la fiche du site. Tests CC-1, CC-2, CC-3 et de périmètre pour chaque route ; table des transitions testée exhaustivement ; revue d'isolation et documentation générée à jour.
 
 ## Livré et vérifié
 
