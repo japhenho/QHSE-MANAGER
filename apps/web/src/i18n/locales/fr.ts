@@ -752,10 +752,11 @@ export const fr = {
         confirm: 'Rejeter',
       },
       investigate: {
-        label: 'Ouvrir une enquête',
-        title: 'Ouvrir une enquête sur {{number}}',
-        description: 'L’incident passe « En enquête ». Sa qualification reste modifiable.',
-        confirm: 'Ouvrir l’enquête',
+        label: 'Passer en enquête',
+        title: 'Passer {{number}} en enquête',
+        description:
+          'L’incident passe « En enquête ». Sa qualification reste modifiable ; ouvrez ensuite son enquête et composez l’équipe.',
+        confirm: 'Passer en enquête',
       },
       propose_closure: {
         label: 'Proposer la clôture',

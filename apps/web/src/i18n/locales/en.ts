@@ -739,10 +739,11 @@ export const en: Translation = {
         confirm: 'Reject',
       },
       investigate: {
-        label: 'Open an investigation',
-        title: 'Open an investigation into {{number}}',
-        description: 'The incident goes “Under investigation”. Its qualification can still change.',
-        confirm: 'Open the investigation',
+        label: 'Move to investigation',
+        title: 'Move {{number}} to investigation',
+        description:
+          'The incident goes “Under investigation”. Its qualification can still change; then open its investigation and set the team.',
+        confirm: 'Move to investigation',
       },
       propose_closure: {
         label: 'Propose closure',
