@@ -315,8 +315,8 @@ export interface InspectionHistoryEntry {
   occurredAt: string;
   action: string;
   actorEmail: string | null;
-  fromStatus: string | null;
-  toStatus: string | null;
+  fromStatus: InspectionStatus | null;
+  toStatus: InspectionStatus | null;
   reason: string | null;
 }
 
