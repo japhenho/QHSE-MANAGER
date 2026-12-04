@@ -2,7 +2,7 @@ import { type CompanyView, PERMISSIONS, type SiteView } from '@qhse/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { translations } from '../../i18n/locales';
-import { identityWith, jsonResponse, renderApp } from '../../test/render-app';
+import { identityWith, jsonResponse, renderApp, scopedIdentity } from '../../test/render-app';
 
 const fr = translations.fr.organization;
 const frCommon = translations.fr.common;
@@ -439,6 +439,39 @@ describe('organisation forms', () => {
       await screen.findByRole('heading', { level: 1, name: translations.fr.access.forbiddenTitle }),
     ).toBeInTheDocument();
     expect(calls).toEqual([]);
+  });
+});
+
+describe('workflow rules of a site', () => {
+  it('a manager of the whole tenant lets reporters close their own incidents, saved at once', async () => {
+    const calls = stubApi({
+      [`GET /sites/${SITE.id}`]: () => jsonResponse(SITE),
+      [`PATCH /sites/${SITE.id}`]: (call) =>
+        jsonResponse({ ...SITE, ...(call.body as object), version: SITE.version + 1 }),
+    });
+    const { user } = renderApp(`/organization/sites/${SITE.id}`);
+
+    const box = await screen.findByRole('checkbox', { name: fr.sites.rules.selfClosure });
+    expect(box).not.toBeChecked();
+    expect(screen.getByText(fr.sites.rules.selfClosureHint)).toBeInTheDocument();
+    await user.click(box);
+
+    await waitFor(() => expect(box).toBeChecked());
+    const patch = calls.find((call) => call.method === 'PATCH');
+    expect(patch?.body).toEqual({ version: SITE.version, incidentSelfClosureAllowed: true });
+    expect(patch?.idempotencyKey).toMatch(UUID);
+  });
+
+  it('a manager of some sites only sees the rule without changing it', async () => {
+    stubApi({ [`GET /sites/${SITE.id}`]: () => jsonResponse(SITE) });
+    renderApp(`/organization/sites/${SITE.id}`, {
+      status: 'authenticated',
+      identity: scopedIdentity([PERMISSIONS.ORGANIZATION_MANAGE], [PERMISSIONS.ORGANIZATION_READ]),
+    });
+
+    const box = await screen.findByRole('checkbox', { name: fr.sites.rules.selfClosure });
+    expect(box).toBeDisabled();
+    expect(screen.getByText(fr.sites.rules.tenantWideOnly)).toBeInTheDocument();
   });
 });
 

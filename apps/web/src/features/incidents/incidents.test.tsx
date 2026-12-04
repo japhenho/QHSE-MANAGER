@@ -4,7 +4,7 @@ import {
   type ReportingSite,
   type ResolvedClassificationValue,
 } from '@qhse/shared';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { translations } from '../../i18n/locales';
 import { identityWith, jsonResponse, renderApp, scopedIdentity } from '../../test/render-app';
@@ -87,6 +87,36 @@ const SUBMITTED = incident({
   missingFields: [],
 });
 
+const HISTORY = [
+  {
+    id: '0193a000-0000-7000-8000-000000000301',
+    occurredAt: '2026-12-01T08:00:00.000Z',
+    action: 'incident.created',
+    actorEmail: 'demo.user@example.test',
+    fromStatus: null,
+    toStatus: null,
+    reason: null,
+  },
+  {
+    id: '0193a000-0000-7000-8000-000000000302',
+    occurredAt: '2026-12-01T09:15:00.000Z',
+    action: 'incident.submitted',
+    actorEmail: 'demo.user@example.test',
+    fromStatus: 'DRAFT',
+    toStatus: 'SUBMITTED',
+    reason: null,
+  },
+  {
+    id: '0193a000-0000-7000-8000-000000000303',
+    occurredAt: '2026-12-02T10:00:00.000Z',
+    action: 'incident.rejected',
+    actorEmail: 'demo.reviewer@example.test',
+    fromStatus: 'SUBMITTED',
+    toStatus: 'REJECTED',
+    reason: 'DÉMO Doublon',
+  },
+];
+
 const page = <T,>(items: T[]) =>
   jsonResponse({ items, page: 1, pageSize: 25, total: items.length });
 const apiError = (status: number, code: string, reason?: string) =>
@@ -140,6 +170,9 @@ function stubApi(overrides: Record<string, Handler> = {}, sites: ReportingSite[]
         incident({ id: '0193a000-0000-7000-8000-000000000202', number: 'INC-0002' }),
       ]),
     'GET /incidents/reporting-sites': () => jsonResponse(sites),
+    [`GET /incidents/${INCIDENT_ID}/history`]: () => jsonResponse(HISTORY),
+    [`GET /incidents/${INCIDENT_ID}/applicable-classification`]: () =>
+      jsonResponse([NEAR_MISS, MAJOR]),
     [`GET /incidents/reporting-sites/${SITE_A.id}/classification`]: () =>
       jsonResponse([NEAR_MISS, MAJOR]),
     [`GET /incidents/reporting-sites/${SITE_B.id}/classification`]: () => jsonResponse([MAJOR]),
@@ -406,5 +439,147 @@ describe('incident page', () => {
     renderApp(`/incidents/${INCIDENT_ID}`, { status: 'authenticated', identity: REPORTER });
     expect(await screen.findByLabelText(inc.fields.title)).toHaveValue('DÉMO Brouillon');
     expect(screen.getByRole('button', { name: inc.submit })).toBeInTheDocument();
+  });
+});
+
+describe('incident review', () => {
+  const REVIEWER = identityWith([
+    PERMISSIONS.INCIDENT_READ,
+    PERMISSIONS.INCIDENT_QUALIFY,
+    PERMISSIONS.INCIDENT_CLOSE,
+  ]);
+  const UNDER_REVIEW = { ...SUBMITTED, status: 'UNDER_REVIEW' as const, version: 4 };
+  const transitions = `POST /incidents/${INCIDENT_ID}/transitions`;
+  const detail = `GET /incidents/${INCIDENT_ID}`;
+
+  it('takes up a submitted incident after a confirmation, with an idempotency key', async () => {
+    const calls = stubApi({
+      [detail]: () => jsonResponse({ ...SUBMITTED, availableActions: ['review', 'reject'] }),
+      [transitions]: () => jsonResponse({ ...UNDER_REVIEW, availableActions: ['reject'] }),
+    });
+    const { user } = renderApp(`/incidents/${INCIDENT_ID}`, {
+      status: 'authenticated',
+      identity: REVIEWER,
+    });
+    await user.click(await screen.findByRole('button', { name: inc.actions.review.label }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByLabelText(inc.review.reason)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: inc.actions.review.confirm }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    const sent = calls.find((entry) => entry.call === transitions);
+    expect(sent?.body).toEqual({ action: 'review', version: 3 });
+    expect(sent?.idempotencyKey).toBeTruthy();
+    expect(await screen.findAllByText(inc.statuses.UNDER_REVIEW)).not.toHaveLength(0);
+    expect(screen.queryByRole('button', { name: inc.actions.review.label })).toBeNull();
+  });
+
+  it('asks for a reason before rejecting, and sends it trimmed', async () => {
+    const calls = stubApi({
+      [detail]: () => jsonResponse({ ...SUBMITTED, availableActions: ['review', 'reject'] }),
+      [transitions]: () =>
+        jsonResponse({ ...SUBMITTED, status: 'REJECTED', version: 4, availableActions: [] }),
+    });
+    const { user } = renderApp(`/incidents/${INCIDENT_ID}`, {
+      status: 'authenticated',
+      identity: REVIEWER,
+    });
+    await user.click(await screen.findByRole('button', { name: inc.actions.reject.label }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: inc.actions.reject.confirm }));
+    expect(await within(dialog).findByText(inc.review.reasonMissing)).toBeInTheDocument();
+    expect(calls.some((entry) => entry.call === transitions)).toBe(false);
+    await user.type(within(dialog).getByLabelText(inc.review.reason), '  DÉMO Doublon  ');
+    await user.click(within(dialog).getByRole('button', { name: inc.actions.reject.confirm }));
+    await waitFor(() =>
+      expect(calls.find((entry) => entry.call === transitions)?.body).toEqual({
+        action: 'reject',
+        version: 3,
+        reason: 'DÉMO Doublon',
+      }),
+    );
+  });
+
+  it('explains a closure refused by the separation of duties', async () => {
+    stubApi({
+      [detail]: () =>
+        jsonResponse({
+          ...SUBMITTED,
+          status: 'PENDING_CLOSURE',
+          availableActions: ['send_back', 'close'],
+        }),
+      [transitions]: () => apiError(403, 'FORBIDDEN', 'separation_of_duties'),
+    });
+    const { user } = renderApp(`/incidents/${INCIDENT_ID}`, {
+      status: 'authenticated',
+      identity: REVIEWER,
+    });
+    await user.click(await screen.findByRole('button', { name: inc.actions.close.label }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: inc.actions.close.confirm }));
+    expect(await within(dialog).findByText(inc.errors.separation_of_duties)).toBeInTheDocument();
+  });
+
+  it('qualifies among the values of the site, with the version', async () => {
+    const qualification = `PUT /incidents/${INCIDENT_ID}/qualification`;
+    const calls = stubApi({
+      [detail]: () => jsonResponse({ ...UNDER_REVIEW, canQualify: true }),
+      [qualification]: () =>
+        jsonResponse({
+          ...UNDER_REVIEW,
+          version: 5,
+          canQualify: true,
+          qualification: {
+            eventType: { id: NEAR_MISS.id, code: NEAR_MISS.code, labels: NEAR_MISS.labels },
+            actualSeverity: { id: MAJOR.id, code: MAJOR.code, labels: MAJOR.labels },
+            potentialSeverity: { id: MAJOR.id, code: MAJOR.code, labels: MAJOR.labels },
+            qualifiedBy: { id: 'x', email: 'demo.reviewer@example.test' },
+            qualifiedAt: '2026-12-02T10:00:00.000Z',
+          },
+        }),
+    });
+    const { user } = renderApp(`/incidents/${INCIDENT_ID}`, {
+      status: 'authenticated',
+      identity: REVIEWER,
+    });
+    expect(await screen.findByText(inc.review.notQualified)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: inc.review.qualify }));
+    const potential = await screen.findByLabelText(inc.review.fields.potentialSeverity);
+    // The declared type and severity are proposed first.
+    expect(screen.getByLabelText(inc.review.fields.eventType)).toHaveValue(NEAR_MISS.id);
+    await user.click(screen.getByRole('button', { name: inc.review.saveQualification }));
+    expect(await screen.findByText(inc.review.fieldMissing)).toBeInTheDocument();
+    await user.selectOptions(potential, 'DÉMO Majeure');
+    await user.click(screen.getByRole('button', { name: inc.review.saveQualification }));
+    await waitFor(() =>
+      expect(calls.find((entry) => entry.call === qualification)?.body).toEqual({
+        version: 4,
+        eventTypeId: NEAR_MISS.id,
+        actualSeverityId: MAJOR.id,
+        potentialSeverityId: MAJOR.id,
+      }),
+    );
+    expect(
+      await screen.findByText(/^Qualifié par demo\.reviewer@example\.test/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the history from the audit log, with reasons, and no action to a reader', async () => {
+    stubApi();
+    renderApp(`/incidents/${INCIDENT_ID}`, {
+      status: 'authenticated',
+      identity: identityWith([PERMISSIONS.INCIDENT_READ]),
+    });
+    const history = await screen.findByRole('region', { name: inc.review.historyTitle });
+    expect(await within(history).findAllByText(inc.history.rejected)).not.toHaveLength(0);
+    const entries = within(history).getAllByRole('listitem');
+    expect(entries.map((entry) => entry.querySelector('p')?.textContent)).toEqual([
+      inc.history.created,
+      inc.history.submitted,
+      inc.history.rejected,
+    ]);
+    expect(entries[2]).toHaveTextContent('DÉMO Doublon');
+    expect(entries[2]).toHaveTextContent('demo.reviewer@example.test');
+    expect(screen.queryByText(inc.review.actionsTitle)).not.toBeInTheDocument();
+    expect(screen.queryByText(inc.review.qualificationTitle)).not.toBeInTheDocument();
   });
 });

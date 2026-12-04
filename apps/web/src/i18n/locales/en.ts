@@ -287,6 +287,14 @@ export const en: Translation = {
       emptyTitle: 'No site',
       emptyBody: 'A site belongs to a company and carries its country, time zone and currency.',
       back: 'Back to sites',
+      rules: {
+        title: 'Incident handling rules',
+        selfClosure: 'The reporter may close their own incident',
+        selfClosureHint:
+          'Off by default: an incident is then closed by someone other than its reporter (separation of duties).',
+        tenantWideOnly:
+          'Only a manager of the organisation over the whole tenant may change this rule.',
+      },
     },
     departments: {
       tab: 'Departments',
@@ -709,6 +717,98 @@ export const en: Translation = {
     reportedBy: 'Reported by',
     submittedAt: 'Submitted on',
     invalid: 'The input was refused: check the fields.',
+    actions: {
+      review: {
+        label: 'Take up',
+        title: 'Take up {{number}}',
+        description: 'The incident goes “Under review”: you can then qualify it.',
+        confirm: 'Take up',
+      },
+      reject: {
+        label: 'Reject',
+        title: 'Reject {{number}}',
+        description:
+          'A rejected incident is no longer handled. The reason is recorded in the history.',
+        confirm: 'Reject',
+      },
+      investigate: {
+        label: 'Open an investigation',
+        title: 'Open an investigation into {{number}}',
+        description: 'The incident goes “Under investigation”. Its qualification can still change.',
+        confirm: 'Open the investigation',
+      },
+      propose_closure: {
+        label: 'Propose closure',
+        title: 'Propose the closure of {{number}}',
+        description:
+          'The qualification is then frozen; an authorised person closes the incident or sends it back.',
+        confirm: 'Propose closure',
+      },
+      send_back: {
+        label: 'Send back for review',
+        title: 'Send {{number}} back for review',
+        description: 'The incident returns “Under review”. The reason is recorded in the history.',
+        confirm: 'Send back',
+      },
+      close: {
+        label: 'Close',
+        title: 'Close {{number}}',
+        description:
+          'A closed incident is read-only; only a reopening, with a reason, remains possible.',
+        confirm: 'Close',
+      },
+      reopen: {
+        label: 'Reopen',
+        title: 'Reopen {{number}}',
+        description: 'The incident returns “Under review”. The reason is recorded in the history.',
+        confirm: 'Reopen',
+      },
+      submit: {
+        label: 'Submit',
+        title: 'Submit {{number}}',
+        description: 'The report can no longer be changed.',
+        confirm: 'Submit',
+      },
+    },
+    history: {
+      created: 'Draft created',
+      submitted: 'Report submitted',
+      review_started: 'Taken up',
+      qualified: 'Qualification recorded',
+      rejected: 'Rejected',
+      investigation_started: 'Investigation opened',
+      closure_proposed: 'Closure proposed',
+      sent_back: 'Sent back for review',
+      closed: 'Closed',
+      reopened: 'Reopened',
+    },
+    review: {
+      actionsTitle: 'Handling',
+      cancel: 'Cancel',
+      reason: 'Reason',
+      reasonHint: 'Required. It is recorded in the history of the incident.',
+      reasonMissing: 'Enter a reason.',
+      reasonShown: 'Reason: {{reason}}',
+      qualificationTitle: 'Qualification',
+      notQualified: 'Not qualified yet.',
+      qualify: 'Qualify',
+      requalify: 'Change the qualification',
+      qualificationHint:
+        'Confirmed event type and severities, among the values that apply on the site. The original report stays unchanged.',
+      saveQualification: 'Save the qualification',
+      fieldMissing: 'Choose a value.',
+      qualifiedBy: 'Qualified by {{email}} on {{date}}.',
+      historyTitle: 'History',
+      historyHint: 'Read from the audit log: each step, its author and its reason.',
+      historyEmpty: 'No event.',
+      to: 'to',
+      system: 'System',
+      fields: {
+        eventType: 'Confirmed event type',
+        actualSeverity: 'Actual severity',
+        potentialSeverity: 'Potential severity',
+      },
+    },
     errors: {
       id_taken: 'This identifier is already in use. Reload the page.',
       stale_version: 'This draft was changed elsewhere (another tab?). Reload it before going on.',

@@ -10,6 +10,7 @@ import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { ListStates } from '../access/ListStates';
 import { getIncident, incidentKeys } from './api';
 import { IncidentForm } from './IncidentForm';
+import { IncidentReview } from './IncidentReview';
 import { IncidentStatusBadge } from './IncidentStatusBadge';
 
 /**
@@ -71,7 +72,10 @@ export default function IncidentPage() {
           data.status === 'DRAFT' ? (
             <IncidentForm key={data.id} incident={data} />
           ) : (
-            <IncidentDetail incident={data} />
+            <>
+              <IncidentDetail incident={data} />
+              <IncidentReview incident={data} />
+            </>
           )
         ) : null}
       </ListStates>

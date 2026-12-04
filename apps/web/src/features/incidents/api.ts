@@ -1,5 +1,7 @@
 import type {
   IncidentAction,
+  IncidentHistoryEntry,
+  IncidentQualificationRequest,
   IncidentStatus,
   IncidentView,
   Paginated,
@@ -23,6 +25,8 @@ export const incidentKeys = {
   detail: (id: string) => ['incidents', 'detail', id] as const,
   sites: ['incidents', 'reporting-sites'] as const,
   classification: (siteId: string) => ['incidents', 'classification', siteId] as const,
+  history: (id: string) => ['incidents', 'history', id] as const,
+  applicable: (id: string) => ['incidents', 'applicable', id] as const,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -107,5 +111,33 @@ export function getReportingClassification(siteId: string, signal?: AbortSignal)
   return apiFetch(`/incidents/reporting-sites/${siteId}/classification`, {
     signal,
     parse: parseArray<ResolvedClassificationValue>('classification'),
+  });
+}
+
+export function getIncidentHistory(id: string, signal?: AbortSignal) {
+  return apiFetch(`/incidents/${id}/history`, {
+    signal,
+    parse: parseArray<IncidentHistoryEntry>('incident history'),
+  });
+}
+
+/** Values that apply on the site of an incident (for its qualification). */
+export function getApplicableClassification(id: string, signal?: AbortSignal) {
+  return apiFetch(`/incidents/${id}/applicable-classification`, {
+    signal,
+    parse: parseArray<ResolvedClassificationValue>('classification'),
+  });
+}
+
+export function qualifyIncident(
+  id: string,
+  body: IncidentQualificationRequest,
+  idempotencyKey: string,
+) {
+  return apiFetch(`/incidents/${id}/qualification`, {
+    method: 'PUT',
+    body,
+    idempotencyKey,
+    parse: parseIncident,
   });
 }

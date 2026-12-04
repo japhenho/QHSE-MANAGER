@@ -39,6 +39,7 @@ import {
   valuesOf,
 } from './entities';
 import { describeOrganizationError } from './errors';
+import { SiteRules } from './SiteRules';
 
 const INPUT_CLASSES =
   'min-h-touch-lg w-full rounded-control border-2 border-line-strong bg-surface-sunken px-3 text-base text-fg ' +
@@ -98,12 +99,17 @@ export function OrganizationFormPage({ kind }: { kind: EntityKind }) {
       onRetry={() => void entity.refetch()}
     >
       {entity.data ? (
-        <EntityForm
-          key={`${entity.data.id}:${String(generation)}`}
-          kind={kind}
-          entity={entity.data}
-          onReloaded={() => setGeneration((value) => value + 1)}
-        />
+        <>
+          <EntityForm
+            key={`${entity.data.id}:${String(generation)}`}
+            kind={kind}
+            entity={entity.data}
+            onReloaded={() => setGeneration((value) => value + 1)}
+          />
+          {kind === 'sites' && 'incidentSelfClosureAllowed' in entity.data ? (
+            <SiteRules site={entity.data} />
+          ) : null}
+        </>
       ) : null}
     </ListStates>
   );

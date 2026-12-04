@@ -294,6 +294,14 @@ export const fr = {
       emptyBody:
         'Un site se rattache à une entreprise et porte son pays, son fuseau horaire et sa devise.',
       back: 'Retour aux sites',
+      rules: {
+        title: 'Règles de traitement des incidents',
+        selfClosure: 'Le déclarant peut clôturer son propre incident',
+        selfClosureHint:
+          'Désactivé par défaut : un incident est alors clôturé par une autre personne que celle qui l’a déclaré (séparation des tâches).',
+        tenantWideOnly:
+          'Seul un gestionnaire de l’organisation sur tout le tenant peut modifier cette règle.',
+      },
     },
     departments: {
       tab: 'Départements',
@@ -723,6 +731,97 @@ export const fr = {
     reportedBy: 'Déclaré par',
     submittedAt: 'Soumis le',
     invalid: 'La saisie a été refusée : vérifiez les champs.',
+    actions: {
+      review: {
+        label: 'Prendre en charge',
+        title: 'Prendre en charge {{number}}',
+        description: 'L’incident passe « En traitement » : vous pourrez le qualifier.',
+        confirm: 'Prendre en charge',
+      },
+      reject: {
+        label: 'Rejeter',
+        title: 'Rejeter {{number}}',
+        description: 'Un incident rejeté n’est plus traité. Le motif est inscrit à l’historique.',
+        confirm: 'Rejeter',
+      },
+      investigate: {
+        label: 'Ouvrir une enquête',
+        title: 'Ouvrir une enquête sur {{number}}',
+        description: 'L’incident passe « En enquête ». Sa qualification reste modifiable.',
+        confirm: 'Ouvrir l’enquête',
+      },
+      propose_closure: {
+        label: 'Proposer la clôture',
+        title: 'Proposer la clôture de {{number}}',
+        description:
+          'La qualification est alors figée ; un responsable habilité clôture l’incident ou le renvoie en traitement.',
+        confirm: 'Proposer la clôture',
+      },
+      send_back: {
+        label: 'Renvoyer en traitement',
+        title: 'Renvoyer {{number}} en traitement',
+        description: 'L’incident revient « En traitement ». Le motif est inscrit à l’historique.',
+        confirm: 'Renvoyer',
+      },
+      close: {
+        label: 'Clôturer',
+        title: 'Clôturer {{number}}',
+        description:
+          'Un incident clôturé est en lecture seule ; seule une réouverture, avec motif, reste possible.',
+        confirm: 'Clôturer',
+      },
+      reopen: {
+        label: 'Rouvrir',
+        title: 'Rouvrir {{number}}',
+        description: 'L’incident revient « En traitement ». Le motif est inscrit à l’historique.',
+        confirm: 'Rouvrir',
+      },
+      submit: {
+        label: 'Soumettre',
+        title: 'Soumettre {{number}}',
+        description: 'La déclaration ne pourra plus être modifiée.',
+        confirm: 'Soumettre',
+      },
+    },
+    history: {
+      created: 'Brouillon créé',
+      submitted: 'Déclaration soumise',
+      review_started: 'Pris en charge',
+      qualified: 'Qualification enregistrée',
+      rejected: 'Rejeté',
+      investigation_started: 'Enquête ouverte',
+      closure_proposed: 'Clôture proposée',
+      sent_back: 'Renvoyé en traitement',
+      closed: 'Clôturé',
+      reopened: 'Rouvert',
+    },
+    review: {
+      actionsTitle: 'Traitement',
+      cancel: 'Annuler',
+      reason: 'Motif',
+      reasonHint: 'Obligatoire. Il est inscrit à l’historique de l’incident.',
+      reasonMissing: 'Indiquez un motif.',
+      reasonShown: 'Motif : {{reason}}',
+      qualificationTitle: 'Qualification',
+      notQualified: 'Pas encore qualifié.',
+      qualify: 'Qualifier',
+      requalify: 'Modifier la qualification',
+      qualificationHint:
+        'Type d’événement confirmé et gravités, parmi les valeurs applicables sur le site. La déclaration d’origine reste inchangée.',
+      saveQualification: 'Enregistrer la qualification',
+      fieldMissing: 'Choisissez une valeur.',
+      qualifiedBy: 'Qualifié par {{email}} le {{date}}.',
+      historyTitle: 'Historique',
+      historyHint: 'Lu dans le journal d’audit : chaque étape, son auteur et son motif.',
+      historyEmpty: 'Aucun événement.',
+      to: 'vers',
+      system: 'Système',
+      fields: {
+        eventType: 'Type d’événement confirmé',
+        actualSeverity: 'Gravité réelle',
+        potentialSeverity: 'Gravité potentielle',
+      },
+    },
     errors: {
       id_taken: 'Cet identifiant est déjà utilisé. Rechargez la page.',
       stale_version:
