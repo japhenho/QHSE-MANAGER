@@ -3,6 +3,7 @@ import { MulterModule } from '@nestjs/platform-express';
 import { ENV } from '../config/index.js';
 import { FilesModule, uploadOptions } from '../files/files.module.js';
 import { IncidentsModule } from '../incidents/incidents.module.js';
+import { InspectionsModule } from '../inspections/inspections.module.js';
 import { NumberingModule } from '../numbering/numbering.module.js';
 import { RisksModule } from '../risks/risks.module.js';
 import { CapaEvidenceController } from './capa-evidence.controller.js';
@@ -15,6 +16,7 @@ import { CapaService } from './capa.service.js';
     NumberingModule,
     IncidentsModule,
     RisksModule,
+    InspectionsModule,
     FilesModule,
     MulterModule.registerAsync({ inject: [ENV], useFactory: uploadOptions }),
   ],

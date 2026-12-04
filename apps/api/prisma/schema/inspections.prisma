@@ -1,0 +1,128 @@
+// Inspections (lot P2-11). Row-Level Security and integrity triggers are written in SQL
+// inside the migration.
+
+enum InspectionStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CLOSED
+  CANCELLED
+
+  @@map("inspection_status")
+}
+
+/// An inspection of a site, planned from a checklist template for an inspector and a day
+/// of the site's calendar. Starting it freezes the template's published version; never
+/// deleted (trigger).
+model Inspection {
+  id                 String           @id @db.Uuid
+  tenantId           String           @map("tenant_id") @db.Uuid
+  /// `INS-0001`, drawn by the server.
+  number             String           @db.VarChar(32)
+  status             InspectionStatus @default(PLANNED)
+  siteId             String           @map("site_id") @db.Uuid
+  templateId         String           @map("template_id") @db.Uuid
+  /// The template version answered: set when the inspection starts, then immutable.
+  checklistVersionId String?          @map("checklist_version_id") @db.Uuid
+  inspectorId        String           @map("inspector_id") @db.Uuid
+  /// A day of the site's calendar: late from the next midnight, site time.
+  plannedDate        DateTime         @map("planned_date") @db.Date
+  createdBy          String           @map("created_by") @db.Uuid
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  startedAt          DateTime?        @map("started_at") @db.Timestamptz(3)
+  completedAt        DateTime?        @map("completed_at") @db.Timestamptz(3)
+  closedAt           DateTime?        @map("closed_at") @db.Timestamptz(3)
+  cancelledAt        DateTime?        @map("cancelled_at") @db.Timestamptz(3)
+  version            Int              @default(1)
+
+  tenant           Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site             Site                      @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  template         ChecklistTemplate         @relation(fields: [tenantId, templateId], references: [tenantId, id], onDelete: Restrict)
+  checklistVersion ChecklistTemplateVersion? @relation(fields: [tenantId, checklistVersionId], references: [tenantId, id], onDelete: Restrict)
+  inspector        User                      @relation("InspectionInspector", fields: [tenantId, inspectorId], references: [tenantId, id], onDelete: Restrict)
+  creator          User                      @relation("InspectionCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  answers          InspectionAnswer[]
+  findings         InspectionFinding[]
+  photos           InspectionPhoto[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, siteId, plannedDate])
+  @@index([tenantId, inspectorId])
+  @@map("inspections")
+}
+
+/// The answer to one point of the frozen version, saved on its own. Changes only while the
+/// inspection is in progress (trigger).
+model InspectionAnswer {
+  id           String   @id @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  inspectionId String   @map("inspection_id") @db.Uuid
+  /// Identifier of the point in the frozen version's definition.
+  pointId      String   @map("point_id") @db.Uuid
+  /// Typed answer, validated by `inspectionAnswerValueSchema` (packages/shared).
+  answer       Json     @db.JsonB
+  comment      String?  @db.VarChar(1000)
+  answeredBy   String   @map("answered_by") @db.Uuid
+  answeredAt   DateTime @default(now()) @map("answered_at") @db.Timestamptz(3)
+  version      Int      @default(1)
+
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  inspection Inspection @relation(fields: [tenantId, inspectionId], references: [tenantId, id], onDelete: Restrict)
+  author     User       @relation("InspectionAnswerAuthor", fields: [tenantId, answeredBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([inspectionId, pointId])
+  @@map("inspection_answers")
+}
+
+/// A "not compliant" answer, recorded when the inspection is completed. Immutable
+/// (trigger): a corrective action refers to it.
+model InspectionFinding {
+  id           String   @id @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  inspectionId String   @map("inspection_id") @db.Uuid
+  /// 1, 2, 3… within the inspection: the reference is `<number>-<rank>`.
+  rank         Int
+  pointId      String   @map("point_id") @db.Uuid
+  sectionRank  Int      @map("section_rank")
+  pointRank    Int      @map("point_rank")
+  /// The point's labels in the frozen version.
+  labels       Json     @db.JsonB
+  comment      String?  @db.VarChar(1000)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  inspection Inspection @relation(fields: [tenantId, inspectionId], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([inspectionId, rank])
+  @@unique([inspectionId, pointId])
+  @@map("inspection_findings")
+}
+
+/// A photo of a point: a file reached only through its inspection. Never deleted: removal
+/// is logical. Added or removed only while the inspection is in progress (trigger).
+model InspectionPhoto {
+  id                String    @id @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  inspectionId      String    @map("inspection_id") @db.Uuid
+  pointId           String    @map("point_id") @db.Uuid
+  fileId            String    @map("file_id") @db.Uuid
+  /// Weight declared by the client before it resized or compressed the file.
+  originalSizeBytes Int?      @map("original_size_bytes")
+  createdBy         String    @map("created_by") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  archivedAt        DateTime? @map("archived_at") @db.Timestamptz(3)
+  archivedBy        String?   @map("archived_by") @db.Uuid
+
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  inspection Inspection @relation(fields: [tenantId, inspectionId], references: [tenantId, id], onDelete: Restrict)
+  file       StoredFile @relation(fields: [tenantId, fileId], references: [tenantId, id], onDelete: Restrict)
+  author     User       @relation("InspectionPhotoAuthor", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  remover    User?      @relation("InspectionPhotoRemover", fields: [tenantId, archivedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, fileId])
+  @@index([tenantId, inspectionId, createdAt])
+  @@map("inspection_photos")
+}

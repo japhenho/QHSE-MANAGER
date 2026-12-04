@@ -103,20 +103,25 @@ describe('architecture: database access', () => {
 });
 
 /**
- * Module boundary (lot P2-06): an action names its source by a pair (type, identifier)
- * and asks the source's module about it through its public service. The CAPA module
- * never reads the tables of another business module.
+ * Module boundaries (lots P2-06, P2-11): a record names a record of another domain by its
+ * identifier and asks that domain's module about it through its public service. The CAPA
+ * module never reads the tables of the modules its actions come from; the inspection
+ * module never reads the checklist tables (it asks `ChecklistsService`).
  */
-const FOREIGN_TABLES = /\btx\.(incident\w*|investigation\w*)\b/g;
+const FOREIGN_TABLES: Record<string, RegExp> = {
+  capa: /\btx\.(incident\w*|investigation\w*|risk\w*|inspection\w*)\b/g,
+  inspections: /\btx\.(checklist\w*|capa\w*)\b/g,
+};
 
-export function findForeignReads(source: string): string[] {
-  return [...source.matchAll(FOREIGN_TABLES)].map((match) => match[0]);
+export function findForeignReads(module: string, source: string): string[] {
+  const pattern = FOREIGN_TABLES[module];
+  return pattern ? [...source.matchAll(pattern)].map((match) => match[0]) : [];
 }
 
 describe('architecture: module boundaries', () => {
-  it('the CAPA module reads no table of the incident or investigation modules', () => {
-    const reads = sourceFiles(path.join(SRC, 'capa')).flatMap((file) =>
-      findForeignReads(readFileSync(file, 'utf8')).map(
+  it.each(Object.keys(FOREIGN_TABLES))('the %s module reads no foreign table', (module) => {
+    const reads = sourceFiles(path.join(SRC, module)).flatMap((file) =>
+      findForeignReads(module, readFileSync(file, 'utf8')).map(
         (read) => `${path.relative(SRC, file)}: ${read}`,
       ),
     );
@@ -124,8 +129,19 @@ describe('architecture: module boundaries', () => {
   });
 
   it('detects such a read', () => {
-    expect(findForeignReads('await tx.incident.findFirst({ where });')).toEqual(['tx.incident']);
-    expect(findForeignReads('tx.investigationMember.count()')).toEqual(['tx.investigationMember']);
-    expect(findForeignReads('await tx.capaAction.findMany()')).toEqual([]);
+    expect(findForeignReads('capa', 'await tx.incident.findFirst({ where });')).toEqual([
+      'tx.incident',
+    ]);
+    expect(findForeignReads('capa', 'tx.investigationMember.count()')).toEqual([
+      'tx.investigationMember',
+    ]);
+    expect(findForeignReads('capa', 'tx.inspectionFinding.findFirst()')).toEqual([
+      'tx.inspectionFinding',
+    ]);
+    expect(findForeignReads('inspections', 'tx.checklistTemplateVersion.findFirst()')).toEqual([
+      'tx.checklistTemplateVersion',
+    ]);
+    expect(findForeignReads('capa', 'await tx.capaAction.findMany()')).toEqual([]);
+    expect(findForeignReads('inspections', 'await tx.inspection.findMany()')).toEqual([]);
   });
 });

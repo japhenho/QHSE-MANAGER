@@ -199,6 +199,44 @@ const definitionOf = (value: unknown): ChecklistDefinition =>
   checklistDefinitionSchema.parse(value);
 const titleOf = (value: unknown): ChecklistLabels => localizedLabelsSchema.parse(value);
 
+export interface ChecklistReference {
+  id: string;
+  number: string;
+  title: ChecklistLabels;
+}
+
+/** A template that may be inspected now, with the version an inspection would freeze. */
+export interface PublishedChecklist extends ChecklistReference {
+  versionId: string;
+  versionNumber: number;
+  definition: ChecklistDefinition;
+}
+
+const PUBLISHED_SELECT = {
+  id: true,
+  number: true,
+  title: true,
+  versions: {
+    where: { status: 'PUBLISHED' as const },
+    select: { id: true, number: true, definition: true },
+  },
+} as const;
+
+const publishedOf = (row: {
+  id: string;
+  number: string;
+  title: unknown;
+  versions: { id: string; number: number; definition: unknown }[];
+}): PublishedChecklist[] =>
+  row.versions.slice(0, 1).map((version) => ({
+    id: row.id,
+    number: row.number,
+    title: titleOf(row.title),
+    versionId: version.id,
+    versionNumber: version.number,
+    definition: definitionOf(version.definition),
+  }));
+
 /**
  * Checklist templates (lot P2-10): of the whole tenant or of one site, each evolving by
  * versions. Only a draft changes; publishing it retires the version published before, in
@@ -593,6 +631,66 @@ export class ChecklistsService {
         ),
       );
       return this.toVersionView(actor, await this.requireVersion(tx, actor, templateId, versionId));
+    });
+  }
+
+  // ------------------------------------------------- for inspections (P2-11)
+
+  /**
+   * Active templates that apply to a site (its own and the tenant's) with their published
+   * version, by number. The caller's right to plan inspections there is checked by the
+   * inspection module, not `checklist:read`: an inspector never needs to manage templates.
+   */
+  publishedForSite(siteId: string): Promise<PublishedChecklist[]> {
+    return this.db.run(async (tx) => {
+      const rows = await tx.checklistTemplate.findMany({
+        where: {
+          status: 'ACTIVE',
+          OR: [{ siteId: null }, { siteId }],
+          versions: { some: { status: 'PUBLISHED' } },
+        },
+        select: PUBLISHED_SELECT,
+        orderBy: [{ number: 'asc' }, { id: 'asc' }],
+        take: SITE_LIMIT,
+      });
+      return rows.flatMap(publishedOf);
+    });
+  }
+
+  /** One template applying to a site, with its published version; null otherwise. */
+  publishedOn(templateId: string, siteId: string): Promise<PublishedChecklist | null> {
+    return this.db.run(async (tx) => {
+      const row = await tx.checklistTemplate.findFirst({
+        where: { id: templateId, status: 'ACTIVE', OR: [{ siteId: null }, { siteId }] },
+        select: PUBLISHED_SELECT,
+      });
+      return row ? (publishedOf(row)[0] ?? null) : null;
+    });
+  }
+
+  /** Number and title of templates, whatever their status: what an inspection shows. */
+  references(ids: readonly string[]): Promise<Map<string, ChecklistReference>> {
+    return this.db.run(async (tx) => {
+      const rows = await tx.checklistTemplate.findMany({
+        where: { id: { in: [...new Set(ids)] } },
+        select: { id: true, number: true, title: true },
+      });
+      return new Map(
+        rows.map((row) => [row.id, { id: row.id, number: row.number, title: titleOf(row.title) }]),
+      );
+    });
+  }
+
+  /** A version's number and content, whatever its status: a frozen version stays readable. */
+  versionContent(
+    versionId: string,
+  ): Promise<{ id: string; number: number; definition: ChecklistDefinition } | null> {
+    return this.db.run(async (tx) => {
+      const row = await tx.checklistTemplateVersion.findFirst({
+        where: { id: versionId },
+        select: { id: true, number: true, definition: true },
+      });
+      return row && { id: row.id, number: row.number, definition: definitionOf(row.definition) };
     });
   }
 

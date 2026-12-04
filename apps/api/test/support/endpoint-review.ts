@@ -404,6 +404,61 @@ function checklistRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const INS = 'inspections.e2e-spec.ts';
+const INS_CC1 = ref(INS, 'CC-1: a user of another tenant gets the answer of an unknown inspection');
+const INS_CC2 = ref(
+  INS,
+  'CC-2: inspection routes need inspection:read, inspection:manage or inspection:perform',
+);
+const INS_SCOPE = ref(INS, 'scope: a holder of S2 neither sees nor changes an inspection of S1');
+const INS_PLANNING = ref(
+  INS,
+  'offers the sites, published templates and eligible inspectors of the caller’s scope',
+);
+const INS_CREATE = ref(
+  INS,
+  'refuses a past day, a template that does not apply and an ineligible inspector',
+);
+const INS_SOURCE = ref(
+  INS,
+  'source: a finding the caller does not see is the answer of an unknown finding',
+);
+
+function inspectionRoutes(): Record<string, EndpointReview> {
+  const read = scoped(PERMISSIONS.INSPECTION_READ);
+  const manage = scoped(PERMISSIONS.INSPECTION_MANAGE);
+  const perform = scoped(PERMISSIONS.INSPECTION_PERFORM);
+  const base = '/api/v1/inspections';
+  const one = { isolation: [INS_CC1, INS_SCOPE], permission: [INS_CC2] };
+  return {
+    [`GET ${base}`]: { access: read, ...one },
+    [`GET ${base}/planning-sites`]: {
+      access: manage,
+      isolation: [INS_PLANNING],
+      permission: [INS_CC2],
+    },
+    [`GET ${base}/planning-options`]: {
+      access: manage,
+      isolation: [INS_CC1, INS_PLANNING],
+      permission: [INS_CC2],
+    },
+    [`POST ${base}`]: {
+      access: manage,
+      isolation: [INS_CC1, INS_CREATE],
+      permission: [INS_CC2],
+    },
+    [`GET ${base}/{id}`]: { access: read, ...one },
+    [`GET ${base}/{id}/history`]: { access: read, ...one },
+    [`PATCH ${base}/{id}`]: { access: manage, ...one },
+    [`POST ${base}/{id}/transitions`]: { access: read, ...one },
+    [`PUT ${base}/{id}/answers/{pointId}`]: { access: perform, ...one },
+    [`GET ${base}/{id}/photos`]: { access: read, ...one },
+    [`POST ${base}/{id}/photos`]: { access: perform, ...one },
+    [`POST ${base}/{id}/photos/{photoId}/archive`]: { access: perform, ...one },
+    [`POST ${base}/{id}/photos/{photoId}/download-link`]: { access: read, ...one },
+  };
+}
+
 const RK = 'risks.e2e-spec.ts';
 const RK_CC1 = ref(RK, 'CC-1: a user of another tenant gets the answer of an unknown risk');
 const RK_CC2 = ref(RK, 'CC-2: risk routes need risk:read, risk:manage or risk:validate');
@@ -448,7 +503,7 @@ function capaRoutes(): Record<string, EndpointReview> {
     [`GET ${base}/{id}/history`]: { access: read, ...one },
     [`POST ${base}`]: {
       access: manage,
-      isolation: [CAPA_CC1, CAPA_SCOPE, CAPA_SOURCE, CAPA_RISK_SOURCE],
+      isolation: [CAPA_CC1, CAPA_SCOPE, CAPA_SOURCE, CAPA_RISK_SOURCE, INS_SOURCE],
       permission: [CAPA_CC2],
     },
     [`PATCH ${base}/{id}`]: { access: manage, ...one },
@@ -839,6 +894,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...riskMatrixRoutes(),
   ...riskRoutes(),
   ...checklistRoutes(),
+  ...inspectionRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

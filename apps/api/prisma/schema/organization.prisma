@@ -65,6 +65,7 @@ model Site {
   riskMatrices                 RiskMatrix[]
   risks                        Risk[]
   checklistTemplates           ChecklistTemplate[]
+  inspections                  Inspection[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])

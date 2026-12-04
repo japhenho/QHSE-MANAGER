@@ -33,6 +33,7 @@ import type { Actor } from '../auth/access.decorators.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
 import { IncidentsService } from '../incidents/incidents.service.js';
+import { InspectionsService } from '../inspections/inspections.service.js';
 import { RisksService } from '../risks/risks.service.js';
 import { NumberingService } from '../numbering/numbering.service.js';
 import { activeHoldersOn, loadGrants, type SiteLocation } from '../rbac/access-scope.js';
@@ -175,8 +176,8 @@ export function capaVisibleTo(actor: Actor): object {
  * An action is located on a site: whoever holds `capa:read` or `capa:manage` there sees
  * it; elsewhere it does not exist (404). `capa:manage` on the site creates it, describes
  * it and assigns it — a change of owner or due date always with a reason. Its owner, who
- * reads the actions of the site, starts it. An action from an incident or a risk is
- * checked by its module (`IncidentsService.actionSource`, `RisksService.actionSource`):
+ * reads the actions of the site, starts it. An action from an incident, a risk or an
+ * inspection finding is checked by its module (`…Service.actionSource`):
  * this module never reads another module's tables. Late or not is decided here, on the clocks of the action's site.
  *
  * Its owner completes it; someone else, never the owner, verifies its effectiveness;
@@ -191,6 +192,7 @@ export class CapaService {
     private readonly numbering: NumberingService,
     private readonly incidents: IncidentsService,
     private readonly risks: RisksService,
+    private readonly inspections: InspectionsService,
   ) {}
 
   list(actor: Actor, query: CapaListQuery): Promise<Paginated<CapaSummary>> {
@@ -283,10 +285,7 @@ export class CapaService {
       if (input.source) {
         // The source's module decides what the caller sees: unknown, outside their scope
         // or a draft → 404 from there.
-        const origin =
-          input.source.type === 'RISK'
-            ? await this.risks.actionSource(actor, input.source.id)
-            : await this.incidents.actionSource(actor, input.source.id);
+        const origin = await this.sourceOf(actor, input.source.type, input.source.id);
         if (origin.settled) throw failure('source_closed', 'The source is closed or archived');
         site = await this.requireSite(tx, origin.siteId);
         if (!actor.scopeOf(MANAGE).coversSite(site)) {
@@ -477,6 +476,22 @@ export class CapaService {
   }
 
   // ---------------------------------------------------------------- rules
+
+  /** Asks the source's module: each decides what the caller sees of its records. */
+  private sourceOf(
+    actor: Actor,
+    type: CapaSourceType,
+    id: string,
+  ): Promise<{ id: string; number: string; siteId: string; settled: boolean }> {
+    switch (type) {
+      case 'INCIDENT':
+        return this.incidents.actionSource(actor, id);
+      case 'RISK':
+        return this.risks.actionSource(actor, id);
+      case 'INSPECTION_FINDING':
+        return this.inspections.actionSource(actor, id);
+    }
+  }
 
   /** What a transition writes besides the status: dates, and the verification. */
   private effectsOf(action: CapaAction, to: CapaStatus, actor: Actor): object {

@@ -31,6 +31,8 @@ model StoredFile {
   /// Set when the file is attached to an incident (lot P2-04): reached only through it.
   incidentAttachment IncidentAttachment?
   capaEvidence       CapaEvidence?
+  /// Set when the file is a photo of an inspection point (lot P2-11).
+  inspectionPhoto    InspectionPhoto?
 
   @@unique([tenantId, id])
   @@index([tenantId, createdAt])

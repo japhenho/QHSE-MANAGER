@@ -106,6 +106,22 @@ erDiagram
   users ||--o{ incidents : "incidents_tenant_id_reported_by_fkey"
   incident_classification_values ||--o{ incidents : "incidents_tenant_id_severity_id_fkey"
   sites ||--o{ incidents : "incidents_tenant_id_site_id_fkey"
+  users ||--o{ inspection_answers : "inspection_answers_tenant_id_answered_by_fkey"
+  tenants ||--o{ inspection_answers : "inspection_answers_tenant_id_fkey"
+  inspections ||--o{ inspection_answers : "inspection_answers_tenant_id_inspection_id_fkey"
+  tenants ||--o{ inspection_findings : "inspection_findings_tenant_id_fkey"
+  inspections ||--o{ inspection_findings : "inspection_findings_tenant_id_inspection_id_fkey"
+  users ||--o{ inspection_photos : "inspection_photos_tenant_id_archived_by_fkey"
+  users ||--o{ inspection_photos : "inspection_photos_tenant_id_created_by_fkey"
+  stored_files ||--o{ inspection_photos : "inspection_photos_tenant_id_file_id_fkey"
+  tenants ||--o{ inspection_photos : "inspection_photos_tenant_id_fkey"
+  inspections ||--o{ inspection_photos : "inspection_photos_tenant_id_inspection_id_fkey"
+  checklist_template_versions ||--o{ inspections : "inspections_tenant_id_checklist_version_id_fkey"
+  users ||--o{ inspections : "inspections_tenant_id_created_by_fkey"
+  tenants ||--o{ inspections : "inspections_tenant_id_fkey"
+  users ||--o{ inspections : "inspections_tenant_id_inspector_id_fkey"
+  sites ||--o{ inspections : "inspections_tenant_id_site_id_fkey"
+  checklist_templates ||--o{ inspections : "inspections_tenant_id_template_id_fkey"
   users ||--o{ investigation_members : "investigation_members_tenant_id_added_by_fkey"
   tenants ||--o{ investigation_members : "investigation_members_tenant_id_fkey"
   investigations ||--o{ investigation_members : "investigation_members_tenant_id_investigation_id_fkey"
@@ -346,7 +362,6 @@ Contraintes, index uniques et déclencheurs :
 - `checklist_template_versions_one_draft_idx` : `CREATE UNIQUE INDEX checklist_template_versions_one_draft_idx ON public.checklist_template_versions USING btree (template_id) WHERE (status = 'DRAFT'::checklist_version_status)`
 - `checklist_template_versions_one_published_idx` : `CREATE UNIQUE INDEX checklist_template_versions_one_published_idx ON public.checklist_template_versions USING btree (template_id) WHERE (status = 'PUBLISHED'::checklist_version_status)`
 - `checklist_template_versions_template_id_number_key` : `CREATE UNIQUE INDEX checklist_template_versions_template_id_number_key ON public.checklist_template_versions USING btree (template_id, number)`
-- `checklist_template_versions_tenant_id_id_key` : `CREATE UNIQUE INDEX checklist_template_versions_tenant_id_id_key ON public.checklist_template_versions USING btree (tenant_id, id)`
 - déclencheur `checklist_template_versions_guard` → `checklist_template_versions_guard()`
 
 ### `checklist_templates`
@@ -628,6 +643,128 @@ Contraintes, index uniques et déclencheurs :
 - `incidents_tenant_id_number_key` : `CREATE UNIQUE INDEX incidents_tenant_id_number_key ON public.incidents USING btree (tenant_id, number)`
 - déclencheur `incidents_declaration_immutable` → `incidents_refuse_change()`
 - déclencheur `incidents_investigation_guard` → `incidents_investigation_guard()`
+
+### `inspection_answers`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `inspection_id` | uuid | non |  |
+| `point_id` | uuid | non |  |
+| `answer` | jsonb | non |  |
+| `comment` | character varying(1000) | oui |  |
+| `answered_by` | uuid | non |  |
+| `answered_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `inspection_answers_answer_check` : `CHECK (((jsonb_typeof(answer) = 'object'::text) AND ((answer ->> 'type'::text) = ANY (ARRAY['CONFORMITY'::text, 'NUMBER'::text, 'TEXT'::text]))))`
+- `inspection_answers_tenant_id_answered_by_fkey` : `FOREIGN KEY (tenant_id, answered_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `inspection_answers_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `inspection_answers_tenant_id_inspection_id_fkey` : `FOREIGN KEY (tenant_id, inspection_id) REFERENCES inspections(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `inspection_answers_pkey` : `PRIMARY KEY (id)`
+- `inspection_answers_inspection_id_point_id_key` : `CREATE UNIQUE INDEX inspection_answers_inspection_id_point_id_key ON public.inspection_answers USING btree (inspection_id, point_id)`
+- déclencheur `inspection_answers_guard` → `inspection_answers_guard()`
+
+### `inspection_findings`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `inspection_id` | uuid | non |  |
+| `rank` | integer | non |  |
+| `point_id` | uuid | non |  |
+| `section_rank` | integer | non |  |
+| `point_rank` | integer | non |  |
+| `labels` | jsonb | non |  |
+| `comment` | character varying(1000) | oui |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `inspection_findings_rank_check` : `CHECK (((rank >= 1) AND (section_rank >= 1) AND (point_rank >= 1)))`
+- `inspection_findings_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `inspection_findings_tenant_id_inspection_id_fkey` : `FOREIGN KEY (tenant_id, inspection_id) REFERENCES inspections(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `inspection_findings_pkey` : `PRIMARY KEY (id)`
+- `inspection_findings_inspection_id_point_id_key` : `CREATE UNIQUE INDEX inspection_findings_inspection_id_point_id_key ON public.inspection_findings USING btree (inspection_id, point_id)`
+- `inspection_findings_inspection_id_rank_key` : `CREATE UNIQUE INDEX inspection_findings_inspection_id_rank_key ON public.inspection_findings USING btree (inspection_id, rank)`
+- `inspection_findings_tenant_id_id_key` : `CREATE UNIQUE INDEX inspection_findings_tenant_id_id_key ON public.inspection_findings USING btree (tenant_id, id)`
+- déclencheur `inspection_findings_guard` → `inspection_findings_guard()`
+
+### `inspection_photos`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `inspection_id` | uuid | non |  |
+| `point_id` | uuid | non |  |
+| `file_id` | uuid | non |  |
+| `original_size_bytes` | integer | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `inspection_photos_tenant_id_archived_by_fkey` : `FOREIGN KEY (tenant_id, archived_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `inspection_photos_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `inspection_photos_tenant_id_file_id_fkey` : `FOREIGN KEY (tenant_id, file_id) REFERENCES stored_files(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `inspection_photos_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `inspection_photos_tenant_id_inspection_id_fkey` : `FOREIGN KEY (tenant_id, inspection_id) REFERENCES inspections(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `inspection_photos_pkey` : `PRIMARY KEY (id)`
+- `inspection_photos_tenant_id_file_id_key` : `CREATE UNIQUE INDEX inspection_photos_tenant_id_file_id_key ON public.inspection_photos USING btree (tenant_id, file_id)`
+- déclencheur `inspection_photos_guard` → `inspection_photos_guard()`
+
+### `inspections`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | character varying(32) | non |  |
+| `status` | inspection_status | non | `'PLANNED'::inspection_status` |
+| `site_id` | uuid | non |  |
+| `template_id` | uuid | non |  |
+| `checklist_version_id` | uuid | oui |  |
+| `inspector_id` | uuid | non |  |
+| `planned_date` | date | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `started_at` | timestamp(3) with time zone | oui |  |
+| `completed_at` | timestamp(3) with time zone | oui |  |
+| `closed_at` | timestamp(3) with time zone | oui |  |
+| `cancelled_at` | timestamp(3) with time zone | oui |  |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `inspections_cancelled_check` : `CHECK (((status = 'CANCELLED'::inspection_status) = (cancelled_at IS NOT NULL)))`
+- `inspections_closed_check` : `CHECK (((status = 'CLOSED'::inspection_status) = (closed_at IS NOT NULL)))`
+- `inspections_completed_check` : `CHECK (((status = ANY (ARRAY['COMPLETED'::inspection_status, 'CLOSED'::inspection_status])) = (completed_at IS NOT NULL)))`
+- `inspections_started_check` : `CHECK ((((started_at IS NULL) = (checklist_version_id IS NULL)) AND ((status <> 'PLANNED'::inspection_status) OR (started_at IS NULL)) AND ((status <> ALL (ARRAY['IN_PROGRESS'::inspection_status, 'COMPLETED'::inspection_status, 'CLOSED'::inspection_status])) OR (started_at IS NOT NULL))))`
+- `inspections_tenant_id_checklist_version_id_fkey` : `FOREIGN KEY (tenant_id, checklist_version_id) REFERENCES checklist_template_versions(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `inspections_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `inspections_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `inspections_tenant_id_inspector_id_fkey` : `FOREIGN KEY (tenant_id, inspector_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `inspections_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `inspections_tenant_id_template_id_fkey` : `FOREIGN KEY (tenant_id, template_id) REFERENCES checklist_templates(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `inspections_pkey` : `PRIMARY KEY (id)`
+- `inspections_tenant_id_number_key` : `CREATE UNIQUE INDEX inspections_tenant_id_number_key ON public.inspections USING btree (tenant_id, number)`
+- déclencheur `inspections_guard` → `inspections_guard()`
 
 ### `investigation_members`
 

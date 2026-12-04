@@ -34,10 +34,11 @@ model ChecklistTemplate {
   /// Bumped with every change and every new version: numbering versions is serialised here.
   version    Int             @default(1)
 
-  tenant   Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  site     Site?                      @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
-  creator  User                       @relation("ChecklistTemplateCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
-  versions ChecklistTemplateVersion[]
+  tenant      Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site        Site?                      @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  creator     User                       @relation("ChecklistTemplateCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  versions    ChecklistTemplateVersion[]
+  inspections Inspection[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, number])
@@ -64,10 +65,11 @@ model ChecklistTemplateVersion {
   retiredAt   DateTime?              @map("retired_at") @db.Timestamptz(3)
   version     Int                    @default(1)
 
-  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  template  ChecklistTemplate @relation(fields: [tenantId, templateId], references: [tenantId, id], onDelete: Restrict)
-  creator   User              @relation("ChecklistVersionCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
-  publisher User?             @relation("ChecklistVersionPublisher", fields: [tenantId, publishedBy], references: [tenantId, id], onDelete: Restrict)
+  tenant      Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  template    ChecklistTemplate @relation(fields: [tenantId, templateId], references: [tenantId, id], onDelete: Restrict)
+  creator     User              @relation("ChecklistVersionCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  publisher   User?             @relation("ChecklistVersionPublisher", fields: [tenantId, publishedBy], references: [tenantId, id], onDelete: Restrict)
+  inspections Inspection[]
 
   @@unique([tenantId, id])
   @@unique([templateId, number])
