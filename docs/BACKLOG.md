@@ -332,7 +332,7 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 | P2-06 | CAPA : création, affectation, suivi                             | P2-02               | —         | B   | Livré (2026-12-04)              |
 | P2-07 | CAPA : workflow, preuve, vérification d'efficacité, réouverture | P2-06               | D-05      | B   | Livré (2026-12-04)              |
 | P2-08 | Matrices de risques configurables et versionnées                | P2-02               | D-10      | C   | Livré (contenu D-10 provisoire) |
-| P2-09 | Registre des risques : évaluations initiale et résiduelle       | P2-08               | —         | C   | À faire                         |
+| P2-09 | Registre des risques : évaluations initiale et résiduelle       | P2-08               | —         | C   | Livré                           |
 | P2-10 | Modèles de checklists versionnés                                | P2-02               | —         | D   | À faire                         |
 | P2-11 | Inspections : planification, exécution, constats                | P2-10, P2-06        | —         | D   | À faire                         |
 | P2-12 | Heures travaillées                                              | Phase 1 validée     | D-11      | E   | Bloqué (D-11)                   |
@@ -480,12 +480,13 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 - **Dépendances.** P2-08.
 - **Contenu.** Tables : risque (numéro, site, activité, danger, conséquences), évaluations versionnées (initiale et résiduelle, **référence de la version de matrice utilisée**), mesures de maîtrise ; écrans registre, fiche, historique. Les méthodes HAZID, HAZOP et Bow-Tie ne font pas partie de ce lot.
 - **Critères d'acceptation.**
-  - [ ] Le niveau de risque est calculé par le serveur à partir de la version de matrice ; une valeur envoyée par le client est ignorée.
-  - [ ] Chaque évaluation conserve la référence de la version de matrice ; publier une nouvelle version ne modifie aucune évaluation existante (test).
-  - [ ] Réévaluer crée une nouvelle version d'évaluation ; les précédentes restent consultables et immuables.
-  - [ ] Si la matrice impose des mesures à un niveau donné, l'évaluation ne peut être validée sans au moins une mesure de maîtrise.
-  - [ ] Une action peut être créée depuis un risque (source de type risque, via P2-06 si disponible ; sinon reporté et consigné).
-  - [ ] **CC-1, CC-2, CC-3 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+  - [x] Le niveau de risque est calculé par le serveur à partir de la version de matrice ; une valeur envoyée par le client est ignorée (refusée par le schéma strict, `400`).
+  - [x] Chaque évaluation conserve la référence de la version de matrice ; publier une nouvelle version ne modifie aucune évaluation existante (test).
+  - [x] Réévaluer crée une nouvelle version d'évaluation ; les précédentes restent consultables et immuables.
+  - [x] Si la matrice impose des mesures à un niveau donné, l'évaluation ne peut être validée sans au moins une mesure de maîtrise.
+  - [x] Une action peut être créée depuis un risque (source de type risque, via P2-06 si disponible ; sinon reporté et consigné).
+  - [x] **CC-1, CC-2, CC-3 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+- **Livré le 2026-12-04.** Les mesures de maîtrise sont portées par l'évaluation (JSON validé par un schéma partagé) et non par une table séparée : elles se figent avec elle d'un bloc, comme le contenu d'une version de matrice. Un brouillon suit la matrice en vigueur ; la validation fige la version utilisée. CC-3 à CC-7 suivent le harnais commun (idempotence, version, audit, déclencheurs). Règles : `docs/ROLES-PERMISSIONS.md`, § « Registre des risques ».
 
 ### P2-10 — Modèles de checklists versionnés
 
