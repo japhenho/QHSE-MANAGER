@@ -8,7 +8,15 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Lot en cours
 
-Aucun : P2-09 est livré. Le plan de P2-10 sera écrit ici avant tout code.
+**P2-10 — Modèles de checklists versionnés** (piste D). Plan :
+
+1. Un modèle de checklist (`checklist_templates`) : numéro `CHK-0001` tiré par le serveur, titre FR/EN, rattaché à tout le tenant ou à un site ; archivage logique et restauration, jamais de suppression (déclencheur).
+2. Versions numérotées par le serveur (`checklist_template_versions`), états `DRAFT` → `PUBLISHED` → `RETIRED` dans une machine à états (`publish` ; `retire` avec motif), comme les matrices de P2-08 : au plus un brouillon et une version publiée par modèle (index uniques partiels) ; publier retire la précédente dans la même unité de travail ; un nouveau brouillon copie la version publiée.
+3. Contenu d'une version = un JSON validé par un schéma partagé (`checklistDefinitionSchema`) : sections ordonnées, chacune avec ses points de contrôle ordonnés ; un point porte un **identifiant stable** (UUID, conservé de version en version, que P2-11 référencera), un libellé FR/EN saisi par le client, un type de réponse (`CONFORMITY` : conforme / non conforme / sans objet, `NUMBER` avec unité et bornes facultatives, `TEXT`), « obligatoire » et « photo requise ». L'ordre est celui du tableau : réordonner = renvoyer le contenu (test de réordonnancement). Choix à consigner dans le BACKLOG : JSON figé d'un bloc plutôt que tables de sections et de points, comme P2-08.
+4. Publication refusée (`409` `checklist_incomplete`, manques détaillés par `checklistGaps`) : aucun point, section vide, libellé manquant dans une langue, bornes incohérentes, identifiants de points dupliqués. Version publiée ou retirée immuable (déclencheur, refait le contrôle « au moins un point »). Aucun contenu normatif livré.
+5. Permissions `checklist:read` et `checklist:manage`, limitables à un site, données au Responsable QHSE ; un modèle du tenant ne se gère qu'avec le droit sur tout le tenant. Routes : liste, lieux de création, création, fiche, modification du titre, archivage/restauration, historique, versions (création de brouillon, lecture, modification avec la `version`, transitions). CC-1, CC-2, périmètre ; audit `checklist.*` ; revue d'isolation et documents générés.
+6. Web : entrée « Checklists », liste, création, fiche (versions, historique), éditeur de brouillon (sections et points : ajout, retrait, montée/descente au clavier, type de réponse, options), liste des manques avant publication, aperçu en lecture seule d'une version publiée ; FR/EN, 390 px sans défilement horizontal.
+7. Seed « DÉMO » : un modèle « DÉMO Inspection sécurité du poste — à valider » publié (2 sections, 6 points).
 
 ## Livré et vérifié
 
