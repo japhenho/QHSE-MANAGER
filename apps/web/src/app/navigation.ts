@@ -1,6 +1,7 @@
 import { PERMISSIONS, type PermissionKey } from '@qhse/shared';
 import {
   ActivityIcon,
+  AlertTriangleIcon,
   BookIcon,
   BuildingIcon,
   FileIcon,
@@ -46,6 +47,9 @@ export const ROUTES = {
   documents: '/documents',
   documentNew: '/documents/new',
   document: '/documents/:id',
+  incidents: '/incidents',
+  incidentNew: '/incidents/new',
+  incident: '/incidents/:id',
   incidentClassification: '/incident-classification',
   incidentClassificationNew: '/incident-classification/new',
   incidentClassificationValue: '/incident-classification/:id',
@@ -77,6 +81,11 @@ export interface NavItem {
 /** Path of one document's page. */
 export function documentPath(id: string): string {
   return ROUTES.document.replace(':id', id);
+}
+
+/** Path of one incident's page. */
+export function incidentPath(id: string): string {
+  return ROUTES.incident.replace(':id', id);
 }
 
 /** Path of one incident classification value's page. */
@@ -139,6 +148,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.documents',
     icon: BookIcon,
     permission: PERMISSIONS.DOCUMENT_READ,
+    anyScope: true,
+  },
+  {
+    id: 'incidents',
+    path: ROUTES.incidents,
+    labelKey: 'nav.incidents',
+    icon: AlertTriangleIcon,
+    permission: PERMISSIONS.INCIDENT_READ,
     anyScope: true,
   },
   {

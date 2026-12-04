@@ -178,6 +178,28 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.INCIDENT_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.incidents,
+                    ...lazyPage(() => import('../features/incidents/IncidentsPage')),
+                  },
+                  {
+                    path: ROUTES.incident,
+                    ...lazyPage(() => import('../features/incidents/IncidentPage')),
+                  },
+                ],
+              },
+              {
+                element: <RequirePermission permission={PERMISSIONS.INCIDENT_REPORT} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.incidentNew,
+                    ...lazyPage(() => import('../features/incidents/IncidentPage')),
+                  },
+                ],
+              },
+              {
                 element: (
                   <RequirePermission
                     permission={PERMISSIONS.INCIDENT_CLASSIFICATION_READ}
