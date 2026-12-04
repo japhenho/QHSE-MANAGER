@@ -1,4 +1,11 @@
-import { riskLevelOf, riskMatrixGaps, type RiskMatrixDefinition } from '@qhse/shared';
+import {
+  type ChecklistDefinition,
+  checklistGaps,
+  checklistPointCount,
+  riskLevelOf,
+  riskMatrixGaps,
+  type RiskMatrixDefinition,
+} from '@qhse/shared';
 import type pg from 'pg';
 import request from 'supertest';
 import { hashPassword } from '../src/auth/password.service.js';
@@ -288,6 +295,39 @@ describe('Phase 1 exit (lot P1-15)', () => {
         'risk.assessment_validated',
         'risk.created',
         'risk.created',
+      ]);
+    });
+
+    it('seeds a published "DÉMO" checklist template of the tenant, complete', async () => {
+      const seeded = await asTenant(owner, a.tenantId, async () => {
+        const rows = await owner.query<{
+          number: string;
+          site_id: string | null;
+          title: { fr: string; en: string };
+          status: string;
+          definition: ChecklistDefinition;
+        }>(
+          `SELECT t.number, t.site_id, t.title, v.status, v.definition
+             FROM checklist_templates t
+             JOIN checklist_template_versions v ON v.template_id = t.id`,
+        );
+        const events = await owner.query<{ action: string; to_status: string | null }>(
+          `SELECT action, to_status FROM audit_events
+            WHERE resource_type = 'checklist' ORDER BY occurred_at, id`,
+        );
+        return { rows: rows.rows, events: events.rows };
+      });
+      expect(seeded.rows).toHaveLength(1);
+      const [template] = seeded.rows;
+      expect(template).toMatchObject({ number: 'CHK-0001', site_id: null, status: 'PUBLISHED' });
+      expect(template?.title.fr.startsWith(DEMO_LABEL)).toBe(true);
+      const definition = template?.definition ?? { sections: [] };
+      expect(checklistGaps(definition)).toEqual([]);
+      expect(definition.sections).toHaveLength(2);
+      expect(checklistPointCount(definition)).toBe(6);
+      expect(seeded.events).toEqual([
+        { action: 'checklist.created', to_status: null },
+        { action: 'checklist.version_published', to_status: 'PUBLISHED' },
       ]);
     });
 

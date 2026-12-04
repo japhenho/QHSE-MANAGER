@@ -1,5 +1,9 @@
 import {
   CAPA_NUMBER_DEFAULTS,
+  CHECKLIST_NUMBER_DEFAULTS,
+  type ChecklistDefinition,
+  checklistDefinitionSchema,
+  checklistGaps,
   DOCUMENT_NUMBER_DEFAULTS,
   INCIDENT_NUMBER_DEFAULTS,
   type DocumentType,
@@ -66,6 +70,7 @@ export interface DemoSeedResult {
     capaActions: number;
     riskMatrices: number;
     risks: number;
+    checklists: number;
   };
 }
 
@@ -337,12 +342,69 @@ for (const risk of RISKS) {
   }
 }
 
+/** A checklist template of the tenant, published: two sections, six points (fixed ids). */
+const CHECKLIST_TITLE = {
+  fr: `${DEMO_LABEL} Inspection sécurité du poste — à valider`,
+  en: `DEMO Workstation safety inspection — to be validated`,
+};
+const checklistPoint = (
+  n: number,
+  fr: string,
+  en: string,
+  response: ChecklistDefinition['sections'][number]['points'][number]['response'],
+  photoRequired = false,
+) => ({
+  id: `0193d000-0000-7000-8000-0000000001${String(n).padStart(2, '0')}`,
+  labels: { fr: `${DEMO_LABEL} ${fr}`, en: `DEMO ${en}` },
+  response,
+  required: true,
+  photoRequired,
+});
+const CHECKLIST: ChecklistDefinition = checklistDefinitionSchema.parse({
+  sections: [
+    {
+      id: '0193d000-0000-7000-8000-000000000001',
+      labels: { fr: `${DEMO_LABEL} Accès et balisage`, en: 'DEMO Access and barriers' },
+      points: [
+        checklistPoint(1, 'Zone de travail balisée', 'Work area marked out', {
+          type: 'CONFORMITY',
+        }),
+        checklistPoint(2, 'Permis de travail affiché', 'Work permit displayed', {
+          type: 'CONFORMITY',
+        }),
+        checklistPoint(
+          3,
+          'Pression de l’extincteur',
+          'Extinguisher pressure',
+          { type: 'NUMBER', unit: 'bar', min: 0, max: 20 },
+          true,
+        ),
+      ],
+    },
+    {
+      id: '0193d000-0000-7000-8000-000000000002',
+      labels: { fr: `${DEMO_LABEL} Équipements de protection`, en: 'DEMO Protective equipment' },
+      points: [
+        checklistPoint(4, 'Casque et chaussures portés', 'Helmet and shoes worn', {
+          type: 'CONFORMITY',
+        }),
+        checklistPoint(5, 'Détecteur de gaz étalonné', 'Gas detector calibrated', {
+          type: 'CONFORMITY',
+        }),
+        checklistPoint(6, 'Observations', 'Remarks', { type: 'TEXT' }),
+      ],
+    },
+  ],
+});
+if (checklistGaps(CHECKLIST).length > 0)
+  throw new Error('The demonstration checklist is incomplete');
+
 const VIA = JSON.stringify({ via: 'demo-seed' });
 
 /**
  * Creates a demonstration tenant, labelled "DÉMO" in every name: two companies, three
  * sites in two countries, departments, documents, an incident classification, two
- * incidents, a corrective action, a published risk matrix, two assessed risks, and four
+ * incidents, a corrective action, a published risk matrix, two assessed risks, a published checklist template, and four
  * accounts showing the access scopes (administrator, site manager limited to S1, QHSE
  * manager, auditor).
  *
@@ -743,6 +805,61 @@ async function insertDemo(
     }
   }
 
+  // A checklist template of the tenant, written as a draft and then published.
+  const checklistId = uuidv7();
+  const checklistVersionId = uuidv7();
+  const checklistNumber = await drawNumber('checklist', CHECKLIST_NUMBER_DEFAULTS);
+  await client.query(
+    `INSERT INTO checklist_templates (id, tenant_id, number, site_id, title, created_by)
+     VALUES ($1, $2, $3, NULL, $4, $5)`,
+    [checklistId, tenantId, checklistNumber, JSON.stringify(CHECKLIST_TITLE), qhseManager.id],
+  );
+  await client.query(
+    `INSERT INTO checklist_template_versions
+       (id, tenant_id, template_id, number, definition, created_by)
+     VALUES ($1, $2, $3, 1, $4, $5)`,
+    [checklistVersionId, tenantId, checklistId, JSON.stringify(CHECKLIST), qhseManager.id],
+  );
+  await client.query(
+    `UPDATE checklist_template_versions
+        SET status = 'PUBLISHED', published_by = $2, published_at = now(), version = version + 1
+      WHERE id = $1`,
+    [checklistVersionId, qhseManager.id],
+  );
+  for (const [action, transition, metadata] of [
+    [
+      'checklist.created',
+      null,
+      {
+        via: 'demo-seed',
+        number: checklistNumber,
+        siteId: null,
+        versionId: checklistVersionId,
+        versionNumber: 1,
+      },
+    ],
+    [
+      'checklist.version_published',
+      ['DRAFT', 'PUBLISHED'],
+      { via: 'demo-seed', versionId: checklistVersionId, versionNumber: 1 },
+    ],
+  ] as const) {
+    await client.query(
+      `INSERT INTO audit_events
+         (id, tenant_id, actor_type, action, resource_type, resource_id, from_status, to_status, metadata)
+       VALUES ($1, $2, 'SYSTEM', $3, 'checklist', $4, $5, $6, $7)`,
+      [
+        uuidv7(),
+        tenantId,
+        action,
+        checklistId,
+        transition?.[0] ?? null,
+        transition?.[1] ?? null,
+        JSON.stringify(metadata),
+      ],
+    );
+  }
+
   return {
     tenant,
     accounts: [
@@ -761,6 +878,7 @@ async function insertDemo(
       capaActions: 1,
       riskMatrices: 1,
       risks: RISKS.length,
+      checklists: 1,
     },
   };
 }
