@@ -44,7 +44,9 @@ const machine = new StateMachine<State, Action, Context>(
   ],
 );
 
-function refusalOf(run: () => unknown): { status: number; reason: TransitionRefusal } | undefined {
+function refusalOf(
+  run: () => unknown,
+): { status: number; reason: TransitionRefusal | 'separation_of_duties' } | undefined {
   try {
     run();
     return undefined;
@@ -105,6 +107,35 @@ describe('StateMachine', () => {
         }),
       ),
     ).toEqual({ status: 403, reason: 'transition_forbidden' });
+  });
+
+  it('gives the stated reason when a condition fails, never for a missing permission', () => {
+    const strict = new StateMachine<State, Action, Context>(
+      'sample',
+      ['OPEN', 'REVIEW', 'CLOSED'],
+      ['send', 'reject', 'close'],
+      [
+        {
+          from: 'REVIEW',
+          action: 'close',
+          to: 'CLOSED',
+          permission: READ,
+          requiresReason: false,
+          condition: (context) => !context.isAuthor,
+          refusal: 'separation_of_duties',
+          event: 'closed',
+        },
+      ],
+    );
+    const request = { ...everything, from: 'REVIEW', action: 'close' } as const;
+    expect(refusalOf(() => strict.authorize(request))).toEqual({
+      status: 403,
+      reason: 'separation_of_duties',
+    });
+    expect(refusalOf(() => strict.authorize({ ...request, holds: () => false }))).toEqual({
+      status: 403,
+      reason: 'transition_forbidden',
+    });
   });
 
   it('refuses a missing or blank reason where one is required', () => {

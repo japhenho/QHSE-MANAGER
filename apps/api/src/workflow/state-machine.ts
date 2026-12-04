@@ -18,6 +18,8 @@ export interface TransitionRule<S extends string, A extends string, C> {
   readonly requiresReason: boolean;
   /** Extra condition on the record and the caller (author only...); false refuses. */
   readonly condition?: (context: C) => boolean;
+  /** Reason of the 403 when the condition fails (default: `transition_forbidden`). */
+  readonly refusal?: string;
   /** Audit event, recorded as `<domain>.<event>`. */
   readonly event: string;
 }
@@ -33,14 +35,18 @@ export interface TransitionRequest<S extends string, A extends string, C> {
 
 const EVENT_PATTERN = /^[a-z][a-z0-9_]*$/;
 
-function refused(reason: TransitionRefusal, message: string): AppException {
+function refused(
+  reason: TransitionRefusal,
+  message: string,
+  detail: string = reason,
+): AppException {
   const [code, status] =
     reason === 'transition_not_allowed'
       ? [ERROR_CODES.CONFLICT, HttpStatus.CONFLICT]
       : reason === 'transition_forbidden'
         ? [ERROR_CODES.FORBIDDEN, HttpStatus.FORBIDDEN]
         : [ERROR_CODES.BAD_REQUEST, HttpStatus.BAD_REQUEST];
-  return new AppException(code, message, { status, details: { reason } });
+  return new AppException(code, message, { status, details: { reason: detail } });
 }
 
 /**
@@ -93,8 +99,15 @@ export class StateMachine<S extends string, A extends string, C> {
         `Action "${request.action}" is not possible from status ${request.from}`,
       );
     }
-    if (!request.holds(rule.permission) || (rule.condition && !rule.condition(request.context))) {
+    if (!request.holds(rule.permission)) {
       throw refused('transition_forbidden', `Action "${request.action}" is not allowed to you`);
+    }
+    if (rule.condition && !rule.condition(request.context)) {
+      throw refused(
+        'transition_forbidden',
+        `Action "${request.action}" is not allowed to you here`,
+        rule.refusal,
+      );
     }
     if (rule.requiresReason && !request.reason?.trim()) {
       throw refused('reason_required', `Action "${request.action}" requires a reason`);
