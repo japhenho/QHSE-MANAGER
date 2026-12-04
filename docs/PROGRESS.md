@@ -8,7 +8,26 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Lot en cours
 
-Aucun : P2-04 est livré. Le plan du lot suivant (P2-05) sera écrit ici avant tout code.
+**P2-05 — Enquêtes.** Plan :
+
+1. Une enquête (`ENQ-0001`, numéro tiré par le serveur) s'ouvre sur un incident à l'état `INVESTIGATING` (`409` `incident_not_investigating` sinon), une seule par incident (`409` `investigation_exists`). Elle porte un responsable, des membres, une chronologie des faits (heure locale du site + texte), des causes immédiates et des causes profondes (listes de textes), des conclusions. Aucune méthode d'analyse imposée.
+2. États et transitions (moteur P2-02) :
+
+   | De            | Action    | Vers          | Permission              | Motif | Condition                                                   |
+   | ------------- | --------- | ------------- | ----------------------- | ----- | ----------------------------------------------------------- |
+   | `IN_PROGRESS` | `submit`  | `SUBMITTED`   | — (le responsable)      | non   | être le responsable (`lead_only`) ; contenu complet (`409`) |
+   | `SUBMITTED`   | `approve` | `APPROVED`    | `investigation:approve` | non   | séparation des tâches (ci-dessous)                          |
+   | `SUBMITTED`   | `return`  | `IN_PROGRESS` | `investigation:approve` | oui   | —                                                           |
+   | `APPROVED`    | `return`  | `IN_PROGRESS` | `investigation:approve` | oui   | l'incident est encore `INVESTIGATING`                       |
+
+   Le moteur accepte une règle sans permission, réservée par sa condition (le responsable). Pas d'état « ouverte » distinct : une enquête naît `IN_PROGRESS`, et le « retour » est une transition, pas un état.
+
+3. Séparation des tâches : l'approbateur n'est ni le responsable ni un membre actif, sauf sur un site qui l'autorise (réglage `investigationSelfApprovalAllowed`, faux par défaut, modifiable seulement avec `organization:manage` sur tout le tenant, comme P2-03).
+4. Une enquête approuvée est immuable (déclencheur) ; seule une transition `return`, motivée et auditée, la rouvre. Équipe et contenu ne changent qu'en `IN_PROGRESS` (la base le refuse aussi).
+5. Incident : `propose_closure` depuis `INVESTIGATING` exige une enquête approuvée (`409` `investigation_not_approved`). La fiche de l'incident indique son enquête.
+6. Accès : une enquête est visible de qui lit les incidents de son site (`incident:read`) **et** de son équipe (responsable, membres actifs) même hors de son périmètre, tant qu'elle n'est pas approuvée. Les routes de lecture, de saisie et de transition sont donc ouvertes à toute session (`@AuthenticatedOnly`) et filtrent dans le service ; hors visibilité : `404`. Saisie : l'équipe seule (`403` sinon).
+7. Permissions nouvelles : `investigation:manage` (ouvrir, composer l'équipe) et `investigation:approve`, limitables à un site ; le Responsable QHSE reçoit les deux. Membres : tables `investigations` et `investigation_members` (ajout, retrait logique), RLS, audit de chaque changement (`investigation.opened`, `investigation.team_changed`, `investigation.updated`, transitions), historique lu dans le journal.
+8. Web : bloc « Enquête » sur la fiche de l'incident (ouvrir, lien), liste « Enquêtes » (dont « mes enquêtes »), fiche d'enquête (équipe, chronologie, causes, conclusions, actions avec motif, historique), second réglage dans la fiche du site. Tests CC-1, CC-2, CC-3 et périmètre ; table testée exhaustivement ; accès d'un membre hors périmètre pendant puis après l'enquête.
 
 ## Livré et vérifié
 
