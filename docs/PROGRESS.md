@@ -8,7 +8,17 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Lot en cours
 
-Aucun : P2-03 est livré. Le plan du lot suivant (P2-04) sera écrit ici avant tout code.
+**P2-04 — Incidents : pièces jointes et photos.** Plan :
+
+1. Table `incident_attachments` : incident, fichier (stockage P1-13, jamais accessible par `/files`), légende facultative, poids d'origine déclaré par le client avant compression, auteur, date ; archivage logique (`archived_at`, `archived_by`). RLS. Déclencheur : aucune suppression, identité immuable, archivage une seule fois, et aucun ajout ni retrait sur un incident `CLOSED` ou `REJECTED` (ligne de l'incident verrouillée pour qu'une clôture concurrente ne passe pas entre les deux).
+2. Routes, sous l'incident :
+   - `GET /incidents/:id/attachments` : qui voit l'incident (brouillon : son déclarant seul) ; pièces actives et retirées (qui, quand) ;
+   - `POST /incidents/:id/attachments` (multipart `file`, `id` client, `caption`, `originalSize`) : `incident:report` sur le site et voir l'incident ; brouillon : son déclarant seul ; clos ou rejeté : `409` (`not_editable`) ; 20 pièces actives au plus (`409` `too_many_attachments`) ; reprise sous le même `id` sans doublon (même contenu rendu, autre contenu `409` `id_taken`) ;
+   - `POST /incidents/:id/attachments/:attachmentId/archive` : son auteur, ou un détenteur de `incident:qualify` sur le site ; mêmes états ;
+   - `POST /incidents/:id/attachments/:attachmentId/download-link` : qui voit l'incident ; lien signé de 5 minutes ; tracé.
+3. Audit dans la même transaction : `incident.attachment_added` (fichier, empreinte, type, poids envoyé et poids d'origine), `incident.attachment_removed`, `incident.attachment_download_link_issued` ; ces événements apparaissent dans l'historique de l'incident.
+4. Web : panneau « Pièces jointes » sur la fiche et sur le brouillon une fois créé : photo (appareil sur mobile) ou document, progression, annulation, reprise ; une image JPEG, PNG ou WebP est redimensionnée (1 920 px au plus) et recompressée en JPEG avant envoi si cela la rend plus légère ; poids avant et après affichés et envoyés ; retrait avec confirmation ; téléchargement.
+5. Tests : CC-1, CC-2 et périmètre pour chaque route, règles d'état et d'auteur, reprise sans doublon, refus en base, mutation ; calcul de redimensionnement testé ; compression vérifiée dans un vrai navigateur. Revue d'isolation et documentation générée à jour.
 
 ## Livré et vérifié
 
