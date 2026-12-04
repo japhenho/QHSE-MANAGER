@@ -1,4 +1,9 @@
-import { type IncidentAction, type IncidentStatus, PERMISSIONS } from '@qhse/shared';
+import {
+  INCIDENT_ACTIONS_REQUIRING_REASON,
+  type IncidentAction,
+  type IncidentStatus,
+  PERMISSIONS,
+} from '@qhse/shared';
 import { AppException } from '../common/errors/app.exception.js';
 import { INCIDENT_WORKFLOW } from './incident.workflow.js';
 
@@ -89,6 +94,13 @@ describe('incident state machine (lots P2-02, P2-03)', () => {
     expect(INCIDENT_WORKFLOW.rules.map((rule) => `${rule.from}:${rule.action}`).sort()).toEqual(
       Object.keys(EXPECTED).sort(),
     );
+  });
+
+  it('the shared list of actions needing a reason is that of the table', () => {
+    const fromTable = new Set(
+      INCIDENT_WORKFLOW.rules.filter((rule) => rule.requiresReason).map((rule) => rule.action),
+    );
+    expect([...fromTable].sort()).toEqual([...INCIDENT_ACTIONS_REQUIRING_REASON].sort());
   });
 
   it('a closed or rejected incident only reopens', () => {

@@ -352,6 +352,13 @@ describe('incident review, qualification and closure (lot P2-03)', () => {
   describe('the qualification', () => {
     it('takes only values that apply on the site, each of its kind', async () => {
       const reviewed = await act(qualifier, await submitted(), 'review');
+      // The values offered to the qualifier are those of the incident's site.
+      const offered = (
+        await api(qualifier).get(`/${reviewed.id}/applicable-classification`).expect(200)
+      ).body as { id: string }[];
+      expect(offered.map((item) => item.id).sort()).toEqual(
+        [value.nearMiss, value.accident, value.minor, value.major].sort(),
+      );
       for (const [overrides, field] of [
         [{ eventTypeId: value.spillS2 }, 'eventTypeId'],
         [{ eventTypeId: value.minor }, 'eventTypeId'],
@@ -572,14 +579,20 @@ describe('incident review, qualification and closure (lot P2-03)', () => {
 
     const routes = (incident: IncidentBody): EndpointCase[] => [
       { method: 'get', url: `${BASE}/${incident.id}/history` },
+      { method: 'get', url: `${BASE}/${incident.id}/applicable-classification` },
       { method: 'put', url: `${BASE}/${incident.id}/qualification`, body: qualification(incident) },
     ];
 
     it('CC-2: the history needs incident:read, the qualification incident:qualify', async () => {
       const nobody = await userWith([]);
       const readerOnly = await userWith([READ]);
-      const [history, qualify] = routes(underReview) as [EndpointCase, EndpointCase];
+      const [history, options, qualify] = routes(underReview) as [
+        EndpointCase,
+        EndpointCase,
+        EndpointCase,
+      ];
       await expectPermissionRequired(app, history, nobody);
+      await expectPermissionRequired(app, options, nobody);
       await expectPermissionRequired(app, qualify, readerOnly);
       // Each transition needs its own permission on the site.
       const refused = await api(readerOnly)

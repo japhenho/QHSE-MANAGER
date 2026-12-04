@@ -251,14 +251,29 @@ export class IncidentsService {
   reportingClassification(actor: Actor, siteId: string): Promise<ResolvedClassificationValue[]> {
     return this.db.run(async (tx) => {
       const site = await this.requireReportableSite(tx, actor, siteId);
-      return (await this.classification.applicable(tx, site.id)).map((row) => ({
-        id: row.id,
-        kind: row.kind,
-        code: row.code,
-        labels: labelsOf(row.labels),
-        rank: row.rank,
-        origin: row.siteId === null ? ('tenant' as const) : ('site' as const),
-      }));
+      return this.resolvedOn(tx, site.id);
+    });
+  }
+
+  private async resolvedOn(
+    tx: TenantTransaction,
+    siteId: string,
+  ): Promise<ResolvedClassificationValue[]> {
+    return (await this.classification.applicable(tx, siteId)).map((row) => ({
+      id: row.id,
+      kind: row.kind,
+      code: row.code,
+      labels: labelsOf(row.labels),
+      rank: row.rank,
+      origin: row.siteId === null ? ('tenant' as const) : ('site' as const),
+    }));
+  }
+
+  /** Event types and severities that apply on the site of an incident the caller sees. */
+  applicableClassification(actor: Actor, id: string): Promise<ResolvedClassificationValue[]> {
+    return this.db.run(async (tx) => {
+      const incident = await this.requireVisible(tx, actor, id);
+      return this.resolvedOn(tx, incident.siteId);
     });
   }
 

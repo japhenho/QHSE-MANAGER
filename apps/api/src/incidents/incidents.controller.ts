@@ -80,6 +80,16 @@ export class IncidentsController {
     return this.incidents.history(actor, id);
   }
 
+  @Get(':id/applicable-classification')
+  @RequirePermission(READ, { scoped: true })
+  @ApiOperation({ summary: 'Event types and severities that apply on the site of the incident' })
+  applicableClassification(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+  ): Promise<ResolvedClassificationValue[]> {
+    return this.incidents.applicableClassification(actor, id);
+  }
+
   @Put(':id/qualification')
   @RequirePermission(QUALIFY, { scoped: true })
   @ApiOperation({

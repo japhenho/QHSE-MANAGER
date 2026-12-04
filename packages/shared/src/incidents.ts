@@ -36,6 +36,13 @@ export const INCIDENT_ACTIONS = [
 ] as const;
 export type IncidentAction = (typeof INCIDENT_ACTIONS)[number];
 
+/** Actions that need a non-empty reason (the server's table decides; tested equal). */
+export const INCIDENT_ACTIONS_REQUIRING_REASON: readonly IncidentAction[] = [
+  'reject',
+  'send_back',
+  'reopen',
+];
+
 export const INCIDENT_NUMBER_DEFAULTS = { prefix: 'INC', padding: 4 } as const;
 
 /** Fields a submission requires, in form order. */

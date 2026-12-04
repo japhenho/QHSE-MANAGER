@@ -306,6 +306,11 @@ function incidentRoutes(): Record<string, EndpointReview> {
       isolation: [IR_CC1, IR_SCOPE, INC_READ_SCOPE],
       permission: [IR_CC2],
     },
+    [`GET ${base}/{id}/applicable-classification`]: {
+      access: read,
+      isolation: [IR_CC1, IR_SCOPE],
+      permission: [IR_CC2],
+    },
     [`PUT ${base}/{id}/qualification`]: {
       access: scoped(PERMISSIONS.INCIDENT_QUALIFY),
       isolation: [IR_CC1, IR_SCOPE],
