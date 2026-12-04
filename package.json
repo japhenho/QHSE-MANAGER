@@ -22,7 +22,8 @@
     "db:init": "bash infra/postgres/db-init.sh",
     "db:migrate": "pnpm --filter @qhse/api run prisma:deploy",
     "tenant:create": "pnpm --filter @qhse/api --silent run tenant:create",
-    "user:create": "pnpm --filter @qhse/api --silent run user:create"
+    "user:create": "pnpm --filter @qhse/api --silent run user:create",
+    "demo:seed": "pnpm --filter @qhse/api --silent run demo:seed"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

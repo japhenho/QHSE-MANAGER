@@ -20,7 +20,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
     "tenant:create": "node dist/cli/create-tenant.js",
-    "user:create": "node dist/cli/create-user.js"
+    "user:create": "node dist/cli/create-user.js",
+    "demo:seed": "node dist/cli/seed-demo.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1162.0",
