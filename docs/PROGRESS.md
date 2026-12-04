@@ -8,7 +8,15 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Lot en cours
 
-Aucun : P2-05 est livré ; le plan du lot suivant s'écrit ici avant tout code.
+**P2-06 — CAPA : création, affectation, suivi.** Plan :
+
+1. Une action (`ACT-0001`, numéro tiré par le serveur) porte : type (`CORRECTIVE`, `PREVENTIVE`), priorité (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`), titre, description, site, responsable, échéance (date du calendrier du site), source facultative. Module `capa`, table `capa_actions` (RLS, déclencheur : aucune suppression, identité, site et source immuables, seule transition `OPEN` → `IN_PROGRESS` dans ce lot).
+2. Source : un couple (type, identifiant), sans clé étrangère vers `incidents`. Seul type de ce lot : `INCIDENT`. Le module `capa` ne lit jamais la table des incidents : il demande au service public des incidents (`IncidentsService.actionSource`) un incident **visible de l'appelant**, soumis (`404` sinon : inexistant, autre tenant, hors périmètre, brouillon) et non clos ni rejeté (`409` `source_closed`). L'action prend alors le site de l'incident et garde son numéro (immuable) pour l'affichage.
+3. États de ce lot : `OPEN` → `IN_PROGRESS` (action `start`, réservée au responsable : règle sans permission, refus `owner_only`). Le reste du cycle (réalisation, preuve, vérification, clôture, annulation, réouverture) est le lot P2-07.
+4. Responsable : un compte actif qui détient `capa:read` sur le site de l'action (`400` `owner_unavailable` sinon) ; liste des candidats fournie par le serveur. Changer le responsable ou l'échéance passe par une route dédiée avec la version et un **motif obligatoire**, audité avant/après (`capa.reassigned`). Le titre, la description, le type et la priorité se modifient avec la version (`capa.updated`, priorité avant/après).
+5. Retard calculé par le serveur : une action non terminée est en retard quand la date du jour **dans le fuseau de son site** dépasse l'échéance (fonction partagée `isOverdue`, testée autour de minuit ; filtre « en retard » de la liste calculé en base fuseau par fuseau). Une échéance passée est refusée à la création et au changement.
+6. Permissions nouvelles : `capa:read`, `capa:manage`, limitables à un site ; le Responsable QHSE reçoit les deux. Routes sous `/capa` (liste filtrable : statut, priorité, site, en retard, mes actions, source ; fiche ; historique ; sites de création ; candidats responsables ; création ; modification ; réaffectation ; transitions), toutes `scoped`, auditées, inscrites à la revue d'isolation, avec CC-1, CC-2 et test de périmètre.
+7. Web : entrée « Actions », liste (dont « mes actions » et « en retard »), création autonome ou depuis la fiche d'un incident, fiche (modification, réaffectation avec motif, démarrage, historique) ; bloc « Actions » sur la fiche de l'incident, lu par `GET /capa?sourceType=INCIDENT&sourceId=…`. Jeu « DÉMO » : une action sur INC-0001.
 
 ## Livré et vérifié
 
