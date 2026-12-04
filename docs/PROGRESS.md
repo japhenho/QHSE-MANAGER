@@ -8,7 +8,21 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Lot en cours
 
-Aucun : P2-06 livré, P2-07 à planifier.
+**P2-07 — CAPA : workflow, preuve, vérification d'efficacité, réouverture.** Plan :
+
+1. États : `OPEN` → `IN_PROGRESS` → `COMPLETED` → `VERIFIED` → `CLOSED`, plus `CANCELLED`. « Réalisée » vaut « en attente de vérification » : pas d'état `PENDING_VERIFICATION` distinct (même simplification qu'en P2-05).
+2. Transitions (table `capa.workflow.ts`, comparée case par case à la table attendue) :
+   - `complete` (`IN_PROGRESS` → `COMPLETED`) : le responsable seul, compte rendu obligatoire (motif) ;
+   - `verify_effective` (`COMPLETED` → `VERIFIED`) et `verify_ineffective` (`COMPLETED` → `IN_PROGRESS`) : `capa:verify`, constat obligatoire, **jamais le responsable** (`verifier_is_owner`, aucun réglage ne le lève ; contrainte en base aussi) ;
+   - `close` (`COMPLETED` ou `VERIFIED` → `CLOSED`) : `capa:close` ;
+   - `cancel` (`OPEN`, `IN_PROGRESS`, `COMPLETED` → `CANCELLED`) : `capa:manage`, motif ;
+   - `reopen` (`CLOSED` → `IN_PROGRESS`, `CANCELLED` → `OPEN`) : `capa:reopen`, motif ; la vérification précédente est effacée.
+3. Règles par site pour une action **critique**, strictes par défaut et assouplissables seulement avec `organization:manage` sur tout le tenant : preuve obligatoire (réalisation et clôture refusées sans preuve active, `evidence_required`) ; vérification obligatoire (clôture depuis `COMPLETED` refusée, `verification_required`). Contrôlées aussi par la base au passage à `CLOSED`.
+4. Preuves : table `capa_evidence` sur le modèle des pièces jointes d'incident (stockage P1-13, exclues de `/files`, retrait logique, 20 au plus), ajoutées ou retirées par le responsable ou un gestionnaire du site tant que l'action est `OPEN` ou `IN_PROGRESS` ; 4 routes (liste, ajout, retrait, lien signé).
+5. Action clôturée ou annulée en lecture seule (service et déclencheur) ; seules les actions `OPEN` et `IN_PROGRESS` peuvent être en retard ou réaffectées.
+6. Permissions nouvelles `capa:verify`, `capa:close`, `capa:reopen`, limitables à un site, données au Responsable QHSE. CC-1, CC-2 et test de périmètre pour chaque nouvelle route ; revue d'isolation et documents générés.
+7. Web : actions disponibles avec motif ou constat demandé, panneau « Preuves » (dépôt, photo, retrait, téléchargement), réalisation et vérification affichées sur la fiche, deux règles ajoutées à la fiche du site.
+8. Non livré, consigné : la condition « incident non clôturable tant qu'une action critique est ouverte » est marquée « à valider (D-05) » dans le backlog ; elle reste à confirmer par le responsable.
 
 ## Livré et vérifié
 
