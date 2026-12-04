@@ -8,7 +8,16 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Lot en cours
 
-Aucun : P2-08 est livré. Le plan de P2-09 s'écrit ici avant tout code.
+**P2-09 — Registre des risques : évaluations initiale et résiduelle** (piste C). Plan :
+
+1. Un risque : numéro `RSK-0001` tiré par le serveur, site, activité, danger, conséquences, déclarant ; modifiable avec la `version` ; archivage et restauration (jamais de suppression, déclencheur). Visible selon le périmètre du site.
+2. Évaluations versionnées (`risk_assessments`, n° 1, 2… par risque), états `DRAFT` → `VALIDATED` → `SUPERSEDED` dans une machine à états : `validate` (motif facultatif), et la validation d'une nouvelle évaluation remplace la précédente dans la même unité de travail. Au plus un brouillon et une évaluation en vigueur par risque (index uniques partiels). Réévaluer = ouvrir un brouillon copié de l'évaluation en vigueur.
+3. Une évaluation porte une cotation initiale (probabilité, gravité) et une cotation résiduelle, et ses mesures de maîtrise (description, état « existante » ou « prévue »). **Le niveau est calculé par le serveur** (`riskLevelOf`) à partir de la version de matrice applicable au site (`resolveRiskMatrix`) ; un niveau envoyé par le client est refusé par le schéma strict. Un brouillon suit la version en vigueur au moment de chaque enregistrement ; la validation fige l'identifiant de la version utilisée (clé étrangère vers `risk_matrix_versions`, jamais supprimable). Publier une nouvelle matrice ne change aucune évaluation validée (test).
+4. Validation refusée (`409`) : sans matrice publiée applicable (`no_matrix`), cotation incomplète (`assessment_incomplete`), cotation hors des dimensions de la matrice, ou niveau initial ou résiduel exigeant des mesures sans aucune mesure (`measures_required`) ; `availableActions` n'offre pas `validate` dans ces cas ; déclencheur : une évaluation validée ou remplacée est immuable, ses mesures aussi.
+5. Permissions `risk:read`, `risk:manage` (enregistrer, modifier, archiver, évaluer) et `risk:validate`, limitables à un site, données au Responsable QHSE. Routes : liste filtrable (site, niveau résiduel, archivés), sites de création, création, fiche, modification, archivage/restauration, historique, évaluation (création d'un brouillon, lecture, modification, transitions). CC-1, CC-2, test de périmètre ; audit `risk.*` ; revue d'isolation et documents générés.
+6. CAPA depuis un risque : nouveau type de source `RISK`, validé par `RisksService.actionSource` (le module `capa` ne lit pas les tables des risques) ; la fiche du risque liste ses actions.
+7. Web : entrée « Registre des risques », liste (niveau résiduel en couleur et en texte), création, fiche (identification, évaluation en vigueur, brouillon avec cotations sur la grille et niveau calculé affiché après enregistrement, mesures, validation, historique des évaluations, actions liées).
+8. Seed « DÉMO » : deux risques sur S1 et S2, évalués avec la matrice « DÉMO ».
 
 ## Livré et vérifié
 
