@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { type FileMediaType, type FileScanStatus } from './files';
+import { type IncidentInvestigationRef } from './investigations';
 import { clientIdSchema } from './organization';
 import { paginationQuerySchema } from './pagination';
 import { localDateTimeSchema } from './zoned-time';
@@ -175,6 +176,10 @@ export interface IncidentView {
   canQualify: boolean;
   /** Required fields still empty; a draft cannot be submitted until this is empty. */
   missingFields: IncidentRequiredField[];
+  /** Its investigation (lot P2-05), shown to whoever sees the incident. */
+  investigation: IncidentInvestigationRef | null;
+  /** The caller may open its investigation now (`investigation:manage`, investigating). */
+  canOpenInvestigation: boolean;
 }
 
 export interface IncidentQualificationView {
@@ -214,6 +219,7 @@ export const INCIDENT_ERROR_REASONS = [
   'separation_of_duties',
   'too_many_attachments',
   'already_removed',
+  'investigation_not_approved',
 ] as const;
 export type IncidentErrorReason = (typeof INCIDENT_ERROR_REASONS)[number];
 

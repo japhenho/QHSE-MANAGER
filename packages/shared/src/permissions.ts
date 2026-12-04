@@ -26,6 +26,8 @@ export const PERMISSIONS = {
   INCIDENT_QUALIFY: 'incident:qualify',
   INCIDENT_CLOSE: 'incident:close',
   INCIDENT_REOPEN: 'incident:reopen',
+  INVESTIGATION_MANAGE: 'investigation:manage',
+  INVESTIGATION_APPROVE: 'investigation:approve',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -76,6 +78,10 @@ export const PERMISSION_GROUPS: readonly {
       PERMISSIONS.INCIDENT_REOPEN,
     ],
   },
+  {
+    resource: 'investigation',
+    permissions: [PERMISSIONS.INVESTIGATION_MANAGE, PERMISSIONS.INVESTIGATION_APPROVE],
+  },
 ];
 
 /** Stable keys of the roles installed with every tenant. */
@@ -106,7 +112,7 @@ export const REFERENCE_ROLES: readonly {
     key: 'qhse-manager',
     name: 'Responsable QHSE',
     description:
-      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents.',
+      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes.',
     isSystem: false,
     permissions: [
       PERMISSIONS.ROLE_READ,
@@ -120,6 +126,8 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.INCIDENT_REPORT,
       PERMISSIONS.INCIDENT_QUALIFY,
       PERMISSIONS.INCIDENT_CLOSE,
+      PERMISSIONS.INVESTIGATION_MANAGE,
+      PERMISSIONS.INVESTIGATION_APPROVE,
     ],
   },
   {

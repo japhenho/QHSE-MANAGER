@@ -13,3 +13,4 @@ export * from './documents';
 export * from './incident-classification';
 export * from './zoned-time';
 export * from './incidents';
+export * from './investigations';

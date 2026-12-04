@@ -88,6 +88,12 @@ export const updateSiteSchema = atLeastOneChange({
    * tenant.
    */
   incidentSelfClosureAllowed: z.boolean().optional(),
+  /**
+   * Separation of duties (D-05, lot P2-05): whether a lead or member of an investigation
+   * may approve it. Off by default; changed only with `organization:manage` on the whole
+   * tenant.
+   */
+  investigationSelfApprovalAllowed: z.boolean().optional(),
 });
 export type UpdateSiteRequest = z.infer<typeof updateSiteSchema>;
 
@@ -156,6 +162,7 @@ export interface SiteView extends Archivable {
   timeZone: string;
   currencyCode: string;
   incidentSelfClosureAllowed: boolean;
+  investigationSelfApprovalAllowed: boolean;
 }
 
 export interface DepartmentView extends Archivable {
