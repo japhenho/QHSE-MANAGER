@@ -2450,6 +2450,278 @@
         ]
       }
     },
+    "/api/v1/risk-matrices": {
+      "get": {
+        "operationId": "RiskMatricesController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Matrices of the caller’s scope: the tenant’s first, then sites’",
+        "tags": [
+          "risk-matrices"
+        ]
+      },
+      "post": {
+        "operationId": "RiskMatricesController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create the matrix of the tenant or of a site, with its first draft",
+        "tags": [
+          "risk-matrices"
+        ]
+      }
+    },
+    "/api/v1/risk-matrices/places": {
+      "get": {
+        "operationId": "RiskMatricesController_places_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Where the caller may create a matrix",
+        "tags": [
+          "risk-matrices"
+        ]
+      }
+    },
+    "/api/v1/risk-matrices/resolved": {
+      "get": {
+        "operationId": "RiskMatricesController_resolved_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The published version that applies on a site, and its origin",
+        "tags": [
+          "risk-matrices"
+        ]
+      }
+    },
+    "/api/v1/risk-matrices/{id}": {
+      "get": {
+        "operationId": "RiskMatricesController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "risk-matrices"
+        ]
+      }
+    },
+    "/api/v1/risk-matrices/{id}/history": {
+      "get": {
+        "operationId": "RiskMatricesController_history_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What happened to the matrix and its versions, from the audit log",
+        "tags": [
+          "risk-matrices"
+        ]
+      }
+    },
+    "/api/v1/risk-matrices/{id}/versions": {
+      "post": {
+        "operationId": "RiskMatricesController_createDraft_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start a new draft, copied from the published version",
+        "tags": [
+          "risk-matrices"
+        ]
+      }
+    },
+    "/api/v1/risk-matrices/{id}/versions/{versionId}": {
+      "get": {
+        "operationId": "RiskMatricesController_getVersion_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "risk-matrices"
+        ]
+      },
+      "patch": {
+        "operationId": "RiskMatricesController_updateDraft_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replace the content of a draft, with the version that was read",
+        "tags": [
+          "risk-matrices"
+        ]
+      }
+    },
+    "/api/v1/risk-matrices/{id}/versions/{versionId}/transitions": {
+      "post": {
+        "operationId": "RiskMatricesController_transition_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Publish a draft (retiring the previous version) or retire a version",
+        "tags": [
+          "risk-matrices"
+        ]
+      }
+    },
     "/api/v1/health/live": {
       "get": {
         "operationId": "HealthController_live_v1",

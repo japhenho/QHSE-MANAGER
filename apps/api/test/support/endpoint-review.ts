@@ -328,6 +328,41 @@ const CW_CC1 = ref(CW, 'CC-1: a user of another tenant gets the answer of an unk
 const CW_CC2 = ref(CW, 'CC-2: evidence routes need capa:read');
 const CW_SCOPE = ref(CW, 'scope: a holder of S1 neither sees nor adds evidence to an action of S2');
 
+const RM = 'risk-matrices.e2e-spec.ts';
+const RM_CC1 = ref(RM, 'CC-1: a user of another tenant gets the answer of an unknown matrix');
+const RM_CC2 = ref(RM, 'CC-2: risk matrix routes need risk-matrix:read or risk-matrix:manage');
+const RM_SCOPE = ref(RM, 'scope: a holder of S1 neither sees nor changes the matrix of S2');
+const RM_READERS = ref(RM, 'a reader of S1 sees the tenant matrix and S1’s, edits nothing');
+const RM_TENANT = ref(RM, 'the tenant matrix needs the permission on the whole tenant');
+const RM_PLACES = ref(RM, 'offers the places still without a matrix, within the caller’s scope');
+
+function riskMatrixRoutes(): Record<string, EndpointReview> {
+  const read = scoped(PERMISSIONS.RISK_MATRIX_READ);
+  const manage = scoped(PERMISSIONS.RISK_MATRIX_MANAGE);
+  const base = '/api/v1/risk-matrices';
+  const one = { isolation: [RM_CC1, RM_SCOPE], permission: [RM_CC2] };
+  return {
+    [`GET ${base}`]: {
+      access: read,
+      isolation: [RM_CC1, RM_SCOPE, RM_READERS],
+      permission: [RM_CC2],
+    },
+    [`GET ${base}/places`]: { access: manage, isolation: [RM_PLACES], permission: [RM_CC2] },
+    [`GET ${base}/resolved`]: { access: read, ...one },
+    [`GET ${base}/{id}`]: { access: read, ...one },
+    [`GET ${base}/{id}/history`]: { access: read, ...one },
+    [`POST ${base}`]: {
+      access: manage,
+      isolation: [RM_CC1, RM_SCOPE, RM_TENANT],
+      permission: [RM_CC2],
+    },
+    [`POST ${base}/{id}/versions`]: { access: manage, ...one },
+    [`GET ${base}/{id}/versions/{versionId}`]: { access: read, ...one },
+    [`PATCH ${base}/{id}/versions/{versionId}`]: { access: manage, ...one },
+    [`POST ${base}/{id}/versions/{versionId}/transitions`]: { access: manage, ...one },
+  };
+}
+
 function capaRoutes(): Record<string, EndpointReview> {
   const read = scoped(PERMISSIONS.CAPA_READ);
   const manage = scoped(PERMISSIONS.CAPA_MANAGE);
@@ -730,6 +765,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...incidentRoutes(),
   ...investigationRoutes(),
   ...capaRoutes(),
+  ...riskMatrixRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

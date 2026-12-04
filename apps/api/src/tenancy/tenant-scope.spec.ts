@@ -218,6 +218,8 @@ describe('scopeArgs (barrier 1)', () => {
       'LoginThrottle',
       'NumberSequence',
       'RefreshToken',
+      'RiskMatrix',
+      'RiskMatrixVersion',
       'Role',
       'RoleAssignment',
       'RolePermission',

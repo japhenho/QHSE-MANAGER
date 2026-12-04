@@ -229,6 +229,8 @@ export interface RiskMatrixSite {
   id: string;
   name: string;
   companyName: string;
+  /** IANA zone the dates of the site's matrix are shown in. */
+  timeZone: string;
 }
 
 export interface RiskMatrixVersionRef {
@@ -277,8 +279,7 @@ export interface RiskMatrixVersionView extends RiskMatrixVersionSummary {
  * the site nor the tenant has a published version.
  */
 export type ResolvedRiskMatrix =
-  | { origin: 'tenant' | 'site'; version: RiskMatrixVersionView }
-  | { origin: null; version: null };
+  { origin: 'tenant' | 'site'; version: RiskMatrixVersionView } | { origin: null; version: null };
 
 /** Where the caller may create a matrix: the tenant (if it has none yet), sites without one. */
 export interface RiskMatrixPlaces {

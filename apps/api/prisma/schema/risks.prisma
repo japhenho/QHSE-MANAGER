@@ -1,0 +1,60 @@
+// Risk domain (lot P2-08: matrices). Row-Level Security and integrity triggers are written in
+// SQL inside the migration.
+
+enum RiskMatrixVersionStatus {
+  DRAFT
+  PUBLISHED
+  RETIRED
+
+  @@map("risk_matrix_version_status")
+}
+
+/// The risk matrix of a place: the whole tenant (no site) or one site, at most one each
+/// (unique index written in SQL, nulls not distinct). Never deleted.
+model RiskMatrix {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  siteId    String?  @map("site_id") @db.Uuid
+  createdBy String   @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Bumped with every new version: numbering versions is serialised on this row.
+  version   Int      @default(1)
+
+  tenant   Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site     Site?               @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  creator  User                @relation("RiskMatrixCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  versions RiskMatrixVersion[]
+
+  @@unique([tenantId, id])
+  @@map("risk_matrices")
+}
+
+/// A version of a matrix. A draft changes; a published or retired version never does
+/// (trigger). At most one draft and one published version per matrix (partial unique
+/// indexes written in SQL).
+model RiskMatrixVersion {
+  id          String                  @id @db.Uuid
+  tenantId    String                  @map("tenant_id") @db.Uuid
+  matrixId    String                  @map("matrix_id") @db.Uuid
+  /// 1, 2, 3… within the matrix, drawn by the server.
+  number      Int
+  status      RiskMatrixVersionStatus @default(DRAFT)
+  /// Scales, levels and grid, validated by `riskMatrixDefinitionSchema` (packages/shared).
+  definition  Json                    @db.JsonB
+  createdBy   String                  @map("created_by") @db.Uuid
+  createdAt   DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  publishedBy String?                 @map("published_by") @db.Uuid
+  publishedAt DateTime?               @map("published_at") @db.Timestamptz(3)
+  retiredAt   DateTime?               @map("retired_at") @db.Timestamptz(3)
+  version     Int                     @default(1)
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  matrix    RiskMatrix @relation(fields: [tenantId, matrixId], references: [tenantId, id], onDelete: Restrict)
+  creator   User       @relation("RiskMatrixVersionCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  publisher User?      @relation("RiskMatrixVersionPublisher", fields: [tenantId, publishedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([matrixId, number])
+  @@map("risk_matrix_versions")
+}
