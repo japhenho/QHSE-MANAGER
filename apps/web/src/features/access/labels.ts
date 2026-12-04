@@ -31,6 +31,8 @@ export const PERMISSION_LABELS = {
   'capa:verify': 'access.permissions.capa_verify',
   'capa:close': 'access.permissions.capa_close',
   'capa:reopen': 'access.permissions.capa_reopen',
+  'risk-matrix:read': 'access.permissions.risk_matrix_read',
+  'risk-matrix:manage': 'access.permissions.risk_matrix_manage',
 } as const satisfies Record<PermissionKey, string>;
 
 export const GROUP_LABELS = {
@@ -44,6 +46,7 @@ export const GROUP_LABELS = {
   incident: 'access.groups.incident',
   investigation: 'access.groups.investigation',
   capa: 'access.groups.capa',
+  'risk-matrix': 'access.groups.risk_matrix',
 } as const;
 
 const REFERENCE_ROLE_LABELS = {

@@ -5,6 +5,7 @@ import {
   BookIcon,
   BuildingIcon,
   ClipboardCheckIcon,
+  GridIcon,
   FileIcon,
   HomeIcon,
   type IconComponent,
@@ -57,6 +58,9 @@ export const ROUTES = {
   capa: '/capa',
   capaNew: '/capa/new',
   capaAction: '/capa/:id',
+  riskMatrices: '/risk-matrices',
+  riskMatrix: '/risk-matrices/:id',
+  riskMatrixVersion: '/risk-matrices/:id/versions/:versionId',
   incidentClassification: '/incident-classification',
   incidentClassificationNew: '/incident-classification/new',
   incidentClassificationValue: '/incident-classification/:id',
@@ -98,6 +102,16 @@ export function incidentPath(id: string): string {
 /** Path of one investigation's page. */
 export function investigationPath(id: string): string {
   return ROUTES.investigation.replace(':id', id);
+}
+
+/** Path of a risk matrix's page. */
+export function riskMatrixPath(id: string): string {
+  return ROUTES.riskMatrix.replace(':id', id);
+}
+
+/** Path of a version of a risk matrix. */
+export function riskMatrixVersionPath(matrixId: string, versionId: string): string {
+  return ROUTES.riskMatrixVersion.replace(':id', matrixId).replace(':versionId', versionId);
 }
 
 /** Path of one CAPA action's page. */
@@ -194,6 +208,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.capa',
     icon: ClipboardCheckIcon,
     permission: PERMISSIONS.CAPA_READ,
+    anyScope: true,
+  },
+  {
+    id: 'risk-matrices',
+    path: ROUTES.riskMatrices,
+    labelKey: 'nav.riskMatrices',
+    icon: GridIcon,
+    permission: PERMISSIONS.RISK_MATRIX_READ,
     anyScope: true,
   },
   {

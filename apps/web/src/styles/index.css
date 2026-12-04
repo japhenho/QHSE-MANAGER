@@ -68,6 +68,28 @@
   --color-neutral-surface: #1c2f41;
   --color-neutral-fg: #d3dfea;
 
+  /* Risk levels (lot P2-08): the closed palette a tenant picks from for its matrix. A cell
+     always shows the level's label too: colour is never the only signal. */
+  --color-risk-green: #49c98a;
+  --color-risk-green-surface: #12372a;
+  --color-risk-green-fg: #a6f0c8;
+
+  --color-risk-yellow: #e3cf45;
+  --color-risk-yellow-surface: #302c0a;
+  --color-risk-yellow-fg: #f5ea9a;
+
+  --color-risk-orange: #f08a3e;
+  --color-risk-orange-surface: #3d220d;
+  --color-risk-orange-fg: #ffcba3;
+
+  --color-risk-red: #ef6060;
+  --color-risk-red-surface: #401a1c;
+  --color-risk-red-fg: #ffb8b8;
+
+  --color-risk-purple: #b98cf0;
+  --color-risk-purple-surface: #2c1d42;
+  --color-risk-purple-fg: #ddc9ff;
+
   /* Minimum touch target (gloved use): 44px, and a comfortable 52px variant. */
   --spacing-touch: 2.75rem;
   --spacing-touch-lg: 3.25rem;

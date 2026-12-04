@@ -187,3 +187,10 @@ export const ClipboardCheckIcon = createIcon(
     <path d="M9 4V3h6v1M9 13l2 2 4-4" />
   </>,
 );
+
+export const GridIcon = createIcon(
+  <>
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <path d="M3 9h18M3 15h18M9 3v18M15 3v18" />
+  </>,
+);

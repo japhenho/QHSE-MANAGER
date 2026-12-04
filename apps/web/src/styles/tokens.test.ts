@@ -22,6 +22,8 @@ function contrast(a: string, b: string): number {
   return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
 }
 
+const RISK = ['green', 'yellow', 'orange', 'red', 'purple'] as const;
+
 const TEXT_PAIRS: [string, string][] = [
   ['fg', 'page'],
   ['fg', 'surface'],
@@ -43,6 +45,8 @@ const TEXT_PAIRS: [string, string][] = [
   ['primary', 'page'],
   ['on-primary', 'primary-hover'],
   ['on-primary', 'primary-active'],
+  // Risk levels (P2-08).
+  ...RISK.map((color): [string, string] => [`risk-${color}-fg`, `risk-${color}-surface`]),
 ];
 
 const INDICATOR_PAIRS: [string, string][] = [
@@ -58,6 +62,8 @@ const INDICATOR_PAIRS: [string, string][] = [
   ['danger', 'danger-surface'],
   ['info', 'info-surface'],
   ['neutral', 'neutral-surface'],
+  ...RISK.map((color): [string, string] => [`risk-${color}`, `risk-${color}-surface`]),
+  ...RISK.map((color): [string, string] => [`risk-${color}`, 'surface']),
 ];
 
 describe('design tokens contrast', () => {

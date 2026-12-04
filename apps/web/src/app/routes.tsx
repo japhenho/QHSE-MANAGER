@@ -213,6 +213,23 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.RISK_MATRIX_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.riskMatrices,
+                    ...lazyPage(() => import('../features/risk-matrices/RiskMatricesPage')),
+                  },
+                  {
+                    path: ROUTES.riskMatrix,
+                    ...lazyPage(() => import('../features/risk-matrices/RiskMatrixPage')),
+                  },
+                  {
+                    path: ROUTES.riskMatrixVersion,
+                    ...lazyPage(() => import('../features/risk-matrices/RiskMatrixVersionPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.CAPA_MANAGE} anyScope />,
                 children: [
                   {
