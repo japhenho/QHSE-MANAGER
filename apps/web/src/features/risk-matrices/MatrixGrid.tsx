@@ -44,7 +44,9 @@ export function MatrixGrid({ definition, onCellChange, disabled }: MatrixGridPro
     labelIn(labels, locale, t('riskMatrices.grid.untitledStep', { rank }));
   const rows = definition.likelihood.map((_, index) => index).reverse();
   return (
-    <div className="overflow-x-auto">
+    // `relative`: the screen-reader labels of the cells (absolutely positioned) stay inside
+    // the scrolling box instead of widening the page on a phone.
+    <div className="relative overflow-x-auto">
       <table className="border-separate border-spacing-1 text-sm">
         <caption className="mb-2 text-left text-fg-muted">{t('riskMatrices.grid.caption')}</caption>
         <thead>
