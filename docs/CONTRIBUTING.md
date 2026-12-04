@@ -24,6 +24,7 @@ Commits au format Conventional Commits, en anglais. Un lot ne se termine que si 
 6. **Modification** : exiger la `version` lue et la vérifier dans le filtre de la mise à jour (`updateMany({ where: { id, version } })`), sinon `409 stale_version`.
 7. **Idempotence** : rien à faire côté API (intercepteur global). Côté web, envoyer `idempotencyKey` (classe `IdempotencyKeys`) sur toute écriture.
 8. **Tests obligatoires** (critères CC-1 et CC-2), avec le harnais ci-dessous.
+9. **Revue d'isolation** : inscrire la route dans `apps/api/test/support/endpoint-review.ts` avec sa règle d'accès et les titres exacts de ses tests d'isolation et de permission, puis `pnpm --filter @qhse/api docs:generate` (met à jour `docs/REVUE-ISOLATION.md` et `docs/api/openapi.json`). `endpoint-review.e2e-spec.ts` échoue sinon (route absente, règle différente de celle du contrôleur, test cité introuvable).
 
 ## Numéro métier et fichier joint
 
@@ -100,6 +101,23 @@ Pour simuler le temps (expiration, verrouillage) : `FakeClock`, passé à `creat
 1. Modèle dans `apps/api/prisma/schema/<domaine>.prisma`, avec `tenantId`, les contraintes d'unicité incluant `tenantId` et les clés étrangères composites `(tenantId, …)`.
 2. `pnpm --filter @qhse/api prisma:migrate -- --create-only --name <nom>`, puis ajouter à la main dans la migration : `ENABLE` et `FORCE ROW LEVEL SECURITY`, et la politique `tenant_isolation`. Le test de catalogue échoue sinon.
 3. Déclarer le modèle dans `TENANT_SCOPE` (`apps/api/src/tenancy/tenant-scope.ts`) — la compilation échoue sinon.
+4. `pnpm --filter @qhse/api docs:generate` pour mettre à jour `docs/SCHEMA-BDD.md` (généré depuis le catalogue de la base de test migrée ; `generated-docs.e2e-spec.ts` échoue sinon).
+5. Si le jeu de démonstration doit montrer la table, la compléter dans `apps/api/src/tenancy/provisioning/seed-demo.ts` (noms préfixés « DÉMO », aucune donnée réelle).
+
+## Ajouter une variable d'environnement
+
+1. Schéma dans `apps/api/src/config/env.schema.ts` (variable vide = absente ; message d'erreur sans la valeur).
+2. Exemple **sans secret réel** dans `.env.example`, et ligne dans `docs/VARIABLES-ENVIRONNEMENT.md` (défaut, secret ou non, rôle). `env-docs.spec.ts` échoue sinon.
+
+## Documentation générée
+
+| Fichier                   | Source                                   | Vérifiée par                  |
+| ------------------------- | ---------------------------------------- | ----------------------------- |
+| `docs/api/openapi.json`   | routes de l'API (`buildOpenApiDocument`) | `generated-docs.e2e-spec.ts`  |
+| `docs/SCHEMA-BDD.md`      | catalogue de la base migrée              | `generated-docs.e2e-spec.ts`  |
+| `docs/REVUE-ISOLATION.md` | `test/support/endpoint-review.ts`        | `endpoint-review.e2e-spec.ts` |
+
+Ne jamais les modifier à la main dans les zones générées : `pnpm --filter @qhse/api docs:generate` (nécessite la base et le stockage de test, comme `pnpm test:e2e`).
 
 ## Ajouter un écran web
 

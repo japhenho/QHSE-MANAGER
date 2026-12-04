@@ -2,7 +2,7 @@
 
 Plateforme QHSE intégrée pour les entreprises industrielles onshore et offshore.
 
-> **État : fondations techniques (Phase 0).** Aucun module métier, aucune authentification. Ce dépôt n'est ni prêt pour la production, ni audité en sécurité. Voir `docs/PROGRESS.md`.
+> **État : Phase 1 (socle multi-tenant) livrée, en attente de validation.** Authentification, rôles et périmètres, organisation, utilisateurs, fichiers et documents maîtrisés. Aucun module QHSE métier (incidents, actions…) avant la Phase 2. Ce dépôt n'est ni prêt pour la production, ni audité en sécurité. Voir `docs/PROGRESS.md`.
 
 ## Prérequis
 
@@ -72,7 +72,18 @@ Les fichiers sont conservés dans un stockage objet compatible S3 (`STORAGE_DRIV
 - Définir `AUTH_JWT_SECRET` (secret d'au moins 32 caractères, propre à l'environnement).
 - Servir le web et l'API sur le même site, en HTTPS, derrière le reverse proxy ; renseigner `API_CORS_ORIGINS` et `API_TRUST_PROXY`.
 - Le jeton de rafraîchissement est un cookie `HttpOnly`, `SameSite=Strict`, `Secure` en production. Détails : `docs/adr/0003-authentification-et-sessions.md`.
-  `pnpm --filter @qhse/api prisma:migrate` crée une nouvelle migration en développement.
+
+Toutes les variables d'environnement, leur défaut et celles qui sont des secrets : `docs/VARIABLES-ENVIRONNEMENT.md`.
+
+### Données de démonstration
+
+Pour présenter l'application sans données réelles, créer un tenant de démonstration (après `pnpm build`). Le mot de passe commun des comptes (12 caractères au minimum) est lu sur l'entrée standard :
+
+```bash
+printf '%s' "$MOT_DE_PASSE" | pnpm demo:seed
+```
+
+La commande crée le tenant `demo` (option `--slug` pour un autre code) : deux entreprises, trois sites dans deux pays, des départements, quatre documents, et quatre comptes `admin`, `chef.s1` (limité au site S1), `qhse` et `auditeur` sur le domaine `demo.example.test`. Chaque nom commence par « DÉMO ». Elle **refuse de s'exécuter si `NODE_ENV=production`**, n'écrit rien si une étape échoue, et ne recrée pas un tenant existant.
 
 ## Contrôles
 
@@ -82,6 +93,8 @@ pnpm typecheck
 pnpm test          # tests unitaires, sans base de données
 pnpm format:check
 ```
+
+`pnpm --filter @qhse/api prisma:migrate` crée une nouvelle migration en développement.
 
 ### Tests d'intégration
 
@@ -118,4 +131,8 @@ MINIO_ROOT_USER=qhse-dev-only MINIO_ROOT_PASSWORD=change-me-minio-dev-only "$HOM
 - `docs/DECISIONS-OUVERTES.md` — décisions en attente
 - `docs/ROLES-PERMISSIONS.md` — permissions, rôles de référence, règles
 - `docs/CONTRIBUTING.md` — ajouter un endpoint, une table, un écran ; harnais de tests
+- `docs/VARIABLES-ENVIRONNEMENT.md` — toutes les variables d'environnement
+- `docs/SCHEMA-BDD.md` — schéma de la base (généré depuis les migrations)
+- `docs/api/openapi.json` — description OpenAPI de l'API (générée ; servie aussi sur `/api/docs` hors production)
+- `docs/REVUE-ISOLATION.md` — chaque endpoint et ses tests d'isolation et de permission
 - `docs/adr/` — décisions d'architecture
