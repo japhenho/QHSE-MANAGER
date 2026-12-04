@@ -1,0 +1,520 @@
+import { PERMISSIONS, type PermissionKey } from '@qhse/shared';
+
+/**
+ * Isolation review (lot P1-15): every route of the API, who may call it, and the tests
+ * that prove its tenant isolation (CC-1, and the scope rule where it applies) and its
+ * permission check (CC-2). `endpoint-review.e2e-spec.ts` fails when a route is missing
+ * here, when a referenced test no longer exists, and when docs/REVUE-ISOLATION.md is not
+ * the table generated from this list.
+ */
+
+/** A test, by its spec file (in `test/`) and its exact title. */
+export interface TestRef {
+  file: string;
+  test: string;
+}
+
+export type Access =
+  | { kind: 'public' }
+  /** Any signed-in user, acting on their own account only. */
+  | { kind: 'session' }
+  | { kind: 'permission'; permission: PermissionKey; scoped: boolean };
+
+export interface EndpointReview {
+  access: Access;
+  /** Tests proving that nothing of another tenant (or another scope) is reached. */
+  isolation: readonly TestRef[] | { none: string };
+  /** Tests proving the refusal without a session (401) and without the permission (403). */
+  permission: readonly TestRef[];
+}
+
+const ref = (file: string, test: string): TestRef => ({ file, test });
+
+const PUBLIC: Access = { kind: 'public' };
+const SESSION: Access = { kind: 'session' };
+const tenantWide = (permission: PermissionKey): Access => ({
+  kind: 'permission',
+  permission,
+  scoped: false,
+});
+const scoped = (permission: PermissionKey): Access => ({
+  kind: 'permission',
+  permission,
+  scoped: true,
+});
+
+// --------------------------------------------------------------- shared refs
+
+const PUBLIC_LIST = ref(
+  'auth.e2e-spec.ts',
+  'answers 401 without a token on every other registered route',
+);
+const SESSION_ONLY = ref(
+  'rbac.e2e-spec.ts',
+  'every registered route either is public, or needs a permission, or is explicitly open to any signed-in user',
+);
+const SAME_ADDRESS_LOGIN = ref(
+  'phase1-exit.e2e-spec.ts',
+  'login: the organisation code decides; the password of B never opens A',
+);
+const SAME_ADDRESS_RESET = ref(
+  'phase1-exit.e2e-spec.ts',
+  '"forgot password" for A sends one link, which resets A only',
+);
+const E2E_HIDDEN = ref(
+  'phase1-exit.e2e-spec.ts',
+  'a record of S2, of the company above, or of tenant B answers as if it did not exist',
+);
+const E2E_LISTS = ref(
+  'phase1-exit.e2e-spec.ts',
+  'no list of tenant A mentions S2 or tenant B, whatever the filter asked',
+);
+const E2E_WRITES = ref('phase1-exit.e2e-spec.ts', 'writes stay inside S1');
+
+const RBAC_CC2 = ref(
+  'rbac.e2e-spec.ts',
+  'CC-2: each endpoint refuses an anonymous caller (401) and a caller without the permission (403)',
+);
+const RBAC_LISTS = ref(
+  'rbac.e2e-spec.ts',
+  'CC-1: lists and totals of tenant B contain nothing of tenant A',
+);
+const RBAC_ROLE = ref(
+  'rbac.e2e-spec.ts',
+  'CC-1: a role of tenant A does not exist for an administrator of tenant B',
+);
+const RBAC_COMBINE = ref(
+  'rbac.e2e-spec.ts',
+  'CC-1: roles and users cannot be combined across tenants',
+);
+
+const USERS_CC1 = ref(
+  'users.e2e-spec.ts',
+  'CC-1: a user of tenant A does not exist for an administrator of tenant B',
+);
+const USERS_CC2 = ref(
+  'users.e2e-spec.ts',
+  'CC-2: 401 without a token, 403 without the permission, on every administration endpoint',
+);
+
+const FILES_CC1_ONE = ref(
+  'files.e2e-spec.ts',
+  'metadata and download link: same answer as an unknown file',
+);
+const FILES_CC1_LIST = ref('files.e2e-spec.ts', 'list: none of the files of A');
+const FILES_CC2 = ref('files.e2e-spec.ts', 'CC-2: every file route needs its permission');
+
+const ORG_CC2 = ref(
+  'organization.e2e-spec.ts',
+  'CC-2: 401 without a token, 403 without the permission, on all 18 endpoints',
+);
+const ORG_CC1_ONE = ref(
+  'organization.e2e-spec.ts',
+  'CC-1: for another tenant each record is indistinguishable from one that does not exist',
+);
+const ORG_CC1_LIST = ref(
+  'organization.e2e-spec.ts',
+  'CC-1: lists, filters and totals of another tenant contain nothing of A',
+);
+const ORG_CC1_PARENT = ref(
+  'organization.e2e-spec.ts',
+  'CC-1: a child cannot be attached to a parent of another tenant — refused by the API',
+);
+const ORG_CODE = ref(
+  'organization.e2e-spec.ts',
+  'a code is unique within a tenant, and free in another tenant',
+);
+const SCOPE_LIST = ref(
+  'access-scope.e2e-spec.ts',
+  'lists only S1 and its departments; no company; nothing of S2',
+);
+const SCOPE_ONE = ref(
+  'access-scope.e2e-spec.ts',
+  'a department of S2 — same tenant — does not exist for them: read, update, archive, restore',
+);
+const SCOPE_CREATE = ref(
+  'access-scope.e2e-spec.ts',
+  'cannot create outside the scope: a department in S2 (404), a site in C1 (404), a company (403)',
+);
+const SCOPE_ABOVE = ref(
+  'access-scope.e2e-spec.ts',
+  'a scope never gives access to what contains it',
+);
+
+const DOCS_CC1 = ref(
+  'documents.e2e-spec.ts',
+  'CC-1: a user of another tenant gets the answer of an unknown document',
+);
+const DOCS_CC2 = ref('documents.e2e-spec.ts', 'CC-2: every route needs its permission');
+const DOCS_SCOPE = ref(
+  'documents.e2e-spec.ts',
+  'a role limited to site S1 sees and manages S1 only, not the company-wide documents',
+);
+const DOCS_CREATE = ref(
+  'documents.e2e-spec.ts',
+  'refuses a site of another company, an unknown place and an invalid body',
+);
+
+// ---------------------------------------------------------- organisation
+
+function organizationRoutes(
+  resource: 'companies' | 'sites' | 'departments',
+): Record<string, EndpointReview> {
+  const read = scoped(PERMISSIONS.ORGANIZATION_READ);
+  const manage = scoped(PERMISSIONS.ORGANIZATION_MANAGE);
+  const scopeOne = resource === 'companies' ? SCOPE_ABOVE : SCOPE_ONE;
+  const one = [ORG_CC1_ONE, scopeOne, E2E_HIDDEN];
+  const base = `/api/v1/${resource}`;
+  return {
+    [`GET ${base}`]: {
+      access: read,
+      isolation: [ORG_CC1_LIST, SCOPE_LIST, E2E_LISTS],
+      permission: [ORG_CC2],
+    },
+    [`GET ${base}/{id}`]: { access: read, isolation: one, permission: [ORG_CC2] },
+    [`POST ${base}`]: {
+      access: manage,
+      isolation: [resource === 'companies' ? ORG_CODE : ORG_CC1_PARENT, SCOPE_CREATE],
+      permission: [ORG_CC2],
+    },
+    [`PATCH ${base}/{id}`]: {
+      access: manage,
+      isolation: [ORG_CC1_ONE, scopeOne],
+      permission: [ORG_CC2],
+    },
+    [`POST ${base}/{id}/archive`]: {
+      access: manage,
+      isolation: [ORG_CC1_ONE, scopeOne, ...(resource === 'sites' ? [E2E_WRITES] : [])],
+      permission: [ORG_CC2],
+    },
+    [`POST ${base}/{id}/restore`]: {
+      access: manage,
+      isolation: [ORG_CC1_ONE, scopeOne],
+      permission: [ORG_CC2],
+    },
+  };
+}
+
+// -------------------------------------------------------------- the list
+
+export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
+  'GET /api/v1/health/live': {
+    access: PUBLIC,
+    isolation: { none: 'aucune donnée de tenant' },
+    permission: [PUBLIC_LIST],
+  },
+  'GET /api/v1/health/ready': {
+    access: PUBLIC,
+    isolation: { none: 'aucune donnée de tenant' },
+    permission: [PUBLIC_LIST],
+  },
+
+  // Authentication and own account.
+  'POST /api/v1/auth/login': {
+    access: PUBLIC,
+    isolation: [
+      SAME_ADDRESS_LOGIN,
+      ref(
+        'auth.e2e-spec.ts',
+        'answers identically for an unknown organisation, an unknown account and a wrong password',
+      ),
+    ],
+    permission: [PUBLIC_LIST],
+  },
+  'POST /api/v1/auth/refresh': {
+    access: PUBLIC,
+    isolation: [
+      ref(
+        'auth.e2e-spec.ts',
+        'CC-1: a refresh token of tenant A presented as tenant B is refused, and A is unaffected',
+      ),
+    ],
+    permission: [PUBLIC_LIST],
+  },
+  'POST /api/v1/auth/logout': {
+    access: PUBLIC,
+    isolation: [
+      ref(
+        'auth.e2e-spec.ts',
+        'ends the session: cookie cleared, refresh and access token refused, event recorded',
+      ),
+      ref('auth.e2e-spec.ts', 'does not end the other sessions of the user'),
+    ],
+    permission: [PUBLIC_LIST],
+  },
+  'GET /api/v1/auth/me': {
+    access: SESSION,
+    isolation: [ref('auth.e2e-spec.ts', 'CC-1: a token of tenant B only ever yields data of B')],
+    permission: [PUBLIC_LIST, SESSION_ONLY],
+  },
+  'PATCH /api/v1/auth/me': {
+    access: SESSION,
+    isolation: [
+      ref(
+        'profile.e2e-spec.ts',
+        'CC-1: only ever changes the caller — never a user of the same tenant, nor of another tenant',
+      ),
+    ],
+    permission: [ref('profile.e2e-spec.ts', 'CC-2: refused without a valid session'), SESSION_ONLY],
+  },
+  'POST /api/v1/auth/password': {
+    access: SESSION,
+    isolation: [
+      ref(
+        'phase1-exit.e2e-spec.ts',
+        "changing one's password changes the caller only, not the same address in B",
+      ),
+    ],
+    permission: [USERS_CC2, SESSION_ONLY],
+  },
+  'POST /api/v1/auth/activate': {
+    access: PUBLIC,
+    isolation: [
+      ref('users.e2e-spec.ts', 'every unusable link gets the same answer'),
+      SAME_ADDRESS_RESET,
+    ],
+    permission: [PUBLIC_LIST],
+  },
+  'POST /api/v1/auth/password/forgot': {
+    access: PUBLIC,
+    isolation: [SAME_ADDRESS_RESET],
+    permission: [PUBLIC_LIST],
+  },
+  'POST /api/v1/auth/password/reset': {
+    access: PUBLIC,
+    isolation: [
+      SAME_ADDRESS_RESET,
+      ref('users.e2e-spec.ts', 'every unusable link gets the same answer'),
+    ],
+    permission: [PUBLIC_LIST],
+  },
+
+  // Users and roles.
+  'GET /api/v1/users': {
+    access: tenantWide(PERMISSIONS.USER_READ),
+    isolation: [RBAC_LISTS],
+    permission: [RBAC_CC2],
+  },
+  'GET /api/v1/users/{userId}': {
+    access: tenantWide(PERMISSIONS.USER_READ),
+    isolation: [USERS_CC1],
+    permission: [USERS_CC2],
+  },
+  'POST /api/v1/users/invitations': {
+    access: tenantWide(PERMISSIONS.USER_MANAGE),
+    isolation: [
+      ref(
+        'users.e2e-spec.ts',
+        'the same e-mail is refused twice in a tenant, accepted in another tenant',
+      ),
+    ],
+    permission: [USERS_CC2],
+  },
+  'POST /api/v1/users/{userId}/invitation': {
+    access: tenantWide(PERMISSIONS.USER_MANAGE),
+    isolation: [USERS_CC1],
+    permission: [USERS_CC2],
+  },
+  'POST /api/v1/users/{userId}/password-reset': {
+    access: tenantWide(PERMISSIONS.USER_MANAGE),
+    isolation: [USERS_CC1],
+    permission: [USERS_CC2],
+  },
+  'POST /api/v1/users/{userId}/disable': {
+    access: tenantWide(PERMISSIONS.USER_MANAGE),
+    isolation: [USERS_CC1],
+    permission: [USERS_CC2],
+  },
+  'POST /api/v1/users/{userId}/enable': {
+    access: tenantWide(PERMISSIONS.USER_MANAGE),
+    isolation: [USERS_CC1],
+    permission: [USERS_CC2],
+  },
+  'POST /api/v1/users/{userId}/role-assignments': {
+    access: scoped(PERMISSIONS.ROLE_ASSIGN),
+    isolation: [
+      RBAC_COMBINE,
+      ref(
+        'access-scope.e2e-spec.ts',
+        'cannot assign outside their scope: another site, the company above, the whole tenant',
+      ),
+    ],
+    permission: [RBAC_CC2],
+  },
+  'DELETE /api/v1/users/{userId}/role-assignments/{assignmentId}': {
+    access: scoped(PERMISSIONS.ROLE_ASSIGN),
+    isolation: [
+      RBAC_COMBINE,
+      ref(
+        'access-scope.e2e-spec.ts',
+        'cannot assign to themselves, and cannot withdraw an assignment made outside their scope',
+      ),
+    ],
+    permission: [RBAC_CC2],
+  },
+  'GET /api/v1/roles': {
+    access: tenantWide(PERMISSIONS.ROLE_READ),
+    isolation: [RBAC_LISTS],
+    permission: [RBAC_CC2],
+  },
+  'GET /api/v1/roles/{id}': {
+    access: tenantWide(PERMISSIONS.ROLE_READ),
+    isolation: [RBAC_ROLE],
+    permission: [RBAC_CC2],
+  },
+  'POST /api/v1/roles': {
+    access: tenantWide(PERMISSIONS.ROLE_MANAGE),
+    isolation: [
+      ref(
+        'rbac.e2e-spec.ts',
+        'refuses two roles with the same name in a tenant, but allows the same name in another tenant',
+      ),
+    ],
+    permission: [RBAC_CC2],
+  },
+  'PATCH /api/v1/roles/{id}': {
+    access: tenantWide(PERMISSIONS.ROLE_MANAGE),
+    isolation: [RBAC_ROLE],
+    permission: [RBAC_CC2],
+  },
+  'DELETE /api/v1/roles/{id}': {
+    access: tenantWide(PERMISSIONS.ROLE_MANAGE),
+    isolation: [RBAC_ROLE],
+    permission: [RBAC_CC2],
+  },
+  'GET /api/v1/audit-events': {
+    access: tenantWide(PERMISSIONS.AUDIT_LOG_READ),
+    isolation: [
+      RBAC_LISTS,
+      ref(
+        'rbac.e2e-spec.ts',
+        'returns the most recent events first, with the actor, and never another tenant',
+      ),
+    ],
+    permission: [RBAC_CC2],
+  },
+
+  // Files.
+  'GET /api/v1/files/policy': {
+    access: tenantWide(PERMISSIONS.FILE_UPLOAD),
+    isolation: { none: 'configuration du serveur, identique pour tous les tenants' },
+    permission: [FILES_CC2],
+  },
+  'POST /api/v1/files': {
+    access: tenantWide(PERMISSIONS.FILE_UPLOAD),
+    isolation: [
+      ref(
+        'files.e2e-spec.ts',
+        'stores a PDF: type recognised from the content, hash, server-chosen key',
+      ),
+      FILES_CC1_LIST,
+    ],
+    permission: [FILES_CC2],
+  },
+  'GET /api/v1/files': {
+    access: tenantWide(PERMISSIONS.FILE_READ),
+    isolation: [FILES_CC1_LIST],
+    permission: [FILES_CC2],
+  },
+  'GET /api/v1/files/{id}': {
+    access: tenantWide(PERMISSIONS.FILE_READ),
+    isolation: [FILES_CC1_ONE],
+    permission: [FILES_CC2],
+  },
+  'POST /api/v1/files/{id}/download-link': {
+    access: tenantWide(PERMISSIONS.FILE_READ),
+    isolation: [FILES_CC1_ONE],
+    permission: [FILES_CC2],
+  },
+  'GET /api/v1/files/content/{token}': {
+    access: PUBLIC,
+    isolation: [
+      ref(
+        'files.e2e-spec.ts',
+        'refuses a forged or altered link with the answer given to an unknown one',
+      ),
+    ],
+    permission: [
+      PUBLIC_LIST,
+      ref(
+        'files.e2e-spec.ts',
+        'goes through a short-lived signed link, issued after the permission check',
+      ),
+    ],
+  },
+
+  // Organisation.
+  ...organizationRoutes('companies'),
+  ...organizationRoutes('sites'),
+  ...organizationRoutes('departments'),
+
+  // Documents.
+  'GET /api/v1/documents': {
+    access: scoped(PERMISSIONS.DOCUMENT_READ),
+    isolation: [DOCS_CC1, DOCS_SCOPE, E2E_LISTS],
+    permission: [DOCS_CC2],
+  },
+  'GET /api/v1/documents/{id}': {
+    access: scoped(PERMISSIONS.DOCUMENT_READ),
+    isolation: [DOCS_CC1, DOCS_SCOPE, E2E_HIDDEN],
+    permission: [DOCS_CC2],
+  },
+  'POST /api/v1/documents': {
+    access: scoped(PERMISSIONS.DOCUMENT_MANAGE),
+    isolation: [DOCS_CREATE, DOCS_SCOPE, E2E_WRITES],
+    permission: [DOCS_CC2],
+  },
+  'GET /api/v1/documents/{id}/versions': {
+    access: scoped(PERMISSIONS.DOCUMENT_READ),
+    isolation: [DOCS_CC1, DOCS_SCOPE],
+    permission: [DOCS_CC2],
+  },
+  'POST /api/v1/documents/{id}/versions': {
+    access: scoped(PERMISSIONS.DOCUMENT_MANAGE),
+    isolation: [DOCS_CC1, DOCS_SCOPE],
+    permission: [DOCS_CC2],
+  },
+  'POST /api/v1/documents/{id}/versions/{versionId}/download-link': {
+    access: scoped(PERMISSIONS.DOCUMENT_READ),
+    isolation: [DOCS_CC1, DOCS_SCOPE],
+    permission: [DOCS_CC2],
+  },
+  'POST /api/v1/documents/{id}/archive': {
+    access: scoped(PERMISSIONS.DOCUMENT_MANAGE),
+    isolation: [DOCS_CC1, DOCS_SCOPE, E2E_WRITES],
+    permission: [DOCS_CC2],
+  },
+  'POST /api/v1/documents/{id}/restore': {
+    access: scoped(PERMISSIONS.DOCUMENT_MANAGE),
+    isolation: [DOCS_CC1, DOCS_SCOPE],
+    permission: [DOCS_CC2],
+  },
+};
+
+const ACCESS_LABEL: Record<Access['kind'], string> = {
+  public: 'publique',
+  session: 'session (son propre compte)',
+  permission: '',
+};
+
+function accessLabel(access: Access): string {
+  if (access.kind !== 'permission') return ACCESS_LABEL[access.kind];
+  return `\`${access.permission}\`${access.scoped ? ' (périmètre)' : ' (tout le tenant)'}`;
+}
+
+const cell = (refs: readonly TestRef[]) =>
+  refs.map((item) => `\`${item.file.replace('.e2e-spec.ts', '')}\` › ${item.test}`).join('<br>');
+
+/** Markdown table of the review, as written in docs/REVUE-ISOLATION.md. */
+export function renderReviewTable(): string {
+  const rows = Object.entries(ENDPOINT_REVIEW).map(([route, review]) => {
+    const isolation =
+      'none' in review.isolation ? `sans objet : ${review.isolation.none}` : cell(review.isolation);
+    return `| \`${route.replace('/api/v1', '')}\` | ${accessLabel(review.access)} | ${isolation} | ${cell(review.permission)} |`;
+  });
+  return [
+    '| Route | Accès | Isolation (CC-1, périmètre) | Permission (CC-2) |',
+    '| --- | --- | --- | --- |',
+    ...rows,
+  ].join('\n');
+}

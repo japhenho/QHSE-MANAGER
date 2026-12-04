@@ -16,6 +16,7 @@
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
     "pretest:e2e": "pnpm run prisma:generate",
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config jest.e2e.config.js --runInBand",
+    "review:isolation": "UPDATE_ISOLATION_REVIEW=1 node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config jest.e2e.config.js --runInBand endpoint-review",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
