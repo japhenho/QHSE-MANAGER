@@ -328,7 +328,7 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 | P2-02 | Déclaration d'incident et moteur de machine à états             | P2-01               | D-05      | SEQ | Livré (2026-12-04)              |
 | P2-03 | Incidents : qualification, traitement et clôture                | P2-02               | D-05      | A   | Livré (2026-12-04)              |
 | P2-04 | Incidents : pièces jointes et photos                            | P2-02               | —         | A   | Livré (2026-12-04)              |
-| P2-05 | Enquêtes                                                        | P2-03               | D-05      | A   | À faire                         |
+| P2-05 | Enquêtes                                                        | P2-03               | D-05      | A   | Livré (2026-12-04)              |
 | P2-06 | CAPA : création, affectation, suivi                             | P2-02               | —         | B   | À faire                         |
 | P2-07 | CAPA : workflow, preuve, vérification d'efficacité, réouverture | P2-06               | D-05      | B   | À faire                         |
 | P2-08 | Matrices de risques configurables et versionnées                | P2-02               | D-10      | C   | Partiel (D-10)                  |
@@ -422,12 +422,13 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 - **Dépendances.** P2-03. Décision : D-05.
 - **Contenu.** Tables de l'enquête (responsable, membres, chronologie des faits, causes immédiates et profondes en texte structuré, conclusions) ; aucune méthode d'analyse imposée ni contenu de méthode protégé reproduit. États proposés : `open` → `in_progress` → `submitted` → `approved` ; `returned` (motif obligatoire). Écrans correspondants.
 - **Critères d'acceptation.**
-  - [ ] Une enquête ne peut être ouverte que sur un incident à l'état `investigating` ; une seule enquête active par incident.
-  - [ ] Séparation des tâches : si la règle est active, l'approbateur n'est ni le responsable ni un membre de l'équipe.
-  - [ ] Une enquête approuvée est immuable ; une correction passe par un retour motivé et tracé.
-  - [ ] L'incident ne peut passer à `pending_closure` que si son enquête, quand elle est exigée, est approuvée (condition vérifiée par le serveur).
-  - [ ] Les membres de l'équipe accèdent à l'enquête même hors de leur périmètre habituel, pour la durée de l'enquête seulement (test).
-  - [ ] **CC-1, CC-2, CC-3 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+  - [x] Une enquête ne peut être ouverte que sur un incident à l'état `investigating` ; une seule enquête active par incident.
+  - [x] Séparation des tâches : si la règle est active, l'approbateur n'est ni le responsable ni un membre de l'équipe.
+  - [x] Une enquête approuvée est immuable ; une correction passe par un retour motivé et tracé.
+  - [x] L'incident ne peut passer à `pending_closure` que si son enquête, quand elle est exigée, est approuvée (condition vérifiée par le serveur).
+  - [x] Les membres de l'équipe accèdent à l'enquête même hors de leur périmètre habituel, pour la durée de l'enquête seulement (test).
+  - [x] **CC-1, CC-2, CC-3 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+- **Livré le 2026-12-04.** États retenus : `IN_PROGRESS` → `SUBMITTED` → `APPROVED`, le retour motivé ramenant à `IN_PROGRESS` (pas d'état « ouverte » ni « renvoyée » distincts). L'enquête est exigée pour tout incident passé en `INVESTIGATING`. La séparation des tâches est active par défaut et se lève par site. « Pour la durée de l'enquête » s'entend jusqu'à l'approbation ; un retour la rouvre à l'équipe. Règles : `docs/ROLES-PERMISSIONS.md`, § « Enquêtes (lot P2-05) ».
 
 ### P2-06 — CAPA : création, affectation, suivi
 

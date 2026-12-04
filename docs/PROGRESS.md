@@ -8,26 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Lot en cours
 
-**P2-05 — Enquêtes.** Plan :
-
-1. Une enquête (`ENQ-0001`, numéro tiré par le serveur) s'ouvre sur un incident à l'état `INVESTIGATING` (`409` `incident_not_investigating` sinon), une seule par incident (`409` `investigation_exists`). Elle porte un responsable, des membres, une chronologie des faits (heure locale du site + texte), des causes immédiates et des causes profondes (listes de textes), des conclusions. Aucune méthode d'analyse imposée.
-2. États et transitions (moteur P2-02) :
-
-   | De            | Action    | Vers          | Permission              | Motif | Condition                                                   |
-   | ------------- | --------- | ------------- | ----------------------- | ----- | ----------------------------------------------------------- |
-   | `IN_PROGRESS` | `submit`  | `SUBMITTED`   | — (le responsable)      | non   | être le responsable (`lead_only`) ; contenu complet (`409`) |
-   | `SUBMITTED`   | `approve` | `APPROVED`    | `investigation:approve` | non   | séparation des tâches (ci-dessous)                          |
-   | `SUBMITTED`   | `return`  | `IN_PROGRESS` | `investigation:approve` | oui   | —                                                           |
-   | `APPROVED`    | `return`  | `IN_PROGRESS` | `investigation:approve` | oui   | l'incident est encore `INVESTIGATING`                       |
-
-   Le moteur accepte une règle sans permission, réservée par sa condition (le responsable). Pas d'état « ouverte » distinct : une enquête naît `IN_PROGRESS`, et le « retour » est une transition, pas un état.
-
-3. Séparation des tâches : l'approbateur n'est ni le responsable ni un membre actif, sauf sur un site qui l'autorise (réglage `investigationSelfApprovalAllowed`, faux par défaut, modifiable seulement avec `organization:manage` sur tout le tenant, comme P2-03).
-4. Une enquête approuvée est immuable (déclencheur) ; seule une transition `return`, motivée et auditée, la rouvre. Équipe et contenu ne changent qu'en `IN_PROGRESS` (la base le refuse aussi).
-5. Incident : `propose_closure` depuis `INVESTIGATING` exige une enquête approuvée (`409` `investigation_not_approved`). La fiche de l'incident indique son enquête.
-6. Accès : une enquête est visible de qui lit les incidents de son site (`incident:read`) **et** de son équipe (responsable, membres actifs) même hors de son périmètre, tant qu'elle n'est pas approuvée. Les routes de lecture, de saisie et de transition sont donc ouvertes à toute session (`@AuthenticatedOnly`) et filtrent dans le service ; hors visibilité : `404`. Saisie : l'équipe seule (`403` sinon).
-7. Permissions nouvelles : `investigation:manage` (ouvrir, composer l'équipe) et `investigation:approve`, limitables à un site ; le Responsable QHSE reçoit les deux. Membres : tables `investigations` et `investigation_members` (ajout, retrait logique), RLS, audit de chaque changement (`investigation.opened`, `investigation.team_changed`, `investigation.updated`, transitions), historique lu dans le journal.
-8. Web : bloc « Enquête » sur la fiche de l'incident (ouvrir, lien), liste « Enquêtes » (dont « mes enquêtes »), fiche d'enquête (équipe, chronologie, causes, conclusions, actions avec motif, historique), second réglage dans la fiche du site. Tests CC-1, CC-2, CC-3 et périmètre ; table testée exhaustivement ; accès d'un membre hors périmètre pendant puis après l'enquête.
+Aucun : P2-05 est livré ; le plan du lot suivant s'écrit ici avant tout code.
 
 ## Livré et vérifié
 
@@ -84,7 +65,25 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
   - 4 routes sous l'incident (liste, ajout multipart, retrait logique, lien signé), qui suivent la visibilité de l'incident ; 79 routes à la revue d'isolation ; reprise d'un envoi sous le même `id` sans doublon ; 20 pièces actives au plus ;
   - audit `incident.attachment_added` (empreinte, type, poids reçu, poids d'origine), `incident.attachment_removed`, `incident.attachment_download_link_issued`, visibles dans l'historique de l'incident ;
   - web : panneau sur la fiche et sur le brouillon enregistré, « Prendre une photo » (appareil arrière sur mobile) ou « Joindre un fichier », photo réduite à 1 920 px et réencodée en JPEG quand cela l'allège, poids avant/après affichés, progression, annulation, reprise ; composants communs `FileChooser` et `ProgressBar` (repris par les écrans Fichiers et Documents). Règles : `docs/ROLES-PERMISSIONS.md`, § « Pièces jointes des incidents ».
+- **P2-05** : enquêtes des incidents :
+  - tables `investigations` (numéro `ENQ-0001` tiré par le serveur, une seule par incident, ouverte seulement sur un incident `INVESTIGATING`) et `investigation_members` (retrait logique) ; RLS ; déclencheurs : aucune suppression, contenu et équipe modifiables seulement en cours, enquête approuvée immuable, rouverte seulement par un retour motivé tant que l'incident est en enquête ;
+  - états `IN_PROGRESS` → `SUBMITTED` → `APPROVED`, retour motivé vers `IN_PROGRESS` ; la soumission est réservée au responsable par une règle sans permission (le moteur l'accepte désormais) et exige un contenu complet ; table comparée case par case ;
+  - séparation des tâches : l'approbateur n'a jamais été dans l'équipe, sauf sur un site qui l'autorise (second réglage du site, tenant entier seulement) ;
+  - incident : `propose_closure` depuis `INVESTIGATING` exige une enquête approuvée (`409` `investigation_not_approved`, vérifié aussi en base) ;
+  - accès : lecteurs des incidents du site, plus l'équipe (même hors périmètre) jusqu'à l'approbation, puis `404` ; permissions `investigation:manage` et `investigation:approve` (Responsable QHSE) ; 8 routes, 87 à la revue d'isolation ;
+  - écrans FR/EN : bloc « Enquête » sur la fiche de l'incident, liste (dont « mes enquêtes »), fiche (équipe, chronologie en heure du site, causes, conclusions, actions avec motif, historique). Règles : `docs/ROLES-PERMISSIONS.md`, § « Enquêtes ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0008, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-04, lot P2-05 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `pnpm test`                                                      | OK — shared 107, API 337, web 294                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `pnpm test:e2e`                                                  | OK — 433 (dont enquêtes 13)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Migrations                                                       | OK — 16 migrations (la nouvelle : `20261204124645_investigations`)                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Tests de mutation (retirés puis restaurés)                       | condition de séparation des tâches de l'approbation, filtre des lignes vides de la chronologie côté web, réglage du site réservé au tenant entier côté web : chaque fois au moins un test échoue                                                                                                                                                                                                                                                                                                                                |
+| Application lancée (`pnpm dev:api`, `pnpm dev:web`, Chromium)    | OK — tenant `demo:seed` neuf : le Responsable QHSE ouvre ENQ-0001 sur INC-0001 (responsable : chef du site S1, membre : l'auditeur) ; l'auditeur, sans aucun droit sur les incidents (`403` sur l'incident), rédige l'analyse sur un écran de téléphone et ne voit pas « Soumettre » ; le responsable soumet, le Responsable QHSE approuve ; l'ancien membre reçoit ensuite `404` et l'écran « Cet élément n'existe pas ou n'est plus disponible » ; la fiche de l'incident montre le lien vers l'enquête et propose la clôture |
 
 Preuves du 2026-12-04, lot P2-04 (commandes lancées à la racine) :
 
@@ -193,4 +192,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P2-05** (enquêtes), qui termine la piste A. Les pistes B (`capa`, P2-06), C (`risks`, P2-08) et D (`inspections`, P2-10) peuvent démarrer en parallèle (`docs/BACKLOG.md`, « Parallélisation de la Phase 2 »).
+**P2-06** (CAPA : création, affectation, suivi), début de la piste B, dont dépendent P2-07 et P2-11. La piste A est terminée ; les pistes C (`risks`, P2-08) et D (`inspections`, P2-10) peuvent démarrer en parallèle (`docs/BACKLOG.md`, « Parallélisation de la Phase 2 »).
