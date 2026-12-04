@@ -326,7 +326,7 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 | ----- | --------------------------------------------------------------- | ------------------- | --------- | --- | ------------------------------- |
 | P2-01 | Référentiel de classification des incidents                     | Phase 1 validée     | D-10      | SEQ | Livré (contenu D-10 provisoire) |
 | P2-02 | Déclaration d'incident et moteur de machine à états             | P2-01               | D-05      | SEQ | Livré (2026-12-04)              |
-| P2-03 | Incidents : qualification, traitement et clôture                | P2-02               | D-05      | A   | À faire                         |
+| P2-03 | Incidents : qualification, traitement et clôture                | P2-02               | D-05      | A   | Livré (2026-12-04)              |
 | P2-04 | Incidents : pièces jointes et photos                            | P2-02               | —         | A   | À faire                         |
 | P2-05 | Enquêtes                                                        | P2-03               | D-05      | A   | À faire                         |
 | P2-06 | CAPA : création, affectation, suivi                             | P2-02               | —         | B   | À faire                         |
@@ -396,12 +396,13 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 - **Dépendances.** P2-02. Décision : D-05.
 - **Contenu.** États proposés : `submitted` → `under_review` → `investigating` → `pending_closure` → `closed` ; `rejected` (motif obligatoire) ; `reopened`. Qualification (classification confirmée, gravité réelle et potentielle) ; écran de traitement avec historique des transitions.
 - **Critères d'acceptation.**
-  - [ ] Table des transitions documentée dans le module et testée exhaustivement.
-  - [ ] Rejet et réouverture exigent un motif non vide ; refusés sinon.
-  - [ ] Séparation des tâches : si la règle du site est active, le déclarant ne peut pas clôturer son propre incident (tests règle active et inactive).
-  - [ ] Un incident clôturé est en lecture seule ; seule la transition de réouverture est possible, avec permission dédiée.
-  - [ ] L'historique affiché provient du journal d'audit, pas d'un champ modifiable.
-  - [ ] **CC-1, CC-2, CC-3 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+  - [x] Table des transitions documentée dans le module et testée exhaustivement.
+  - [x] Rejet et réouverture exigent un motif non vide ; refusés sinon.
+  - [x] Séparation des tâches : si la règle du site est active, le déclarant ne peut pas clôturer son propre incident (tests règle active et inactive).
+  - [x] Un incident clôturé est en lecture seule ; seule la transition de réouverture est possible, avec permission dédiée.
+  - [x] L'historique affiché provient du journal d'audit, pas d'un champ modifiable.
+  - [x] **CC-1, CC-2, CC-3 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+- **Livré le 2026-12-04.** La réouverture est une transition vers `UNDER_REVIEW`, pas un état ; un incident est qualifiable en revue et en investigation seulement ; `investigate` et `propose_closure` exigent la qualification (`409` `not_qualified`). La règle de séparation des tâches est un réglage du site (`incidentSelfClosureAllowed`, faux par défaut) que seul un gestionnaire de l'organisation sur tout le tenant change. `incident:reopen` n'est pas donné au Responsable QHSE. Règles : `docs/ROLES-PERMISSIONS.md`, § « Traitement des incidents ».
 
 ### P2-04 — Incidents : pièces jointes et photos
 

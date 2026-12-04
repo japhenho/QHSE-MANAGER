@@ -8,28 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Lot en cours
 
-**P2-03 — Incidents : qualification, traitement et clôture.** Plan :
-
-1. États ajoutés à la machine des incidents : `UNDER_REVIEW` (pris en charge), `INVESTIGATING` (enquête décidée), `PENDING_CLOSURE` (clôture proposée), `CLOSED`, `REJECTED`. Transitions :
-
-   | De                              | Action            | Vers              | Permission         | Motif | Condition                               |
-   | ------------------------------- | ----------------- | ----------------- | ------------------ | ----- | --------------------------------------- |
-   | `SUBMITTED`                     | `review`          | `UNDER_REVIEW`    | `incident:qualify` | non   | —                                       |
-   | `SUBMITTED`, `UNDER_REVIEW`     | `reject`          | `REJECTED`        | `incident:qualify` | oui   | —                                       |
-   | `UNDER_REVIEW`                  | `investigate`     | `INVESTIGATING`   | `incident:qualify` | non   | incident qualifié (409 `not_qualified`) |
-   | `UNDER_REVIEW`, `INVESTIGATING` | `propose_closure` | `PENDING_CLOSURE` | `incident:qualify` | non   | incident qualifié                       |
-   | `PENDING_CLOSURE`               | `send_back`       | `UNDER_REVIEW`    | `incident:close`   | oui   | —                                       |
-   | `PENDING_CLOSURE`               | `close`           | `CLOSED`          | `incident:close`   | non   | séparation des tâches (ci-dessous)      |
-   | `CLOSED`, `REJECTED`            | `reopen`          | `UNDER_REVIEW`    | `incident:reopen`  | oui   | —                                       |
-
-   La réouverture est une transition (vers `UNDER_REVIEW`), pas un état : l'historique la montre.
-
-2. Qualification : type d'événement confirmé, gravité réelle, gravité potentielle (valeurs applicables au site). Route `PUT /incidents/:id/qualification` avec `version`, possible seulement en `UNDER_REVIEW` et `INVESTIGATING`, auditée (`incident.qualified`, avant et après). Ce qui a été déclaré reste tel quel. La base refuse toute modification de la qualification hors de ces deux états.
-3. Séparation des tâches : réglage de site « le déclarant peut clôturer son propre incident », **désactivé par défaut** (D-05, option A). Tant qu'il l'est, `close` par le déclarant répond `403` (`separation_of_duties`). Le réglage se change avec `organization:manage` sur **tout le tenant** (un chef de site ne peut pas assouplir la règle qui le contrôle) ; changement audité.
-4. Incident clôturé ou rejeté : lecture seule ; seule `reopen`, avec la permission dédiée `incident:reopen` et un motif, est possible.
-5. Historique : `GET /incidents/:id/history`, lu dans le journal d'audit (création, transitions avec motif, qualifications), visible de qui voit l'incident.
-6. Permissions nouvelles `incident:qualify`, `incident:close`, `incident:reopen`, limitables à un site. Le Responsable QHSE reçoit `qualify` et `close` ; `reopen` reste à l'Administrateur (et aux rôles que le tenant compose).
-7. Écran de la fiche : actions disponibles (motif demandé quand il est exigé), formulaire de qualification, historique ; réglage dans la fiche du site. Tests CC-1, CC-2, CC-3 et de périmètre pour chaque route ; table des transitions testée exhaustivement ; revue d'isolation et documentation générée à jour.
+Aucun : P2-03 est livré. Le plan du lot suivant (P2-04) sera écrit ici avant tout code.
 
 ## Livré et vérifié
 
@@ -74,7 +53,25 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
   - permissions `incident:read` et `incident:report` avec périmètre ; 7 routes inscrites à la revue d'isolation (72 routes) ;
   - écrans FR/EN : liste filtrable (statut, mes déclarations), déclaration utilisable à 360 px avec brouillon enregistré automatiquement (seuls les champs modifiés, avec la version et une clé d'idempotence), avertissement avant perte de saisie, fiche en lecture seule ;
   - jeu « DÉMO » : deux incidents soumis (S1, S2), droits incidents donnés au chef du site S1. Règles : `docs/ROLES-PERMISSIONS.md`, § « Incidents ».
+- **P2-03** : qualification, traitement et clôture des incidents :
+  - états `UNDER_REVIEW`, `INVESTIGATING`, `PENDING_CLOSURE`, `CLOSED`, `REJECTED` ; huit transitions documentées dans `src/incidents/incident.workflow.ts` et comparées case par case (état × action) à la table attendue ; rejet, renvoi et réouverture exigent un motif ;
+  - qualification (type confirmé, gravité réelle, gravité potentielle, parmi les valeurs du site), auditée avant/après ; la base refuse une qualification incomplète, hors revue ou investigation, ou absente d'un incident en enquête ou clôturé ;
+  - séparation des tâches : le déclarant ne clôture pas son propre incident (`separation_of_duties`), sauf sur un site qui l'autorise ; ce réglage, faux par défaut, ne se change qu'avec `organization:manage` sur tout le tenant ;
+  - incident clos ou rejeté en lecture seule, réouverture seule avec `incident:reopen` ; historique lu dans le seul journal d'audit ;
+  - permissions `incident:qualify`, `incident:close`, `incident:reopen` ; 3 routes nouvelles (historique, qualification, valeurs applicables), 75 routes à la revue d'isolation ; le moteur accepte un code de refus propre à une condition ;
+  - écrans FR/EN : actions disponibles avec motif demandé quand il est exigé, qualification, historique, réglage dans la fiche du site. Règles : `docs/ROLES-PERMISSIONS.md`, § « Traitement des incidents ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0008, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-04, lot P2-03 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `pnpm test`                                                      | OK — shared 91, API 322, web 274                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `pnpm test:e2e`                                                  | OK — 406 (dont traitement des incidents 14)                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Migrations rejouées                                              | OK — 14 migrations (la nouvelle : `20261204084804_incident_review`)                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Tests de mutation (retirés puis restaurés)                       | condition de séparation des tâches, filtre de périmètre de la qualification, garde « non qualifié », réglage du site réservé au tenant entier côté web : chaque fois au moins un test échoue                                                                                                                                                                                                                                                                                 |
+| Application lancée (`pnpm dev:api`, `pnpm dev:web`, Chromium)    | OK — tenant `demo:seed` neuf : le Responsable QHSE, sur un écran de 360 px, prend en charge INC-0001, le qualifie, ouvre l'enquête, propose puis prononce la clôture ; sur INC-0002, qu'il a lui-même déclaré, « Clôturer » ne lui est pas proposé ; l'administrateur rouvre INC-0001 (motif vide bloqué à l'écran) et clôture INC-0002 ; historique complet de 8 étapes ; réglage du site modifiable par l'administrateur ; aucun défilement horizontal ni cible sous 44 px |
 
 Preuves du 2026-12-04, lot P2-02 (commandes lancées à la racine) :
 
@@ -161,4 +158,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P2-03** (incidents : qualification, traitement et clôture), qui ajoute ses transitions à `src/incidents/incident.workflow.ts`. Les pistes B (`capa`, P2-06), C (`risks`, P2-08) et D (`inspections`, P2-10) peuvent désormais démarrer en parallèle (`docs/BACKLOG.md`, « Parallélisation de la Phase 2 »).
+**P2-04** (incidents : pièces jointes et photos), dans les mêmes fichiers que P2-03 (piste A), puis **P2-05** (enquêtes). Les pistes B (`capa`, P2-06), C (`risks`, P2-08) et D (`inspections`, P2-10) peuvent démarrer en parallèle (`docs/BACKLOG.md`, « Parallélisation de la Phase 2 »).
