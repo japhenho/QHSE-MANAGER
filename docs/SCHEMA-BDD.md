@@ -64,6 +64,12 @@ erDiagram
   tenants ||--o{ capa_actions : "capa_actions_tenant_id_fkey"
   users ||--o{ capa_actions : "capa_actions_tenant_id_owner_id_fkey"
   sites ||--o{ capa_actions : "capa_actions_tenant_id_site_id_fkey"
+  users ||--o{ capa_actions : "capa_actions_tenant_id_verified_by_fkey"
+  users ||--o{ capa_evidence : "capa_evidence_tenant_id_archived_by_fkey"
+  capa_actions ||--o{ capa_evidence : "capa_evidence_tenant_id_capa_action_id_fkey"
+  users ||--o{ capa_evidence : "capa_evidence_tenant_id_created_by_fkey"
+  stored_files ||--o{ capa_evidence : "capa_evidence_tenant_id_file_id_fkey"
+  tenants ||--o{ capa_evidence : "capa_evidence_tenant_id_fkey"
   tenants ||--o{ companies : "companies_tenant_id_fkey"
   tenants ||--o{ departments : "departments_tenant_id_fkey"
   sites ||--o{ departments : "departments_tenant_id_site_id_fkey"
@@ -231,20 +237,58 @@ Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_i
 | `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
 | `started_at` | timestamp(3) with time zone | oui |  |
 | `version` | integer | non | `1` |
+| `closed_at` | timestamp(3) with time zone | oui |  |
+| `completed_at` | timestamp(3) with time zone | oui |  |
+| `verified_at` | timestamp(3) with time zone | oui |  |
+| `verified_by` | uuid | oui |  |
 
 Contraintes, index uniques et déclencheurs :
 
+- `capa_actions_closed_check` : `CHECK ((((status)::text = 'CLOSED'::text) = (closed_at IS NOT NULL)))`
+- `capa_actions_completed_check` : `CHECK ( CASE (status)::text WHEN 'OPEN'::text THEN (completed_at IS NULL) WHEN 'IN_PROGRESS'::text THEN (completed_at IS NULL) WHEN 'CANCELLED'::text THEN true ELSE (completed_at IS NOT NULL) END)`
 - `capa_actions_source_check` : `CHECK ((num_nulls(source_type, source_id, source_reference) = ANY (ARRAY[0, 3])))`
-- `capa_actions_started_check` : `CHECK (((status = 'OPEN'::capa_status) = (started_at IS NULL)))`
+- `capa_actions_started_check` : `CHECK ( CASE (status)::text WHEN 'OPEN'::text THEN (started_at IS NULL) WHEN 'CANCELLED'::text THEN true ELSE (started_at IS NOT NULL) END)`
 - `capa_actions_title_check` : `CHECK ((length(btrim((title)::text)) > 0))`
+- `capa_actions_verification_check` : `CHECK (((num_nulls(verified_by, verified_at) = ANY (ARRAY[0, 2])) AND ((verified_by IS NULL) OR ((status)::text = ANY (ARRAY['VERIFIED'::text, 'CLOSED'::text]))) AND (((status)::text <> 'VERIFIED'::text) OR (verified_by IS NOT NULL))))`
+- `capa_actions_verifier_check` : `CHECK ((verified_by <> owner_id))`
 - `capa_actions_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `capa_actions_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `capa_actions_tenant_id_owner_id_fkey` : `FOREIGN KEY (tenant_id, owner_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `capa_actions_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `capa_actions_tenant_id_verified_by_fkey` : `FOREIGN KEY (tenant_id, verified_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `capa_actions_pkey` : `PRIMARY KEY (id)`
-- `capa_actions_tenant_id_id_key` : `CREATE UNIQUE INDEX capa_actions_tenant_id_id_key ON public.capa_actions USING btree (tenant_id, id)`
 - `capa_actions_tenant_id_number_key` : `CREATE UNIQUE INDEX capa_actions_tenant_id_number_key ON public.capa_actions USING btree (tenant_id, number)`
 - déclencheur `capa_actions_guard` → `capa_actions_guard()`
+
+### `capa_evidence`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `capa_action_id` | uuid | non |  |
+| `file_id` | uuid | non |  |
+| `caption` | character varying(200) | oui |  |
+| `original_size_bytes` | integer | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `capa_evidence_archive_check` : `CHECK ((num_nulls(archived_at, archived_by) = ANY (ARRAY[0, 2])))`
+- `capa_evidence_original_size_check` : `CHECK (((original_size_bytes IS NULL) OR (original_size_bytes > 0)))`
+- `capa_evidence_tenant_id_archived_by_fkey` : `FOREIGN KEY (tenant_id, archived_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `capa_evidence_tenant_id_capa_action_id_fkey` : `FOREIGN KEY (tenant_id, capa_action_id) REFERENCES capa_actions(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `capa_evidence_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `capa_evidence_tenant_id_file_id_fkey` : `FOREIGN KEY (tenant_id, file_id) REFERENCES stored_files(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `capa_evidence_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `capa_evidence_pkey` : `PRIMARY KEY (id)`
+- `capa_evidence_tenant_id_file_id_key` : `CREATE UNIQUE INDEX capa_evidence_tenant_id_file_id_key ON public.capa_evidence USING btree (tenant_id, file_id)`
+- déclencheur `capa_evidence_guard` → `capa_evidence_guard()`
 
 ### `companies`
 
@@ -720,6 +764,8 @@ Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_i
 | `archived_by` | uuid | oui |  |
 | `incident_self_closure_allowed` | boolean | non | `false` |
 | `investigation_self_approval_allowed` | boolean | non | `false` |
+| `capa_closure_without_evidence_allowed` | boolean | non | `false` |
+| `capa_closure_without_verification_allowed` | boolean | non | `false` |
 
 Contraintes, index uniques et déclencheurs :
 

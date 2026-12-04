@@ -1,12 +1,22 @@
 import { Module } from '@nestjs/common';
+import { MulterModule } from '@nestjs/platform-express';
+import { ENV } from '../config/index.js';
+import { FilesModule, uploadOptions } from '../files/files.module.js';
 import { IncidentsModule } from '../incidents/incidents.module.js';
 import { NumberingModule } from '../numbering/numbering.module.js';
+import { CapaEvidenceController } from './capa-evidence.controller.js';
+import { CapaEvidenceService } from './capa-evidence.service.js';
 import { CapaController } from './capa.controller.js';
 import { CapaService } from './capa.service.js';
 
 @Module({
-  imports: [NumberingModule, IncidentsModule],
-  controllers: [CapaController],
-  providers: [CapaService],
+  imports: [
+    NumberingModule,
+    IncidentsModule,
+    FilesModule,
+    MulterModule.registerAsync({ inject: [ENV], useFactory: uploadOptions }),
+  ],
+  controllers: [CapaController, CapaEvidenceController],
+  providers: [CapaService, CapaEvidenceService],
 })
 export class CapaModule {}

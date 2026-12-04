@@ -83,11 +83,15 @@ const FILE_SELECT = {
 
 /**
  * Files reached through `/files`. A file a record carries (document version, incident
- * attachment, lot P2-04) is excluded: it is
- * reached only through its document, under the document's access scope — `file:read`,
+ * attachment, lot P2-04, CAPA evidence, lot P2-07) is excluded: it is reached only
+ * through its record, under that record's access scope — `file:read`,
  * a tenant-wide right, must not bypass it.
  */
-const STANDALONE = { documentVersion: { is: null }, incidentAttachment: { is: null } } as const;
+const STANDALONE = {
+  documentVersion: { is: null },
+  incidentAttachment: { is: null },
+  capaEvidence: { is: null },
+} as const;
 
 interface FileRow {
   id: string;

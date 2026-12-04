@@ -204,6 +204,7 @@ describe('scopeArgs (barrier 1)', () => {
       'AuditEvent',
       'AuthSession',
       'CapaAction',
+      'CapaEvidence',
       'Company',
       'Department',
       'Document',

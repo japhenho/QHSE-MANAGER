@@ -2320,6 +2320,136 @@
         ]
       }
     },
+    "/api/v1/capa/{id}/evidence": {
+      "get": {
+        "operationId": "CapaEvidenceController_list_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Evidence of an action, removed pieces included",
+        "tags": [
+          "capa"
+        ]
+      },
+      "post": {
+        "operationId": "CapaEvidenceController_add_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add evidence (multipart: \"file\", optional \"id\", \"caption\", \"originalSize\")",
+        "tags": [
+          "capa"
+        ]
+      }
+    },
+    "/api/v1/capa/{id}/evidence/{evidenceId}/archive": {
+      "post": {
+        "operationId": "CapaEvidenceController_remove_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "evidenceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove evidence (logical: it stays listed and traced)",
+        "tags": [
+          "capa"
+        ]
+      }
+    },
+    "/api/v1/capa/{id}/evidence/{evidenceId}/download-link": {
+      "post": {
+        "operationId": "CapaEvidenceController_downloadLink_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "evidenceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Short-lived link to download one piece of evidence",
+        "tags": [
+          "capa"
+        ]
+      }
+    },
     "/api/v1/health/live": {
       "get": {
         "operationId": "HealthController_live_v1",

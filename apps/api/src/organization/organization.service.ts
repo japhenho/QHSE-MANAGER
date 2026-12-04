@@ -95,6 +95,8 @@ type SiteRow = Timestamps & {
   currencyCode: string;
   incidentSelfClosureAllowed: boolean;
   investigationSelfApprovalAllowed: boolean;
+  capaClosureWithoutEvidenceAllowed: boolean;
+  capaClosureWithoutVerificationAllowed: boolean;
   company: { name: string };
 };
 type DepartmentRow = Timestamps & { siteId: string; name: string; site: { name: string } };
@@ -115,6 +117,8 @@ const toSite = (row: SiteRow): SiteView => ({
   currencyCode: row.currencyCode,
   incidentSelfClosureAllowed: row.incidentSelfClosureAllowed,
   investigationSelfApprovalAllowed: row.investigationSelfApprovalAllowed,
+  capaClosureWithoutEvidenceAllowed: row.capaClosureWithoutEvidenceAllowed,
+  capaClosureWithoutVerificationAllowed: row.capaClosureWithoutVerificationAllowed,
 });
 const toDepartment = (row: DepartmentRow): DepartmentView => ({
   ...base(row),
@@ -293,11 +297,14 @@ export class OrganizationService {
     const { version, ...changes } = input;
     return this.db.run(async (tx) => {
       this.assertEditable(await this.requireSite(tx, id, actor.scopeOf(MANAGE)));
-      // A rule of separation of duties is not relaxed by whom it controls: only a manager
-      // of the whole tenant changes it (D-05).
+      // A workflow rule (separation of duties, D-05; closure of critical actions, master
+      // prompt 5.3) is not relaxed by whom it controls: only a manager of the whole
+      // tenant changes it.
       const relaxesDuties =
         changes.incidentSelfClosureAllowed !== undefined ||
-        changes.investigationSelfApprovalAllowed !== undefined;
+        changes.investigationSelfApprovalAllowed !== undefined ||
+        changes.capaClosureWithoutEvidenceAllowed !== undefined ||
+        changes.capaClosureWithoutVerificationAllowed !== undefined;
       if (relaxesDuties && !actor.scopeOf(MANAGE).tenantWide) {
         throw outsideScope();
       }

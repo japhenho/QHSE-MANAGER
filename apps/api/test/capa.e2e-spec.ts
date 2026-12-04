@@ -424,7 +424,8 @@ describe('CAPA actions (lot P2-06)', () => {
         overdue: false,
         source: null,
         canManage: true,
-        availableActions: [],
+        // The manager may cancel it (P2-07); only its owner starts it.
+        availableActions: ['cancel'],
       });
       expect(action.number).toMatch(/^ACT-\d{4}$/);
       const audit = await sqlA<{ action: string; metadata: Record<string, unknown> }>(
@@ -614,7 +615,8 @@ describe('CAPA actions (lot P2-06)', () => {
           .post(`/capa/${action.id}/transitions`, { action: 'start', version: action.version })
           .expect(200)
       ).body as ActionBody;
-      expect(started).toMatchObject({ status: 'IN_PROGRESS', availableActions: [] });
+      // Started, the owner may complete it (P2-07).
+      expect(started).toMatchObject({ status: 'IN_PROGRESS', availableActions: ['complete'] });
       const again = await http(ownerS1)
         .post(`/capa/${action.id}/transitions`, { action: 'start', version: started.version })
         .expect(409);

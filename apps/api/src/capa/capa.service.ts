@@ -1,14 +1,18 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  CAPA_EDITABLE_STATUSES,
   CAPA_NUMBER_DEFAULTS,
   CAPA_PENDING_STATUSES,
   CAPA_STATUSES,
+  type CapaAction,
   type CapaAssignmentRequest,
   type CapaErrorReason,
   type CapaHistoryEntry,
   type CapaListQuery,
   type CapaPerson,
   type CapaPriority,
+  type CapaRequirements,
+  capaRequirements,
   type CapaSite,
   type CapaSourceType,
   type CapaStatus,
@@ -55,6 +59,8 @@ const failure = (
 const forbidden = (message: string) => new AppException(ERROR_CODES.FORBIDDEN, message);
 const idTaken = () => failure('id_taken', 'This identifier is already used');
 const stale = () => failure('stale_version', 'The action was modified meanwhile; reload it');
+const notEditable = () =>
+  failure('not_editable', 'An action changes only while it is open or in progress');
 const isUniqueViolation = (error: unknown) =>
   (error as { code?: string }).code === UNIQUE_VIOLATION;
 const asStatus = (value: string | null): CapaStatus | null =>
@@ -69,10 +75,19 @@ const fromDay = (day: string) => new Date(`${day}T00:00:00.000Z`);
 const PERSON = { select: { id: true, email: true } } as const;
 const INCLUDE = {
   site: {
-    select: { name: true, timeZone: true, companyId: true, company: { select: { name: true } } },
+    select: {
+      name: true,
+      timeZone: true,
+      companyId: true,
+      company: { select: { name: true } },
+      capaClosureWithoutEvidenceAllowed: true,
+      capaClosureWithoutVerificationAllowed: true,
+    },
   },
   owner: PERSON,
   creator: PERSON,
+  verifier: PERSON,
+  _count: { select: { evidence: { where: { archivedAt: null } } } },
 } as const;
 
 interface CapaRow {
@@ -92,10 +107,22 @@ interface CapaRow {
   createdAt: Date;
   updatedAt: Date;
   startedAt: Date | null;
+  completedAt: Date | null;
+  verifiedAt: Date | null;
+  closedAt: Date | null;
   version: number;
-  site: { name: string; timeZone: string; companyId: string; company: { name: string } };
+  site: {
+    name: string;
+    timeZone: string;
+    companyId: string;
+    company: { name: string };
+    capaClosureWithoutEvidenceAllowed: boolean;
+    capaClosureWithoutVerificationAllowed: boolean;
+  };
   owner: CapaPerson;
   creator: CapaPerson;
+  verifier: CapaPerson | null;
+  _count: { evidence: number };
 }
 
 interface SiteRow {
@@ -110,8 +137,39 @@ const locationOf = (row: { siteId: string; site: { companyId: string } }): SiteL
   companyId: row.site.companyId,
 });
 
+const requirementsOf = (row: CapaRow): CapaRequirements => capaRequirements(row.priority, row.site);
+
 /**
- * Corrective and preventive actions (lot P2-06).
+ * What the action still lacks for an action of the table, or nothing. Master prompt 5.3:
+ * a critical action of a strict site is completed and closed only with evidence, and
+ * closed only once someone else verified it.
+ */
+function missingFor(row: CapaRow, action: CapaAction): CapaErrorReason | null {
+  const needs = requirementsOf(row);
+  if (
+    (action === 'complete' || action === 'close') &&
+    needs.evidence &&
+    row._count.evidence === 0
+  ) {
+    return 'evidence_required';
+  }
+  if (action === 'close' && row.status === 'COMPLETED' && needs.verification) {
+    return 'verification_required';
+  }
+  return null;
+}
+
+/** Visibility of actions, shared with the evidence service: the sites where one reads. */
+export function capaVisibleTo(actor: Actor): object {
+  return {
+    OR: [READ, MANAGE].map((permission) => ({
+      site: { is: actor.scopeOf(permission).siteFilter() },
+    })),
+  };
+}
+
+/**
+ * Corrective and preventive actions (lots P2-06, P2-07).
  *
  * An action is located on a site: whoever holds `capa:read` or `capa:manage` there sees
  * it; elsewhere it does not exist (404). `capa:manage` on the site creates it, describes
@@ -119,6 +177,9 @@ const locationOf = (row: { siteId: string; site: { companyId: string } }): SiteL
  * reads the actions of the site, starts it. An action from an incident is checked by the
  * incidents module (`IncidentsService.actionSource`): this module never reads another
  * module's tables. Late or not is decided here, on the clocks of the action's site.
+ *
+ * Its owner completes it; someone else, never the owner, verifies its effectiveness;
+ * it is then closed. Once completed nothing describes it any more but its transitions.
  */
 @Injectable()
 export class CapaService {
@@ -134,7 +195,7 @@ export class CapaService {
     return this.db.run(async (tx) => {
       const where = {
         AND: [
-          this.visibleTo(actor),
+          capaVisibleTo(actor),
           query.status ? { status: query.status } : {},
           query.priority ? { priority: query.priority } : {},
           query.siteId ? { siteId: query.siteId } : {},
@@ -282,6 +343,7 @@ export class CapaService {
     return this.db.run(async (tx) => {
       const row = await this.requireManaged(tx, actor, id);
       if (row.version !== input.version) throw stale();
+      if (!CAPA_EDITABLE_STATUSES.includes(row.status)) throw notEditable();
       const { version, ...fields } = input;
       const changed = Object.fromEntries(
         Object.entries(fields).filter(
@@ -316,6 +378,7 @@ export class CapaService {
     return this.db.run(async (tx) => {
       const row = await this.requireManaged(tx, actor, id);
       if (row.version !== input.version) throw stale();
+      if (!CAPA_EDITABLE_STATUSES.includes(row.status)) throw notEditable();
       const before = { ownerId: row.ownerId, dueDate: toDay(row.dueDate) };
       if (input.dueDate !== before.dueDate) {
         this.assertFutureOrToday(input.dueDate, row.site.timeZone);
@@ -359,11 +422,18 @@ export class CapaService {
         holds: (permission) => actor.scopeOf(permission).coversSite(location),
       });
       if (row.version !== input.version) throw stale();
+      const missing = missingFor(row, input.action);
+      if (missing === 'evidence_required') {
+        throw failure(missing, 'A critical action needs evidence on this site');
+      }
+      if (missing === 'verification_required') {
+        throw failure(missing, 'A critical action is verified by someone else before closure');
+      }
       const { count } = await tx.capaAction.updateMany({
         where: { id, version: input.version, status: rule.from },
         data: {
           status: rule.to,
-          ...(rule.to === 'IN_PROGRESS' ? { startedAt: this.clock.now() } : {}),
+          ...this.effectsOf(input.action, rule.to, actor),
           version: { increment: 1 },
         },
       });
@@ -403,13 +473,29 @@ export class CapaService {
 
   // ---------------------------------------------------------------- rules
 
-  /** Actions seen by a caller: those of the sites where they read or manage actions. */
-  private visibleTo(actor: Actor): object {
-    return {
-      OR: [READ, MANAGE].map((permission) => ({
-        site: { is: actor.scopeOf(permission).siteFilter() },
-      })),
-    };
+  /** What a transition writes besides the status: dates, and the verification. */
+  private effectsOf(action: CapaAction, to: CapaStatus, actor: Actor): object {
+    const now = this.clock.now();
+    const forgetVerification = { verifiedBy: null, verifiedAt: null };
+    switch (action) {
+      case 'start':
+        return { startedAt: now };
+      case 'complete':
+        return { completedAt: now };
+      case 'verify_effective':
+        return { verifiedBy: actor.userId, verifiedAt: now };
+      case 'verify_ineffective':
+        return { completedAt: null };
+      case 'close':
+        return { closedAt: now };
+      case 'cancel':
+        return {};
+      case 'reopen':
+        // Back to work: what was done and verified is to be done and verified again.
+        return to === 'OPEN'
+          ? { ...forgetVerification, startedAt: null, completedAt: null, closedAt: null }
+          : { ...forgetVerification, completedAt: null, closedAt: null };
+    }
   }
 
   /**
@@ -478,7 +564,7 @@ export class CapaService {
 
   private async requireVisible(tx: TenantTransaction, actor: Actor, id: string): Promise<CapaRow> {
     const row = await tx.capaAction.findFirst({
-      where: { AND: [{ id }, this.visibleTo(actor)] },
+      where: { AND: [{ id }, capaVisibleTo(actor)] },
       include: INCLUDE,
     });
     if (!row) throw notFound('Action');
@@ -526,13 +612,22 @@ export class CapaService {
       companyName: row.site.company.name,
       createdBy: row.creator,
       startedAt: row.startedAt?.toISOString() ?? null,
+      completedAt: row.completedAt?.toISOString() ?? null,
+      verification:
+        row.verifier && row.verifiedAt
+          ? { by: row.verifier, at: row.verifiedAt.toISOString() }
+          : null,
+      closedAt: row.closedAt?.toISOString() ?? null,
+      requirements: requirementsOf(row),
+      evidenceCount: row._count.evidence,
       version: row.version,
       availableActions: CAPA_WORKFLOW.available(
         row.status,
         { isOwner: row.ownerId === actor.userId },
         (permission) => actor.scopeOf(permission).coversSite(location),
-      ),
-      canManage: actor.scopeOf(MANAGE).coversSite(location),
+      ).filter((action) => missingFor(row, action) === null),
+      canManage:
+        CAPA_EDITABLE_STATUSES.includes(row.status) && actor.scopeOf(MANAGE).coversSite(location),
     };
   }
 }

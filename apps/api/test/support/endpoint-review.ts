@@ -323,11 +323,17 @@ const CAPA_SOURCE = ref(
   'source: an incident the caller does not see is the answer of an unknown incident',
 );
 
+const CW = 'capa-workflow.e2e-spec.ts';
+const CW_CC1 = ref(CW, 'CC-1: a user of another tenant gets the answer of an unknown action');
+const CW_CC2 = ref(CW, 'CC-2: evidence routes need capa:read');
+const CW_SCOPE = ref(CW, 'scope: a holder of S1 neither sees nor adds evidence to an action of S2');
+
 function capaRoutes(): Record<string, EndpointReview> {
   const read = scoped(PERMISSIONS.CAPA_READ);
   const manage = scoped(PERMISSIONS.CAPA_MANAGE);
   const base = '/api/v1/capa';
   const one = { isolation: [CAPA_CC1, CAPA_SCOPE], permission: [CAPA_CC2] };
+  const evidence = { isolation: [CW_CC1, CW_SCOPE], permission: [CW_CC2] };
   return {
     [`GET ${base}`]: { access: read, ...one },
     [`GET ${base}/creation-sites`]: { access: manage, ...one },
@@ -341,7 +347,15 @@ function capaRoutes(): Record<string, EndpointReview> {
     },
     [`PATCH ${base}/{id}`]: { access: manage, ...one },
     [`PUT ${base}/{id}/assignment`]: { access: manage, ...one },
-    [`POST ${base}/{id}/transitions`]: { access: read, ...one },
+    [`POST ${base}/{id}/transitions`]: {
+      access: read,
+      isolation: [CAPA_CC1, CAPA_SCOPE, CW_SCOPE],
+      permission: [CAPA_CC2],
+    },
+    [`GET ${base}/{id}/evidence`]: { access: read, ...evidence },
+    [`POST ${base}/{id}/evidence`]: { access: read, ...evidence },
+    [`POST ${base}/{id}/evidence/{evidenceId}/archive`]: { access: read, ...evidence },
+    [`POST ${base}/{id}/evidence/{evidenceId}/download-link`]: { access: read, ...evidence },
   };
 }
 

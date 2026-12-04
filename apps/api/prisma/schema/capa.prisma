@@ -1,9 +1,13 @@
-// CAPA domain (lot P2-06). Row-Level Security and integrity triggers are written in SQL
+// CAPA domain (lots P2-06, P2-07). Row-Level Security and integrity triggers are written in SQL
 // inside the migration.
 
 enum CapaStatus {
   OPEN
   IN_PROGRESS
+  COMPLETED
+  VERIFIED
+  CLOSED
+  CANCELLED
 
   @@map("capa_status")
 }
@@ -55,12 +59,19 @@ model CapaAction {
   createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   startedAt       DateTime?       @map("started_at") @db.Timestamptz(3)
+  completedAt     DateTime?       @map("completed_at") @db.Timestamptz(3)
+  /// The effectiveness verification in force: never the owner (check constraint).
+  verifiedBy      String?         @map("verified_by") @db.Uuid
+  verifiedAt      DateTime?       @map("verified_at") @db.Timestamptz(3)
+  closedAt        DateTime?       @map("closed_at") @db.Timestamptz(3)
   version         Int             @default(1)
 
-  tenant  Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  site    Site   @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
-  owner   User   @relation("CapaOwner", fields: [tenantId, ownerId], references: [tenantId, id], onDelete: Restrict)
-  creator User   @relation("CapaCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  tenant   Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site     Site           @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  owner    User           @relation("CapaOwner", fields: [tenantId, ownerId], references: [tenantId, id], onDelete: Restrict)
+  creator  User           @relation("CapaCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  verifier User?          @relation("CapaVerifier", fields: [tenantId, verifiedBy], references: [tenantId, id], onDelete: Restrict)
+  evidence CapaEvidence[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, number])
@@ -68,4 +79,31 @@ model CapaAction {
   @@index([tenantId, ownerId])
   @@index([tenantId, sourceType, sourceId])
   @@map("capa_actions")
+}
+
+/// Evidence of what was done (lot P2-07): a file reached only through its action, under
+/// its access rules. Never deleted: removal is logical. Added or removed only while the
+/// action is open or in progress (trigger).
+model CapaEvidence {
+  id                String    @id @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  capaActionId      String    @map("capa_action_id") @db.Uuid
+  fileId            String    @map("file_id") @db.Uuid
+  caption           String?   @db.VarChar(200)
+  /// Weight declared by the client before it resized or compressed the file.
+  originalSizeBytes Int?      @map("original_size_bytes")
+  createdBy         String    @map("created_by") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  archivedAt        DateTime? @map("archived_at") @db.Timestamptz(3)
+  archivedBy        String?   @map("archived_by") @db.Uuid
+
+  tenant  Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  action  CapaAction @relation(fields: [tenantId, capaActionId], references: [tenantId, id], onDelete: Restrict)
+  file    StoredFile @relation(fields: [tenantId, fileId], references: [tenantId, id], onDelete: Restrict)
+  author  User       @relation("CapaEvidenceAuthor", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  remover User?      @relation("CapaEvidenceRemover", fields: [tenantId, archivedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, fileId])
+  @@index([tenantId, capaActionId, createdAt])
+  @@map("capa_evidence")
 }

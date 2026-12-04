@@ -30,6 +30,7 @@ model StoredFile {
   documentVersion    DocumentVersion?
   /// Set when the file is attached to an incident (lot P2-04): reached only through it.
   incidentAttachment IncidentAttachment?
+  capaEvidence       CapaEvidence?
 
   @@unique([tenantId, id])
   @@index([tenantId, createdAt])
