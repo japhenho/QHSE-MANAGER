@@ -38,19 +38,28 @@ import {
   todayIn,
   type UpdateInspectionRequest,
 } from '@qhse/shared';
+import type { ExportParams } from '@qhse/shared';
 import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
 import { ChecklistsService, type ChecklistReference } from '../checklists/checklists.service.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
+import {
+  assertExportable,
+  exportAuditEntry,
+  exportContext,
+  type ExportTable,
+} from '../exports/exports.js';
 import { NumberingService } from '../numbering/numbering.service.js';
 import { activeHoldersOn, loadGrants, type SiteLocation } from '../rbac/access-scope.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
+import { inspectionTable } from './inspection-export.js';
 import { INSPECTION_WORKFLOW } from './inspection.workflow.js';
 
 const READ = PERMISSIONS.INSPECTION_READ;
 const MANAGE = PERMISSIONS.INSPECTION_MANAGE;
 const PERFORM = PERMISSIONS.INSPECTION_PERFORM;
+const EXPORT = PERMISSIONS.INSPECTION_EXPORT;
 const RESOURCE = 'inspection';
 const UNIQUE_VIOLATION = 'P2002';
 const HISTORY_LIMIT = 500;
@@ -200,15 +209,7 @@ export class InspectionsService {
 
   list(actor: Actor, query: InspectionListQuery): Promise<Paginated<InspectionSummary>> {
     return this.db.run(async (tx) => {
-      const where = {
-        AND: [
-          inspectionsVisibleTo(actor),
-          query.status ? { status: query.status } : {},
-          query.mine ? { inspectorId: actor.userId } : {},
-          query.overdue ? await this.overdueFilter(tx) : {},
-          query.search ? { number: { contains: query.search, mode: 'insensitive' as const } } : {},
-        ],
-      };
+      const where = await this.listWhere(tx, actor, query);
       const [rows, total] = await Promise.all([
         tx.inspection.findMany({
           where,
@@ -228,6 +229,53 @@ export class InspectionsService {
         total,
       };
     });
+  }
+
+  /**
+   * The list as a file (lot P2-15): the rows of the list with these filters, every page,
+   * narrowed to the sites where the caller may export; refused over the maximum.
+   */
+  exportRows(
+    actor: Actor,
+    query: InspectionListQuery,
+    params: ExportParams,
+  ): Promise<{ table: ExportTable; at: Date }> {
+    return this.db.run(async (tx) => {
+      const where = {
+        AND: [
+          await this.listWhere(tx, actor, query),
+          { site: { is: actor.scopeOf(EXPORT).siteFilter() } },
+        ],
+      };
+      assertExportable(await tx.inspection.count({ where }));
+      const rows = await tx.inspection.findMany({
+        where,
+        include: INCLUDE,
+        orderBy: [{ plannedDate: 'asc' }, { number: 'asc' }],
+      });
+      await this.audit.record(tx, exportAuditEntry('inspections', params, query, rows.length));
+      const templates = await this.checklists.references(rows.map((row) => row.templateId));
+      const now = this.clock.now();
+      const summaries = rows.map((row) => this.toSummary(row, templates, now));
+      return { table: inspectionTable(summaries, exportContext(params.locale)), at: now };
+    });
+  }
+
+  /** What the list shows with these filters (shared by the list and its export). */
+  private async listWhere(
+    tx: TenantTransaction,
+    actor: Actor,
+    query: InspectionListQuery,
+  ): Promise<object> {
+    return {
+      AND: [
+        inspectionsVisibleTo(actor),
+        query.status ? { status: query.status } : {},
+        query.mine ? { inspectorId: actor.userId } : {},
+        query.overdue ? await this.overdueFilter(tx) : {},
+        query.search ? { number: { contains: query.search, mode: 'insensitive' as const } } : {},
+      ],
+    };
   }
 
   get(actor: Actor, id: string): Promise<InspectionView> {

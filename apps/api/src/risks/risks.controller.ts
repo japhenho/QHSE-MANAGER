@@ -1,6 +1,18 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  type StreamableFile,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  type ExportParams,
+  exportParamsSchema,
   type CreateRiskAssessmentRequest,
   createRiskAssessmentSchema,
   type CreateRiskRequest,
@@ -26,6 +38,7 @@ import {
 } from '@qhse/shared';
 import { type Actor, CurrentActor, RequirePermission } from '../auth/access.decorators.js';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
+import { exportFile } from '../exports/exports.js';
 import { RisksService } from './risks.service.js';
 
 const uuid = new ZodValidationPipe(uuidParamSchema);
@@ -49,6 +62,20 @@ export class RisksController {
     @Query(new ZodValidationPipe(riskListQuerySchema)) query: RiskListQuery,
   ): Promise<Paginated<RiskSummary>> {
     return this.risks.list(actor, query);
+  }
+
+  @Get('export')
+  @RequirePermission(PERMISSIONS.RISK_EXPORT, { scoped: true })
+  @ApiOperation({
+    summary: 'The risk list with these filters as a CSV or XLSX file (sites where exporting)',
+  })
+  async export(
+    @CurrentActor() actor: Actor,
+    @Query(new ZodValidationPipe(riskListQuerySchema)) query: RiskListQuery,
+    @Query(new ZodValidationPipe(exportParamsSchema)) params: ExportParams,
+  ): Promise<StreamableFile> {
+    const { table, at } = await this.risks.exportRows(actor, query, params);
+    return exportFile('risks', params, table, at);
   }
 
   @Get('creation-sites')

@@ -1550,6 +1550,26 @@
         ]
       }
     },
+    "/api/v1/incidents/export": {
+      "get": {
+        "operationId": "IncidentsController_export_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The incident list with these filters as a CSV or XLSX file (sites where exporting)",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
     "/api/v1/incidents/reporting-sites": {
       "get": {
         "operationId": "IncidentsController_reportingSites_v1",
@@ -2133,6 +2153,26 @@
           }
         ],
         "summary": "Create an action, standalone on a site or from an incident",
+        "tags": [
+          "capa"
+        ]
+      }
+    },
+    "/api/v1/capa/export": {
+      "get": {
+        "operationId": "CapaController_export_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The action list with these filters as a CSV or XLSX file (sites where exporting)",
         "tags": [
           "capa"
         ]
@@ -2759,6 +2799,26 @@
         ]
       }
     },
+    "/api/v1/risks/export": {
+      "get": {
+        "operationId": "RisksController_export_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The risk list with these filters as a CSV or XLSX file (sites where exporting)",
+        "tags": [
+          "risks"
+        ]
+      }
+    },
     "/api/v1/risks/creation-sites": {
       "get": {
         "operationId": "RisksController_creationSites_v1",
@@ -3062,6 +3122,26 @@
           }
         ],
         "summary": "Plan an inspection of a site from a published template",
+        "tags": [
+          "inspections"
+        ]
+      }
+    },
+    "/api/v1/inspections/export": {
+      "get": {
+        "operationId": "InspectionsController_export_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The inspection list with these filters as a CSV or XLSX file (sites where exporting)",
         "tags": [
           "inspections"
         ]

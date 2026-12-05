@@ -1,6 +1,19 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+  type StreamableFile,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  type ExportParams,
+  exportParamsSchema,
   type CreateInspectionRequest,
   createInspectionSchema,
   type InspectionAnswerView,
@@ -24,6 +37,7 @@ import {
 } from '@qhse/shared';
 import { type Actor, CurrentActor, RequirePermission } from '../auth/access.decorators.js';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
+import { exportFile } from '../exports/exports.js';
 import { InspectionsService } from './inspections.service.js';
 
 const uuid = new ZodValidationPipe(uuidParamSchema);
@@ -48,6 +62,20 @@ export class InspectionsController {
     @Query(new ZodValidationPipe(inspectionListQuerySchema)) query: InspectionListQuery,
   ): Promise<Paginated<InspectionSummary>> {
     return this.inspections.list(actor, query);
+  }
+
+  @Get('export')
+  @RequirePermission(PERMISSIONS.INSPECTION_EXPORT, { scoped: true })
+  @ApiOperation({
+    summary: 'The inspection list with these filters as a CSV or XLSX file (sites where exporting)',
+  })
+  async export(
+    @CurrentActor() actor: Actor,
+    @Query(new ZodValidationPipe(inspectionListQuerySchema)) query: InspectionListQuery,
+    @Query(new ZodValidationPipe(exportParamsSchema)) params: ExportParams,
+  ): Promise<StreamableFile> {
+    const { table, at } = await this.inspections.exportRows(actor, query, params);
+    return exportFile('inspections', params, table, at);
   }
 
   @Get('planning-sites')

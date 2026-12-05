@@ -32,17 +32,26 @@ import {
   type UpdateRiskAssessmentRequest,
   type UpdateRiskRequest,
 } from '@qhse/shared';
+import type { ExportParams } from '@qhse/shared';
 import { z } from 'zod';
 import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
+import {
+  assertExportable,
+  exportAuditEntry,
+  exportContext,
+  type ExportTable,
+} from '../exports/exports.js';
 import { NumberingService } from '../numbering/numbering.service.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
+import { riskTable } from './risk-export.js';
 import { RISK_ASSESSMENT_WORKFLOW, RISK_WORKFLOW } from './risk.workflow.js';
 
 const READ = PERMISSIONS.RISK_READ;
 const MANAGE = PERMISSIONS.RISK_MANAGE;
+const EXPORT = PERMISSIONS.RISK_EXPORT;
 const UNIQUE_VIOLATION = 'P2002';
 const HISTORY_LIMIT = 500;
 const SITE_LIMIT = 500;
@@ -225,6 +234,54 @@ export class RisksService {
   ) {}
 
   list(actor: Actor, query: RiskListQuery): Promise<Paginated<RiskSummary>> {
+    const where = this.listWhere(actor, query);
+    return this.db.run(async (tx) => {
+      const [rows, total] = await Promise.all([
+        tx.risk.findMany({
+          where,
+          include: RISK_INCLUDE,
+          orderBy: [{ [query.sort]: query.order }, { id: 'asc' }],
+          skip: (query.page - 1) * query.pageSize,
+          take: query.pageSize,
+        }),
+        tx.risk.count({ where }),
+      ]);
+      return {
+        items: rows.map((row) => this.toSummary(row)),
+        page: query.page,
+        pageSize: query.pageSize,
+        total,
+      };
+    });
+  }
+
+  /**
+   * The list as a file (lot P2-15): the rows of the list with these filters, every page,
+   * narrowed to the sites where the caller may export; refused over the maximum.
+   */
+  exportRows(
+    actor: Actor,
+    query: RiskListQuery,
+    params: ExportParams,
+  ): Promise<{ table: ExportTable; at: Date }> {
+    const where = {
+      AND: [this.listWhere(actor, query), { site: { is: actor.scopeOf(EXPORT).siteFilter() } }],
+    };
+    return this.db.run(async (tx) => {
+      assertExportable(await tx.risk.count({ where }));
+      const rows = await tx.risk.findMany({
+        where,
+        include: RISK_INCLUDE,
+        orderBy: [{ [query.sort]: query.order }, { id: 'asc' }],
+      });
+      await this.audit.record(tx, exportAuditEntry('risks', params, query, rows.length));
+      const summaries = rows.map((row) => this.toSummary(row));
+      return { table: riskTable(summaries, exportContext(params.locale)), at: this.clock.now() };
+    });
+  }
+
+  /** What the list shows with these filters (shared by the list and its export). */
+  private listWhere(actor: Actor, query: RiskListQuery): object {
     const search = query.search
       ? {
           OR: (['number', 'hazard', 'activity'] as const).map((field) => ({
@@ -232,7 +289,7 @@ export class RisksService {
           })),
         }
       : {};
-    const where = {
+    return {
       AND: [
         visibleTo(actor),
         { status: query.status },
@@ -253,24 +310,6 @@ export class RisksService {
         search,
       ],
     };
-    return this.db.run(async (tx) => {
-      const [rows, total] = await Promise.all([
-        tx.risk.findMany({
-          where,
-          include: RISK_INCLUDE,
-          orderBy: [{ [query.sort]: query.order }, { id: 'asc' }],
-          skip: (query.page - 1) * query.pageSize,
-          take: query.pageSize,
-        }),
-        tx.risk.count({ where }),
-      ]);
-      return {
-        items: rows.map((row) => this.toSummary(row)),
-        page: query.page,
-        pageSize: query.pageSize,
-        total,
-      };
-    });
   }
 
   creationSites(actor: Actor): Promise<RiskSite[]> {

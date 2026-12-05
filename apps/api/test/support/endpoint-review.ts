@@ -459,6 +459,31 @@ function inspectionRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const EX = 'exports.e2e-spec.ts';
+const EX_CC1 = ref(EX, 'CC-1: the export of another tenant holds none of the rows of tenant A');
+const EX_CC2 = ref(
+  EX,
+  'CC-2: export routes need the export permission of their list, reading is not enough',
+);
+const EX_SCOPE = ref(
+  EX,
+  'scope: a holder of the export on S1 only exports the rows of S1, while reading all',
+);
+
+function exportRoutes(): Record<string, EndpointReview> {
+  const route = (permission: PermissionKey): EndpointReview => ({
+    access: scoped(permission),
+    isolation: [EX_CC1, EX_SCOPE],
+    permission: [EX_CC2],
+  });
+  return {
+    'GET /api/v1/incidents/export': route(PERMISSIONS.INCIDENT_EXPORT),
+    'GET /api/v1/capa/export': route(PERMISSIONS.CAPA_EXPORT),
+    'GET /api/v1/risks/export': route(PERMISSIONS.RISK_EXPORT),
+    'GET /api/v1/inspections/export': route(PERMISSIONS.INSPECTION_EXPORT),
+  };
+}
+
 const RK = 'risks.e2e-spec.ts';
 const RK_CC1 = ref(RK, 'CC-1: a user of another tenant gets the answer of an unknown risk');
 const RK_CC2 = ref(RK, 'CC-2: risk routes need risk:read, risk:manage or risk:validate');
@@ -895,6 +920,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...riskRoutes(),
   ...checklistRoutes(),
   ...inspectionRoutes(),
+  ...exportRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

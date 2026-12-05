@@ -26,6 +26,7 @@ import {
   utcToZonedLocal,
   zonedLocalToUtc,
 } from '@qhse/shared';
+import type { ExportParams } from '@qhse/shared';
 import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
 import { Clock } from '../common/clock.js';
@@ -34,8 +35,15 @@ import {
   IncidentClassificationService,
   labelsOf,
 } from '../incident-classification/incident-classification.service.js';
+import {
+  assertExportable,
+  exportAuditEntry,
+  exportContext,
+  type ExportTable,
+} from '../exports/exports.js';
 import { NumberingService } from '../numbering/numbering.service.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
+import { incidentTable } from './incident-export.js';
 import { ACTIONS_NEEDING_QUALIFICATION, INCIDENT_WORKFLOW } from './incident.workflow.js';
 
 const UNIQUE_VIOLATION = 'P2002';
@@ -43,6 +51,7 @@ const READ = PERMISSIONS.INCIDENT_READ;
 const REPORT = PERMISSIONS.INCIDENT_REPORT;
 const QUALIFY = PERMISSIONS.INCIDENT_QUALIFY;
 const MANAGE_INVESTIGATION = PERMISSIONS.INVESTIGATION_MANAGE;
+const EXPORT = PERMISSIONS.INCIDENT_EXPORT;
 /** The history shows at most this many events (an incident has a few dozen at most). */
 const HISTORY_LIMIT = 500;
 
@@ -209,22 +218,7 @@ export class IncidentsService {
   ) {}
 
   list(actor: Actor, query: IncidentListQuery): Promise<Paginated<IncidentView>> {
-    const where = {
-      AND: [
-        this.visibleTo(actor),
-        query.status ? { status: query.status } : {},
-        query.siteId ? { siteId: query.siteId } : {},
-        query.mine ? { reportedBy: actor.userId } : {},
-        query.search
-          ? {
-              OR: [
-                { number: { contains: query.search, mode: 'insensitive' as const } },
-                { title: { contains: query.search, mode: 'insensitive' as const } },
-              ],
-            }
-          : {},
-      ],
-    };
+    const where = this.listWhere(actor, query);
     return this.db.run(async (tx) => {
       const [rows, total] = await Promise.all([
         tx.incident.findMany({
@@ -243,6 +237,51 @@ export class IncidentsService {
         total,
       };
     });
+  }
+
+  /**
+   * The list as a file (lot P2-15): the rows of the list with these filters, every page,
+   * narrowed to the sites where the caller may export; refused over the maximum.
+   */
+  exportRows(
+    actor: Actor,
+    query: IncidentListQuery,
+    params: ExportParams,
+  ): Promise<{ table: ExportTable; at: Date }> {
+    const where = {
+      AND: [this.listWhere(actor, query), { site: { is: actor.scopeOf(EXPORT).siteFilter() } }],
+    };
+    return this.db.run(async (tx) => {
+      assertExportable(await tx.incident.count({ where }));
+      const rows = await tx.incident.findMany({
+        where,
+        include: INCLUDE,
+        orderBy: [{ [query.sort]: query.order }, { id: 'asc' as const }],
+      });
+      await this.audit.record(tx, exportAuditEntry('incidents', params, query, rows.length));
+      const views = rows.map((row) => this.toView(actor, row));
+      return { table: incidentTable(views, exportContext(params.locale)), at: this.clock.now() };
+    });
+  }
+
+  /** What the list shows with these filters (shared by the list and its export). */
+  private listWhere(actor: Actor, query: IncidentListQuery): object {
+    return {
+      AND: [
+        this.visibleTo(actor),
+        query.status ? { status: query.status } : {},
+        query.siteId ? { siteId: query.siteId } : {},
+        query.mine ? { reportedBy: actor.userId } : {},
+        query.search
+          ? {
+              OR: [
+                { number: { contains: query.search, mode: 'insensitive' as const } },
+                { title: { contains: query.search, mode: 'insensitive' as const } },
+              ],
+            }
+          : {},
+      ],
+    };
   }
 
   get(actor: Actor, id: string): Promise<IncidentView> {

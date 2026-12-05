@@ -1,6 +1,19 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+  type StreamableFile,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  type ExportParams,
+  exportParamsSchema,
   type CapaAssignmentRequest,
   capaAssignmentSchema,
   capaCandidatesQuerySchema,
@@ -23,6 +36,7 @@ import {
 } from '@qhse/shared';
 import { type Actor, CurrentActor, RequirePermission } from '../auth/access.decorators.js';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
+import { exportFile } from '../exports/exports.js';
 import { CapaService } from './capa.service.js';
 
 const uuid = new ZodValidationPipe(uuidParamSchema);
@@ -46,6 +60,20 @@ export class CapaController {
     @Query(new ZodValidationPipe(capaListQuerySchema)) query: CapaListQuery,
   ): Promise<Paginated<CapaSummary>> {
     return this.capa.list(actor, query);
+  }
+
+  @Get('export')
+  @RequirePermission(PERMISSIONS.CAPA_EXPORT, { scoped: true })
+  @ApiOperation({
+    summary: 'The action list with these filters as a CSV or XLSX file (sites where exporting)',
+  })
+  async export(
+    @CurrentActor() actor: Actor,
+    @Query(new ZodValidationPipe(capaListQuerySchema)) query: CapaListQuery,
+    @Query(new ZodValidationPipe(exportParamsSchema)) params: ExportParams,
+  ): Promise<StreamableFile> {
+    const { table, at } = await this.capa.exportRows(actor, query, params);
+    return exportFile('capa', params, table, at);
   }
 
   @Get('creation-sites')

@@ -28,20 +28,29 @@ import {
   todayIn,
   type UpdateCapaRequest,
 } from '@qhse/shared';
+import type { ExportParams } from '@qhse/shared';
 import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
+import {
+  assertExportable,
+  exportAuditEntry,
+  exportContext,
+  type ExportTable,
+} from '../exports/exports.js';
 import { IncidentsService } from '../incidents/incidents.service.js';
 import { InspectionsService } from '../inspections/inspections.service.js';
 import { RisksService } from '../risks/risks.service.js';
 import { NumberingService } from '../numbering/numbering.service.js';
 import { activeHoldersOn, loadGrants, type SiteLocation } from '../rbac/access-scope.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
+import { capaTable } from './capa-export.js';
 import { CAPA_WORKFLOW } from './capa.workflow.js';
 
 const READ = PERMISSIONS.CAPA_READ;
 const MANAGE = PERMISSIONS.CAPA_MANAGE;
+const EXPORT = PERMISSIONS.CAPA_EXPORT;
 const UNIQUE_VIOLATION = 'P2002';
 const HISTORY_LIMIT = 500;
 const CANDIDATE_LIMIT = 500;
@@ -197,27 +206,7 @@ export class CapaService {
 
   list(actor: Actor, query: CapaListQuery): Promise<Paginated<CapaSummary>> {
     return this.db.run(async (tx) => {
-      const where = {
-        AND: [
-          capaVisibleTo(actor),
-          query.status ? { status: query.status } : {},
-          query.priority ? { priority: query.priority } : {},
-          query.siteId ? { siteId: query.siteId } : {},
-          query.mine ? { ownerId: actor.userId } : {},
-          query.sourceType && query.sourceId
-            ? { sourceType: query.sourceType, sourceId: query.sourceId }
-            : {},
-          query.overdue ? await this.overdueFilter(tx) : {},
-          query.search
-            ? {
-                OR: [
-                  { number: { contains: query.search, mode: 'insensitive' as const } },
-                  { title: { contains: query.search, mode: 'insensitive' as const } },
-                ],
-              }
-            : {},
-        ],
-      };
+      const where = await this.listWhere(tx, actor, query);
       const [rows, total] = await Promise.all([
         tx.capaAction.findMany({
           where,
@@ -236,6 +225,64 @@ export class CapaService {
         total,
       };
     });
+  }
+
+  /**
+   * The list as a file (lot P2-15): the rows of the list with these filters, every page,
+   * narrowed to the sites where the caller may export; refused over the maximum.
+   */
+  exportRows(
+    actor: Actor,
+    query: CapaListQuery,
+    params: ExportParams,
+  ): Promise<{ table: ExportTable; at: Date }> {
+    return this.db.run(async (tx) => {
+      const where = {
+        AND: [
+          await this.listWhere(tx, actor, query),
+          { site: { is: actor.scopeOf(EXPORT).siteFilter() } },
+        ],
+      };
+      assertExportable(await tx.capaAction.count({ where }));
+      const rows = await tx.capaAction.findMany({
+        where,
+        include: INCLUDE,
+        orderBy: [{ [query.sort]: query.order }, { number: 'asc' as const }],
+      });
+      await this.audit.record(tx, exportAuditEntry('capa', params, query, rows.length));
+      const now = this.clock.now();
+      const summaries = rows.map((row) => this.toSummary(row, now));
+      return { table: capaTable(summaries, exportContext(params.locale)), at: now };
+    });
+  }
+
+  /** What the list shows with these filters (shared by the list and its export). */
+  private async listWhere(
+    tx: TenantTransaction,
+    actor: Actor,
+    query: CapaListQuery,
+  ): Promise<object> {
+    return {
+      AND: [
+        capaVisibleTo(actor),
+        query.status ? { status: query.status } : {},
+        query.priority ? { priority: query.priority } : {},
+        query.siteId ? { siteId: query.siteId } : {},
+        query.mine ? { ownerId: actor.userId } : {},
+        query.sourceType && query.sourceId
+          ? { sourceType: query.sourceType, sourceId: query.sourceId }
+          : {},
+        query.overdue ? await this.overdueFilter(tx) : {},
+        query.search
+          ? {
+              OR: [
+                { number: { contains: query.search, mode: 'insensitive' as const } },
+                { title: { contains: query.search, mode: 'insensitive' as const } },
+              ],
+            }
+          : {},
+      ],
+    };
   }
 
   get(actor: Actor, id: string): Promise<CapaView> {

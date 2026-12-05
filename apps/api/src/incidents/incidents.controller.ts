@@ -1,7 +1,20 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+  type StreamableFile,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type CreateIncidentRequest,
+  type ExportParams,
+  exportParamsSchema,
   createIncidentSchema,
   type IncidentHistoryEntry,
   type IncidentListQuery,
@@ -21,6 +34,7 @@ import {
 } from '@qhse/shared';
 import { type Actor, CurrentActor, RequirePermission } from '../auth/access.decorators.js';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
+import { exportFile } from '../exports/exports.js';
 import { IncidentsService } from './incidents.service.js';
 
 const uuid = new ZodValidationPipe(uuidParamSchema);
@@ -45,6 +59,20 @@ export class IncidentsController {
     @Query(new ZodValidationPipe(incidentListQuerySchema)) query: IncidentListQuery,
   ): Promise<Paginated<IncidentView>> {
     return this.incidents.list(actor, query);
+  }
+
+  @Get('export')
+  @RequirePermission(PERMISSIONS.INCIDENT_EXPORT, { scoped: true })
+  @ApiOperation({
+    summary: 'The incident list with these filters as a CSV or XLSX file (sites where exporting)',
+  })
+  async export(
+    @CurrentActor() actor: Actor,
+    @Query(new ZodValidationPipe(incidentListQuerySchema)) query: IncidentListQuery,
+    @Query(new ZodValidationPipe(exportParamsSchema)) params: ExportParams,
+  ): Promise<StreamableFile> {
+    const { table, at } = await this.incidents.exportRows(actor, query, params);
+    return exportFile('incidents', params, table, at);
   }
 
   @Get('reporting-sites')
