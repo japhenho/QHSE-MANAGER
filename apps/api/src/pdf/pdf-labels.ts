@@ -1,0 +1,400 @@
+import type { CapaSourceType, InvestigationStatus, Locale } from '@qhse/shared';
+
+/** The three documents the API prints (lot P2-16). */
+export const PDF_DOCUMENTS = ['incident', 'investigation', 'capa'] as const;
+export type PdfDocumentKind = (typeof PDF_DOCUMENTS)[number];
+
+/**
+ * What a printed document writes in each language: the frame of every document, then
+ * the words of each one. Statuses of incidents and actions come from `EXPORT_LABELS`
+ * (the same words as the lists and their exports). History labels are keyed by the
+ * event of the audit log (`incident.submitted` → `submitted`); an event without a label
+ * is printed with the generic `historyEvent`.
+ */
+export interface PdfLabels {
+  titles: Record<PdfDocumentKind, string>;
+  /** File name, without number nor extension. */
+  files: Record<PdfDocumentKind, string>;
+  frame: {
+    /** `{{status}}`. */
+    status: string;
+    /** `{{date}}`: when the document was generated. */
+    statusAt: string;
+    generatedAt: string;
+    generatedBy: string;
+    /** `{{page}}`, `{{pages}}`. */
+    page: string;
+    demo: string;
+    empty: string;
+    none: string;
+    history: string;
+    historyEvent: string;
+    historySystem: string;
+    /** `{{reason}}`. */
+    historyReason: string;
+    /** `{{from}}`, `{{to}}`. */
+    historyTransition: string;
+    yes: string;
+    no: string;
+  };
+  incident: {
+    declaration: string;
+    company: string;
+    site: string;
+    occurredAt: string;
+    eventType: string;
+    severity: string;
+    title: string;
+    description: string;
+    location: string;
+    reportedBy: string;
+    submittedAt: string;
+    qualification: string;
+    notQualified: string;
+    confirmedType: string;
+    actualSeverity: string;
+    potentialSeverity: string;
+    qualifiedBy: string;
+    qualifiedAt: string;
+    investigation: string;
+    noInvestigation: string;
+    history: Record<string, string>;
+  };
+  investigation: {
+    statuses: Record<InvestigationStatus, string>;
+    incident: string;
+    incidentNumber: string;
+    site: string;
+    occurredAt: string;
+    incidentTitle: string;
+    description: string;
+    team: string;
+    lead: string;
+    members: string;
+    timeline: string;
+    immediateCauses: string;
+    rootCauses: string;
+    conclusions: string;
+    approval: string;
+    submittedAt: string;
+    approvedAt: string;
+    approvedBy: string;
+    notApproved: string;
+    history: Record<string, string>;
+  };
+  capa: {
+    action: string;
+    type: string;
+    priority: string;
+    title: string;
+    description: string;
+    company: string;
+    site: string;
+    source: string;
+    sourceTypes: Record<CapaSourceType, string>;
+    standalone: string;
+    owner: string;
+    dueDate: string;
+    overdue: string;
+    createdBy: string;
+    createdAt: string;
+    follow: string;
+    startedAt: string;
+    completedAt: string;
+    verification: string;
+    verifiedBy: string;
+    closedAt: string;
+    evidence: string;
+    evidenceRequired: string;
+    verificationRequired: string;
+    history: Record<string, string>;
+  };
+}
+
+export const PDF_LABELS: Record<Locale, PdfLabels> = {
+  fr: {
+    titles: {
+      incident: 'Fiche d’incident',
+      investigation: 'Rapport d’enquête',
+      capa: 'Fiche d’action',
+    },
+    files: { incident: 'incident', investigation: 'enquete', capa: 'action' },
+    frame: {
+      status: 'Statut : {{status}}',
+      statusAt: 'au {{date}}',
+      generatedAt: 'Généré le',
+      generatedBy: 'Généré par',
+      page: 'Page {{page}} / {{pages}}',
+      demo: 'DÉMO — données de démonstration, sans valeur réelle',
+      empty: '—',
+      none: 'Aucun',
+      history: 'Historique',
+      historyEvent: 'Événement',
+      historySystem: 'Système',
+      historyReason: 'Motif : {{reason}}',
+      historyTransition: '{{from}} vers {{to}}',
+      yes: 'Oui',
+      no: 'Non',
+    },
+    incident: {
+      declaration: 'Déclaration',
+      company: 'Entreprise',
+      site: 'Site',
+      occurredAt: 'Survenu le',
+      eventType: 'Type d’événement déclaré',
+      severity: 'Gravité déclarée',
+      title: 'Titre',
+      description: 'Description',
+      location: 'Lieu précis',
+      reportedBy: 'Déclaré par',
+      submittedAt: 'Soumis le',
+      qualification: 'Qualification',
+      notQualified: 'Pas encore qualifié.',
+      confirmedType: 'Type d’événement confirmé',
+      actualSeverity: 'Gravité réelle',
+      potentialSeverity: 'Gravité potentielle',
+      qualifiedBy: 'Qualifié par',
+      qualifiedAt: 'Qualifié le',
+      investigation: 'Enquête',
+      noInvestigation: 'Aucune enquête n’est ouverte sur cet incident.',
+      history: {
+        created: 'Brouillon créé',
+        submitted: 'Déclaration soumise',
+        review_started: 'Pris en charge',
+        qualified: 'Qualification enregistrée',
+        rejected: 'Rejeté',
+        investigation_started: 'Enquête ouverte',
+        closure_proposed: 'Clôture proposée',
+        sent_back: 'Renvoyé en traitement',
+        closed: 'Clôturé',
+        reopened: 'Rouvert',
+        attachment_added: 'Pièce jointe ajoutée',
+        attachment_removed: 'Pièce jointe retirée',
+        attachment_download_link_issued: 'Pièce jointe téléchargée',
+        pdf_generated: 'Fiche PDF générée',
+      },
+    },
+    investigation: {
+      statuses: { IN_PROGRESS: 'En cours', SUBMITTED: 'Soumise', APPROVED: 'Approuvée' },
+      incident: 'Incident',
+      incidentNumber: 'Numéro de l’incident',
+      site: 'Site',
+      occurredAt: 'Survenu le',
+      incidentTitle: 'Titre',
+      description: 'Description',
+      team: 'Équipe',
+      lead: 'Responsable de l’enquête',
+      members: 'Membres',
+      timeline: 'Chronologie',
+      immediateCauses: 'Causes immédiates',
+      rootCauses: 'Causes profondes',
+      conclusions: 'Conclusions',
+      approval: 'Approbation',
+      submittedAt: 'Soumise le',
+      approvedAt: 'Approuvée le',
+      approvedBy: 'Approuvée par',
+      notApproved: 'Pas encore approuvée.',
+      history: {
+        opened: 'Enquête ouverte',
+        team_changed: 'Équipe modifiée',
+        updated: 'Analyse modifiée',
+        submitted: 'Enquête soumise',
+        approved: 'Enquête approuvée',
+        returned: 'Enquête renvoyée à l’équipe',
+        pdf_generated: 'Rapport PDF généré',
+      },
+    },
+    capa: {
+      action: 'Action',
+      type: 'Type',
+      priority: 'Priorité',
+      title: 'Titre',
+      description: 'Description',
+      company: 'Entreprise',
+      site: 'Site',
+      source: 'Origine',
+      sourceTypes: {
+        INCIDENT: 'Incident',
+        RISK: 'Risque',
+        INSPECTION_FINDING: 'Constat d’inspection',
+      },
+      standalone: 'Action autonome',
+      owner: 'Responsable',
+      dueDate: 'Échéance',
+      overdue: 'En retard',
+      createdBy: 'Créée par',
+      createdAt: 'Créée le',
+      follow: 'Suivi',
+      startedAt: 'Démarrée le',
+      completedAt: 'Déclarée réalisée le',
+      verification: 'Vérification d’efficacité',
+      verifiedBy: 'Vérifiée par',
+      closedAt: 'Clôturée le',
+      evidence: 'Preuves actives',
+      evidenceRequired: 'Preuve exigée',
+      verificationRequired: 'Vérification exigée',
+      history: {
+        created: 'Action créée',
+        updated: 'Description modifiée',
+        reassigned: 'Responsable ou échéance changés',
+        started: 'Action démarrée',
+        completed: 'Action déclarée réalisée',
+        verified_effective: 'Vérifiée : efficace',
+        verified_ineffective: 'Vérifiée : inefficace, renvoyée en traitement',
+        closed: 'Action clôturée',
+        cancelled: 'Action annulée',
+        reopened: 'Action rouverte',
+        evidence_added: 'Preuve ajoutée',
+        evidence_removed: 'Preuve retirée',
+        evidence_download_link_issued: 'Preuve téléchargée',
+        pdf_generated: 'Fiche PDF générée',
+      },
+    },
+  },
+  en: {
+    titles: {
+      incident: 'Incident record',
+      investigation: 'Investigation report',
+      capa: 'Action record',
+    },
+    files: { incident: 'incident', investigation: 'investigation', capa: 'action' },
+    frame: {
+      status: 'Status: {{status}}',
+      statusAt: 'as of {{date}}',
+      generatedAt: 'Generated at',
+      generatedBy: 'Generated by',
+      page: 'Page {{page}} of {{pages}}',
+      demo: 'DEMO — demonstration data, of no real value',
+      empty: '—',
+      none: 'None',
+      history: 'History',
+      historyEvent: 'Event',
+      historySystem: 'System',
+      historyReason: 'Reason: {{reason}}',
+      historyTransition: '{{from}} to {{to}}',
+      yes: 'Yes',
+      no: 'No',
+    },
+    incident: {
+      declaration: 'Report',
+      company: 'Company',
+      site: 'Site',
+      occurredAt: 'Occurred at',
+      eventType: 'Reported event type',
+      severity: 'Reported severity',
+      title: 'Title',
+      description: 'Description',
+      location: 'Exact location',
+      reportedBy: 'Reported by',
+      submittedAt: 'Submitted at',
+      qualification: 'Qualification',
+      notQualified: 'Not qualified yet.',
+      confirmedType: 'Confirmed event type',
+      actualSeverity: 'Actual severity',
+      potentialSeverity: 'Potential severity',
+      qualifiedBy: 'Qualified by',
+      qualifiedAt: 'Qualified at',
+      investigation: 'Investigation',
+      noInvestigation: 'No investigation is open on this incident.',
+      history: {
+        created: 'Draft created',
+        submitted: 'Report submitted',
+        review_started: 'Taken in charge',
+        qualified: 'Qualification recorded',
+        rejected: 'Rejected',
+        investigation_started: 'Investigation opened',
+        closure_proposed: 'Closure proposed',
+        sent_back: 'Sent back for review',
+        closed: 'Closed',
+        reopened: 'Reopened',
+        attachment_added: 'Attachment added',
+        attachment_removed: 'Attachment removed',
+        attachment_download_link_issued: 'Attachment downloaded',
+        pdf_generated: 'PDF record generated',
+      },
+    },
+    investigation: {
+      statuses: { IN_PROGRESS: 'In progress', SUBMITTED: 'Submitted', APPROVED: 'Approved' },
+      incident: 'Incident',
+      incidentNumber: 'Incident number',
+      site: 'Site',
+      occurredAt: 'Occurred at',
+      incidentTitle: 'Title',
+      description: 'Description',
+      team: 'Team',
+      lead: 'Investigation lead',
+      members: 'Members',
+      timeline: 'Timeline',
+      immediateCauses: 'Immediate causes',
+      rootCauses: 'Root causes',
+      conclusions: 'Conclusions',
+      approval: 'Approval',
+      submittedAt: 'Submitted at',
+      approvedAt: 'Approved at',
+      approvedBy: 'Approved by',
+      notApproved: 'Not approved yet.',
+      history: {
+        opened: 'Investigation opened',
+        team_changed: 'Team changed',
+        updated: 'Analysis changed',
+        submitted: 'Investigation submitted',
+        approved: 'Investigation approved',
+        returned: 'Investigation sent back to the team',
+        pdf_generated: 'PDF report generated',
+      },
+    },
+    capa: {
+      action: 'Action',
+      type: 'Type',
+      priority: 'Priority',
+      title: 'Title',
+      description: 'Description',
+      company: 'Company',
+      site: 'Site',
+      source: 'Origin',
+      sourceTypes: {
+        INCIDENT: 'Incident',
+        RISK: 'Risk',
+        INSPECTION_FINDING: 'Inspection finding',
+      },
+      standalone: 'Standalone action',
+      owner: 'Owner',
+      dueDate: 'Due date',
+      overdue: 'Overdue',
+      createdBy: 'Created by',
+      createdAt: 'Created at',
+      follow: 'Follow-up',
+      startedAt: 'Started at',
+      completedAt: 'Declared done at',
+      verification: 'Effectiveness verification',
+      verifiedBy: 'Verified by',
+      closedAt: 'Closed at',
+      evidence: 'Active evidence',
+      evidenceRequired: 'Evidence required',
+      verificationRequired: 'Verification required',
+      history: {
+        created: 'Action created',
+        updated: 'Description changed',
+        reassigned: 'Owner or due date changed',
+        started: 'Action started',
+        completed: 'Action declared done',
+        verified_effective: 'Verified: effective',
+        verified_ineffective: 'Verified: ineffective, sent back to work',
+        closed: 'Action closed',
+        cancelled: 'Action cancelled',
+        reopened: 'Action reopened',
+        evidence_added: 'Evidence added',
+        evidence_removed: 'Evidence removed',
+        evidence_download_link_issued: 'Evidence downloaded',
+        pdf_generated: 'PDF record generated',
+      },
+    },
+  },
+};
+
+/** Replaces each `{{name}}` of a label. */
+export function fill(label: string, values: Record<string, string | number>): string {
+  return label.replace(/\{\{(\w+)\}\}/g, (match, name: string) =>
+    name in values ? String(values[name]) : match,
+  );
+}
