@@ -1,5 +1,8 @@
 export {
+  apiDownload,
   apiFetch,
+  type DownloadedFile,
+  fileNameOf,
   apiUpload,
   type ApiUploadOptions,
   DEFAULT_TIMEOUT_MS,

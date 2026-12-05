@@ -102,10 +102,45 @@ export async function apiFetch<T>(
   }
 }
 
+/** A file the API sent: its content and the name the server gave it. */
+export interface DownloadedFile {
+  blob: Blob;
+  /** From `Content-Disposition`; undefined when the server named none. */
+  fileName: string | undefined;
+}
+
+/** The `filename="…"` of a `Content-Disposition` header. */
+export function fileNameOf(disposition: string | null): string | undefined {
+  return /filename="([^"]+)"/.exec(disposition ?? '')?.[1];
+}
+
+/**
+ * Downloads a file from the API (an export): same contract as `apiFetch` (access token,
+ * one session renewal on a 401, `ApiRequestError` for every failure, the error envelope
+ * read from a JSON body), but a successful body is kept as a `Blob`.
+ */
+export async function apiDownload(
+  path: string,
+  options: Pick<ApiFetchOptions, 'signal' | 'timeoutMs'> = {},
+): Promise<DownloadedFile> {
+  const run = (token: string | undefined) =>
+    request(path, { ...options, accept: '*/*' }, token, true) as Promise<DownloadedFile>;
+  const token = authBridge?.getAccessToken();
+  try {
+    return await run(token);
+  } catch (error) {
+    if (!(error instanceof ApiRequestError) || error.status !== 401 || !authBridge) throw error;
+    const renewed = await authBridge.renewSession();
+    if (renewed === undefined) throw error;
+    return run(renewed);
+  }
+}
+
 async function request<T>(
   path: string,
-  options: ApiFetchOptions & { parse?: (data: unknown) => T },
+  options: ApiFetchOptions & { parse?: (data: unknown) => T; accept?: string },
   accessToken: string | undefined,
+  download = false,
 ): Promise<unknown> {
   const { method = 'GET', body, headers, signal, timeoutMs = DEFAULT_TIMEOUT_MS, parse } = options;
   const url = buildUrl(path);
@@ -127,7 +162,7 @@ async function request<T>(
       response = await fetch(url, {
         method,
         headers: {
-          Accept: 'application/json',
+          Accept: options.accept ?? 'application/json',
           'Accept-Language': getCurrentLocale(),
           ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
           ...(accessToken !== undefined ? { Authorization: `Bearer ${accessToken}` } : {}),
@@ -140,6 +175,15 @@ async function request<T>(
       });
     } catch (cause) {
       throw toTransportError(cause, { timedOut, callerAborted: signal?.aborted === true });
+    }
+
+    if (download && response.ok) {
+      try {
+        const blob = await response.blob();
+        return { blob, fileName: fileNameOf(response.headers.get('content-disposition')) };
+      } catch (cause) {
+        throw toTransportError(cause, { timedOut, callerAborted: signal?.aborted === true });
+      }
     }
 
     try {

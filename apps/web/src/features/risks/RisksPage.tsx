@@ -15,10 +15,11 @@ import {
 } from '../../components/ui';
 import { riskPath, ROUTES } from '../../app/navigation';
 import { getCurrentLocale } from '../../i18n';
+import { ExportButtons } from '../../components/ExportButtons';
 import { usePermissions } from '../../lib/auth';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { ListStates } from '../access/ListStates';
-import { listRisks, RISK_PAGE_SIZE, type RiskFilters, riskKeys } from './api';
+import { listRisks, RISK_PAGE_SIZE, type RiskFilters, riskFilters, riskKeys } from './api';
 import { RiskLevelBadge } from './RiskLevelBadge';
 
 /** `/risks`: the register of the caller's scope, with the levels in force. */
@@ -124,6 +125,9 @@ export default function RisksPage() {
           onChange={(event) => filter({ unassessed: event.target.checked })}
         />
       </SearchBar>
+      {can(PERMISSIONS.RISK_EXPORT, { anywhere: true }) ? (
+        <ExportButtons path="/risks" filters={riskFilters(filters)} />
+      ) : null}
       <ListStates
         isPending={list.isPending}
         error={list.error}

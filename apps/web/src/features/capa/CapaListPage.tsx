@@ -21,10 +21,11 @@ import {
 } from '../../components/ui';
 import { capaPath, ROUTES } from '../../app/navigation';
 import { getCurrentLocale } from '../../i18n';
+import { ExportButtons } from '../../components/ExportButtons';
 import { usePermissions } from '../../lib/auth';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { ListStates } from '../access/ListStates';
-import { CAPA_PAGE_SIZE, capaKeys, type CapaListParams, listActions } from './api';
+import { CAPA_PAGE_SIZE, capaFilters, capaKeys, type CapaListParams, listActions } from './api';
 import { CapaPriorityBadge, CapaStatusBadge, OverdueBadge } from './CapaBadges';
 
 /** Actions of the caller's scope, the soonest due first; lateness comes from the server. */
@@ -154,6 +155,9 @@ export default function CapaListPage() {
           onChange={(event) => setParams({ ...params, page: 1, mine: event.target.checked })}
         />
       </SearchBar>
+      {can(PERMISSIONS.CAPA_EXPORT, { anywhere: true }) ? (
+        <ExportButtons path="/capa" filters={capaFilters(params)} />
+      ) : null}
       <ListStates
         isPending={list.isPending}
         error={list.error}

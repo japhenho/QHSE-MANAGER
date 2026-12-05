@@ -24,6 +24,7 @@ export const PERMISSION_LABELS = {
   'incident:qualify': 'access.permissions.incident_qualify',
   'incident:close': 'access.permissions.incident_close',
   'incident:reopen': 'access.permissions.incident_reopen',
+  'incident:export': 'access.permissions.incident_export',
   'investigation:manage': 'access.permissions.investigation_manage',
   'investigation:approve': 'access.permissions.investigation_approve',
   'capa:read': 'access.permissions.capa_read',
@@ -31,16 +32,19 @@ export const PERMISSION_LABELS = {
   'capa:verify': 'access.permissions.capa_verify',
   'capa:close': 'access.permissions.capa_close',
   'capa:reopen': 'access.permissions.capa_reopen',
+  'capa:export': 'access.permissions.capa_export',
   'risk-matrix:read': 'access.permissions.risk_matrix_read',
   'risk-matrix:manage': 'access.permissions.risk_matrix_manage',
   'risk:read': 'access.permissions.risk_read',
   'risk:manage': 'access.permissions.risk_manage',
   'risk:validate': 'access.permissions.risk_validate',
+  'risk:export': 'access.permissions.risk_export',
   'checklist:read': 'access.permissions.checklist_read',
   'checklist:manage': 'access.permissions.checklist_manage',
   'inspection:read': 'access.permissions.inspection_read',
   'inspection:manage': 'access.permissions.inspection_manage',
   'inspection:perform': 'access.permissions.inspection_perform',
+  'inspection:export': 'access.permissions.inspection_export',
 } as const satisfies Record<PermissionKey, string>;
 
 export const GROUP_LABELS = {

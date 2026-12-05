@@ -64,18 +64,21 @@ function parsePage(data: unknown): Paginated<CapaSummary> {
   return data as unknown as Paginated<CapaSummary>;
 }
 
-export function listActions(params: CapaListParams, signal?: AbortSignal) {
-  const search = new URLSearchParams({
-    page: String(params.page),
-    pageSize: String(CAPA_PAGE_SIZE),
-    sort: 'dueDate',
-    order: 'asc',
-  });
+/** The filters and order of the list, without paging (shared with its export). */
+export function capaFilters(params: Omit<CapaListParams, 'page'>): URLSearchParams {
+  const search = new URLSearchParams({ sort: 'dueDate', order: 'asc' });
   if (params.search) search.set('search', params.search);
   if (params.status) search.set('status', params.status);
   if (params.priority) search.set('priority', params.priority);
   if (params.overdue) search.set('overdue', 'true');
   if (params.mine) search.set('mine', 'true');
+  return search;
+}
+
+export function listActions(params: CapaListParams, signal?: AbortSignal) {
+  const search = capaFilters(params);
+  search.set('page', String(params.page));
+  search.set('pageSize', String(CAPA_PAGE_SIZE));
   return apiFetch(`/capa?${search.toString()}`, { signal, parse: parsePage });
 }
 

@@ -58,16 +58,19 @@ function parseArray<T>(what: string) {
   };
 }
 
-export function listIncidents(params: IncidentListParams, signal?: AbortSignal) {
-  const search = new URLSearchParams({
-    page: String(params.page),
-    pageSize: String(INCIDENTS_PAGE_SIZE),
-    sort: 'createdAt',
-    order: 'desc',
-  });
+/** The filters and order of the list, without paging (shared with its export). */
+export function incidentFilters(params: Omit<IncidentListParams, 'page'>): URLSearchParams {
+  const search = new URLSearchParams({ sort: 'createdAt', order: 'desc' });
   if (params.search) search.set('search', params.search);
   if (params.status) search.set('status', params.status);
   if (params.mine) search.set('mine', 'true');
+  return search;
+}
+
+export function listIncidents(params: IncidentListParams, signal?: AbortSignal) {
+  const search = incidentFilters(params);
+  search.set('page', String(params.page));
+  search.set('pageSize', String(INCIDENTS_PAGE_SIZE));
   return apiFetch(`/incidents?${search.toString()}`, {
     signal,
     parse: (data) => parsePage<IncidentView>(data),

@@ -53,15 +53,20 @@ function parsePage(data: unknown): Paginated<InspectionSummary> {
   return data as unknown as Paginated<InspectionSummary>;
 }
 
-export function listInspections(params: InspectionListParams, signal?: AbortSignal) {
-  const search = new URLSearchParams({
-    page: String(params.page),
-    pageSize: String(INSPECTION_PAGE_SIZE),
-  });
+/** The filters of the list, without paging (shared with its export). */
+export function inspectionFilters(params: Omit<InspectionListParams, 'page'>): URLSearchParams {
+  const search = new URLSearchParams();
   if (params.search) search.set('search', params.search);
   if (params.status) search.set('status', params.status);
   if (params.overdue) search.set('overdue', 'true');
   if (params.mine) search.set('mine', 'true');
+  return search;
+}
+
+export function listInspections(params: InspectionListParams, signal?: AbortSignal) {
+  const search = inspectionFilters(params);
+  search.set('page', String(params.page));
+  search.set('pageSize', String(INSPECTION_PAGE_SIZE));
   return apiFetch(`/inspections?${search.toString()}`, { signal, parse: parsePage });
 }
 

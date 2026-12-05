@@ -21,10 +21,17 @@ import {
 } from '../../components/ui';
 import { incidentPath, ROUTES } from '../../app/navigation';
 import { getCurrentLocale } from '../../i18n';
+import { ExportButtons } from '../../components/ExportButtons';
 import { usePermissions } from '../../lib/auth';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { ListStates } from '../access/ListStates';
-import { incidentKeys, type IncidentListParams, INCIDENTS_PAGE_SIZE, listIncidents } from './api';
+import {
+  incidentFilters,
+  incidentKeys,
+  type IncidentListParams,
+  INCIDENTS_PAGE_SIZE,
+  listIncidents,
+} from './api';
 import { IncidentStatusBadge } from './IncidentStatusBadge';
 
 export default function IncidentsPage() {
@@ -135,6 +142,9 @@ export default function IncidentsPage() {
           onChange={(event) => setParams({ ...params, page: 1, mine: event.target.checked })}
         />
       </SearchBar>
+      {can(PERMISSIONS.INCIDENT_EXPORT, { anywhere: true }) ? (
+        <ExportButtons path="/incidents" filters={incidentFilters(params)} />
+      ) : null}
 
       <ListStates
         isPending={list.isPending}

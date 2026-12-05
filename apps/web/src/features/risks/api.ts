@@ -63,14 +63,18 @@ function parseList<T>(what: string) {
   };
 }
 
-export function listRisks(filters: RiskFilters, page: number, signal?: AbortSignal) {
-  const search = new URLSearchParams({
-    page: String(page),
-    pageSize: String(RISK_PAGE_SIZE),
-    status: filters.status,
-  });
+/** The filters of the register, without paging (shared with its export). */
+export function riskFilters(filters: RiskFilters): URLSearchParams {
+  const search = new URLSearchParams({ status: filters.status });
   if (filters.search.trim()) search.set('search', filters.search.trim());
   if (filters.unassessed) search.set('unassessed', 'true');
+  return search;
+}
+
+export function listRisks(filters: RiskFilters, page: number, signal?: AbortSignal) {
+  const search = riskFilters(filters);
+  search.set('page', String(page));
+  search.set('pageSize', String(RISK_PAGE_SIZE));
   return apiFetch(`/risks?${search.toString()}`, { signal, parse: parsePage });
 }
 

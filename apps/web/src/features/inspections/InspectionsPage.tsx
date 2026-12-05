@@ -24,6 +24,7 @@ import {
 import { inspectionPath } from '../../app/navigation';
 import { getCurrentLocale } from '../../i18n';
 import { IdempotencyKeys, newClientId } from '../../lib/api';
+import { ExportButtons } from '../../components/ExportButtons';
 import { usePermissions } from '../../lib/auth';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { ListStates } from '../access/ListStates';
@@ -32,6 +33,7 @@ import {
   getPlanningOptions,
   getPlanningSites,
   INSPECTION_PAGE_SIZE,
+  inspectionFilters,
   inspectionKeys,
   type InspectionListParams,
   listInspections,
@@ -155,6 +157,9 @@ export default function InspectionsPage() {
           onChange={(event) => setParams({ ...params, page: 1, mine: event.target.checked })}
         />
       </SearchBar>
+      {can(PERMISSIONS.INSPECTION_EXPORT, { anywhere: true }) ? (
+        <ExportButtons path="/inspections" filters={inspectionFilters(params)} />
+      ) : null}
       <ListStates
         isPending={list.isPending}
         error={list.error}

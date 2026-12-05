@@ -1,7 +1,7 @@
 import { ERROR_CODES } from '@qhse/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { jsonResponse } from '../../test/render-app';
-import { apiFetch } from './client';
+import { apiDownload, apiFetch, fileNameOf, registerAuthBridge } from './client';
 import { ApiRequestError } from './errors';
 
 const BASE_URL = 'http://api.test/api/v1';
@@ -201,5 +201,61 @@ describe('apiFetch', () => {
     const fetchMock = stubFetch(async () => jsonResponse({}));
     await expect(apiFetch('health/live')).rejects.toThrow(TypeError);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('apiDownload', () => {
+  afterEach(() => {
+    registerAuthBridge(undefined);
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the body as a file, named by the server, after renewing an expired session', async () => {
+    const tokens: (string | null)[] = [];
+    stubFetch(async (_input, init) => {
+      const authorization = new Headers(init?.headers).get('Authorization');
+      tokens.push(authorization);
+      if (authorization === 'Bearer old') {
+        return jsonResponse({ code: ERROR_CODES.UNAUTHENTICATED, message: 'expired' }, 401);
+      }
+      return new Response('a;b\r\n', {
+        headers: {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': 'attachment; filename="risques-2026-12-05.csv"',
+        },
+      });
+    });
+    registerAuthBridge({ getAccessToken: () => 'old', renewSession: async () => 'new' });
+
+    const file = await apiDownload('/risks/export?format=csv');
+
+    expect(tokens).toEqual(['Bearer old', 'Bearer new']);
+    expect(file.fileName).toBe('risques-2026-12-05.csv');
+    expect(await file.blob.text()).toBe('a;b\r\n');
+  });
+
+  it('reads the error envelope of a refusal', async () => {
+    stubFetch(async () =>
+      jsonResponse(
+        {
+          code: ERROR_CODES.BAD_REQUEST,
+          message: 'too large',
+          details: { reason: 'export_too_large' },
+        },
+        422,
+      ),
+    );
+    const error = await catchError(apiDownload('/capa/export?format=xlsx'));
+    expect(error).toBeInstanceOf(ApiRequestError);
+    expect((error as ApiRequestError).status).toBe(422);
+    expect((error as ApiRequestError).apiError?.details).toEqual({ reason: 'export_too_large' });
+  });
+
+  it('finds the file name of a Content-Disposition header', () => {
+    expect(fileNameOf('attachment; filename="actions-2026-12-05.xlsx"')).toBe(
+      'actions-2026-12-05.xlsx',
+    );
+    expect(fileNameOf('attachment')).toBeUndefined();
+    expect(fileNameOf(null)).toBeUndefined();
   });
 });
