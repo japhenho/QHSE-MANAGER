@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+  type StreamableFile,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   investigationCandidatesQuerySchema,
@@ -18,6 +29,8 @@ import {
   PERMISSIONS,
   type UpdateInvestigationRequest,
   updateInvestigationSchema,
+  type PdfParams,
+  pdfParamsSchema,
   uuidParamSchema,
 } from '@qhse/shared';
 import {
@@ -27,6 +40,7 @@ import {
   RequirePermission,
 } from '../auth/access.decorators.js';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
+import { pdfFile } from '../pdf/pdf.js';
 import { InvestigationsService } from './investigations.service.js';
 
 const uuid = new ZodValidationPipe(uuidParamSchema);
@@ -69,6 +83,20 @@ export class InvestigationsController {
   @AuthenticatedOnly()
   get(@CurrentActor() actor: Actor, @Param('id', uuid) id: string): Promise<InvestigationView> {
     return this.investigations.get(actor, id);
+  }
+
+  @Get(':id/pdf')
+  @AuthenticatedOnly()
+  @ApiOperation({
+    summary: 'The record of the investigation as a PDF, in the language asked (audited)',
+  })
+  async pdf(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+    @Query(new ZodValidationPipe(pdfParamsSchema)) params: PdfParams,
+  ): Promise<StreamableFile> {
+    const { number, content } = await this.investigations.pdf(actor, id, params);
+    return pdfFile('investigation', number, params, content);
   }
 
   @Get(':id/history')

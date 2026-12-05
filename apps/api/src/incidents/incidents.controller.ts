@@ -30,10 +30,13 @@ import {
   type ResolvedClassificationValue,
   type UpdateIncidentRequest,
   updateIncidentSchema,
+  type PdfParams,
+  pdfParamsSchema,
   uuidParamSchema,
 } from '@qhse/shared';
 import { type Actor, CurrentActor, RequirePermission } from '../auth/access.decorators.js';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
+import { pdfFile } from '../pdf/pdf.js';
 import { exportFile } from '../exports/exports.js';
 import { IncidentsService } from './incidents.service.js';
 
@@ -96,6 +99,18 @@ export class IncidentsController {
   @RequirePermission(READ, { scoped: true })
   get(@CurrentActor() actor: Actor, @Param('id', uuid) id: string): Promise<IncidentView> {
     return this.incidents.get(actor, id);
+  }
+
+  @Get(':id/pdf')
+  @RequirePermission(READ, { scoped: true })
+  @ApiOperation({ summary: 'The record of the incident as a PDF, in the language asked (audited)' })
+  async pdf(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+    @Query(new ZodValidationPipe(pdfParamsSchema)) params: PdfParams,
+  ): Promise<StreamableFile> {
+    const { number, content } = await this.incidents.pdf(actor, id, params);
+    return pdfFile('incident', number, params, content);
   }
 
   @Get(':id/history')

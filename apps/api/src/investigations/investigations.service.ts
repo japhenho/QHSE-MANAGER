@@ -22,6 +22,7 @@ import {
   type UpdateInvestigationRequest,
   utcToZonedLocal,
   zonedLocalToUtc,
+  type PdfParams,
 } from '@qhse/shared';
 import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
@@ -33,6 +34,9 @@ import {
   INVESTIGATION_WORKFLOW,
   type InvestigationTransitionContext,
 } from './investigation.workflow.js';
+import { investigationPdf } from './investigation-pdf.js';
+import { pdfAuditEntry, pdfAuthorship, pdfContext } from '../pdf/pdf.js';
+import { renderRecordPdf } from '../pdf/record-pdf.js';
 
 const READ = PERMISSIONS.INCIDENT_READ;
 const MANAGE = PERMISSIONS.INVESTIGATION_MANAGE;
@@ -470,6 +474,28 @@ export class InvestigationsService {
       );
       return this.toView(actor, await this.requireVisible(tx, actor, id));
     });
+  }
+
+  /**
+   * The printed record (lot P2-16): what the caller may read of the file at this instant,
+   * as the detail route shows it, with its history; the generation is audited in the same
+   * unit of work. The PDF is laid out once the unit of work is over.
+   */
+  async pdf(
+    actor: Actor,
+    id: string,
+    params: PdfParams,
+  ): Promise<{ number: string; content: Uint8Array }> {
+    const read = await this.db.run(async (tx) => {
+      // Read before the audit entry below: the history stops at this generation.
+      const view = await this.get(actor, id);
+      const history = await this.history(actor, id);
+      const authorship = await pdfAuthorship(tx, actor);
+      await this.audit.record(tx, pdfAuditEntry('investigation', id, params));
+      return { view, history, authorship, now: this.clock.now() };
+    });
+    const record = investigationPdf(read.view, read.history, pdfContext(params.locale), read);
+    return { number: read.view.number, content: await renderRecordPdf(record) };
   }
 
   /** What happened to an investigation, oldest first, read from the audit log. */

@@ -861,6 +861,7 @@ export const en: Translation = {
       attachment_added: 'Attachment added',
       attachment_removed: 'Attachment removed',
       attachment_download_link_issued: 'Attachment downloaded',
+      pdf_generated: 'PDF generated',
     },
     review: {
       actionsTitle: 'Handling',
@@ -1014,6 +1015,7 @@ export const en: Translation = {
       submitted: 'Investigation submitted',
       approved: 'Investigation approved',
       returned: 'Investigation returned to the team',
+      pdf_generated: 'PDF generated',
     },
     incidentBlock: {
       title: 'Investigation',
@@ -1214,6 +1216,7 @@ export const en: Translation = {
       evidence_added: 'Evidence added',
       evidence_removed: 'Evidence removed',
       evidence_download_link_issued: 'Evidence downloaded',
+      pdf_generated: 'PDF generated',
     },
     requirements: {
       title: 'Before closure',

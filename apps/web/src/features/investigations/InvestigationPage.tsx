@@ -664,6 +664,7 @@ const KNOWN_EVENTS = new Set([
   'submitted',
   'approved',
   'returned',
+  'pdf_generated',
 ]);
 
 function HistoryCard({ investigation }: { investigation: InvestigationView }) {

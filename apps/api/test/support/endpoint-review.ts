@@ -484,6 +484,27 @@ function exportRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const PDF = 'pdf.e2e-spec.ts';
+const PDF_CC1 = ref(PDF, 'CC-1: a user of another tenant gets the answer of an unknown record');
+const PDF_CC2 = ref(
+  PDF,
+  'CC-2: the PDF of a record needs a session, then the right to read the record',
+);
+const PDF_SCOPE = ref(PDF, 'scope: a reader of S2 only gets the answer of an unknown record on S1');
+
+function pdfRoutes(): Record<string, EndpointReview> {
+  const pdf = { isolation: [PDF_CC1, PDF_SCOPE], permission: [PDF_CC2] };
+  return {
+    'GET /api/v1/incidents/{id}/pdf': { access: scoped(PERMISSIONS.INCIDENT_READ), ...pdf },
+    'GET /api/v1/capa/{id}/pdf': { access: scoped(PERMISSIONS.CAPA_READ), ...pdf },
+    'GET /api/v1/investigations/{id}/pdf': {
+      access: SESSION,
+      isolation: pdf.isolation,
+      permission: [PDF_CC2, SESSION_ONLY],
+    },
+  };
+}
+
 const RK = 'risks.e2e-spec.ts';
 const RK_CC1 = ref(RK, 'CC-1: a user of another tenant gets the answer of an unknown risk');
 const RK_CC2 = ref(RK, 'CC-2: risk routes need risk:read, risk:manage or risk:validate');
@@ -921,6 +942,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...checklistRoutes(),
   ...inspectionRoutes(),
   ...exportRoutes(),
+  ...pdfRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

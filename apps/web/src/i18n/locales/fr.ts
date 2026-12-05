@@ -875,6 +875,7 @@ export const fr = {
       attachment_added: 'Pièce jointe ajoutée',
       attachment_removed: 'Pièce jointe retirée',
       attachment_download_link_issued: 'Pièce jointe téléchargée',
+      pdf_generated: 'PDF généré',
     },
     review: {
       actionsTitle: 'Traitement',
@@ -1030,6 +1031,7 @@ export const fr = {
       submitted: 'Enquête soumise',
       approved: 'Enquête approuvée',
       returned: 'Enquête renvoyée à l’équipe',
+      pdf_generated: 'PDF généré',
     },
     incidentBlock: {
       title: 'Enquête',
@@ -1235,6 +1237,7 @@ export const fr = {
       evidence_added: 'Preuve ajoutée',
       evidence_removed: 'Preuve retirée',
       evidence_download_link_issued: 'Preuve téléchargée',
+      pdf_generated: 'PDF généré',
     },
     requirements: {
       title: 'Avant la clôture',

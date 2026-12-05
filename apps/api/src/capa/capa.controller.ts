@@ -32,10 +32,13 @@ import {
   PERMISSIONS,
   type UpdateCapaRequest,
   updateCapaSchema,
+  type PdfParams,
+  pdfParamsSchema,
   uuidParamSchema,
 } from '@qhse/shared';
 import { type Actor, CurrentActor, RequirePermission } from '../auth/access.decorators.js';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
+import { pdfFile } from '../pdf/pdf.js';
 import { exportFile } from '../exports/exports.js';
 import { CapaService } from './capa.service.js';
 
@@ -97,6 +100,18 @@ export class CapaController {
   @RequirePermission(READ, { scoped: true })
   get(@CurrentActor() actor: Actor, @Param('id', uuid) id: string): Promise<CapaView> {
     return this.capa.get(actor, id);
+  }
+
+  @Get(':id/pdf')
+  @RequirePermission(READ, { scoped: true })
+  @ApiOperation({ summary: 'The record of the action as a PDF, in the language asked (audited)' })
+  async pdf(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+    @Query(new ZodValidationPipe(pdfParamsSchema)) params: PdfParams,
+  ): Promise<StreamableFile> {
+    const { number, content } = await this.capa.pdf(actor, id, params);
+    return pdfFile('capa', number, params, content);
   }
 
   @Get(':id/history')

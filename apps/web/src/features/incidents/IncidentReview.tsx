@@ -314,6 +314,7 @@ const KNOWN_EVENTS = new Set([
   'attachment_added',
   'attachment_removed',
   'attachment_download_link_issued',
+  'pdf_generated',
 ]);
 
 function IncidentHistory({ incident }: { incident: IncidentView }) {

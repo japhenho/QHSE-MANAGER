@@ -171,6 +171,7 @@ describe('access control (RBAC)', () => {
         'GET /api/v1/investigations',
         'GET /api/v1/investigations/{id}',
         'GET /api/v1/investigations/{id}/history',
+        'GET /api/v1/investigations/{id}/pdf',
         'PATCH /api/v1/investigations/{id}',
         'POST /api/v1/investigations/{id}/transitions',
       ]);

@@ -596,6 +596,7 @@ const KNOWN_EVENTS = new Set([
   'evidence_added',
   'evidence_removed',
   'evidence_download_link_issued',
+  'pdf_generated',
 ]);
 
 function HistoryCard({ action }: { action: CapaView }) {

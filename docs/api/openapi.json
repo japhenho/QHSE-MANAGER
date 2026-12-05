@@ -1674,6 +1674,35 @@
         ]
       }
     },
+    "/api/v1/incidents/{id}/pdf": {
+      "get": {
+        "operationId": "IncidentsController_pdf_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The record of the incident as a PDF, in the language asked (audited)",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
     "/api/v1/incidents/{id}/history": {
       "get": {
         "operationId": "IncidentsController_history_v1",
@@ -2033,6 +2062,35 @@
         ]
       }
     },
+    "/api/v1/investigations/{id}/pdf": {
+      "get": {
+        "operationId": "InvestigationsController_pdf_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The record of the investigation as a PDF, in the language asked (audited)",
+        "tags": [
+          "investigations"
+        ]
+      }
+    },
     "/api/v1/investigations/{id}/history": {
       "get": {
         "operationId": "InvestigationsController_history_v1",
@@ -2268,6 +2326,35 @@
           }
         ],
         "summary": "Change the type, priority, title or description, with the version",
+        "tags": [
+          "capa"
+        ]
+      }
+    },
+    "/api/v1/capa/{id}/pdf": {
+      "get": {
+        "operationId": "CapaController_pdf_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The record of the action as a PDF, in the language asked (audited)",
         "tags": [
           "capa"
         ]
