@@ -8,13 +8,13 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Lot en cours
 
-**P2-15 — Exports CSV et XLSX** (piste F). Toutes les listes concernées sont livrées (incidents, actions, risques, inspections). Plan, à préciser au démarrage du lot :
+**P2-16 — Exports PDF** (piste F) : fiche d'incident, rapport d'enquête, fiche d'action. Plan, à préciser au démarrage du lot :
 
-1. Choix et justification de la bibliothèque XLSX (licence, maintenance, poids) dans un ADR ; CSV écrit sans dépendance (UTF-8 avec BOM, séparateur documenté).
-2. Permissions distinctes `incident:export`, `capa:export`, `risk:export`, `inspection:export`, limitables au site ; une route d'export par liste (`GET /<ressource>/export?format=csv|xlsx&…filtres`) qui réutilise **la même requête filtrée et le même périmètre** que la liste (test : mêmes lignes que la liste, ni plus ni moins).
-3. Volume maximal fixé par le serveur ; au-delà, `422` explicite (jamais de troncature) ; cellules commençant par `=`, `+`, `-`, `@` neutralisées (test d'injection).
-4. En-têtes dans la langue de l'utilisateur ; dates avec le fuseau explicite du site ; chaque export tracé (`<domaine>.exported` : filtres, format, nombre de lignes).
-5. CC-1, CC-2, périmètre, revue d'isolation et documents générés ; boutons « Exporter » sur les quatre listes web, FR/EN.
+1. Choix de la bibliothèque PDF dans un ADR (licence, maintenance, poids, rendu des accents, polices embarquées) ; génération côté serveur sans service externe ni navigateur, vérifiée dans l'image Docker de l'API.
+2. Une route par document (`GET /incidents/:id/pdf`, `GET /investigations/:id/pdf`, `GET /capa/:id/pdf`) qui suit la visibilité de la fiche (même lecture que la route de détail) ; permission de lecture du domaine, sans permission nouvelle sauf besoin établi.
+3. Contenu : numéro du dossier, statut à l'instant de la génération, date (fuseau du site, décalage affiché) et auteur de la génération, mention « DÉMO » pour les données de démonstration ; aucune mention de certification ni de garantie de conformité.
+4. Langue demandée (FR/EN) ; test sur les caractères accentués (texte extrait du PDF produit) ; génération tracée (`<domaine>.pdf_generated`).
+5. CC-1, CC-2, périmètre, revue d'isolation et documents générés ; bouton « PDF » sur les trois fiches web.
 
 ## Livré et vérifié
 
@@ -129,7 +129,25 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
   - CAPA depuis un constat : source `INSPECTION_FINDING` validée par `InspectionsService.actionSource`, refusée une fois l'inspection clôturée ;
   - écrans FR/EN « Inspections » : liste (état, en retard, mes inspections), planification, fiche (résumé, planification, suivi, checklist, constats et leurs actions, historique), **exécution conçue pour le téléphone** (grandes cibles, enregistrement à chaque réponse, photo à l'appareil, manques recalculés à la saisie) ;
   - seed « DÉMO » : une inspection planifiée (S2) et une en cours (S1) avec un point « non conforme ». Règles : `docs/ROLES-PERMISSIONS.md`, § « Inspections ».
-- Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0008, maquettes dans `docs/maquettes/`.
+- **P2-15** : exports CSV et XLSX (ADR 0009) :
+  - une route par liste (`GET /incidents|capa|risks|inspections/export?format=csv|xlsx&locale=fr|en&…filtres`) : la clause et le tri de la liste sont partagés avec l'export (`listWhere`), restreints aux sites où l'on détient la permission d'export ; un test compare les numéros exportés à toutes les pages de la liste, avec et sans filtre ;
+  - permissions `incident:export`, `capa:export`, `risk:export`, `inspection:export` (Responsable QHSE), limitables au site ; lire ne suffit pas pour exporter ; 4 routes, 149 à la revue d'isolation ;
+  - au-delà de 5 000 lignes, `422` `export_too_large` avec le nombre et le maximum, jamais de troncature ; chaque export tracé (`<domaine>.exported` : format, langue, filtres, nombre de lignes) ;
+  - en-têtes et valeurs dans la langue demandée, heures dans le fuseau du site avec le décalage, cellules `=`, `+`, `-`, `@` neutralisées ; CSV UTF-8 avec BOM et point-virgule ; XLSX écrit par le serveur, texte en ligne (jamais de formule), compressé par `fflate` (MIT, sans dépendance) ;
+  - boutons « Exporter la liste : CSV / Excel (XLSX) » sur les quatre listes web, avec les filtres en cours et la langue de l'interface ; fichier demandé avec le jeton en mémoire, refus au-delà du maximum expliqué. Règles : `docs/ROLES-PERMISSIONS.md`, § « Exports ».
+- Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0009, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-05, lot P2-15 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `pnpm test`                                                      | OK — shared 204, API 453, web 375                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `pnpm test:e2e`                                                  | OK — 560 (dont exports 9)                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Migrations                                                       | Aucune nouvelle (22)                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Défaut trouvé par les tests e2e                                  | le test d'audit filtrait l'export des inspections par site : la liste des inspections n'a pas ce filtre ; test corrigé pour employer un filtre propre à chaque liste                                                                                                                                                                                                                                                                                  |
+| Défaut trouvé dans l'application lancée                          | l'en-tête `Content-Disposition` n'était pas exposé par CORS au web (autre origine) : fichier enregistré sous `export.csv`. Corrigé, assertion ajoutée au test e2e, vérifiée en échec sans la correction                                                                                                                                                                                                                                               |
+| Application lancée (`pnpm dev:api`, `pnpm dev:web`, Chromium)    | OK — tenant `demo:seed` neuf, téléphone 390 px sans défilement horizontal : le Responsable QHSE exporte les actions en `actions-2026-12-05.csv` (BOM, `;`, ACT-0001, « Créée le 05/12/2026 02:15 UTC+1 ») et `actions-2026-12-05.xlsx` (6 parties, mêmes valeurs), les incidents (INC-0001, INC-0002) ; en anglais, `risks-2026-12-05.csv` avec en-têtes anglais et « GMT+1 » ; le chef du site S1, sans permission d'export, ne voit pas les boutons |
 
 Preuves du 2026-12-04, lot P2-11 (commandes lancées à la racine) :
 
@@ -314,4 +332,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P2-16** (exports PDF), piste F, après P2-15. P2-12, P2-13 et P2-14 restent bloqués par D-11 ; P2-17 par D-03.
+**P2-16** (exports PDF), piste F. Ensuite, aucun lot de la Phase 2 n'est débloqué : P2-12, P2-13 et P2-14 attendent D-11, P2-17 attend D-03, et P2-18 (clôture) les suit.
