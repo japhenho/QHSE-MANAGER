@@ -338,7 +338,7 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 | P2-12 | Heures travaillées                                              | Phase 1 validée     | D-11      | E   | Bloqué (D-11)                   |
 | P2-13 | Moteur de KPI et dictionnaire en configuration                  | P2-12, P2-03        | D-11      | E   | Bloqué (D-11)                   |
 | P2-14 | Dashboard par rôle et périmètre                                 | P2-13, P2-07, P2-11 | D-11      | SEQ | Bloqué (D-11)                   |
-| P2-15 | Exports CSV et XLSX                                             | P2-03, P2-07        | —         | F   | À faire                         |
+| P2-15 | Exports CSV et XLSX                                             | P2-03, P2-07        | —         | F   | Livré                           |
 | P2-16 | Exports PDF                                                     | P2-05, P2-07        | —         | F   | À faire                         |
 | P2-17 | Notifications d'affectation et d'échéance (**à confirmer**)     | P2-07               | D-03      | F   | Bloqué (D-03)                   |
 | P2-18 | Clôture de la Phase 2 : E2E de la chaîne complète, rapport      | Tous les lots P2    | —         | SEQ | À faire                         |
@@ -562,13 +562,14 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 - **Objectif.** Exporter les listes (incidents, actions, risques, inspections) avec les filtres en cours.
 - **Dépendances.** P2-03, P2-07 (étendu aux autres listes dès leur livraison).
 - **Critères d'acceptation.**
-  - [ ] L'export contient exactement les lignes que l'utilisateur peut lister avec ces filtres : ni plus (périmètre), ni moins.
-  - [ ] Permission `…:export` distincte de la lecture ; chaque export est tracé (qui, quoi, filtres, nombre de lignes) (CC-3).
-  - [ ] Cellules commençant par `=`, `+`, `-` ou `@` neutralisées (test d'injection de formule).
-  - [ ] Volume maximal imposé par le serveur ; au-delà, refus explicite plutôt que troncature silencieuse.
-  - [ ] En-têtes de colonnes dans la langue de l'utilisateur ; dates avec fuseau explicite.
-  - [ ] Dépendance XLSX justifiée (licence, maintenance, poids).
-  - [ ] **CC-1, CC-2 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+  - [x] L'export contient exactement les lignes que l'utilisateur peut lister avec ces filtres : ni plus (périmètre), ni moins.
+  - [x] Permission `…:export` distincte de la lecture ; chaque export est tracé (qui, quoi, filtres, nombre de lignes) (CC-3).
+  - [x] Cellules commençant par `=`, `+`, `-` ou `@` neutralisées (test d'injection de formule).
+  - [x] Volume maximal imposé par le serveur ; au-delà, refus explicite plutôt que troncature silencieuse.
+  - [x] En-têtes de colonnes dans la langue de l'utilisateur ; dates avec fuseau explicite.
+  - [x] Dépendance XLSX justifiée (licence, maintenance, poids).
+  - [x] **CC-1, CC-2 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+- **Livré le 2026-12-05.** Une route par liste (`GET /<liste>/export`) qui réutilise la clause de la liste et son tri, restreinte aux sites où l'on détient `…:export` ; maximum de 5 000 lignes, refus `422` `export_too_large` au-delà ; CSV UTF-8 avec BOM et point-virgule ; XLSX écrit par le serveur et compressé par `fflate` (ADR 0009). La liste des inspections n'a pas de filtre de site : son export non plus. Les tenants existants ne reçoivent pas les permissions d'export : l'administrateur les ajoute au rôle. Règles : `docs/ROLES-PERMISSIONS.md`, § « Exports ».
 
 ### P2-16 — Exports PDF
 
