@@ -29,6 +29,7 @@ import {
   TextAreaField,
   TextField,
 } from '../../components/ui';
+import { PdfButton } from '../../components/PdfButton';
 import { RecordAttachments, type RecordFileSource } from '../../components/RecordAttachments';
 import { UnsavedChangesDialog } from '../../components/UnsavedChangesDialog';
 import { incidentPath, riskPath, ROUTES } from '../../app/navigation';
@@ -91,9 +92,14 @@ export default function CapaActionPage() {
       <PageHeader
         title={title}
         actions={
-          <Link to={ROUTES.capa} className={buttonClasses({ variant: 'secondary' })}>
-            {t('capa.back')}
-          </Link>
+          <>
+            {data ? (
+              <PdfButton path={`/capa/${data.id}`} historyKey={capaKeys.history(data.id)} />
+            ) : null}
+            <Link to={ROUTES.capa} className={buttonClasses({ variant: 'secondary' })}>
+              {t('capa.back')}
+            </Link>
+          </>
         }
       />
       <ListStates

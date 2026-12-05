@@ -433,6 +433,7 @@ describe('incident page', () => {
     expect(screen.getByText(/08:30/)).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: inc.submit })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: fr.pdf.label })).toBeInTheDocument();
   });
 
   it('opens a draft of its author as the declaration form', async () => {
@@ -443,6 +444,8 @@ describe('incident page', () => {
     renderApp(`/incidents/${INCIDENT_ID}`, { status: 'authenticated', identity: REPORTER });
     expect(await screen.findByLabelText(inc.fields.title)).toHaveValue('DÉMO Brouillon');
     expect(screen.getByRole('button', { name: inc.submit })).toBeInTheDocument();
+    // A draft is no record yet: nothing to print.
+    expect(screen.queryByRole('button', { name: fr.pdf.label })).not.toBeInTheDocument();
   });
 });
 

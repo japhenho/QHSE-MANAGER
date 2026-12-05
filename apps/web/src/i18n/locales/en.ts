@@ -2213,4 +2213,10 @@ export const en: Translation = {
     tooLarge:
       'The export would hold {{count}} rows, over the maximum of {{max}}: narrow the filters.',
   },
+  pdf: {
+    button: 'PDF',
+    label: 'Download the record as PDF',
+    busy: 'Preparing the PDF…',
+    done: 'File “{{name}}” saved.',
+  },
 };

@@ -21,6 +21,7 @@ import {
   TextAreaField,
   TextField,
 } from '../../components/ui';
+import { PdfButton } from '../../components/PdfButton';
 import { UnsavedChangesDialog } from '../../components/UnsavedChangesDialog';
 import { incidentPath, ROUTES } from '../../app/navigation';
 import { getCurrentLocale } from '../../i18n';
@@ -66,9 +67,17 @@ export default function InvestigationPage() {
       <PageHeader
         title={title}
         actions={
-          <Link to={ROUTES.investigations} className={buttonClasses({ variant: 'secondary' })}>
-            {t('investigations.back')}
-          </Link>
+          <>
+            {data ? (
+              <PdfButton
+                path={`/investigations/${data.id}`}
+                historyKey={investigationKeys.history(data.id)}
+              />
+            ) : null}
+            <Link to={ROUTES.investigations} className={buttonClasses({ variant: 'secondary' })}>
+              {t('investigations.back')}
+            </Link>
+          </>
         }
       />
       <ListStates

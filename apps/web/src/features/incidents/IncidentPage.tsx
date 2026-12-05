@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { buttonClasses, PageHeader } from '../../components/ui';
+import { PdfButton } from '../../components/PdfButton';
 import { ROUTES } from '../../app/navigation';
 import { getCurrentLocale } from '../../i18n';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
@@ -46,9 +47,14 @@ export default function IncidentPage() {
     <PageHeader
       title={title}
       actions={
-        <Link to={ROUTES.incidents} className={buttonClasses({ variant: 'secondary' })}>
-          {t('incidents.back')}
-        </Link>
+        <>
+          {data && data.status !== 'DRAFT' ? (
+            <PdfButton path={`/incidents/${data.id}`} historyKey={incidentKeys.history(data.id)} />
+          ) : null}
+          <Link to={ROUTES.incidents} className={buttonClasses({ variant: 'secondary' })}>
+            {t('incidents.back')}
+          </Link>
+        </>
       }
     />
   );

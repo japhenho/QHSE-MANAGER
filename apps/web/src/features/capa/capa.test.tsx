@@ -8,6 +8,7 @@ import {
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { translations } from '../../i18n/locales';
+import { browser } from '../../lib/browser';
 import { identityWith, jsonResponse, renderApp, scopedIdentity } from '../../test/render-app';
 
 const fr = translations.fr;
@@ -455,6 +456,66 @@ describe('action page', () => {
         reason: 'DÉMO Départ en congé',
       }),
     );
+  });
+});
+
+describe('printed record (P2-16)', () => {
+  const pdf = fr.pdf;
+  const pdfFile = () =>
+    new Response(new Uint8Array([0x25, 0x50, 0x44, 0x46]), {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': 'attachment; filename="action-ACT-0001.pdf"',
+      },
+    });
+
+  it('downloads the action as PDF in the interface language, then reads its history again', async () => {
+    let historyReads = 0;
+    const calls = stubApi({
+      [`GET /capa/${ID}`]: () => jsonResponse(action()),
+      [`GET /capa/${ID}/pdf`]: pdfFile,
+      [`GET /capa/${ID}/history`]: () => {
+        historyReads += 1;
+        return jsonResponse([]);
+      },
+    });
+    const saved = vi.spyOn(browser, 'save').mockImplementation(() => undefined);
+    const { user } = renderApp(`/capa/${ID}`, {
+      status: 'authenticated',
+      identity: OWNER_IDENTITY,
+    });
+
+    await user.click(await screen.findByRole('button', { name: pdf.label }));
+
+    await screen.findByText(pdf.done.replace('{{name}}', 'action-ACT-0001.pdf'));
+    expect(calls.find((call) => call.call === `GET /capa/${ID}/pdf`)?.search).toBe('?locale=fr');
+    expect(saved).toHaveBeenCalledTimes(1);
+    const [blob, name] = saved.mock.calls[0] ?? [];
+    expect(name).toBe('action-ACT-0001.pdf');
+    expect(new Uint8Array(await (blob as Blob).arrayBuffer())).toEqual(
+      new Uint8Array([0x25, 0x50, 0x44, 0x46]),
+    );
+    // The generation is in the history now: the card reads it again.
+    await waitFor(() => expect(historyReads).toBe(2));
+  });
+
+  it('says why the PDF was refused, in the interface language', async () => {
+    stubApi({
+      [`GET /capa/${ID}`]: () => jsonResponse(action()),
+      [`GET /capa/${ID}/pdf`]: () =>
+        jsonResponse({ code: 'NOT_FOUND', message: 'developer message' }, 404),
+    });
+    const saved = vi.spyOn(browser, 'save').mockImplementation(() => undefined);
+    const { user } = renderApp(`/capa/${ID}`, {
+      status: 'authenticated',
+      identity: OWNER_IDENTITY,
+    });
+
+    await user.click(await screen.findByRole('button', { name: pdf.label }));
+
+    expect(await screen.findByText(fr.errors.codes.NOT_FOUND)).toBeInTheDocument();
+    expect(screen.queryByText('developer message')).not.toBeInTheDocument();
+    expect(saved).not.toHaveBeenCalled();
   });
 });
 

@@ -2235,4 +2235,10 @@ export const fr = {
     tooLarge:
       'L’export contiendrait {{count}} lignes, au-delà du maximum de {{max}} : affinez les filtres.',
   },
+  pdf: {
+    button: 'PDF',
+    label: 'Télécharger la fiche en PDF',
+    busy: 'Préparation du PDF…',
+    done: 'Fichier « {{name}} » enregistré.',
+  },
 };
