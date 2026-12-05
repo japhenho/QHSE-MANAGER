@@ -347,3 +347,10 @@ Un risque nomme un **danger** d'une **activité** sur un **site** et ses **cons�
 - Au-delà de 5 000 lignes, `422` `export_too_large` (avec le nombre et le maximum) : le fichier n'est jamais tronqué ; il faut affiner les filtres.
 - Chaque export est tracé : `incident.exported`, `capa.exported`, `risk.exported`, `inspection.exported`, avec le format, la langue, les filtres et le nombre de lignes.
 - En-têtes et valeurs dans la langue demandée ; heures dans le fuseau du site avec le décalage ; cellules commençant par `=`, `+`, `-` ou `@` précédées d'une apostrophe.
+
+## Fiches PDF (lot P2-16, ADR 0010)
+
+- `GET /incidents/:id/pdf` et `GET /capa/:id/pdf` : permission de lecture du domaine (`incident:read`, `capa:read`) sur le site du dossier, comme la fiche ; `GET /investigations/:id/pdf` : comme la fiche d'enquête (périmètre ou équipe). Aucune permission nouvelle. Hors périmètre, autre tenant ou inconnu : `404`.
+- `locale=fr|en` (français par défaut) ; une autre valeur répond `400`.
+- Chaque génération est tracée : `incident.pdf_generated`, `investigation.pdf_generated`, `capa.pdf_generated`, avec la langue ; elle apparaît dans l'historique du dossier.
+- Le PDF porte le numéro, le statut à l'instant de la génération, la date (fuseau du site, décalage affiché) et l'auteur de la génération, et « DÉMO » sur chaque page pour un tenant de démonstration. Il ne mentionne ni certification ni garantie de conformité.

@@ -339,7 +339,7 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 | P2-13 | Moteur de KPI et dictionnaire en configuration                  | P2-12, P2-03        | D-11      | E   | Bloqué (D-11)                   |
 | P2-14 | Dashboard par rôle et périmètre                                 | P2-13, P2-07, P2-11 | D-11      | SEQ | Bloqué (D-11)                   |
 | P2-15 | Exports CSV et XLSX                                             | P2-03, P2-07        | —         | F   | Livré                           |
-| P2-16 | Exports PDF                                                     | P2-05, P2-07        | —         | F   | À faire                         |
+| P2-16 | Exports PDF                                                     | P2-05, P2-07        | —         | F   | Livré (2026-12-05)              |
 | P2-17 | Notifications d'affectation et d'échéance (**à confirmer**)     | P2-07               | D-03      | F   | Bloqué (D-03)                   |
 | P2-18 | Clôture de la Phase 2 : E2E de la chaîne complète, rapport      | Tous les lots P2    | —         | SEQ | À faire                         |
 
@@ -576,11 +576,12 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 - **Objectif.** Produire la fiche d'incident, le rapport d'enquête et la fiche d'action en PDF.
 - **Dépendances.** P2-05, P2-07.
 - **Critères d'acceptation.**
-  - [ ] Génération côté serveur, sans service externe ; fonctionne dans l'image Docker (testé dans le conteneur, pas seulement sur le poste de développement).
-  - [ ] Le PDF porte le numéro du dossier, la date et l'auteur de la génération, le statut du dossier à cet instant, et la mention « DÉMO » pour les données de démonstration.
-  - [ ] Aucune mention de certification ni de garantie de conformité.
-  - [ ] Contenu en FR ou EN selon l'utilisateur ; caractères accentués correctement rendus (test).
-  - [ ] Génération tracée (CC-3) ; **CC-1, CC-2 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+  - [x] Génération côté serveur, sans service externe ; fonctionne dans l'image Docker (testé dans le conteneur, pas seulement sur le poste de développement).
+  - [x] Le PDF porte le numéro du dossier, la date et l'auteur de la génération, le statut du dossier à cet instant, et la mention « DÉMO » pour les données de démonstration.
+  - [x] Aucune mention de certification ni de garantie de conformité.
+  - [x] Contenu en FR ou EN selon l'utilisateur ; caractères accentués correctement rendus (test).
+  - [x] Génération tracée (CC-3) ; **CC-1, CC-2 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+- **Livré le 2026-12-05.** Trois routes (`GET /incidents/:id/pdf`, `/investigations/:id/pdf`, `/capa/:id/pdf`) lues comme la fiche, sans permission nouvelle ; PDF écrit par PDFKit avec la police Barlow embarquée (ADR 0010) ; génération tracée `<domaine>.pdf_generated` et visible dans l'historique. Vérifié dans un conteneur `node:22-slim` sans police système ni réseau ; il n'existe pas encore d'image Docker de production de l'API, qui devra copier `apps/api/assets/`. Règles : `docs/ROLES-PERMISSIONS.md`, § « Fiches PDF ».
 
 ### P2-17 — Notifications d'affectation et d'échéance (à confirmer)
 

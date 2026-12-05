@@ -1,6 +1,6 @@
 # État d'avancement — QHSE MANAGER
 
-Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
+Mis à jour à chaque itération. Dernière mise à jour : 2026-12-05.
 
 ## Phase en cours
 
@@ -8,13 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
 
 ## Lot en cours
 
-**P2-16 — Exports PDF** (piste F) : fiche d'incident, rapport d'enquête, fiche d'action. Plan, à préciser au démarrage du lot :
-
-1. Choix de la bibliothèque PDF dans un ADR (licence, maintenance, poids, rendu des accents, polices embarquées) ; génération côté serveur sans service externe ni navigateur, vérifiée dans l'image Docker de l'API.
-2. Une route par document (`GET /incidents/:id/pdf`, `GET /investigations/:id/pdf`, `GET /capa/:id/pdf`) qui suit la visibilité de la fiche (même lecture que la route de détail) ; permission de lecture du domaine, sans permission nouvelle sauf besoin établi.
-3. Contenu : numéro du dossier, statut à l'instant de la génération, date (fuseau du site, décalage affiché) et auteur de la génération, mention « DÉMO » pour les données de démonstration ; aucune mention de certification ni de garantie de conformité.
-4. Langue demandée (FR/EN) ; test sur les caractères accentués (texte extrait du PDF produit) ; génération tracée (`<domaine>.pdf_generated`).
-5. CC-1, CC-2, périmètre, revue d'isolation et documents générés ; bouton « PDF » sur les trois fiches web.
+Aucun. P2-16 est livré ; aucun autre lot de la Phase 2 n'est débloqué (voir « Prochain lot »).
 
 ## Livré et vérifié
 
@@ -135,7 +129,25 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-04.
   - au-delà de 5 000 lignes, `422` `export_too_large` avec le nombre et le maximum, jamais de troncature ; chaque export tracé (`<domaine>.exported` : format, langue, filtres, nombre de lignes) ;
   - en-têtes et valeurs dans la langue demandée, heures dans le fuseau du site avec le décalage, cellules `=`, `+`, `-`, `@` neutralisées ; CSV UTF-8 avec BOM et point-virgule ; XLSX écrit par le serveur, texte en ligne (jamais de formule), compressé par `fflate` (MIT, sans dépendance) ;
   - boutons « Exporter la liste : CSV / Excel (XLSX) » sur les quatre listes web, avec les filtres en cours et la langue de l'interface ; fichier demandé avec le jeton en mémoire, refus au-delà du maximum expliqué. Règles : `docs/ROLES-PERMISSIONS.md`, § « Exports ».
-- Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0009, maquettes dans `docs/maquettes/`.
+- **P2-16** : fiches PDF (ADR 0010) :
+  - trois routes (`GET /incidents/:id/pdf`, `/investigations/:id/pdf`, `/capa/:id/pdf`, `locale=fr|en`) lues comme la fiche (permission de lecture sur le site, ou équipe d'enquête), sans permission nouvelle ; hors périmètre ou autre tenant = `404` ; 3 routes, 152 à la revue d'isolation ;
+  - PDF écrit par le serveur avec PDFKit (MIT) et la police Barlow embarquée (OFL) : titre, numéro, statut « au » moment de la génération, date dans le fuseau du site avec le décalage, auteur ; numéro, génération et page en pied de chaque page ; « DÉMO » en tête et sur chaque page pour un tenant de démonstration ; aucune mention de certification ni de garantie ;
+  - contenu : déclaration, qualification et enquête de l'incident ; équipe, chronologie, causes, conclusions et approbation de l'enquête ; action et suivi de la CAPA ; historique lu dans le journal d'audit ;
+  - génération tracée (`<domaine>.pdf_generated`, avec la langue), visible ensuite dans l'historique web et dans le PDF suivant ;
+  - bouton « PDF » dans l'en-tête des trois fiches web (pas sur un brouillon), dans la langue de l'interface. Règles : `docs/ROLES-PERMISSIONS.md`, § « Fiches PDF ».
+- Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-05, lot P2-16 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                                                                                                                                                                                                                                                                                        |
+| `pnpm test`                                                      | OK — shared 204, API 462 (dont moteur PDF 9), web 377                                                                                                                                                                                                                                                                                                                     |
+| `pnpm test:e2e`                                                  | OK — 568 (dont fiches PDF 8)                                                                                                                                                                                                                                                                                                                                              |
+| Migrations                                                       | Aucune nouvelle (22)                                                                                                                                                                                                                                                                                                                                                      |
+| Conteneur                                                        | OK — moteur compilé exécuté dans `node:22-slim` (Debian 12, aucune police système, `--network none`) : PDF FR et EN relus par PDF.js, accents « Égouttures », « œuvre », « Ŝ », guillemets français, statut, fuseau, auteur et « DÉMO » présents. Il n'existe pas encore d'image Docker de production de l'API                                                            |
+| Défaut trouvé pendant le lot                                     | Barlow n'a pas de glyphe « → » : les transitions de l'historique s'écrivent avec des mots, et un test vérifie que chaque libellé FR/EN est rendu                                                                                                                                                                                                                          |
+| Application lancée (`pnpm dev:api`, `pnpm dev:web`, Chromium)    | OK — tenant `demo:seed` neuf, téléphone 390 px sans défilement horizontal : le Responsable QHSE télécharge `incident-INC-0001.pdf` (« Statut : Soumis (au 06/12/2026 00:01 UTC+1) », auteur, mention « DÉMO » en tête et en pied), « PDF généré » apparaît aussitôt dans l'historique ; en anglais, `action-ACT-0001.pdf` sur 2 pages (« Status: Open », « Page 1 of 2 ») |
 
 Preuves du 2026-12-05, lot P2-15 (commandes lancées à la racine) :
 
@@ -332,4 +344,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P2-16** (exports PDF), piste F. Ensuite, aucun lot de la Phase 2 n'est débloqué : P2-12, P2-13 et P2-14 attendent D-11, P2-17 attend D-03, et P2-18 (clôture) les suit.
+Aucun lot de la Phase 2 n'est débloqué : P2-12, P2-13 et P2-14 attendent **D-11** (indicateurs), P2-17 attend **D-03** (notifications, hors liste du prompt maître), et P2-18 (clôture) les suit. Une réponse à D-11 ou D-03 est nécessaire pour continuer ; P1-09 (MFA) attend D-09.
