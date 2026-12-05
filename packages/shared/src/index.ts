@@ -19,3 +19,4 @@ export * from './risk-matrix';
 export * from './risk';
 export * from './checklist';
 export * from './inspection';
+export * from './export';

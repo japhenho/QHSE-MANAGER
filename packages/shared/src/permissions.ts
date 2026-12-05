@@ -26,6 +26,7 @@ export const PERMISSIONS = {
   INCIDENT_QUALIFY: 'incident:qualify',
   INCIDENT_CLOSE: 'incident:close',
   INCIDENT_REOPEN: 'incident:reopen',
+  INCIDENT_EXPORT: 'incident:export',
   INVESTIGATION_MANAGE: 'investigation:manage',
   INVESTIGATION_APPROVE: 'investigation:approve',
   CAPA_READ: 'capa:read',
@@ -33,16 +34,19 @@ export const PERMISSIONS = {
   CAPA_VERIFY: 'capa:verify',
   CAPA_CLOSE: 'capa:close',
   CAPA_REOPEN: 'capa:reopen',
+  CAPA_EXPORT: 'capa:export',
   RISK_MATRIX_READ: 'risk-matrix:read',
   RISK_MATRIX_MANAGE: 'risk-matrix:manage',
   RISK_READ: 'risk:read',
   RISK_MANAGE: 'risk:manage',
   RISK_VALIDATE: 'risk:validate',
+  RISK_EXPORT: 'risk:export',
   CHECKLIST_READ: 'checklist:read',
   CHECKLIST_MANAGE: 'checklist:manage',
   INSPECTION_READ: 'inspection:read',
   INSPECTION_MANAGE: 'inspection:manage',
   INSPECTION_PERFORM: 'inspection:perform',
+  INSPECTION_EXPORT: 'inspection:export',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -91,6 +95,7 @@ export const PERMISSION_GROUPS: readonly {
       PERMISSIONS.INCIDENT_QUALIFY,
       PERMISSIONS.INCIDENT_CLOSE,
       PERMISSIONS.INCIDENT_REOPEN,
+      PERMISSIONS.INCIDENT_EXPORT,
     ],
   },
   {
@@ -105,6 +110,7 @@ export const PERMISSION_GROUPS: readonly {
       PERMISSIONS.CAPA_VERIFY,
       PERMISSIONS.CAPA_CLOSE,
       PERMISSIONS.CAPA_REOPEN,
+      PERMISSIONS.CAPA_EXPORT,
     ],
   },
   {
@@ -113,7 +119,12 @@ export const PERMISSION_GROUPS: readonly {
   },
   {
     resource: 'risk',
-    permissions: [PERMISSIONS.RISK_READ, PERMISSIONS.RISK_MANAGE, PERMISSIONS.RISK_VALIDATE],
+    permissions: [
+      PERMISSIONS.RISK_READ,
+      PERMISSIONS.RISK_MANAGE,
+      PERMISSIONS.RISK_VALIDATE,
+      PERMISSIONS.RISK_EXPORT,
+    ],
   },
   {
     resource: 'checklist',
@@ -125,6 +136,7 @@ export const PERMISSION_GROUPS: readonly {
       PERMISSIONS.INSPECTION_READ,
       PERMISSIONS.INSPECTION_MANAGE,
       PERMISSIONS.INSPECTION_PERFORM,
+      PERMISSIONS.INSPECTION_EXPORT,
     ],
   },
 ];
@@ -157,7 +169,7 @@ export const REFERENCE_ROLES: readonly {
     key: 'qhse-manager',
     name: 'Responsable QHSE',
     description:
-      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists ; planifie, réalise et clôture les inspections.',
+      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists ; planifie, réalise et clôture les inspections ; exporte les listes d’incidents, d’actions, de risques et d’inspections.',
     isSystem: false,
     permissions: [
       PERMISSIONS.ROLE_READ,
@@ -171,22 +183,26 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.INCIDENT_REPORT,
       PERMISSIONS.INCIDENT_QUALIFY,
       PERMISSIONS.INCIDENT_CLOSE,
+      PERMISSIONS.INCIDENT_EXPORT,
       PERMISSIONS.INVESTIGATION_MANAGE,
       PERMISSIONS.INVESTIGATION_APPROVE,
       PERMISSIONS.CAPA_READ,
       PERMISSIONS.CAPA_MANAGE,
       PERMISSIONS.CAPA_VERIFY,
       PERMISSIONS.CAPA_CLOSE,
+      PERMISSIONS.CAPA_EXPORT,
       PERMISSIONS.RISK_MATRIX_READ,
       PERMISSIONS.RISK_MATRIX_MANAGE,
       PERMISSIONS.RISK_READ,
       PERMISSIONS.RISK_MANAGE,
       PERMISSIONS.RISK_VALIDATE,
+      PERMISSIONS.RISK_EXPORT,
       PERMISSIONS.CHECKLIST_READ,
       PERMISSIONS.CHECKLIST_MANAGE,
       PERMISSIONS.INSPECTION_READ,
       PERMISSIONS.INSPECTION_MANAGE,
       PERMISSIONS.INSPECTION_PERFORM,
+      PERMISSIONS.INSPECTION_EXPORT,
     ],
   },
   {
