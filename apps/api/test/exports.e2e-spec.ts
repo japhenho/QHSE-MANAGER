@@ -306,7 +306,11 @@ describe('Exports (lot P2-15)', () => {
 
   it('names the file after the list, the day and the format', async () => {
     const capa = LISTS[1] as ListSpec;
-    const csv = await get(qhseA, exportUrl(capa, { format: 'csv', locale: 'en' })).expect(200);
+    const csv = await get(qhseA, exportUrl(capa, { format: 'csv', locale: 'en' }))
+      .set('Origin', 'http://localhost:5173')
+      .expect(200);
+    // The web application, on another origin, must be allowed to read the name.
+    expect(csv.headers['access-control-expose-headers']).toContain('Content-Disposition');
     expect(csv.headers['content-type']).toBe('text/csv; charset=utf-8');
     expect(csv.headers['content-disposition']).toMatch(
       /^attachment; filename="actions-\d{4}-\d{2}-\d{2}\.csv"$/,
