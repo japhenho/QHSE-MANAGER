@@ -316,6 +316,8 @@ export interface QualificationView {
   withdrawalReason: string | null;
   /** The latest proof; earlier ones stay traced. */
   proof: QualificationProofView | null;
+  /** The training session that delivered it, if any (lot P3-03). */
+  trainingSessionId: string | null;
   version: number;
   createdAt: string;
   createdBy: QualificationUser;

@@ -26,3 +26,4 @@ export * from './kpi';
 export * from './dashboard';
 export * from './people';
 export * from './qualifications';
+export * from './trainings';

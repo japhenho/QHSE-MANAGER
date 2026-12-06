@@ -8,7 +8,16 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-06.
 
 ## Lot en cours
 
-Aucun : P3-02 livré, P3-03 à planifier (voir « Prochain lot »).
+**P3-03 — Formations** (piste A), après P3-02.
+
+Plan :
+
+1. **Contrat partagé** (`packages/shared/src/trainings.ts`) : permissions `training:read`, `training:manage`, `training:validate` (périmètre du site de la session), `training-course:manage` (tout le tenant) ; schémas zod (formation du catalogue, session, participant, présence et résultat, transitions) ; statuts de session `PLANNED` → `VALIDATED` ou `CANCELLED` (motif) ; fonction pure `trainingSessionBlockers` (session non terminée au jour du site, participant sans présence, présent sans résultat, aucun participant).
+2. **Base** : `training_courses` (code immuable, libellés FR/EN, type d'habilitation délivré facultatif, validité en mois facultative sinon celle du type, archivage), `training_sessions` (numéro `FOR-0001` tiré par le serveur, formation, site, dates de début et de fin au calendrier du site, formateur en texte, statut, validation et annulation tracées), `training_participants` (intervenant du site de la session, présence `PRESENT`/`ABSENT`, résultat `PASSED`/`FAILED`, retrait logique tant que la session est planifiée) ; `qualifications.training_session_id` : l'habilitation délivrée référence la session. RLS, contrôles, déclencheurs : session validée ou annulée figée, participants figés avec elle, rien ne se supprime.
+3. **API** (module `src/trainings`) : catalogue (`GET/POST/PATCH /training-courses`, archivage, restauration ; liste vide pour qui n'a aucun droit) ; sessions (liste filtrée par statut et site, options de création, création, détail avec les intervenants proposables, modification tant que planifiée, transitions `validate` / `cancel`) ; participants (ajout, présence et résultat avec `version`, retrait) ; attestation PDF d'un participant reçu d'une session validée. La validation crée, dans la même unité de travail, l'habilitation de chaque présent reçu par une méthode publique de `QualificationsService` (obtention = dernier jour de la session) ; un absent ou un échec ne reçoit rien. Intervenants et types d'habilitation lus par les services publics de leur module (`FOREIGN_TABLES`). Audit `training_course.*`, `training_session.*`.
+4. **Tests e2e** : CC-1, CC-2, périmètre, validation (habilitations créées pour les seuls reçus, avec la référence de la session), immuabilité (déclencheurs), attestation, revue d'isolation.
+5. **Web** : page « Formations » (catalogue), liste et fiche des sessions (participants, présences, résultats, validation, annulation, attestation) ; mention de la session sur l'habilitation délivrée ; FR/EN ; tests.
+6. **Seed DÉMO**, docs, contrôles complets, commits, push, rapport.
 
 ## Livré et vérifié
 
