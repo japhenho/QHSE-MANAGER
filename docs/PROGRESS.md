@@ -8,12 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-06.
 
 ## Lot en cours
 
-**P3-01 — Registre des intervenants** (séquentiel), hypothèse provisoire de D-14 (identité professionnelle seulement). Plan :
-
-1. Shared : permissions `people:read` et `people:manage` (périmètre site), schémas de création, modification et liste, vue d'un intervenant.
-2. API : table `people` (numéro `PER-0001`, nom, prénom, matricule facultatif unique dans le tenant, employeur, site, compte lié facultatif unique), RLS ; module `people` (liste filtrée par périmètre, détail, création, modification avec version, archivage et restauration audités) ; tests CC-1, CC-2, périmètre, doublons, lien de compte.
-3. Web : liste et fiche FR/EN, formulaire avec avertissement de perte de saisie.
-4. Seed « DÉMO », documentation, revue d'isolation, contrôles, navigateur.
+**P3-02 — Habilitations et aptitudes** (séquentiel), hypothèses provisoires de D-14 (statut d'aptitude seul, sans détail médical) et de D-15. Plan détaillé à écrire au démarrage du lot.
 
 ## Livré et vérifié
 
@@ -155,6 +150,14 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-06.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P3-01** : registre des intervenants (hypothèse provisoire de D-14 : identité professionnelle seulement) :
+  - table `people` : numéro `PER-0001` attribué par le serveur, nom, prénom, matricule facultatif (majuscules, unique dans le tenant), site d'affectation, employeur (entreprise du tenant), compte lié facultatif ; RLS ; jamais de suppression, numéro et auteur immuables (déclencheur) ;
+  - permissions `people:read` et `people:manage`, limitées au site de l'intervenant (`404` hors périmètre, `403` `outside_scope` s'il est vu sans être géré ; un déplacement exige la gestion des deux sites) ; données au Responsable QHSE et au chef de site « DÉMO » ;
+  - employeur : entreprise active propriétaire d'un site géré (toute entreprise active pour un gestionnaire de tout le tenant) ; options du formulaire par `GET /people/options` ;
+  - compte lié : lier ou délier exige `user:read` sur tout le tenant ; un compte d'un seul intervenant de son tenant (`account_linked`, clé composite) ; le lien n'ouvre aucun droit (testé) ; l'adresse n'est montrée qu'aux lecteurs des utilisateurs, jamais écrite dans l'audit ;
+  - archivage et restauration audités (`ACTIVE` ↔ `ARCHIVED`), lecture seule une fois archivé, pas de restauration sur un site archivé ;
+  - écrans FR/EN « Intervenants » (recherche, filtre actifs / archivés / tous) et fiche (création et modification, avertissement de perte de saisie, conflit de version avec rechargement, archivage confirmé) ;
+  - seed « DÉMO » : cinq intervenants fictifs sur les trois sites, dont le chef de site de S1 avec son compte lié ; 7 routes, 172 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Registre des intervenants ».
 - **P2-18** : clôture de la Phase 2 (`docs/rapports/RAPPORT-PHASE-2.md`) :
   - scénario de sortie `phase2-exit.e2e-spec.ts` : incident → enquête approuvée → action critique créée depuis l'incident → preuve → vérification par une autre personne → clôture de l'action → clôture de l'incident, par la vraie connexion et les vraies routes ;
   - à chaque étape, un rôle insuffisant est refusé avec son code stable, puis l'événement d'audit est relu en base (acteur, heure serveur, statuts, motif) ; les historiques affichés contiennent les mêmes transitions ;
@@ -422,4 +425,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P3-02** (habilitations et aptitudes), après P3-01. En parallèle possible : P3-04 (JSA/JHA), qui ne dépend que de la Phase 2.
+**P3-03** (formations), après P3-02. En parallèle possible : P3-04 (JSA/JHA), qui ne dépend que de la Phase 2, et P3-11 (EPI), qui ne dépend que de P3-01.

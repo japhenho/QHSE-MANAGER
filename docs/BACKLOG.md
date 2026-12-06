@@ -626,7 +626,7 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 
 | ID    | Titre                                                                 | Dépend de        | Décisions  | //  | Statut  |
 | ----- | --------------------------------------------------------------------- | ---------------- | ---------- | --- | ------- |
-| P3-01 | Registre des intervenants                                             | Phase 2 validée  | D-14       | SEQ | À faire |
+| P3-01 | Registre des intervenants                                             | Phase 2 validée  | D-14       | SEQ | Livré   |
 | P3-02 | Habilitations et aptitudes : référentiel, attributions, échéances     | P3-01            | D-14, D-15 | SEQ | À faire |
 | P3-03 | Formations : sessions, présences, attestations                        | P3-02            | —          | A   | À faire |
 | P3-04 | Analyses de tâche JSA/JHA                                             | Phase 2 validée  | D-15       | B   | À faire |
@@ -658,11 +658,11 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 - **Dépendances.** Phase 2 validée. Décision : D-14 (données personnelles et d'aptitude).
 - **Contenu.** Table `people` (numéro métier, nom, prénom, matricule facultatif, employeur = entreprise du tenant, site d'affectation, compte utilisateur lié facultatif, archivage logique) ; endpoints liste, détail, création, modification, archivage, restauration ; écrans liste et fiche. Aucune donnée médicale, aucune pièce d'identité.
 - **Critères d'acceptation.**
-  - [ ] Un intervenant appartient à un site ; ses droits de lecture et de gestion suivent le périmètre du site (permissions `people:read`, `people:manage`).
-  - [ ] Un compte ne se lie qu'à un intervenant de son tenant, et à un seul ; le lien n'ouvre aucun droit.
-  - [ ] Doublon de matricule refusé dans le tenant ; archivage et restauration audités, jamais de suppression.
-  - [ ] Seed « DÉMO » : intervenants fictifs (noms « DÉMO »).
-  - [ ] **CC-1, CC-2 et test de périmètre** pour chaque endpoint ; CC-3 à CC-7.
+  - [x] Un intervenant appartient à un site ; ses droits de lecture et de gestion suivent le périmètre du site (permissions `people:read`, `people:manage`).
+  - [x] Un compte ne se lie qu'à un intervenant de son tenant, et à un seul ; le lien n'ouvre aucun droit.
+  - [x] Doublon de matricule refusé dans le tenant ; archivage et restauration audités, jamais de suppression.
+  - [x] Seed « DÉMO » : intervenants fictifs (noms « DÉMO »).
+  - [x] **CC-1, CC-2 et test de périmètre** pour chaque endpoint ; CC-3 à CC-7.
 
 ### P3-02 — Habilitations et aptitudes
 
