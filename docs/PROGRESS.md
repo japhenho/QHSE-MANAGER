@@ -8,15 +8,15 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-06.
 
 ## Lot en cours
 
-**P3-03 — Formations** (piste A), après P3-02.
+**P3-04 — Analyses de tâche JSA/JHA** (piste B), après P3-03. Hypothèse provisoire de D-15 : aucun contenu de référence livré hors du seed « DÉMO ».
 
 Plan :
 
-1. **Contrat partagé** (`packages/shared/src/trainings.ts`) : permissions `training:read`, `training:manage`, `training:validate` (périmètre du site de la session), `training-course:manage` (tout le tenant) ; schémas zod (formation du catalogue, session, participant, présence et résultat, transitions) ; statuts de session `PLANNED` → `VALIDATED` ou `CANCELLED` (motif) ; fonction pure `trainingSessionBlockers` (session non terminée au jour du site, participant sans présence, présent sans résultat, aucun participant).
-2. **Base** : `training_courses` (code immuable, libellés FR/EN, type d'habilitation délivré facultatif, validité en mois facultative sinon celle du type, archivage), `training_sessions` (numéro `FOR-0001` tiré par le serveur, formation, site, dates de début et de fin au calendrier du site, formateur en texte, statut, validation et annulation tracées), `training_participants` (intervenant du site de la session, présence `PRESENT`/`ABSENT`, résultat `PASSED`/`FAILED`, retrait logique tant que la session est planifiée) ; `qualifications.training_session_id` : l'habilitation délivrée référence la session. RLS, contrôles, déclencheurs : session validée ou annulée figée, participants figés avec elle, rien ne se supprime.
-3. **API** (module `src/trainings`) : catalogue (`GET/POST/PATCH /training-courses`, archivage, restauration ; liste vide pour qui n'a aucun droit) ; sessions (liste filtrée par statut et site, options de création, création, détail avec les intervenants proposables, modification tant que planifiée, transitions `validate` / `cancel`) ; participants (ajout, présence et résultat avec `version`, retrait) ; attestation PDF d'un participant reçu d'une session validée. La validation crée, dans la même unité de travail, l'habilitation de chaque présent reçu par une méthode publique de `QualificationsService` (obtention = dernier jour de la session) ; un absent ou un échec ne reçoit rien. Intervenants et types d'habilitation lus par les services publics de leur module (`FOREIGN_TABLES`). Audit `training_course.*`, `training_session.*`.
-4. **Tests e2e** : CC-1, CC-2, périmètre, validation (habilitations créées pour les seuls reçus, avec la référence de la session), immuabilité (déclencheurs), attestation, revue d'isolation.
-5. **Web** : page « Formations » (catalogue), liste et fiche des sessions (participants, présences, résultats, validation, annulation, attestation) ; mention de la session sur l'habilitation délivrée ; FR/EN ; tests.
+1. **Contrat partagé** (`packages/shared/src/task-analyses.ts`) : permissions `task-analysis:read`, `task-analysis:manage`, `task-analysis:validate` (périmètre du site) ; schémas zod (analyse : site, tâche, équipe ; contenu JSON validé : étapes ordonnées, dangers, mesures, rangs probabilité × gravité avant et après mesures, justification) ; statuts `DRAFT` → `SUBMITTED` → `VALIDATED` → `RETIRED` (retour en brouillon et retrait motivés) ; fonction pure `taskAnalysisBlockers` (étape sans danger, danger sans mesure, rang manquant, risque résiduel au-dessus du seuil sans justification) ; niveaux calculés avec la matrice (`riskLevelOf`).
+2. **Base** : `task_analyses` (numéro `JSA-0001` tiré par le serveur, site, tâche, équipe en texte, contenu JSON, version de matrice figée à la soumission, auteur, validation tracée, source de copie facultative) ; RLS ; déclencheurs : validée ou retirée figée, validation par une autre personne que l'auteur, manques refaits en base, rien ne se supprime.
+3. **API** (module `src/task-analyses`) : liste filtrée, options (sites, matrice applicable), création (vierge ou copie d'une analyse validée), détail, modification du brouillon avec `version`, transitions ; matrice lue par la méthode publique du module `risks`, jamais ses tables. Audit `task_analysis.*`.
+4. **Tests e2e** : CC-1, CC-2, périmètre, manques, séparation des tâches, immuabilité (déclencheurs), copie, revue d'isolation.
+5. **Web** : liste, fiche avec éditeur d'étapes, dangers et mesures, niveaux affichés avec leur libellé, manques, transitions, copie ; FR/EN ; tests.
 6. **Seed DÉMO**, docs, contrôles complets, commits, push, rapport.
 
 ## Livré et vérifié
@@ -198,6 +198,16 @@ Plan :
   - `GET /kpi/records` et page « Enregistrements comptés » : enregistrements d'un numérateur ou d'un dénominateur, listés seulement sur les sites où l'on lit aussi le domaine, les autres comptés sans être montrés ;
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-06, lot P3-03 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                          |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                |
+| `pnpm test`                                                      | OK — shared 248 (dont formations 6), API 471, web 428 (dont formations 8)         |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 635 (dont formations 9, seed DÉMO des formations 1)                          |
+| Migrations                                                       | 1 nouvelle (27 au total), sans suppression d'index (garde)                        |
+| Application lancée dans un navigateur                            | **Non faite** pour ce lot : écrans vérifiés par les tests de composants seulement |
 
 Preuves du 2026-12-06, lot P3-02 (commandes lancées à la racine) :
 
@@ -470,4 +480,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P3-03** (formations : sessions, présences, attestations, délivrance de l'habilitation), après P3-02. En parallèle possible : P3-04 (JSA/JHA), qui ne dépend que de la Phase 2, et P3-11 (EPI), qui ne dépend que de P3-01.
+**P3-04** (JSA/JHA), en cours. Ensuite P3-11 (EPI, ne dépend que de P3-01), puis P3-05 (types de permis, après P3-02 et P3-04).
