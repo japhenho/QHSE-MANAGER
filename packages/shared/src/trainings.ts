@@ -31,6 +31,8 @@ export type TrainingAttendance = (typeof TRAINING_ATTENDANCES)[number];
 export const TRAINING_RESULTS = ['PASSED', 'FAILED'] as const;
 export type TrainingResult = (typeof TRAINING_RESULTS)[number];
 
+/** Number of a session: `FOR-0001`, drawn by the server. */
+export const TRAINING_SESSION_NUMBER_DEFAULTS = { prefix: 'FOR', padding: 4 } as const;
 export const TRAINER_MAX_LENGTH = 200;
 export const TRAINING_REASON_MAX_LENGTH = 2000;
 /** Courses listed at most; a tenant keeps a short catalogue. */
@@ -278,8 +280,8 @@ export interface TrainingParticipantView {
   /** The qualification delivered at validation, if any. */
   qualificationId: string | null;
   version: number;
-  /** A certificate is issued to a participant who passed a validated session. */
-  canDownloadCertificate: boolean;
+  /** An attestation is issued to a participant who passed a validated session. */
+  canDownloadAttestation: boolean;
 }
 
 /** A person of the site who may still be registered. */
@@ -324,12 +326,13 @@ export const TRAINING_ERROR_REASONS = [
   'person_archived',
   'participant_taken',
   'participants_full',
+  'invalid_period',
   'not_ended',
   'no_participant',
   'attendance_missing',
   'result_missing',
   'participant_archived',
-  'not_certified',
+  'not_attested',
   'outside_scope',
   'transition_not_allowed',
   'transition_forbidden',
