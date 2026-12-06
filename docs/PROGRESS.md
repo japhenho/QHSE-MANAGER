@@ -8,7 +8,13 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-06.
 
 ## Lot en cours
 
-Aucun. P2-12 est livré ; le prochain lot est **P2-13** (moteur de KPI), voir « Prochain lot ».
+**P2-13 — Moteur de KPI et dictionnaire en configuration** (piste E), débloqué par P2-12 et P2-03 ; D-11 : définitions « DÉMO — à valider », facteur choisi par chaque tenant sans défaut implicite. Plan :
+
+1. Shared : contenu d'une définition (libellés FR/EN, indicateur avancé ou retardé, formule `COUNT` / `RATE` / `PERCENTAGE`, numérateur et dénominateur pris parmi des mesures — incidents filtrés par codes de type et de gravité du tenant, actions dues dans la période (option « réalisées à temps »), inspections planifiées (option « réalisées »), heures travaillées par population —, facteur sans valeur par défaut, unité, décimales) ; calcul pur (`computeKpi`) et choix de la version en vigueur (`applicableVersion`) ; raisons « non calculable » ; permissions `kpi:read` (limitable au site) et `kpi:manage`.
+2. Migration : `kpi_definitions` (code unique par tenant, archivage logique) et `kpi_definition_versions` (numéro, mois d'entrée en vigueur, contenu JSON ; immuables, entrée en vigueur jamais antérieure à la précédente) ; RLS ; déclencheurs.
+3. API : chaque domaine fournit sa mesure par son service public (incidents, CAPA, inspections, heures) ; le module KPI ne lit aucune table d'un autre domaine. Définitions (liste, fiche, création, nouvelle version, archivage, restauration) et résultats par période et périmètre : version utilisée, période, sites, numérateur, dénominateur ; heures manquantes ou nulles = « non calculable » avec sa raison, jamais 0.
+4. Tests : jeux de données calculés à la main, facteur 200 000 / 1 000 000, version d'une période passée, périmètre, CC-1, CC-2.
+5. Web : écran « Indicateurs » (résultats par période et site, définitions et versions, formulaire), FR/EN ; seed « DÉMO » ; `docs/KPI.md`.
 
 ## Livré et vérifié
 

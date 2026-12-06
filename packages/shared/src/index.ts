@@ -22,3 +22,4 @@ export * from './inspection';
 export * from './export';
 export * from './pdf';
 export * from './worked-hours';
+export * from './kpi';
