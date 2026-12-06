@@ -968,6 +968,7 @@ Contraintes, index uniques et déclencheurs :
 - `risk_matrices_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `risk_matrices_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `risk_matrices_pkey` : `PRIMARY KEY (id)`
+- `risk_matrices_place_key` : `CREATE UNIQUE INDEX risk_matrices_place_key ON public.risk_matrices USING btree (tenant_id, site_id) NULLS NOT DISTINCT`
 - déclencheur `risk_matrices_guard` → `risk_matrices_guard()`
 
 ### `risk_matrix_versions`

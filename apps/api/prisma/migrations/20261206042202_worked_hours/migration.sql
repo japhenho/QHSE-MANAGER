@@ -1,15 +1,6 @@
 -- CreateEnum
 CREATE TYPE "worked_hours_category" AS ENUM ('OWN_STAFF', 'CONTRACTORS');
 
--- DropIndex
-DROP INDEX "checklist_templates_site_idx";
-
--- DropIndex
-DROP INDEX "risk_assessments_matrix_version_idx";
-
--- DropIndex
-DROP INDEX "risk_matrices_place_key";
-
 -- CreateTable
 CREATE TABLE "worked_hours" (
     "id" UUID NOT NULL,
