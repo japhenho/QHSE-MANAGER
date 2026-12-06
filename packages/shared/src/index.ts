@@ -21,3 +21,4 @@ export * from './checklist';
 export * from './inspection';
 export * from './export';
 export * from './pdf';
+export * from './worked-hours';

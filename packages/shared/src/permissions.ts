@@ -47,6 +47,9 @@ export const PERMISSIONS = {
   INSPECTION_MANAGE: 'inspection:manage',
   INSPECTION_PERFORM: 'inspection:perform',
   INSPECTION_EXPORT: 'inspection:export',
+  WORKED_HOURS_READ: 'worked-hours:read',
+  WORKED_HOURS_MANAGE: 'worked-hours:manage',
+  WORKED_HOURS_VALIDATE: 'worked-hours:validate',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -139,6 +142,14 @@ export const PERMISSION_GROUPS: readonly {
       PERMISSIONS.INSPECTION_EXPORT,
     ],
   },
+  {
+    resource: 'worked-hours',
+    permissions: [
+      PERMISSIONS.WORKED_HOURS_READ,
+      PERMISSIONS.WORKED_HOURS_MANAGE,
+      PERMISSIONS.WORKED_HOURS_VALIDATE,
+    ],
+  },
 ];
 
 /** Stable keys of the roles installed with every tenant. */
@@ -169,7 +180,7 @@ export const REFERENCE_ROLES: readonly {
     key: 'qhse-manager',
     name: 'Responsable QHSE',
     description:
-      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists ; planifie, réalise et clôture les inspections ; exporte les listes d’incidents, d’actions, de risques et d’inspections.',
+      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists ; planifie, réalise et clôture les inspections ; exporte les listes d’incidents, d’actions, de risques et d’inspections ; saisit, importe et valide les heures travaillées.',
     isSystem: false,
     permissions: [
       PERMISSIONS.ROLE_READ,
@@ -203,6 +214,9 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.INSPECTION_MANAGE,
       PERMISSIONS.INSPECTION_PERFORM,
       PERMISSIONS.INSPECTION_EXPORT,
+      PERMISSIONS.WORKED_HOURS_READ,
+      PERMISSIONS.WORKED_HOURS_MANAGE,
+      PERMISSIONS.WORKED_HOURS_VALIDATE,
     ],
   },
   {
