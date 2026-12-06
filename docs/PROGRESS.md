@@ -8,7 +8,12 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-06.
 
 ## Lot en cours
 
-Aucun : P2-13 livré le 2026-12-06. Prochain lot : P2-14 (voir « Prochain lot »).
+**P2-14 — Dashboard par rôle et périmètre** (séquentiel), débloqué par P2-13, P2-07 et P2-11. Plan :
+
+1. Shared : résultat d'indicateur mois par mois (`months`, chaque mois avec la version alors en vigueur) ; contrat de `GET /dashboard` (période, site, widgets présents selon les permissions) et de `GET /kpi/records` (enregistrements sous-jacents d'un numérateur ou d'un dénominateur) ; filtre `siteId` de la liste des inspections.
+2. API : mesures des domaines groupées par mois (une requête par version utilisée) ; `GET /kpi/records` restreint aux sites où l'on peut aussi lire le domaine (le reste est compté, jamais montré) ; module `dashboard` : indicateurs (`kpi:read`), incidents soumis à traiter (`incident:read`), actions en retard et les miennes (`capa:read`), inspections en retard et les miennes (`inspection:read`), chacun calculé seulement si la permission est détenue quelque part, par les listes publiques des domaines ; sites du filtre = union des périmètres des widgets ; site hors périmètre = `404`.
+3. Tests : widget absent et non calculé sans la permission (espion), périmètre, CC-1, CC-2, mois par mois calculés à la main.
+4. Web : tableau de bord à l'accueil (filtres période et site, cartes d'indicateur avec définition, tendance mensuelle en SVG chargée à la demande, sans dépendance de graphiques, « non calculable » jamais dessiné comme zéro), listes d'attention menant aux listes filtrées (filtres lus dans l'URL), page des enregistrements sous-jacents ; poids et requêtes mesurés.
 
 ## Livré et vérifié
 
