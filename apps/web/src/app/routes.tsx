@@ -286,6 +286,32 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.KPI_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.kpi,
+                    ...lazyPage(() => import('../features/kpi/KpiPage')),
+                  },
+                  {
+                    path: ROUTES.kpiDefinitions,
+                    ...lazyPage(() => import('../features/kpi/KpiDefinitionsPage')),
+                  },
+                  {
+                    path: ROUTES.kpiDefinition,
+                    ...lazyPage(() => import('../features/kpi/KpiDefinitionPage')),
+                  },
+                ],
+              },
+              {
+                element: <RequirePermission permission={PERMISSIONS.KPI_MANAGE} />,
+                children: [
+                  {
+                    path: ROUTES.kpiDefinitionNew,
+                    ...lazyPage(() => import('../features/kpi/KpiDefinitionNewPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.WORKED_HOURS_READ} anyScope />,
                 children: [
                   {

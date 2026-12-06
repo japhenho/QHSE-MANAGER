@@ -30,6 +30,7 @@ import {
 } from '../../components/ui';
 import { getCurrentLocale } from '../../i18n';
 import { IdempotencyKeys } from '../../lib/api';
+import { monthLabel } from '../../lib/period';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { useUnsavedChangesWarning } from '../../lib/hooks/useUnsavedChangesWarning';
 import { ListStates } from '../access/ListStates';
@@ -70,16 +71,6 @@ function statusOf(month: WorkedHoursPeriodView): MonthStatus {
   if (month.validated) return 'validated';
   if (month.entries.length === WORKED_HOURS_CATEGORIES.length) return 'complete';
   return month.entries.length > 0 ? 'partial' : 'empty';
-}
-
-/** "janvier 2026" / "January 2026". */
-export function monthLabel(period: string, locale: string): string {
-  const [year, month] = period.split('-').map(Number);
-  return new Intl.DateTimeFormat(locale, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(year ?? 2000, (month ?? 1) - 1, 1)));
 }
 
 /**

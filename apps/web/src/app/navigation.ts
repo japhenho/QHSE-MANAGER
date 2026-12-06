@@ -5,6 +5,7 @@ import {
   BookIcon,
   BuildingIcon,
   ClipboardCheckIcon,
+  ChartIcon,
   ClockIcon,
   GridIcon,
   TargetIcon,
@@ -75,6 +76,10 @@ export const ROUTES = {
   inspections: '/inspections',
   inspection: '/inspections/:id',
   workedHours: '/worked-hours',
+  kpi: '/kpi',
+  kpiDefinitions: '/kpi/definitions',
+  kpiDefinitionNew: '/kpi/definitions/new',
+  kpiDefinition: '/kpi/definitions/:id',
   incidentClassification: '/incident-classification',
   incidentClassificationNew: '/incident-classification/new',
   incidentClassificationValue: '/incident-classification/:id',
@@ -151,6 +156,11 @@ export function checklistPath(id: string): string {
 /** Path of a version of a checklist template. */
 export function checklistVersionPath(checklistId: string, versionId: string): string {
   return ROUTES.checklistVersion.replace(':id', checklistId).replace(':versionId', versionId);
+}
+
+/** Path of an indicator's definition page. */
+export function kpiDefinitionPath(id: string): string {
+  return ROUTES.kpiDefinition.replace(':id', id);
 }
 
 /** Path of one inspection's page. */
@@ -297,6 +307,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.workedHours',
     icon: ClockIcon,
     permission: PERMISSIONS.WORKED_HOURS_READ,
+    anyScope: true,
+  },
+  {
+    id: 'kpi',
+    path: ROUTES.kpi,
+    labelKey: 'nav.kpi',
+    icon: ChartIcon,
+    permission: PERMISSIONS.KPI_READ,
     anyScope: true,
   },
   {

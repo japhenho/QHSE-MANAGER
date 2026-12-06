@@ -45,6 +45,8 @@ export const PERMISSION_LABELS = {
   'inspection:manage': 'access.permissions.inspection_manage',
   'inspection:perform': 'access.permissions.inspection_perform',
   'inspection:export': 'access.permissions.inspection_export',
+  'kpi:read': 'access.permissions.kpi_read',
+  'kpi:manage': 'access.permissions.kpi_manage',
   'worked-hours:read': 'access.permissions.worked_hours_read',
   'worked-hours:manage': 'access.permissions.worked_hours_manage',
   'worked-hours:validate': 'access.permissions.worked_hours_validate',
@@ -65,6 +67,7 @@ export const GROUP_LABELS = {
   risk: 'access.groups.risk',
   checklist: 'access.groups.checklist',
   inspection: 'access.groups.inspection',
+  kpi: 'access.groups.kpi',
   'worked-hours': 'access.groups.worked_hours',
 } as const;
 

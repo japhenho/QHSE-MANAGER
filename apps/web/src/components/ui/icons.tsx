@@ -217,3 +217,5 @@ export const ClockIcon = createIcon(
     <path d="M12 7v5l3 2" />
   </>,
 );
+
+export const ChartIcon = createIcon(<path d="M4 20V11M10 20V5M16 20v-6M21 20H3" />);
