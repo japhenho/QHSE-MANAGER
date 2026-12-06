@@ -4116,6 +4116,46 @@
         ]
       }
     },
+    "/api/v1/kpi/records": {
+      "get": {
+        "operationId": "KpiController_records_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The records counted by a measure of an indicator, listed where the caller reads their domain",
+        "tags": [
+          "kpi"
+        ]
+      }
+    },
+    "/api/v1/dashboard": {
+      "get": {
+        "operationId": "DashboardController_view_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The signed-in user’s dashboard, on their scope",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
     "/api/v1/health/live": {
       "get": {
         "operationId": "HealthController_live_v1",

@@ -10,6 +10,8 @@ const REASON_LABELS = {
   not_editable: 'kpi.errors.not_editable',
   effective_before_previous: 'kpi.errors.effective_before_previous',
   unknown_classification: 'kpi.errors.unknown_classification',
+  not_a_count: 'kpi.errors.not_a_count',
+  no_denominator: 'kpi.errors.no_denominator',
 } as const satisfies Record<KpiErrorReason, string>;
 
 function detailsOf(error: unknown): Record<string, unknown> | undefined {

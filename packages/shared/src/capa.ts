@@ -196,6 +196,8 @@ export const capaListQuerySchema = paginationQuerySchema
     overdue: flag,
     /** Only those the caller owns. */
     mine: flag,
+    /** Only those still open or in progress. */
+    active: flag,
     sourceType: z.enum(CAPA_SOURCE_TYPES).optional(),
     sourceId: z.uuid().optional(),
     /** Number or title. */

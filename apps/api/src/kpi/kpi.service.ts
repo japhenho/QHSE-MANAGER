@@ -13,7 +13,11 @@ import {
   type KpiDefinitionView,
   type KpiErrorReason,
   type KpiMeasure,
-  type KpiMissingHours,
+  type KpiMonthResult,
+  type KpiRecordsQuery,
+  type KpiRecordsView,
+  KPI_RECORDS_LIMIT,
+  monthsBetween,
   KPI_MISSING_LIMIT,
   type KpiResult,
   type KpiResultsQuery,
@@ -28,7 +32,7 @@ import type { Actor } from '../auth/access.decorators.js';
 import { CapaService } from '../capa/capa.service.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
-import type { IndicatorScope } from '../common/indicator.js';
+import type { IndicatorRecords, IndicatorScope } from '../common/indicator.js';
 import { IncidentClassificationService } from '../incident-classification/incident-classification.service.js';
 import { IncidentsService } from '../incidents/incidents.service.js';
 import { InspectionsService } from '../inspections/inspections.service.js';
@@ -41,6 +45,22 @@ const UNIQUE_VIOLATION = 'P2002';
 const SITE_LIMIT = 500;
 const DEFINITION_LIMIT = 200;
 const RESOURCE = 'kpi_definition';
+/** Records counted by a measure are listed only where the caller reads their domain. */
+const DOMAIN_READ = {
+  INCIDENTS: PERMISSIONS.INCIDENT_READ,
+  ACTIONS_DUE: PERMISSIONS.CAPA_READ,
+  INSPECTIONS_PLANNED: PERMISSIONS.INSPECTION_READ,
+} as const;
+
+interface Measured {
+  numerator: Map<string, number>;
+  denominator: number | null;
+  denominatorOf: (period: string) => number | null;
+  missing: { siteId: string; period: string; categories: WorkedHoursCategory[] }[];
+}
+
+const sum = (counts: ReadonlyMap<string, number>) =>
+  [...counts.values()].reduce((total, count) => total + count, 0);
 
 const notFound = () => new AppException(ERROR_CODES.NOT_FOUND, 'Indicator not found');
 const siteNotFound = () => new AppException(ERROR_CODES.NOT_FOUND, 'Site not found');
@@ -99,6 +119,16 @@ interface DefinitionRow {
 /** The stored content, read back through its schema: never trusted as a bare JSON. */
 function contentOf(row: VersionRow): KpiDefinitionContent {
   return kpiDefinitionContentSchema.parse(row.content);
+}
+
+/** The version a result was computed with. */
+function versionOf(row: VersionRow): NonNullable<KpiResult['version']> {
+  return {
+    id: row.id,
+    number: row.number,
+    effectiveFrom: row.effectiveFrom,
+    content: contentOf(row),
+  };
 }
 
 function versionView(row: VersionRow): KpiVersionView {
@@ -293,17 +323,17 @@ export class KpiService {
 
   /**
    * The value of each active indicator (or the one asked) over the period, on the sites
-   * of the caller's scope, narrowed to the site asked (404 outside the scope).
+   * of the caller's scope, narrowed to the site asked: 404 outside the scope, or, when
+   * `lenient` (the dashboard, whose sites come from several permissions), no site.
    */
-  async results(actor: Actor, query: KpiResultsQuery): Promise<KpiResultsView> {
+  async results(
+    actor: Actor,
+    query: KpiResultsQuery,
+    options: { lenient?: boolean } = {},
+  ): Promise<KpiResultsView> {
     const now = this.clock.now();
     const { sites, definitions } = await this.db.run(async (tx) => {
-      const siteRows = await tx.site.findMany({
-        where: { AND: [actor.scopeOf(READ).siteFilter(), { archivedAt: null }] },
-        select: { id: true, code: true, name: true, timeZone: true },
-        orderBy: [{ company: { name: 'asc' } }, { name: 'asc' }],
-        take: SITE_LIMIT,
-      });
+      const siteRows = await this.sitesOf(tx, actor);
       const definitionRows = await tx.kpiDefinition.findMany({
         where: query.definitionId ? { id: query.definitionId } : { archivedAt: null },
         select: DEFINITION,
@@ -314,7 +344,7 @@ export class KpiService {
     });
     if (query.definitionId && definitions.length === 0) throw notFound();
     const measured = query.siteId ? sites.filter((site) => site.id === query.siteId) : sites;
-    if (query.siteId && measured.length === 0) throw siteNotFound();
+    if (query.siteId && measured.length === 0 && !options.lenient) throw siteNotFound();
 
     const scope: IndicatorScope = {
       siteIds: measured.map((site) => site.id),
@@ -334,6 +364,80 @@ export class KpiService {
     };
   }
 
+  /**
+   * The records a measure of an indicator counts over the period, with the version in
+   * force at its last month. Only those on sites where the caller also reads their domain
+   * are listed; the others are counted in `hidden`, never shown.
+   */
+  async records(actor: Actor, query: KpiRecordsQuery): Promise<KpiRecordsView> {
+    const { definition, kpiSites } = await this.db.run(async (tx) => ({
+      definition: await this.require(tx, query.definitionId),
+      kpiSites: await this.sitesOf(tx, actor),
+    }));
+    const measured = query.siteId ? kpiSites.filter((site) => site.id === query.siteId) : kpiSites;
+    if (query.siteId && measured.length === 0) throw siteNotFound();
+    const row = applicableVersion(definition.versions, query.to);
+    const base = {
+      definitionId: definition.id,
+      code: definition.code,
+      measure: query.measure,
+      period: { from: query.from, to: query.to },
+    };
+    if (!row) {
+      return { ...base, version: null, counted: null, items: [], visibleTotal: 0, hidden: 0 };
+    }
+    const content = contentOf(row);
+    const measure = query.measure === 'numerator' ? content.numerator : content.denominator;
+    if (!measure) {
+      throw failure('no_denominator', 'The indicator has no denominator', HttpStatus.BAD_REQUEST);
+    }
+    if (measure.source === 'WORKED_HOURS') {
+      throw failure('not_a_count', 'Worked hours have no records', HttpStatus.BAD_REQUEST);
+    }
+    const scope: IndicatorScope = {
+      siteIds: measured.map((site) => site.id),
+      from: query.from,
+      to: query.to,
+    };
+    const domainRead = DOMAIN_READ[measure.source];
+    const readable = await this.db.run((tx) =>
+      tx.site.findMany({
+        where: {
+          AND: [{ id: { in: scope.siteIds } }, actor.scopeOf(domainRead).siteFilter()],
+        },
+        select: { id: true },
+      }),
+    );
+    const visibleScope = { ...scope, siteIds: readable.map((site) => site.id) };
+    const [byMonth, visible] = await Promise.all([
+      this.countByMonth(scope, measure),
+      this.recordsOf(visibleScope, measure),
+    ]);
+    const counted = sum(byMonth);
+    return {
+      ...base,
+      version: versionOf(row),
+      counted,
+      items: visible.items,
+      visibleTotal: visible.total,
+      hidden: Math.max(0, counted - visible.total),
+    };
+  }
+
+  /** The active sites of the caller's `kpi:read` scope. */
+  private sitesOf(tx: TenantTransaction, actor: Actor) {
+    return tx.site.findMany({
+      where: { AND: [actor.scopeOf(READ).siteFilter(), { archivedAt: null }] },
+      select: { id: true, code: true, name: true, timeZone: true },
+      orderBy: [{ company: { name: 'asc' } }, { name: 'asc' }],
+      take: SITE_LIMIT,
+    });
+  }
+
+  /**
+   * The period is computed with the version in force at its last month; each month with
+   * the version in force that month. Measures are taken once per version used.
+   */
   private async result(
     definition: DefinitionRow,
     scope: IndicatorScope,
@@ -347,61 +451,141 @@ export class KpiService {
       period: { from: scope.from, to: scope.to },
       siteIds: scope.siteIds,
     };
-    const empty = { numerator: null, denominator: null, value: null, missing: [] };
-    if (!row) return { ...base, version: null, ...empty, reason: 'no_version' };
+    const empty = { numerator: null, denominator: null, value: null, missing: [], months: [] };
+    const blocked = scope.siteIds.length === 0 ? 'no_site' : future ? 'future_period' : null;
+    if (blocked) {
+      return row
+        ? { ...base, version: versionOf(row), ...empty, reason: blocked }
+        : { ...base, version: null, ...empty, reason: 'no_version' };
+    }
+    const periods = monthsBetween(scope.from, scope.to);
+    const monthRows = periods.map((period) => applicableVersion(definition.versions, period));
+    const used = [...new Map([row, ...monthRows].flatMap((v) => (v ? [[v.id, v]] : []))).values()];
+    const measures = new Map(
+      await Promise.all(
+        used.map(
+          async (version) => [version.id, await this.measure(scope, contentOf(version))] as const,
+        ),
+      ),
+    );
+    const months: KpiMonthResult[] = periods.map((period, index) => {
+      const monthRow = monthRows[index];
+      const taken = monthRow ? measures.get(monthRow.id) : undefined;
+      if (!monthRow || !taken) {
+        return {
+          period,
+          versionNumber: null,
+          numerator: null,
+          denominator: null,
+          value: null,
+          reason: 'no_version',
+        };
+      }
+      const numerator = taken.numerator.get(period) ?? 0;
+      const denominator = taken.denominatorOf(period);
+      const computed = computeKpi(contentOf(monthRow), numerator, denominator);
+      return {
+        period,
+        versionNumber: monthRow.number,
+        numerator,
+        denominator,
+        value: computed.value,
+        reason: computed.reason,
+      };
+    });
+    if (!row) return { ...base, version: null, ...empty, months, reason: 'no_version' };
     const content = contentOf(row);
-    const version = {
-      id: row.id,
-      number: row.number,
-      effectiveFrom: row.effectiveFrom,
-      content,
+    const taken = measures.get(row.id);
+    if (!taken) throw new Error('The version of the period was not measured');
+    const numerator = sum(taken.numerator);
+    const denominator = taken.denominator;
+    const computed = computeKpi(content, numerator, denominator);
+    return {
+      ...base,
+      version: versionOf(row),
+      numerator,
+      denominator,
+      value: computed.value,
+      reason: computed.reason,
+      missing: taken.missing.slice(0, KPI_MISSING_LIMIT).map((item) => ({
+        ...item,
+        siteCode: siteCodes.get(item.siteId) ?? '',
+      })),
+      months,
     };
-    if (scope.siteIds.length === 0) return { ...base, version, ...empty, reason: 'no_site' };
-    if (future) return { ...base, version, ...empty, reason: 'future_period' };
+  }
 
-    const numerator = await this.count(scope, content.numerator);
-    let denominator: number | null = null;
-    let missing: KpiMissingHours[] = [];
+  /** The numerator by month and the denominator, over the period and by month. */
+  private async measure(scope: IndicatorScope, content: KpiDefinitionContent): Promise<Measured> {
+    const numerator = await this.countByMonth(scope, content.numerator);
     if (content.denominator?.source === 'WORKED_HOURS') {
       const hours = await this.workedHours.totalForIndicator(
         scope,
         categoriesOf(content.denominator),
       );
-      denominator = hours.total;
-      missing = hours.missing.slice(0, KPI_MISSING_LIMIT).map((item) => ({
-        ...item,
-        siteCode: siteCodes.get(item.siteId) ?? '',
-      }));
-    } else if (content.denominator) {
-      denominator = await this.count(scope, content.denominator);
+      return {
+        numerator,
+        denominator: hours.total,
+        denominatorOf: (period) => hours.monthly.get(period) ?? null,
+        missing: hours.missing,
+      };
     }
-    const computed = computeKpi(content, numerator, denominator);
-    return {
-      ...base,
-      version,
-      numerator,
-      denominator,
-      value: computed.value,
-      reason: computed.reason,
-      missing,
-    };
+    if (content.denominator) {
+      const counts = await this.countByMonth(scope, content.denominator);
+      return {
+        numerator,
+        denominator: sum(counts),
+        denominatorOf: (period) => counts.get(period) ?? 0,
+        missing: [],
+      };
+    }
+    return { numerator, denominator: null, denominatorOf: () => null, missing: [] };
   }
 
-  /** A count measure, taken by the service of its domain. */
-  private count(scope: IndicatorScope, measure: KpiMeasure): Promise<number> {
+  /** A count measure by month, taken by the service of its domain. */
+  private countByMonth(scope: IndicatorScope, measure: KpiMeasure): Promise<Map<string, number>> {
     switch (measure.source) {
       case 'INCIDENTS':
-        return this.incidents.countForIndicator(scope, {
+        return this.incidents.countByMonthForIndicator(scope, {
           eventTypes: measure.eventTypes,
           severities: measure.severities,
         });
       case 'ACTIONS_DUE':
-        return this.capa.countForIndicator(scope, { completedOnTime: measure.completedOnTime });
+        return this.capa.countByMonthForIndicator(scope, {
+          completedOnTime: measure.completedOnTime,
+        });
       case 'INSPECTIONS_PLANNED':
-        return this.inspections.countForIndicator(scope, { completed: measure.completed });
+        return this.inspections.countByMonthForIndicator(scope, { completed: measure.completed });
       case 'WORKED_HOURS':
         // Refused by `kpiDefinitionGaps`: hours are never counted as a numerator.
         throw new Error('Worked hours are not a count');
+    }
+  }
+
+  /** The records a count measure counts, listed by the service of its domain. */
+  private recordsOf(
+    scope: IndicatorScope,
+    measure: Exclude<KpiMeasure, { source: 'WORKED_HOURS' }>,
+  ): Promise<IndicatorRecords> {
+    switch (measure.source) {
+      case 'INCIDENTS':
+        return this.incidents.recordsForIndicator(
+          scope,
+          { eventTypes: measure.eventTypes, severities: measure.severities },
+          KPI_RECORDS_LIMIT,
+        );
+      case 'ACTIONS_DUE':
+        return this.capa.recordsForIndicator(
+          scope,
+          { completedOnTime: measure.completedOnTime },
+          KPI_RECORDS_LIMIT,
+        );
+      case 'INSPECTIONS_PLANNED':
+        return this.inspections.recordsForIndicator(
+          scope,
+          { completed: measure.completed },
+          KPI_RECORDS_LIMIT,
+        );
     }
   }
 

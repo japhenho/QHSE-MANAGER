@@ -32,7 +32,7 @@ import {
 import type { ExportParams } from '@qhse/shared';
 import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
-import type { IndicatorScope } from '../common/indicator.js';
+import type { IndicatorScope, IndicatorRecords } from '../common/indicator.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
 import {
@@ -214,14 +214,14 @@ export class CapaService {
    * dates are days of their site's calendar), not cancelled; with `completedOnTime`, only
    * those completed (and still completed, verified or closed) on or before their due day.
    */
-  async countForIndicator(
+  async countByMonthForIndicator(
     scope: IndicatorScope,
     filter: { completedOnTime: boolean },
-  ): Promise<number> {
-    if (scope.siteIds.length === 0) return 0;
+  ): Promise<Map<string, number>> {
+    if (scope.siteIds.length === 0) return new Map();
     return this.db.run(async (tx) => {
-      const rows = await tx.$queryRaw<{ count: number }[]>`
-        SELECT count(*)::int AS count
+      const rows = await tx.$queryRaw<{ period: string; count: number }[]>`
+        SELECT to_char(a.due_date, 'YYYY-MM') AS period, count(*)::int AS count
           FROM capa_actions a
           JOIN sites s ON s.tenant_id = a.tenant_id AND s.id = a.site_id
          WHERE a.site_id = ANY(${scope.siteIds}::uuid[])
@@ -230,8 +230,59 @@ export class CapaService {
            AND (NOT ${filter.completedOnTime}::boolean OR (
              a.status IN ('COMPLETED', 'VERIFIED', 'CLOSED')
              AND (a.completed_at AT TIME ZONE s.time_zone)::date <= a.due_date
-           ))`;
-      return rows[0]?.count ?? 0;
+           ))
+         GROUP BY 1`;
+      return new Map(rows.map((row) => [row.period, row.count]));
+    });
+  }
+
+  /** The actions `countByMonthForIndicator` counts, by due date, at most `limit`. */
+  async recordsForIndicator(
+    scope: IndicatorScope,
+    filter: { completedOnTime: boolean },
+    limit: number,
+  ): Promise<IndicatorRecords> {
+    if (scope.siteIds.length === 0) return { total: 0, items: [] };
+    return this.db.run(async (tx) => {
+      const rows = await tx.$queryRaw<
+        {
+          id: string;
+          number: string;
+          title: string;
+          status: string;
+          site_code: string;
+          time_zone: string;
+          due: string;
+          total: number;
+        }[]
+      >`
+        SELECT a.id, a.number, a.title, a.status::text AS status, s.code AS site_code,
+               s.time_zone, to_char(a.due_date, 'YYYY-MM-DD') AS due,
+               (count(*) OVER ())::int AS total
+          FROM capa_actions a
+          JOIN sites s ON s.tenant_id = a.tenant_id AND s.id = a.site_id
+         WHERE a.site_id = ANY(${scope.siteIds}::uuid[])
+           AND a.status <> 'CANCELLED'
+           AND to_char(a.due_date, 'YYYY-MM') BETWEEN ${scope.from} AND ${scope.to}
+           AND (NOT ${filter.completedOnTime}::boolean OR (
+             a.status IN ('COMPLETED', 'VERIFIED', 'CLOSED')
+             AND (a.completed_at AT TIME ZONE s.time_zone)::date <= a.due_date
+           ))
+         ORDER BY a.due_date, a.number
+         LIMIT ${limit}`;
+      return {
+        total: rows[0]?.total ?? 0,
+        items: rows.map((row) => ({
+          type: 'CAPA' as const,
+          id: row.id,
+          number: row.number,
+          title: row.title,
+          status: row.status,
+          siteCode: row.site_code,
+          date: row.due,
+          timeZone: row.time_zone,
+        })),
+      };
     });
   }
 
@@ -300,6 +351,7 @@ export class CapaService {
         query.priority ? { priority: query.priority } : {},
         query.siteId ? { siteId: query.siteId } : {},
         query.mine ? { ownerId: actor.userId } : {},
+        query.active ? { status: { in: ['OPEN' as const, 'IN_PROGRESS' as const] } } : {},
         query.sourceType && query.sourceId
           ? { sourceType: query.sourceType, sourceId: query.sourceId }
           : {},

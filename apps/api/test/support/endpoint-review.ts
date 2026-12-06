@@ -553,6 +553,28 @@ function kpiRoutes(): Record<string, EndpointReview> {
     [`POST ${base}/definitions/{id}/archive`]: { access: manage, ...one },
     [`POST ${base}/definitions/{id}/restore`]: { access: manage, ...one },
     [`GET ${base}/results`]: { access: read, ...one },
+    [`GET ${base}/records`]: { access: read, ...one },
+  };
+}
+
+const DB = 'dashboard.e2e-spec.ts';
+const DB_CC1 = ref(
+  DB,
+  'CC-1: a user of another tenant sees none of tenant A on the dashboard, and its sites answer as unknown',
+);
+const DB_CC2 = ref(DB, 'CC-2: a widget whose permission is not held is neither sent nor computed');
+const DB_SCOPE = ref(
+  DB,
+  'scope: a holder of S1 sees only S1 in every widget, and S2 answers as an unknown site',
+);
+
+function dashboardRoutes(): Record<string, EndpointReview> {
+  return {
+    'GET /api/v1/dashboard': {
+      access: SESSION,
+      isolation: [DB_CC1, DB_SCOPE],
+      permission: [DB_CC2, SESSION_ONLY],
+    },
   };
 }
 
@@ -996,6 +1018,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...pdfRoutes(),
   ...workedHoursRoutes(),
   ...kpiRoutes(),
+  ...dashboardRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

@@ -111,6 +111,8 @@ export class WorkedHoursService {
     categories: readonly WorkedHoursCategory[],
   ): Promise<{
     total: number | null;
+    /** Month by month, `null` for a month where an entry is missing. */
+    monthly: Map<string, number | null>;
     missing: { siteId: string; period: string; categories: WorkedHoursCategory[] }[];
   }> {
     const months = monthsBetween(scope.from, scope.to);
@@ -139,7 +141,15 @@ export class WorkedHoursService {
       }),
     );
     const total = rows.reduce((sum, row) => sum + row.hours, 0);
-    return { total: missing.length > 0 ? null : total, missing };
+    const monthly = new Map(
+      months.map((period) => [
+        period,
+        missing.some((item) => item.period === period)
+          ? null
+          : rows.filter((row) => row.period === period).reduce((sum, row) => sum + row.hours, 0),
+      ]),
+    );
+    return { total: missing.length > 0 ? null : total, monthly, missing };
   }
 
   /** Every site the caller reads, with the twelve months of the year asked. */

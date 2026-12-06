@@ -174,6 +174,9 @@ describe('access control (RBAC)', () => {
         'GET /api/v1/investigations/{id}/pdf',
         'PATCH /api/v1/investigations/{id}',
         'POST /api/v1/investigations/{id}/transitions',
+        // Any signed-in user has a dashboard; it holds only the widgets of the permissions
+        // held (lot P2-14).
+        'GET /api/v1/dashboard',
       ]);
 
       const document = SwaggerModule.createDocument(app, new DocumentBuilder().build());

@@ -112,6 +112,7 @@ const FOREIGN_TABLES: Record<string, RegExp> = {
   capa: /\btx\.(incident\w*|investigation\w*|risk\w*|inspection\w*)\b/g,
   inspections: /\btx\.(checklist\w*|capa\w*)\b/g,
   kpi: /\btx\.(incident\w*|capa\w*|inspection\w*|workedHours\w*)\b/g,
+  dashboard: /\btx\.(incident\w*|capa\w*|inspection\w*|kpi\w*|workedHours\w*)\b/g,
 };
 
 export function findForeignReads(module: string, source: string): string[] {

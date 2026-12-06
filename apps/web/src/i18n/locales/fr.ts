@@ -2281,6 +2281,8 @@ export const fr = {
       effective_before_previous:
         'Une nouvelle version ne peut pas s’appliquer avant la précédente ({{previous}}).',
       unknown_classification: 'Ces codes de classification n’existent pas : {{codes}}.',
+      not_a_count: 'Les heures travaillées ne sont pas des enregistrements à lister.',
+      no_denominator: 'Cet indicateur n’a pas de dénominateur.',
     },
     kinds: {
       LEADING: 'Indicateur avancé (prévention)',

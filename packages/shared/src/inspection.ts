@@ -187,6 +187,7 @@ export type InspectionPhotoFields = z.infer<typeof inspectionPhotoFieldsSchema>;
 
 export const inspectionListQuerySchema = paginationQuerySchema.extend({
   status: z.enum(INSPECTION_STATUSES).optional(),
+  siteId: z.uuid().optional(),
   /** Only those still to be done whose day is over. */
   overdue: z
     .enum(['true', 'false'])
@@ -194,6 +195,11 @@ export const inspectionListQuerySchema = paginationQuerySchema.extend({
     .optional(),
   /** Only those of which the caller is the inspector. */
   mine: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional(),
+  /** Only those still planned or in progress. */
+  active: z
     .enum(['true', 'false'])
     .transform((value) => value === 'true')
     .optional(),

@@ -2259,6 +2259,8 @@ export const en: Translation = {
       effective_before_previous:
         'A new version cannot apply before the previous one ({{previous}}).',
       unknown_classification: 'These classification codes do not exist: {{codes}}.',
+      not_a_count: 'Worked hours are not records that can be listed.',
+      no_denominator: 'This indicator has no denominator.',
     },
     kinds: {
       LEADING: 'Leading indicator (prevention)',

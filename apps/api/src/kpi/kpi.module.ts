@@ -17,5 +17,6 @@ import { KpiService } from './kpi.service.js';
   ],
   controllers: [KpiController],
   providers: [KpiService],
+  exports: [KpiService],
 })
 export class KpiModule {}

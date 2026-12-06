@@ -1,6 +1,7 @@
 import {
   type KpiDefinitionContent,
   type KpiDefinitionView,
+  type KpiRecordsView,
   type KpiResult,
   type KpiResultsView,
   PERMISSIONS,
@@ -13,7 +14,7 @@ import { RateLimiter } from '../src/auth/rate-limiter.service.js';
 import { uuidv7 } from '../src/tenancy/index.js';
 import { seedDemo } from '../src/tenancy/provisioning/seed-demo.js';
 import { createTestApp, type TestApp } from './create-test-app.js';
-import { type Account, addUser, openSession } from './support/auth.js';
+import { type Account, addUser, grantPermissions, openSession } from './support/auth.js';
 import { createOwnerClient, resetDatabase } from './support/db.js';
 import {
   expectInvisibleAcrossTenants,
@@ -343,6 +344,10 @@ describe('Indicators (lot P2-13)', () => {
       { method: 'post' as const, url: `${BASE}/definitions/${id}/archive`, body: { version: 1 } },
       { method: 'post' as const, url: `${BASE}/definitions/${id}/restore`, body: { version: 1 } },
       { method: 'get' as const, url: `${BASE}/results?from=2025-01&to=2025-03` },
+      {
+        method: 'get' as const,
+        url: `${BASE}/records?definitionId=${id}&from=2025-01&to=2025-03`,
+      },
     ];
     for (const endpoint of cases) await expectPermissionRequired(app, endpoint, nobody);
     // Reading indicators, even on the whole tenant, does not configure them; nor does
@@ -392,6 +397,15 @@ describe('Indicators (lot P2-13)', () => {
     expect(JSON.stringify(resultsB)).not.toContain(site.S1);
     await as(qhseB).get(`/results?from=2025-01&to=2025-03&siteId=${site.S1}`).expect(404);
     await as(qhseB).get(`/results?from=2025-01&to=2025-03&definitionId=${created.id}`).expect(404);
+    await expectInvisibleAcrossTenants(
+      app,
+      { method: 'get', url: `${BASE}/records?definitionId=${created.id}&from=2025-01&to=2025-03` },
+      `${BASE}/records?definitionId=${uuidv7()}&from=2025-01&to=2025-03`,
+      qhseB,
+    );
+    await as(qhseB)
+      .get(`/records?definitionId=${uuidv7()}&from=2025-01&to=2025-03&siteId=${site.S1}`)
+      .expect(404);
     // The same code is free in tenant B: codes are per tenant.
     await as(qhseB)
       .post('/definitions', { code: 'CC1-RATE', effectiveFrom: '2025-01', content: RATE })
@@ -424,6 +438,16 @@ describe('Indicators (lot P2-13)', () => {
     // The whole tenant counts the two accidents of S2 as well.
     const all = await results(reader, `from=2025-01&to=2025-03&definitionId=${created.id}`);
     expect(resultOf(all, created.id)).toMatchObject({ numerator: 5 });
+    // The records counted: on S1 only, and S2 as an unknown site.
+    const records = (
+      await as(readerS1)
+        .get(`/records?definitionId=${created.id}&from=2025-01&to=2025-03`)
+        .expect(200)
+    ).body as KpiRecordsView;
+    expect(records.counted).toBe(3);
+    await as(readerS1)
+      .get(`/records?definitionId=${created.id}&from=2025-01&to=2025-03&siteId=${site.S2}`)
+      .expect(404);
   });
 
   // ------------------------------------------------------------------ computation
@@ -450,6 +474,34 @@ describe('Indicators (lot P2-13)', () => {
       value: 12,
       reason: null,
       missing: [],
+      // Month by month, by the site's calendar: the accident of 2024-12-31T23:30Z is
+      // January; the one of 2025-03-31T23:30Z is April.
+      months: [
+        {
+          period: '2025-01',
+          versionNumber: 1,
+          numerator: 1,
+          denominator: 100_000,
+          value: 10,
+          reason: null,
+        },
+        {
+          period: '2025-02',
+          versionNumber: 1,
+          numerator: 1,
+          denominator: 100_000,
+          value: 10,
+          reason: null,
+        },
+        {
+          period: '2025-03',
+          versionNumber: 1,
+          numerator: 1,
+          denominator: 50_000,
+          value: 20,
+          reason: null,
+        },
+      ],
     });
     expect(resultOf(view, per200k.id)).toMatchObject({
       numerator: 3,
@@ -484,6 +536,18 @@ describe('Indicators (lot P2-13)', () => {
     );
     expect(april).toMatchObject({ reason: 'hours_missing', value: null });
     expect(april.missing.map((item) => item.period)).toEqual(['2025-04']);
+    // Month by month, March is computed; April is not computable, never zero.
+    expect(april.months).toEqual([
+      expect.objectContaining({ period: '2025-03', value: 20, reason: null }),
+      {
+        period: '2025-04',
+        versionNumber: 1,
+        numerator: 1,
+        denominator: null,
+        value: null,
+        reason: 'hours_missing',
+      },
+    ]);
   });
 
   it('a zero denominator is not computable, never zero; a zero numerator is a real zero', async () => {
@@ -541,8 +605,21 @@ describe('Indicators (lot P2-13)', () => {
     expect(past).toMatchObject({ version: { number: 1 }, numerator: 2, value: 10 });
     const current = resultOf(await results(qhseA, query('2025-01', '2025-03')), created.id);
     expect(current).toMatchObject({ version: { number: 2 }, numerator: 3, value: 2.4 });
+    // Each month keeps the version in force that month: 1 × 1 000 000 ÷ 100 000 in
+    // February, 1 × 200 000 ÷ 50 000 in March.
+    expect(current.months.map((item) => [item.period, item.versionNumber, item.value])).toEqual([
+      ['2025-01', 1, 10],
+      ['2025-02', 1, 10],
+      ['2025-03', 2, 4],
+    ]);
     const before = resultOf(await results(qhseA, query('2024-11', '2024-12')), created.id);
     expect(before).toMatchObject({ version: null, value: null, reason: 'no_version' });
+    expect(before.months.map((item) => item.reason)).toEqual(['no_version', 'no_version']);
+    const across = resultOf(await results(qhseA, query('2024-12', '2025-01')), created.id);
+    expect(across.months.map((item) => [item.versionNumber, item.value, item.reason])).toEqual([
+      [null, null, 'no_version'],
+      [1, 10, null],
+    ]);
     // A version cannot apply before the previous one, nor be added on a stale read.
     const earlier = await as(qhseA)
       .post(`/definitions/${created.id}/versions`, {
@@ -579,6 +656,83 @@ describe('Indicators (lot P2-13)', () => {
       created.id,
     );
     expect(result).toMatchObject({ value: null, reason: 'future_period', numerator: null });
+    expect(result.months).toEqual([]);
+  });
+
+  // ------------------------------------------------------------------ records
+
+  it('lists the records an indicator counts, only where the caller also reads their domain', async () => {
+    const created = await define('REC-RATE', RATE);
+    const query = `definitionId=${created.id}&from=2025-01&to=2025-03`;
+    const records = async (token: string, extra = '') =>
+      (await as(token).get(`/records?${query}${extra}`).expect(200)).body as KpiRecordsView;
+    const all = await records(qhseA);
+    expect(all).toMatchObject({
+      code: 'REC-RATE',
+      version: { number: 1 },
+      measure: 'numerator',
+      period: { from: '2025-01', to: '2025-03' },
+      counted: 5,
+      visibleTotal: 5,
+      hidden: 0,
+    });
+    // Oldest first, by the time of the event.
+    expect(all.items.map((item) => [item.type, item.siteCode, item.date])).toEqual([
+      ['INCIDENT', 'DEMO-S1', '2024-12-31T23:30:00.000Z'],
+      ['INCIDENT', 'DEMO-S2', '2025-02-03T08:00:00.000Z'],
+      ['INCIDENT', 'DEMO-S2', '2025-02-04T08:00:00.000Z'],
+      ['INCIDENT', 'DEMO-S1', '2025-02-10T08:00:00.000Z'],
+      ['INCIDENT', 'DEMO-S1', '2025-03-15T08:00:00.000Z'],
+    ]);
+    // Indicators on the whole tenant, incidents on S1 only: S2 is counted, never shown.
+    const mixed = await addUser(owner, tenantA, 'kpi-mixed', { permissions: [P.KPI_READ] });
+    await grantPermissions(owner, mixed, [P.INCIDENT_READ], { type: 'site', id: site.S1 });
+    app.get(RateLimiter).reset();
+    const readerWithIncidentsOnS1 = (await openSession(app, mixed)).accessToken;
+    const partial = await records(readerWithIncidentsOnS1);
+    expect(partial).toMatchObject({ counted: 5, visibleTotal: 3, hidden: 2 });
+    expect(new Set(partial.items.map((item) => item.siteCode))).toEqual(new Set(['DEMO-S1']));
+    // Without incident:read, nothing is listed: the count alone.
+    expect(await records(reader)).toMatchObject({
+      counted: 5,
+      items: [],
+      visibleTotal: 0,
+      hidden: 5,
+    });
+    // The denominator of a percentage is listed too; worked hours have no records.
+    const actions = await define('REC-ACT', ACTIONS_ON_TIME);
+    const due = (
+      await as(qhseA)
+        .get(`/records?definitionId=${actions.id}&from=2025-02&to=2025-02&measure=denominator`)
+        .expect(200)
+    ).body as KpiRecordsView;
+    expect(due).toMatchObject({ counted: 4, visibleTotal: 4 });
+    expect(due.items.map((item) => [item.type, item.date])).toEqual([
+      ['CAPA', '2025-02-15'],
+      ['CAPA', '2025-02-15'],
+      ['CAPA', '2025-02-20'],
+      ['CAPA', '2025-02-25'],
+    ]);
+    const hours = await as(qhseA).get(`/records?${query}&measure=denominator`).expect(400);
+    expect(hours.body.details).toEqual({ reason: 'not_a_count' });
+    const count = await define('REC-COUNT', {
+      ...RATE,
+      formula: 'COUNT',
+      denominator: null,
+      factor: null,
+    });
+    const none = await as(qhseA)
+      .get(`/records?definitionId=${count.id}&from=2025-01&to=2025-03&measure=denominator`)
+      .expect(400);
+    expect(none.body.details).toEqual({ reason: 'no_denominator' });
+    // No version in force: nothing counted, nothing listed.
+    expect(
+      (
+        await as(qhseA)
+          .get(`/records?definitionId=${created.id}&from=2024-11&to=2024-12`)
+          .expect(200)
+      ).body,
+    ).toMatchObject({ version: null, counted: null, items: [] });
   });
 
   // ------------------------------------------------------------------ configuration

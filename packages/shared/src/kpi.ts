@@ -237,6 +237,10 @@ export const KPI_ERROR_REASONS = [
   'effective_before_previous',
   /** A classification code named by the definition does not exist (`details.codes`). */
   'unknown_classification',
+  /** Records are listed for a count only, never for worked hours. */
+  'not_a_count',
+  /** The definition has no denominator to list. */
+  'no_denominator',
 ] as const;
 export type KpiErrorReason = (typeof KPI_ERROR_REASONS)[number];
 
@@ -272,6 +276,17 @@ export interface KpiMissingHours {
   categories: (typeof WORKED_HOURS_CATEGORIES)[number][];
 }
 
+/** One month of a result, computed with the version in force that month. */
+export interface KpiMonthResult {
+  period: string;
+  /** The number of the version used that month; `null` when none is in force. */
+  versionNumber: number | null;
+  numerator: number | null;
+  denominator: number | null;
+  value: number | null;
+  reason: KpiNotComputableReason | null;
+}
+
 export interface KpiResult {
   definitionId: string;
   code: string;
@@ -291,6 +306,11 @@ export interface KpiResult {
   reason: KpiNotComputableReason | null;
   /** With `hours_missing`: what is not entered (at most `KPI_MISSING_LIMIT`). */
   missing: KpiMissingHours[];
+  /**
+   * Month by month, each with its own version; empty when the whole period is not
+   * computable for a reason that is not the month's own (no site, period not over).
+   */
+  months: KpiMonthResult[];
 }
 
 /** At most this many missing entries are listed in one result. */
@@ -302,4 +322,61 @@ export interface KpiResultsView {
   /** The sites of the caller's scope, to choose from. */
   sites: { id: string; code: string; name: string }[];
   results: KpiResult[];
+}
+
+/** Which measure of a definition to list the records of. */
+export const KPI_RECORD_MEASURES = ['numerator', 'denominator'] as const;
+export type KpiRecordMeasure = (typeof KPI_RECORD_MEASURES)[number];
+
+/** `GET /kpi/records`: the records counted by a measure of an indicator over a period. */
+export const kpiRecordsQuerySchema = z
+  .strictObject({
+    definitionId: z.uuid(),
+    from: periodSchema,
+    to: periodSchema,
+    siteId: z.uuid().optional(),
+    measure: z.enum(KPI_RECORD_MEASURES).default('numerator'),
+  })
+  .refine((query) => query.from <= query.to, { message: 'from after to', path: ['from'] })
+  .refine((query) => monthsBetween(query.from, query.to).length <= KPI_PERIOD_MAX_MONTHS, {
+    message: 'period too long',
+    path: ['to'],
+  });
+export type KpiRecordsQuery = z.infer<typeof kpiRecordsQuerySchema>;
+
+/** At most this many records are listed; the total is always given. */
+export const KPI_RECORDS_LIMIT = 100;
+
+export const KPI_RECORD_TYPES = ['INCIDENT', 'CAPA', 'INSPECTION'] as const;
+export type KpiRecordType = (typeof KPI_RECORD_TYPES)[number];
+
+/** A record counted by an indicator, enough to find it. */
+export interface KpiRecord {
+  type: KpiRecordType;
+  id: string;
+  number: string;
+  title: string | null;
+  status: string;
+  siteCode: string;
+  /** When it counts: occurrence (date and time), due date or planned date (`AAAA-MM-JJ`). */
+  date: string;
+  timeZone: string;
+}
+
+export interface KpiRecordsView {
+  definitionId: string;
+  code: string;
+  version: KpiResult['version'];
+  measure: KpiRecordMeasure;
+  period: { from: string; to: string };
+  /** How many the indicator counts on the caller's scope; `null` when none is in force. */
+  counted: number | null;
+  /**
+   * The records the caller may also read in their own domain (at most
+   * `KPI_RECORDS_LIMIT`), oldest first; `visibleTotal` counts them all.
+   */
+  items: KpiRecord[];
+  visibleTotal: number;
+  /** Counted but on sites where the caller cannot read the domain: never shown. */
+  hidden: number;
 }

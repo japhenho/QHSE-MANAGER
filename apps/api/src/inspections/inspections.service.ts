@@ -42,7 +42,7 @@ import type { ExportParams } from '@qhse/shared';
 import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
 import { ChecklistsService, type ChecklistReference } from '../checklists/checklists.service.js';
-import type { IndicatorScope } from '../common/indicator.js';
+import type { IndicatorScope, IndicatorRecords } from '../common/indicator.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
 import {
@@ -213,17 +213,67 @@ export class InspectionsService {
    * the scope (planned days of their site's calendar), not cancelled; with `completed`,
    * only those completed (or closed after completion).
    */
-  async countForIndicator(scope: IndicatorScope, filter: { completed: boolean }): Promise<number> {
-    if (scope.siteIds.length === 0) return 0;
+  async countByMonthForIndicator(
+    scope: IndicatorScope,
+    filter: { completed: boolean },
+  ): Promise<Map<string, number>> {
+    if (scope.siteIds.length === 0) return new Map();
     return this.db.run(async (tx) => {
-      const rows = await tx.$queryRaw<{ count: number }[]>`
-        SELECT count(*)::int AS count
+      const rows = await tx.$queryRaw<{ period: string; count: number }[]>`
+        SELECT to_char(i.planned_date, 'YYYY-MM') AS period, count(*)::int AS count
           FROM inspections i
          WHERE i.site_id = ANY(${scope.siteIds}::uuid[])
            AND i.status <> 'CANCELLED'
            AND to_char(i.planned_date, 'YYYY-MM') BETWEEN ${scope.from} AND ${scope.to}
-           AND (NOT ${filter.completed}::boolean OR i.status IN ('COMPLETED', 'CLOSED'))`;
-      return rows[0]?.count ?? 0;
+           AND (NOT ${filter.completed}::boolean OR i.status IN ('COMPLETED', 'CLOSED'))
+         GROUP BY 1`;
+      return new Map(rows.map((row) => [row.period, row.count]));
+    });
+  }
+
+  /** The inspections `countByMonthForIndicator` counts, by planned date, at most `limit`. */
+  async recordsForIndicator(
+    scope: IndicatorScope,
+    filter: { completed: boolean },
+    limit: number,
+  ): Promise<IndicatorRecords> {
+    if (scope.siteIds.length === 0) return { total: 0, items: [] };
+    return this.db.run(async (tx) => {
+      const rows = await tx.$queryRaw<
+        {
+          id: string;
+          number: string;
+          status: string;
+          site_code: string;
+          time_zone: string;
+          planned: string;
+          total: number;
+        }[]
+      >`
+        SELECT i.id, i.number, i.status::text AS status, s.code AS site_code, s.time_zone,
+               to_char(i.planned_date, 'YYYY-MM-DD') AS planned,
+               (count(*) OVER ())::int AS total
+          FROM inspections i
+          JOIN sites s ON s.tenant_id = i.tenant_id AND s.id = i.site_id
+         WHERE i.site_id = ANY(${scope.siteIds}::uuid[])
+           AND i.status <> 'CANCELLED'
+           AND to_char(i.planned_date, 'YYYY-MM') BETWEEN ${scope.from} AND ${scope.to}
+           AND (NOT ${filter.completed}::boolean OR i.status IN ('COMPLETED', 'CLOSED'))
+         ORDER BY i.planned_date, i.number
+         LIMIT ${limit}`;
+      return {
+        total: rows[0]?.total ?? 0,
+        items: rows.map((row) => ({
+          type: 'INSPECTION' as const,
+          id: row.id,
+          number: row.number,
+          title: null,
+          status: row.status,
+          siteCode: row.site_code,
+          date: row.planned,
+          timeZone: row.time_zone,
+        })),
+      };
     });
   }
 
@@ -291,7 +341,9 @@ export class InspectionsService {
       AND: [
         inspectionsVisibleTo(actor),
         query.status ? { status: query.status } : {},
+        query.siteId ? { siteId: query.siteId } : {},
         query.mine ? { inspectorId: actor.userId } : {},
+        query.active ? { status: { in: ['PLANNED' as const, 'IN_PROGRESS' as const] } } : {},
         query.overdue ? await this.overdueFilter(tx) : {},
         query.search ? { number: { contains: query.search, mode: 'insensitive' as const } } : {},
       ],

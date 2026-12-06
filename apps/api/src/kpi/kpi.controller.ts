@@ -9,6 +9,9 @@ import {
   kpiArchiveSchema,
   type KpiDefinitionSummary,
   type KpiDefinitionView,
+  type KpiRecordsQuery,
+  kpiRecordsQuerySchema,
+  type KpiRecordsView,
   type KpiResultsQuery,
   kpiResultsQuerySchema,
   type KpiResultsView,
@@ -102,5 +105,18 @@ export class KpiController {
     @Query(new ZodValidationPipe(kpiResultsQuerySchema)) query: KpiResultsQuery,
   ): Promise<KpiResultsView> {
     return this.kpi.results(actor, query);
+  }
+
+  @Get('records')
+  @RequirePermission(READ, { scoped: true })
+  @ApiOperation({
+    summary:
+      'The records counted by a measure of an indicator, listed where the caller reads their domain',
+  })
+  records(
+    @CurrentActor() actor: Actor,
+    @Query(new ZodValidationPipe(kpiRecordsQuerySchema)) query: KpiRecordsQuery,
+  ): Promise<KpiRecordsView> {
+    return this.kpi.records(actor, query);
   }
 }

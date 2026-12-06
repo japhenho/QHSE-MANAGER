@@ -79,6 +79,7 @@ function result(overrides: Partial<KpiResult> = {}): KpiResult {
     value: 12,
     reason: null,
     missing: [],
+    months: [],
     ...overrides,
   };
 }
