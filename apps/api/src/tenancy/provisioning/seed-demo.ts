@@ -26,6 +26,7 @@ import {
   type KpiDefinitionContent,
   kpiDefinitionContentSchema,
   type WorkedHoursCategory,
+  PERSON_NUMBER_DEFAULTS,
 } from '@qhse/shared';
 import type pg from 'pg';
 import { z } from 'zod';
@@ -79,6 +80,7 @@ export interface DemoSeedResult {
     inspections: number;
     workedHours: number;
     kpiDefinitions: number;
+    people: number;
   };
 }
 
@@ -258,8 +260,39 @@ const SITE_MANAGER_ROLE: { name: string; permissions: readonly PermissionKey[] }
     PERMISSIONS.INCIDENT_READ,
     PERMISSIONS.INCIDENT_REPORT,
     PERMISSIONS.CAPA_READ,
+    PERMISSIONS.PEOPLE_READ,
+    PERMISSIONS.PEOPLE_MANAGE,
   ],
 };
+
+/**
+ * People of the register (P3-01), fictitious: professional identity only. The first one
+ * on S1 is the site manager, whose account is linked.
+ */
+const PEOPLE: readonly {
+  site: DemoSite['key'];
+  lastName: string;
+  firstName: string;
+  employeeNumber: string | null;
+  linkSiteManager?: true;
+}[] = [
+  {
+    site: 'S1',
+    lastName: `${DEMO_LABEL} Mabiala`,
+    firstName: 'Aline',
+    employeeNumber: 'DEMO-0001',
+    linkSiteManager: true,
+  },
+  { site: 'S1', lastName: `${DEMO_LABEL} Okemba`, firstName: 'Bruno', employeeNumber: 'DEMO-0002' },
+  { site: 'S1', lastName: `${DEMO_LABEL} Ngoma`, firstName: 'Carine', employeeNumber: null },
+  {
+    site: 'S2',
+    lastName: `${DEMO_LABEL} Loemba`,
+    firstName: 'Didier',
+    employeeNumber: 'DEMO-0004',
+  },
+  { site: 'S3', lastName: `${DEMO_LABEL} Nzé`, firstName: 'Estelle', employeeNumber: 'DEMO-0005' },
+];
 
 /**
  * A corrective action (P2-06) from the incident of S1, owned by its site manager, due two
@@ -683,7 +716,7 @@ async function insertDemo(
       siteManagerRole,
       tenantId,
       SITE_MANAGER_ROLE.name,
-      'Gère l’organisation, les documents et la classification des incidents de son site ; déclare et consulte ses incidents ; consulte et mène ses actions correctives.',
+      'Gère l’organisation, les documents et la classification des incidents de son site ; déclare et consulte ses incidents ; consulte et mène ses actions correctives ; tient le registre des intervenants de son site.',
     ],
   );
   for (const permission of SITE_MANAGER_ROLE.permissions) {
@@ -1180,6 +1213,49 @@ async function insertDemo(
     );
   }
 
+  // The register of people, numbered and traced like the API does.
+  for (const person of PEOPLE) {
+    const id = uuidv7();
+    const site = SITES.find((candidate) => candidate.key === person.site);
+    if (!site) throw new Error(`Unknown demo site ${person.site}`);
+    const number = await drawNumber('person', PERSON_NUMBER_DEFAULTS);
+    await client.query(
+      `INSERT INTO people
+         (id, tenant_id, number, last_name, first_name, employee_number, site_id, employer_id,
+          user_id, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [
+        id,
+        tenantId,
+        number,
+        person.lastName,
+        person.firstName,
+        person.employeeNumber,
+        siteIds[person.site],
+        companyIds[site.company],
+        person.linkSiteManager ? siteManager.id : null,
+        qhseManager.id,
+      ],
+    );
+    await client.query(
+      `INSERT INTO audit_events
+         (id, tenant_id, actor_type, action, resource_type, resource_id, metadata)
+       VALUES ($1, $2, 'SYSTEM', 'person.created', 'person', $3, $4)`,
+      [
+        uuidv7(),
+        tenantId,
+        id,
+        JSON.stringify({
+          via: 'demo-seed',
+          number,
+          siteId: siteIds[person.site],
+          employerId: companyIds[site.company],
+          accountLinked: person.linkSiteManager === true,
+        }),
+      ],
+    );
+  }
+
   return {
     tenant,
     accounts: [
@@ -1202,6 +1278,7 @@ async function insertDemo(
       inspections: INSPECTIONS.length,
       workedHours,
       kpiDefinitions: KPI_DEFINITIONS.length,
+      people: PEOPLE.length,
     },
   };
 }
