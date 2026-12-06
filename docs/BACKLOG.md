@@ -335,7 +335,7 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 | P2-09 | Registre des risques : évaluations initiale et résiduelle       | P2-08               | —         | C   | Livré                           |
 | P2-10 | Modèles de checklists versionnés                                | P2-02               | —         | D   | Livré                           |
 | P2-11 | Inspections : planification, exécution, constats                | P2-10, P2-06        | —         | D   | Livré                           |
-| P2-12 | Heures travaillées                                              | Phase 1 validée     | D-11      | E   | À faire                         |
+| P2-12 | Heures travaillées                                              | Phase 1 validée     | D-11      | E   | Livré (2026-12-06)              |
 | P2-13 | Moteur de KPI et dictionnaire en configuration                  | P2-12, P2-03        | D-11      | E   | À faire                         |
 | P2-14 | Dashboard par rôle et périmètre                                 | P2-13, P2-07, P2-11 | D-11      | SEQ | À faire                         |
 | P2-15 | Exports CSV et XLSX                                             | P2-03, P2-07        | —         | F   | Livré                           |
@@ -522,12 +522,13 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 - **Dépendances.** Phase 1 validée. Décision : **D-11 (tranchée le 2026-12-06)** — entreprise × site × mois × catégorie de population (personnel propre / sous-traitants) ; saisie manuelle et import CSV.
 - **Contenu.** Table des heures ; saisie par période, import CSV avec rapport d'erreurs ; validation d'une période (verrouillage) ; écran de saisie.
 - **Critères d'acceptation.**
-  - [ ] Unicité par entreprise, site, période et catégorie : une seconde saisie corrige la première, sans doublon.
-  - [ ] Valeurs négatives ou aberrantes refusées ; périodes futures refusées.
-  - [ ] Import : tout ou rien, avec la liste des lignes en erreur ; rejouer le même fichier ne double rien.
-  - [ ] Une période validée n'est modifiable qu'avec une permission dédiée et un motif, et la correction est tracée (CC-3).
-  - [ ] Une période sans saisie est distinguée d'une période à zéro heure (nécessaire à la règle « non calculable »).
-  - [ ] **CC-1, CC-2 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+  - [x] Unicité par entreprise, site, période et catégorie : une seconde saisie corrige la première, sans doublon.
+  - [x] Valeurs négatives ou aberrantes refusées ; périodes futures refusées.
+  - [x] Import : tout ou rien, avec la liste des lignes en erreur ; rejouer le même fichier ne double rien.
+  - [x] Une période validée n'est modifiable qu'avec une permission dédiée et un motif, et la correction est tracée (CC-3).
+  - [x] Une période sans saisie est distinguée d'une période à zéro heure (nécessaire à la règle « non calculable »).
+  - [x] **CC-1, CC-2 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+- **Livré le 2026-12-06.** L'entreprise n'est pas une colonne : elle vient du site, l'unicité porte donc sur site × mois × population. Un mois validé n'est pas « rouvert » : il reste verrouillé, et chaque correction exige `worked-hours:validate` et un motif, tracés ; une validation ne s'annule pas. L'import est un texte CSV lu par le navigateur (corps JSON), les sites désignés par leur code. Règles : `docs/ROLES-PERMISSIONS.md`, § « Heures travaillées ».
 
 ### P2-13 — Moteur de KPI et dictionnaire en configuration
 

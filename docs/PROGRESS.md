@@ -1,6 +1,6 @@
 # État d'avancement — QHSE MANAGER
 
-Mis à jour à chaque itération. Dernière mise à jour : 2026-12-05.
+Mis à jour à chaque itération. Dernière mise à jour : 2026-12-06.
 
 ## Phase en cours
 
@@ -8,13 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-05.
 
 ## Lot en cours
 
-**P2-12 — Heures travaillées** (piste E), débloqué par D-11 (tranchée le 2026-12-06 : saisie manuelle + import CSV, catégories « personnel propre / sous-traitants » en agrégat). Plan :
-
-1. Shared : catégories de population, période mensuelle (`AAAA-MM`), schémas zod de saisie et d'import, permissions `worked-hours:read`, `worked-hours:manage`, `worked-hours:validate` (limitables au site).
-2. Migration : table `worked_hours` (site, période, catégorie, heures ; unique par site × période × catégorie ; l'entreprise vient du site), validation de période par site (verrouillage) ; RLS ; déclencheurs (valeurs négatives, périodes futures, période validée).
-3. API : liste par périmètre et période ; saisie (une seconde saisie corrige la première, version) ; import CSV tout ou rien avec rapport de lignes en erreur, rejouable sans doublon ; valider / rouvrir une période (motif obligatoire, audit) ; « non saisi » distinct de « zéro ».
-4. Tests e2e : CC-1, CC-2, périmètre, import, verrouillage ; revue d'isolation et documents générés.
-5. Web : écran « Heures travaillées » (grille site × mois × catégorie, import, validation), FR/EN ; seed « DÉMO ».
+Aucun. P2-12 est livré ; le prochain lot est **P2-13** (moteur de KPI), voir « Prochain lot ».
 
 ## Livré et vérifié
 
@@ -141,7 +135,26 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-05.
   - contenu : déclaration, qualification et enquête de l'incident ; équipe, chronologie, causes, conclusions et approbation de l'enquête ; action et suivi de la CAPA ; historique lu dans le journal d'audit ;
   - génération tracée (`<domaine>.pdf_generated`, avec la langue), visible ensuite dans l'historique web et dans le PDF suivant ;
   - bouton « PDF » dans l'en-tête des trois fiches web (pas sur un brouillon), dans la langue de l'interface. Règles : `docs/ROLES-PERMISSIONS.md`, § « Fiches PDF ».
+- **P2-12** : heures travaillées (décision D-11) :
+  - une case par site × mois (`AAAA-MM`) × population (personnel propre, sous-traitants en agrégat) ; l'entreprise vient du site ; heures entières de 0 à 5 000 000 ; une seconde saisie corrige la première avec la `version` lue ; **« non saisi » distinct de zéro** (une saisie ne s'efface pas, aucune ligne ne se supprime) ;
+  - mois futur refusé selon le fuseau du site (service et déclencheur) ; validation d'un mois (les deux populations saisies, zéro compris), jamais annulée ; un mois validé se corrige avec `worked-hours:validate` et un motif, tracé ;
+  - import CSV tout ou rien (en-têtes FR ou EN, `;` ou `,`, milliers espacés), lignes en erreur listées avec leur raison, rejeu sans effet (`changed: 0`) ;
+  - permissions `worked-hours:read`, `worked-hours:manage`, `worked-hours:validate` (Responsable QHSE), limitables au site ; 4 routes, 156 à la revue d'isolation ; audit `worked_hours.*` ;
+  - écran FR/EN « Heures travaillées » : année, site, douze mois (état, deux champs, enregistrer, valider), dialogue de motif pour un mois validé, import avec la liste des lignes refusées ; lecture seule pour qui ne peut pas saisir ;
+  - seed « DÉMO » : trois mois fictifs sur S3 (le plus ancien validé, un mois à zéro sous-traitant), le mois dernier de S1 incomplet. Règles : `docs/ROLES-PERMISSIONS.md`, § « Heures travaillées ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-06, lot P2-12 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `pnpm test`                                                      | OK — shared 219 (dont heures travaillées 15), API 463 (dont garde des migrations 1), web 388 (dont heures travaillées 11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `pnpm test:e2e`                                                  | OK — 578 (dont heures travaillées 10)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Migrations                                                       | 1 nouvelle (23), rejouée sur des bases de développement et de test recréées                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Défaut trouvé par les tests e2e                                  | la migration générée par `prisma migrate dev` supprimait trois index écrits à la main par des lots précédents, dont l'unicité « une matrice par périmètre » (`risk_matrices_place_key`) : suppressions retirées de la migration (pas encore publiée), et nouveau test qui échoue sur toute suppression d'index non autorisée (vérifié en échec sur l'ancienne migration). Le harnais e2e ne détecte pas une migration modifiée après application : bases recréées à la main                                                                                                                                                              |
+| Défaut trouvé dans l'application lancée                          | colonne d'actions de largeur variable : champs décalés sur les mois validables ; largeur fixée, alignement mesuré                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Application lancée (`pnpm dev:api`, `pnpm dev:web`, Chromium)    | OK — tenant `demo:seed` neuf, téléphone 390 px sans défilement horizontal : le Responsable QHSE complète novembre sur S1 (« Incomplet », sous-traitants « Non saisi » → 0), le valide (« Validé le 06/12/2026 05:47 UTC+1 par … ») ; corrige septembre validé sur S3 après le dialogue de motif ; import refusé avec « Ligne 3 : site inconnu ou hors de votre périmètre », « Ligne 4 : mois pas encore commencé sur le site », puis fichier accepté (2 valeurs modifiées) et rejoué (0 modifiée, 2 inchangées) ; en anglais « Validated on 12/06/2026, 05:47 AM GMT+1 » ; le chef du site S1, sans permission, n'a pas l'entrée de menu |
 
 Preuves du 2026-12-05, lot P2-16 (commandes lancées à la racine) :
 
@@ -339,6 +352,7 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 ## Écarts connus
 
 - `docs/KPI.md` n'est pas encore écrit : il dépend de D-11 et sera produit dans le lot P2-13.
+- Sites des heures travaillées triés par nom d'entreprise puis de site dans la collation de la base : « DÉMO Énergie » passe après « DÉMO Services ». Sans effet sur les données ; à reprendre si l'ordre gêne (tri selon la langue).
 - P1-10 (i18n) et P1-11 (design system) sont partiellement couverts par le socle web ; leur reste à faire est décrit dans le backlog.
 
 ## Bloquant
@@ -350,4 +364,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-P2-13 (moteur de KPI) après P2-12, puis P2-14 (dashboard). P2-17 attend **D-03** (notifications, hors liste du prompt maître) ; P2-18 (clôture) suit ; P1-09 (MFA) attend D-09.
+**P2-13** (moteur de KPI et dictionnaire en configuration, `docs/KPI.md`), débloqué par P2-12 et P2-03, puis P2-14 (dashboard). P2-17 attend **D-03** (notifications, hors liste du prompt maître) ; P2-18 (clôture) suit ; P1-09 (MFA) attend D-09.
