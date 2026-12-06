@@ -100,7 +100,7 @@ export default function DashboardPage() {
           {lists.length > 0 ? (
             <ul className="mb-6 grid gap-4 md:grid-cols-2" aria-label={t('dashboard.listsLabel')}>
               {lists.map((list) => (
-                <li key={list.key}>
+                <li key={list.key} className="min-w-0">
                   <AttentionList
                     listKey={list.key}
                     type={list.type}
@@ -118,7 +118,7 @@ export default function DashboardPage() {
             view.indicators.length > 0 ? (
               <ul className="grid gap-4 lg:grid-cols-2" aria-label={t('kpi.resultsLabel')}>
                 {view.indicators.map((result) => (
-                  <li key={result.definitionId}>
+                  <li key={result.definitionId} className="min-w-0">
                     <ResultCard
                       result={result}
                       siteId={filters.siteId}
