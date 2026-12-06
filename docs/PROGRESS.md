@@ -8,7 +8,16 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-06.
 
 ## Lot en cours
 
-**P3-02 — Habilitations et aptitudes** (séquentiel), hypothèses provisoires de D-14 (statut d'aptitude seul, sans détail médical) et de D-15. Plan détaillé à écrire au démarrage du lot.
+**P3-02 — Habilitations et aptitudes** (séquentiel), hypothèses provisoires de D-14 (option A : statut d'aptitude seul, sans détail médical) et de D-15 (types de référence « DÉMO … (à valider) »).
+
+Plan :
+
+1. **Contrat partagé** (`packages/shared/src/qualifications.ts`) : permissions `qualification:read`, `qualification:manage` (périmètre du site de l'intervenant), `qualification-type:manage` (tout le tenant), `fitness:read`, `fitness:manage` (périmètre du site, distinctes) ; schémas zod (type, attribution, retrait, aptitude) ; fonctions pures `qualificationValidOn`, `qualificationState`, `fitnessOn`, `fitOn`, `personEligibility` (« habilité et apte à la date D », pour le permis), `addMonths`. Une habilitation est valide du jour d'obtention au jour de fin **inclus**, jamais à partir du jour de son retrait ; la date du jour est celle du fuseau du site (`todayIn`). Apte avec restrictions = apte ; aucune aptitude enregistrée = non apte.
+2. **Base** : tables `qualification_types` (code immuable, libellés FR/EN, validité par défaut en mois, archivage), `qualifications` (intervenant, type, obtention, fin, statut `ACTIVE`/`WITHDRAWN`, retrait motivé ; immuable hors retrait), `qualification_proofs` (justificatifs en ajout seul, le dernier fait foi), `person_fitness` (historique en ajout seul : statut, date d'évaluation, fin de validité, obligatoire sauf inapte). RLS, contrôles et déclencheurs de garde.
+3. **API** (module `src/qualifications`) : référentiel (`GET/POST/PATCH /qualification-types`, archivage, restauration) ; habilitations d'un intervenant (`GET/POST /people/:personId/qualifications`, retrait par `…/:id/transitions`, justificatif `…/:id/proof` et lien de téléchargement) ; aptitude (`GET/POST /people/:personId/fitness`). L'intervenant est lu par une méthode publique de `PeopleService`, jamais la table `people` (`FOREIGN_TABLES`). Un lecteur d'habilitations ne voit de l'aptitude que « apte / non apte aujourd'hui ». Audit `qualification.*` et `fitness.recorded` **sans le statut d'aptitude** dans les métadonnées.
+4. **Tests e2e** : CC-1, CC-2, périmètre, validité dans le fuseau du site, séparation de l'aptitude, retrait motivé, immuabilité (déclencheurs), justificatif hors de `/files`, revue d'isolation.
+5. **Web** : page « Types d'habilitation » ; sections « Habilitations » et « Aptitude » de la fiche intervenant ; FR/EN ; tests.
+6. **Seed DÉMO**, docs (`ROLES-PERMISSIONS.md`, `AGENTS.md`, `BACKLOG.md`, documents générés), contrôles complets, commits, push, rapport.
 
 ## Livré et vérifié
 

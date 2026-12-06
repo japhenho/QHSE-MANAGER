@@ -627,7 +627,7 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 | ID    | Titre                                                                 | Dépend de        | Décisions  | //  | Statut  |
 | ----- | --------------------------------------------------------------------- | ---------------- | ---------- | --- | ------- |
 | P3-01 | Registre des intervenants                                             | Phase 2 validée  | D-14       | SEQ | Livré   |
-| P3-02 | Habilitations et aptitudes : référentiel, attributions, échéances     | P3-01            | D-14, D-15 | SEQ | À faire |
+| P3-02 | Habilitations et aptitudes : référentiel, attributions, échéances     | P3-01            | D-14, D-15 | SEQ | Livré   |
 | P3-03 | Formations : sessions, présences, attestations                        | P3-02            | —          | A   | À faire |
 | P3-04 | Analyses de tâche JSA/JHA                                             | Phase 2 validée  | D-15       | B   | À faire |
 | P3-05 | Types de permis et conditions d'activation (configuration versionnée) | P3-02, P3-04     | D-15       | SEQ | À faire |
@@ -670,10 +670,10 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 - **Dépendances.** P3-01. Décisions : D-14 (aptitude), D-15 (types de référence).
 - **Contenu.** Référentiel des types d'habilitation (données du tenant, codes immuables, durée de validité par défaut) ; attribution à un intervenant avec date d'obtention, date de fin, justificatif (fichier) ; retrait motivé ; statut d'aptitude séparé (apte, apte avec restrictions, inapte, date de fin) sans aucun détail médical, sous une permission distincte ; fonction partagée « habilité et apte à la date D » utilisée par le permis ; écrans.
 - **Critères d'acceptation.**
-  - [ ] Validité calculée dans le fuseau du site ; une habilitation échue n'est jamais « valide ».
-  - [ ] Le statut d'aptitude n'est visible qu'avec sa permission ; un gestionnaire de permis ne voit que « apte / non apte à la date ».
-  - [ ] Attribution, retrait et changement d'aptitude audités, sans donnée médicale dans l'audit.
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Validité calculée dans le fuseau du site ; une habilitation échue n'est jamais « valide ».
+  - [x] Le statut d'aptitude n'est visible qu'avec sa permission ; un gestionnaire de permis ne voit que « apte / non apte à la date ».
+  - [x] Attribution, retrait et changement d'aptitude audités, sans donnée médicale dans l'audit.
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
 
 ### P3-03 — Formations
 
