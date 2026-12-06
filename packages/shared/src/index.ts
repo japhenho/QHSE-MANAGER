@@ -25,3 +25,4 @@ export * from './worked-hours';
 export * from './kpi';
 export * from './dashboard';
 export * from './people';
+export * from './qualifications';

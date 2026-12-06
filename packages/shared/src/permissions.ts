@@ -54,6 +54,11 @@ export const PERMISSIONS = {
   KPI_MANAGE: 'kpi:manage',
   PEOPLE_READ: 'people:read',
   PEOPLE_MANAGE: 'people:manage',
+  QUALIFICATION_READ: 'qualification:read',
+  QUALIFICATION_MANAGE: 'qualification:manage',
+  QUALIFICATION_TYPE_MANAGE: 'qualification-type:manage',
+  FITNESS_READ: 'fitness:read',
+  FITNESS_MANAGE: 'fitness:manage',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -162,6 +167,15 @@ export const PERMISSION_GROUPS: readonly {
     resource: 'people',
     permissions: [PERMISSIONS.PEOPLE_READ, PERMISSIONS.PEOPLE_MANAGE],
   },
+  {
+    resource: 'qualification',
+    permissions: [
+      PERMISSIONS.QUALIFICATION_READ,
+      PERMISSIONS.QUALIFICATION_MANAGE,
+      PERMISSIONS.QUALIFICATION_TYPE_MANAGE,
+    ],
+  },
+  { resource: 'fitness', permissions: [PERMISSIONS.FITNESS_READ, PERMISSIONS.FITNESS_MANAGE] },
 ];
 
 /** Stable keys of the roles installed with every tenant. */
@@ -192,7 +206,7 @@ export const REFERENCE_ROLES: readonly {
     key: 'qhse-manager',
     name: 'Responsable QHSE',
     description:
-      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists ; planifie, réalise et clôture les inspections ; exporte les listes d’incidents, d’actions, de risques et d’inspections ; saisit, importe et valide les heures travaillées ; configure les indicateurs et consulte leurs résultats ; tient le registre des intervenants.',
+      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists ; planifie, réalise et clôture les inspections ; exporte les listes d’incidents, d’actions, de risques et d’inspections ; saisit, importe et valide les heures travaillées ; configure les indicateurs et consulte leurs résultats ; tient le registre des intervenants ; configure les types d’habilitation, attribue et retire les habilitations (sans accès au statut d’aptitude).',
     isSystem: false,
     permissions: [
       PERMISSIONS.ROLE_READ,
@@ -233,6 +247,9 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.KPI_MANAGE,
       PERMISSIONS.PEOPLE_READ,
       PERMISSIONS.PEOPLE_MANAGE,
+      PERMISSIONS.QUALIFICATION_READ,
+      PERMISSIONS.QUALIFICATION_MANAGE,
+      PERMISSIONS.QUALIFICATION_TYPE_MANAGE,
     ],
   },
   {
