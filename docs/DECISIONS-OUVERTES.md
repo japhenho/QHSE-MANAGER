@@ -20,7 +20,7 @@ Dernière mise à jour : 2026-11-13 (Phase 0).
 | D-08 | Licence et activation on-premise                                     | Phase 7 (packaging)                             | Avant la Phase 7          |
 | D-09 | Méthodes MFA utilisables en faible connectivité                      | P1-09                                           | Avant P1-09               |
 | D-10 | Classification des incidents et matrice de risques « DÉMO »          | P2-01 (partiel), P2-07 (partiel)                | Avant la Phase 2          |
-| D-11 | Définitions KPI de référence et source des heures travaillées        | P2-11, P2-12, P2-13                             | Avant P2-11               |
+| D-11 | Définitions KPI de référence et source des heures travaillées        | —                                               | **Tranchée**              |
 | D-12 | Identité des utilisateurs et identification du tenant à la connexion | —                                               | **Tranchée**              |
 | D-13 | Provisionnement des tenants et rôle « opérateur de plateforme »      | P1-02 (partiel)                                 | Avant P1-02               |
 
@@ -277,7 +277,7 @@ Dernière mise à jour : 2026-11-13 (Phase 0).
 
 **Recommandation.** Point 1 : livrer les candidats de `docs/KPI.md` en configuration « DÉMO », facteur choisi par tenant, sans valeur par défaut implicite (le tenant doit choisir). Point 2 : saisie manuelle par période + import CSV en Phase 2. Point 3 : **A**.
 
-**Bloque.** P2-11, P2-12, P2-13.
+**Bloque.** P2-12, P2-13, P2-14 — **tranchée le 2026-12-06** (voir « Décisions tranchées »).
 
 **Hypothèse provisoire.** Aucune pour les définitions (les KPI restent des candidats non validés). Pour la structure des heures : option A.
 
@@ -329,12 +329,13 @@ Dernière mise à jour : 2026-11-13 (Phase 0).
 
 ## Décisions tranchées
 
-| ID   | Décision                                                                                                                                                                                                                    | Date       | Par               |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------- |
-| D-02 | **Base partagée** : `tenant_id` + filtrage applicatif centralisé + Row-Level Security (ADR 0002, accepté). Une instance dédiée mono-tenant (même code) reste possible pour un client qui exigerait une séparation physique. | 2026-11-13 | Porteur du projet |
-| —    | Direction visuelle « Salle de contrôle » (ADR 0006).                                                                                                                                                                        | 2026-11-13 | Porteur du projet |
-| D-12 | **Option A** : un compte appartient à un seul tenant, e-mail unique par tenant, tenant identifié à la connexion par un code d'organisation saisi (ADR 0003).                                                                | 2026-11-13 | Non consigné      |
-| D-05 | **Option A** : rôles de référence livrés et modifiables par tenant, matrice de `docs/ROLES-PERMISSIONS.md` ; séparation des tâches stricte par défaut.                                                                      | 2026-11-13 | Non consigné      |
+| ID   | Décision                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Date       | Par               |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ----------------- |
+| D-02 | **Base partagée** : `tenant_id` + filtrage applicatif centralisé + Row-Level Security (ADR 0002, accepté). Une instance dédiée mono-tenant (même code) reste possible pour un client qui exigerait une séparation physique.                                                                                                                                                                                                                                                          | 2026-11-13 | Porteur du projet |
+| —    | Direction visuelle « Salle de contrôle » (ADR 0006).                                                                                                                                                                                                                                                                                                                                                                                                                                 | 2026-11-13 | Porteur du projet |
+| D-12 | **Option A** : un compte appartient à un seul tenant, e-mail unique par tenant, tenant identifié à la connexion par un code d'organisation saisi (ADR 0003).                                                                                                                                                                                                                                                                                                                         | 2026-11-13 | Non consigné      |
+| D-05 | **Option A** : rôles de référence livrés et modifiables par tenant, matrice de `docs/ROLES-PERMISSIONS.md` ; séparation des tâches stricte par défaut.                                                                                                                                                                                                                                                                                                                               | 2026-11-13 | Non consigné      |
+| D-11 | **Recommandation retenue.** (1) KPI : définitions candidates livrées en configuration « DÉMO — à valider », modifiables par tenant ; facteur (200 000 ou 1 000 000 heures) choisi par chaque tenant, **sans valeur par défaut implicite**. (2) Heures : saisie manuelle par entreprise, site et mois, plus import CSV. (3) Sous-traitants : **option A** — heures par catégorie de population (personnel propre / sous-traitants, en agrégat) ; détail par sous-traitant en Phase 3. | 2026-12-06 | Porteur du projet |
 
 Les lots P1-02 et P1-04 reposent sur l'**hypothèse provisoire** de D-13 (création de tenant et du premier compte par commande serveur, aucun compte transverse). Cette décision reste ouverte.
 

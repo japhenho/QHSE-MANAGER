@@ -8,7 +8,13 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-05.
 
 ## Lot en cours
 
-Aucun. P2-16 est livré ; aucun autre lot de la Phase 2 n'est débloqué (voir « Prochain lot »).
+**P2-12 — Heures travaillées** (piste E), débloqué par D-11 (tranchée le 2026-12-06 : saisie manuelle + import CSV, catégories « personnel propre / sous-traitants » en agrégat). Plan :
+
+1. Shared : catégories de population, période mensuelle (`AAAA-MM`), schémas zod de saisie et d'import, permissions `worked-hours:read`, `worked-hours:manage`, `worked-hours:validate` (limitables au site).
+2. Migration : table `worked_hours` (site, période, catégorie, heures ; unique par site × période × catégorie ; l'entreprise vient du site), validation de période par site (verrouillage) ; RLS ; déclencheurs (valeurs négatives, périodes futures, période validée).
+3. API : liste par périmètre et période ; saisie (une seconde saisie corrige la première, version) ; import CSV tout ou rien avec rapport de lignes en erreur, rejouable sans doublon ; valider / rouvrir une période (motif obligatoire, audit) ; « non saisi » distinct de « zéro ».
+4. Tests e2e : CC-1, CC-2, périmètre, import, verrouillage ; revue d'isolation et documents générés.
+5. Web : écran « Heures travaillées » (grille site × mois × catégorie, import, validation), FR/EN ; seed « DÉMO ».
 
 ## Livré et vérifié
 
@@ -344,4 +350,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-Aucun lot de la Phase 2 n'est débloqué : P2-12, P2-13 et P2-14 attendent **D-11** (indicateurs), P2-17 attend **D-03** (notifications, hors liste du prompt maître), et P2-18 (clôture) les suit. Une réponse à D-11 ou D-03 est nécessaire pour continuer ; P1-09 (MFA) attend D-09.
+P2-13 (moteur de KPI) après P2-12, puis P2-14 (dashboard). P2-17 attend **D-03** (notifications, hors liste du prompt maître) ; P2-18 (clôture) suit ; P1-09 (MFA) attend D-09.

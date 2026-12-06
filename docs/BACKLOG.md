@@ -335,9 +335,9 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 | P2-09 | Registre des risques : évaluations initiale et résiduelle       | P2-08               | —         | C   | Livré                           |
 | P2-10 | Modèles de checklists versionnés                                | P2-02               | —         | D   | Livré                           |
 | P2-11 | Inspections : planification, exécution, constats                | P2-10, P2-06        | —         | D   | Livré                           |
-| P2-12 | Heures travaillées                                              | Phase 1 validée     | D-11      | E   | Bloqué (D-11)                   |
-| P2-13 | Moteur de KPI et dictionnaire en configuration                  | P2-12, P2-03        | D-11      | E   | Bloqué (D-11)                   |
-| P2-14 | Dashboard par rôle et périmètre                                 | P2-13, P2-07, P2-11 | D-11      | SEQ | Bloqué (D-11)                   |
+| P2-12 | Heures travaillées                                              | Phase 1 validée     | D-11      | E   | À faire                         |
+| P2-13 | Moteur de KPI et dictionnaire en configuration                  | P2-12, P2-03        | D-11      | E   | À faire                         |
+| P2-14 | Dashboard par rôle et périmètre                                 | P2-13, P2-07, P2-11 | D-11      | SEQ | À faire                         |
 | P2-15 | Exports CSV et XLSX                                             | P2-03, P2-07        | —         | F   | Livré                           |
 | P2-16 | Exports PDF                                                     | P2-05, P2-07        | —         | F   | Livré (2026-12-05)              |
 | P2-17 | Notifications d'affectation et d'échéance (**à confirmer**)     | P2-07               | D-03      | F   | Bloqué (D-03)                   |
@@ -519,7 +519,7 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 ### P2-12 — Heures travaillées
 
 - **Objectif.** Saisir ou importer les heures travaillées par période, base de tous les taux.
-- **Dépendances.** Phase 1 validée. Décision : **D-11 (bloquant)** — structure provisoire : entreprise × site × période × catégorie de population.
+- **Dépendances.** Phase 1 validée. Décision : **D-11 (tranchée le 2026-12-06)** — entreprise × site × mois × catégorie de population (personnel propre / sous-traitants) ; saisie manuelle et import CSV.
 - **Contenu.** Table des heures ; saisie par période, import CSV avec rapport d'erreurs ; validation d'une période (verrouillage) ; écran de saisie.
 - **Critères d'acceptation.**
   - [ ] Unicité par entreprise, site, période et catégorie : une seconde saisie corrige la première, sans doublon.
@@ -532,7 +532,7 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 ### P2-13 — Moteur de KPI et dictionnaire en configuration
 
 - **Objectif.** Calculer les indicateurs à partir de définitions versionnées, sans formule codée en dur.
-- **Dépendances.** P2-12, P2-03. Décision : **D-11 (bloquant)**. `docs/KPI.md`.
+- **Dépendances.** P2-12, P2-03. Décision : **D-11 (tranchée le 2026-12-06)** — candidats « DÉMO — à valider », facteur choisi par chaque tenant sans défaut implicite. `docs/KPI.md`.
 - **Contenu.** Définitions de KPI en configuration par tenant (champs du dictionnaire) ; versions de définition ; service de calcul par période et périmètre ; endpoint de consultation ; écran « définitions des indicateurs ». Les KPI s'appuyant sur les CAPA et les inspections sont branchés quand P2-07 et P2-11 sont livrés.
 - **Critères d'acceptation.**
   - [ ] Dénominateur absent **ou nul** : le résultat est « non calculable » avec sa raison, jamais `0` (tests des deux cas, API et écran).
