@@ -1,0 +1,104 @@
+// Trainings: catalogue, sessions and participants (lot P3-03).
+// Row-Level Security and guard triggers are written in SQL inside the migration.
+
+/// A course of the tenant's catalogue. Its code never changes; it is archived, never
+/// deleted. It may deliver a qualification type to those who pass.
+model TrainingCourse {
+  id                  String    @id @db.Uuid
+  tenantId            String    @map("tenant_id") @db.Uuid
+  /// Stable identifier, e.g. `H2S_AWARENESS`.
+  code                String
+  /// `{ "fr": "...", "en": "..." }`.
+  labels              Json      @db.JsonB
+  /// The qualification type delivered; null: none.
+  qualificationTypeId String?   @map("qualification_type_id") @db.Uuid
+  /// Validity of what is delivered; null: the type's default.
+  validityMonths      Int?      @map("validity_months")
+  createdBy           String    @map("created_by") @db.Uuid
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version             Int       @default(1)
+  archivedAt          DateTime? @map("archived_at") @db.Timestamptz(3)
+  archivedBy          String?   @map("archived_by") @db.Uuid
+
+  tenant            Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  qualificationType QualificationType? @relation(fields: [tenantId, qualificationTypeId], references: [tenantId, id], onDelete: Restrict)
+  creator           User               @relation("TrainingCourseCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  sessions          TrainingSession[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("training_courses")
+}
+
+/// A session of a course on a site, over days of the site's calendar. Validated or
+/// cancelled, it changes no more.
+model TrainingSession {
+  id                 String    @id @db.Uuid
+  tenantId           String    @map("tenant_id") @db.Uuid
+  /// `FOR-0001`, drawn by the server.
+  number             String
+  courseId           String    @map("course_id") @db.Uuid
+  siteId             String    @map("site_id") @db.Uuid
+  startsOn           DateTime  @map("starts_on") @db.Date
+  endsOn             DateTime  @map("ends_on") @db.Date
+  trainer            String
+  /// `PLANNED`, `VALIDATED` or `CANCELLED`.
+  status             String    @default("PLANNED")
+  validatedAt        DateTime? @map("validated_at") @db.Timestamptz(3)
+  validatedBy        String?   @map("validated_by") @db.Uuid
+  cancelledAt        DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  cancelledBy        String?   @map("cancelled_by") @db.Uuid
+  cancellationReason String?   @map("cancellation_reason")
+  createdBy          String    @map("created_by") @db.Uuid
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version            Int       @default(1)
+
+  tenant         Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  course         TrainingCourse        @relation(fields: [tenantId, courseId], references: [tenantId, id], onDelete: Restrict)
+  site           Site                  @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  creator        User                  @relation("TrainingSessionCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  validator      User?                 @relation("TrainingSessionValidator", fields: [tenantId, validatedBy], references: [tenantId, id], onDelete: Restrict)
+  canceller      User?                 @relation("TrainingSessionCanceller", fields: [tenantId, cancelledBy], references: [tenantId, id], onDelete: Restrict)
+  participants   TrainingParticipant[]
+  qualifications Qualification[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, siteId, startsOn])
+  @@map("training_sessions")
+}
+
+/// A person registered to a session. Removed (marked, kept) while the session is
+/// planned; frozen with it once validated or cancelled.
+model TrainingParticipant {
+  id              String    @id @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  sessionId       String    @map("session_id") @db.Uuid
+  personId        String    @map("person_id") @db.Uuid
+  /// `PRESENT`, `ABSENT`, or null while unknown.
+  attendance      String?
+  /// `PASSED`, `FAILED`, or null; only for a person present.
+  result          String?
+  /// The qualification delivered at validation, if any.
+  qualificationId String?   @map("qualification_id") @db.Uuid
+  removedAt       DateTime? @map("removed_at") @db.Timestamptz(3)
+  removedBy       String?   @map("removed_by") @db.Uuid
+  createdBy       String    @map("created_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version         Int       @default(1)
+
+  tenant        Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  session       TrainingSession @relation(fields: [tenantId, sessionId], references: [tenantId, id], onDelete: Restrict)
+  person        Person          @relation(fields: [tenantId, personId], references: [tenantId, id], onDelete: Restrict)
+  qualification Qualification?  @relation(fields: [tenantId, qualificationId], references: [tenantId, id], onDelete: Restrict)
+  creator       User            @relation("TrainingParticipantCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  remover       User?           @relation("TrainingParticipantRemover", fields: [tenantId, removedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([sessionId, personId])
+  @@unique([tenantId, qualificationId])
+  @@map("training_participants")
+}

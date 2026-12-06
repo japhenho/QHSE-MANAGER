@@ -19,9 +19,10 @@ model QualificationType {
   archivedAt            DateTime? @map("archived_at") @db.Timestamptz(3)
   archivedBy            String?   @map("archived_by") @db.Uuid
 
-  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  creator        User            @relation("QualificationTypeCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
-  qualifications Qualification[]
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  creator         User             @relation("QualificationTypeCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  qualifications  Qualification[]
+  trainingCourses TrainingCourse[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, code])
@@ -31,30 +32,34 @@ model QualificationType {
 /// A qualification granted to a person for a period of days of the person's site. Only
 /// its withdrawal changes it afterwards.
 model Qualification {
-  id               String    @id @db.Uuid
-  tenantId         String    @map("tenant_id") @db.Uuid
-  personId         String    @map("person_id") @db.Uuid
-  typeId           String    @map("type_id") @db.Uuid
+  id                String    @id @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  personId          String    @map("person_id") @db.Uuid
+  typeId            String    @map("type_id") @db.Uuid
   /// First valid day, on the site's calendar.
-  obtainedOn       DateTime  @map("obtained_on") @db.Date
+  obtainedOn        DateTime  @map("obtained_on") @db.Date
   /// Last valid day, inclusive; null when it never ends.
-  expiresOn        DateTime? @map("expires_on") @db.Date
+  expiresOn         DateTime? @map("expires_on") @db.Date
   /// `ACTIVE` or `WITHDRAWN`.
-  status           String    @default("ACTIVE")
-  withdrawnAt      DateTime? @map("withdrawn_at") @db.Timestamptz(3)
-  withdrawnBy      String?   @map("withdrawn_by") @db.Uuid
-  withdrawalReason String?   @map("withdrawal_reason")
-  createdBy        String    @map("created_by") @db.Uuid
-  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  version          Int       @default(1)
+  status            String    @default("ACTIVE")
+  withdrawnAt       DateTime? @map("withdrawn_at") @db.Timestamptz(3)
+  withdrawnBy       String?   @map("withdrawn_by") @db.Uuid
+  withdrawalReason  String?   @map("withdrawal_reason")
+  /// The training session that delivered it, if any (lot P3-03).
+  trainingSessionId String?   @map("training_session_id") @db.Uuid
+  createdBy         String    @map("created_by") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version           Int       @default(1)
 
-  tenant     Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  person     Person               @relation(fields: [tenantId, personId], references: [tenantId, id], onDelete: Restrict)
-  type       QualificationType    @relation(fields: [tenantId, typeId], references: [tenantId, id], onDelete: Restrict)
-  creator    User                 @relation("QualificationCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
-  withdrawer User?                @relation("QualificationWithdrawer", fields: [tenantId, withdrawnBy], references: [tenantId, id], onDelete: Restrict)
-  proofs     QualificationProof[]
+  tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  person              Person               @relation(fields: [tenantId, personId], references: [tenantId, id], onDelete: Restrict)
+  type                QualificationType    @relation(fields: [tenantId, typeId], references: [tenantId, id], onDelete: Restrict)
+  creator             User                 @relation("QualificationCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  withdrawer          User?                @relation("QualificationWithdrawer", fields: [tenantId, withdrawnBy], references: [tenantId, id], onDelete: Restrict)
+  proofs              QualificationProof[]
+  trainingSession     TrainingSession?     @relation(fields: [tenantId, trainingSessionId], references: [tenantId, id], onDelete: Restrict)
+  trainingParticipant TrainingParticipant?
 
   @@unique([tenantId, id])
   @@index([tenantId, personId, typeId])
