@@ -180,6 +180,9 @@ describe('access control (RBAC)', () => {
         // Readers and grantors of qualifications anywhere, and type managers, read the
         // referential of types (lot P3-02).
         'GET /api/v1/qualification-types',
+        // Whoever deals with trainings anywhere, and course managers, read the catalogue
+        // (lot P3-03).
+        'GET /api/v1/training-courses',
       ]);
 
       const document = SwaggerModule.createDocument(app, new DocumentBuilder().build());

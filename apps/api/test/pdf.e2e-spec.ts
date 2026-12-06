@@ -3,7 +3,7 @@ import type pg from 'pg';
 import request from 'supertest';
 import { hashPassword } from '../src/auth/password.service.js';
 import { RateLimiter } from '../src/auth/rate-limiter.service.js';
-import { PDF_LABELS, type PdfDocumentKind } from '../src/pdf/pdf-labels.js';
+import { PDF_LABELS, type PdfRecordKind } from '../src/pdf/pdf-labels.js';
 import { uuidv7 } from '../src/tenancy/index.js';
 import { seedDemo } from '../src/tenancy/provisioning/seed-demo.js';
 import { createTestApp, type TestApp } from './create-test-app.js';
@@ -20,12 +20,12 @@ import { asTenant } from './support/tenants.js';
 /** Demonstration password of the seeded accounts (test data, not a secret). */
 const DEMO_PASSWORD = 'demo-password-pdf';
 const P = PERMISSIONS;
-const PATHS: Record<PdfDocumentKind, string> = {
+const PATHS: Record<PdfRecordKind, string> = {
   incident: '/incidents',
   investigation: '/investigations',
   capa: '/capa',
 };
-const KINDS: readonly PdfDocumentKind[] = ['incident', 'investigation', 'capa'];
+const KINDS: readonly PdfRecordKind[] = ['incident', 'investigation', 'capa'];
 
 /** Reads a binary answer whole, whatever its media type. */
 function binary(res: request.Response, done: (error: Error | null, body: Buffer) => void): void {
@@ -54,9 +54,9 @@ describe('PDF records (lot P2-16)', () => {
   let tenantA: Pick<Account, 'organization' | 'tenantId'>;
   const site = {} as Record<'S1' | 'S2', string>;
   /** One record of each kind, on S1 of tenant A. */
-  const record = {} as Record<PdfDocumentKind, Record_>;
+  const record = {} as Record<PdfRecordKind, Record_>;
   /** Same on the tenant of real data (its name does not begin with « DÉMO »). */
-  const realRecord = {} as Record<PdfDocumentKind, Record_>;
+  const realRecord = {} as Record<PdfRecordKind, Record_>;
   let qhseA: string;
   let qhseAEmail: string;
   let qhseB: string;
@@ -71,9 +71,9 @@ describe('PDF records (lot P2-16)', () => {
   const server = () => request(app.getHttpServer());
   const get = (token: string, url: string) =>
     server().get(`/api/v1${url}`).set('Authorization', `Bearer ${token}`);
-  const pdfUrl = (kind: PdfDocumentKind, id: string, locale?: string) =>
+  const pdfUrl = (kind: PdfRecordKind, id: string, locale?: string) =>
     `${PATHS[kind]}/${id}/pdf${locale === undefined ? '' : `?locale=${locale}`}`;
-  const pdfOf = async (token: string, kind: PdfDocumentKind, id: string, locale?: string) => {
+  const pdfOf = async (token: string, kind: PdfRecordKind, id: string, locale?: string) => {
     const res = await get(token, pdfUrl(kind, id, locale))
       .buffer(true)
       .parse(binary)
@@ -105,7 +105,7 @@ describe('PDF records (lot P2-16)', () => {
 
   /** The first incident and action of S1, and an investigation opened on an incident of S1. */
   async function recordsOf(token: string, sites: Record<'S1' | 'S2', string>) {
-    const out = {} as Record<PdfDocumentKind, Record_>;
+    const out = {} as Record<PdfRecordKind, Record_>;
     const api = (method: 'post' | 'put', url: string, body: object) =>
       server()[method](`/api/v1${url}`).set('Authorization', `Bearer ${token}`).send(body);
     const incidents = (await get(token, `/incidents?siteId=${sites.S1}&pageSize=100`).expect(200))
@@ -269,7 +269,7 @@ describe('PDF records (lot P2-16)', () => {
 
   it('prints the number, the status at this instant, the author, the zone and the notice', async () => {
     const fr = PDF_LABELS.fr;
-    const statuses: Record<PdfDocumentKind, Record<string, string>> = {
+    const statuses: Record<PdfRecordKind, Record<string, string>> = {
       incident: EXPORT_LABELS.fr.incidentStatuses,
       investigation: fr.investigation.statuses,
       capa: EXPORT_LABELS.fr.capaStatuses,

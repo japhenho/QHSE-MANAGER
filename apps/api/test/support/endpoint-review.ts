@@ -839,6 +839,65 @@ function qualificationRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const TR = 'trainings.e2e-spec.ts';
+const TR_CC1 = ref(
+  TR,
+  'CC-1: a user of another tenant gets the answer of an unknown session or course',
+);
+const TR_CC2 = ref(TR, 'CC-2: training routes need training or course permissions');
+const TR_SCOPE = ref(TR, 'scope: a holder of S1 neither sees nor changes the sessions of S2');
+const TR_COURSES = ref(
+  TR,
+  'a course code is unique and immutable; an archived course is not planned',
+);
+
+function trainingRoutes(): Record<string, EndpointReview> {
+  const courses = '/api/v1/training-courses';
+  const sessions = '/api/v1/training-sessions';
+  const courseManaged = {
+    access: tenantWide(PERMISSIONS.TRAINING_COURSE_MANAGE),
+    isolation: [TR_CC1, TR_COURSES],
+    permission: [TR_CC2],
+  };
+  const session = { isolation: [TR_CC1, TR_SCOPE], permission: [TR_CC2] };
+  return {
+    [`GET ${courses}`]: {
+      access: SESSION,
+      isolation: [TR_CC1],
+      permission: [TR_CC2, SESSION_ONLY],
+    },
+    [`POST ${courses}`]: { ...courseManaged, isolation: [TR_CC1, TR_COURSES] },
+    [`PATCH ${courses}/{id}`]: courseManaged,
+    [`POST ${courses}/{id}/archive`]: courseManaged,
+    [`POST ${courses}/{id}/restore`]: courseManaged,
+    [`GET ${sessions}`]: { access: scoped(PERMISSIONS.TRAINING_READ), ...session },
+    [`GET ${sessions}/options`]: { access: scoped(PERMISSIONS.TRAINING_MANAGE), ...session },
+    [`POST ${sessions}`]: { access: scoped(PERMISSIONS.TRAINING_MANAGE), ...session },
+    [`GET ${sessions}/{id}`]: { access: scoped(PERMISSIONS.TRAINING_READ), ...session },
+    [`PATCH ${sessions}/{id}`]: { access: scoped(PERMISSIONS.TRAINING_MANAGE), ...session },
+    [`POST ${sessions}/{id}/transitions`]: {
+      access: scoped(PERMISSIONS.TRAINING_READ),
+      ...session,
+    },
+    [`POST ${sessions}/{id}/participants`]: {
+      access: scoped(PERMISSIONS.TRAINING_MANAGE),
+      ...session,
+    },
+    [`PATCH ${sessions}/{id}/participants/{participantId}`]: {
+      access: scoped(PERMISSIONS.TRAINING_MANAGE),
+      ...session,
+    },
+    [`POST ${sessions}/{id}/participants/{participantId}/remove`]: {
+      access: scoped(PERMISSIONS.TRAINING_MANAGE),
+      ...session,
+    },
+    [`GET ${sessions}/{id}/participants/{participantId}/attestation`]: {
+      access: scoped(PERMISSIONS.TRAINING_READ),
+      ...session,
+    },
+  };
+}
+
 export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   'GET /api/v1/health/live': {
     access: PUBLIC,
@@ -1148,6 +1207,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...dashboardRoutes(),
   ...peopleRoutes(),
   ...qualificationRoutes(),
+  ...trainingRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

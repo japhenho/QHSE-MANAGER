@@ -157,6 +157,7 @@ erDiagram
   users ||--o{ qualifications : "qualifications_tenant_id_created_by_fkey"
   tenants ||--o{ qualifications : "qualifications_tenant_id_fkey"
   people ||--o{ qualifications : "qualifications_tenant_id_person_id_fkey"
+  training_sessions ||--o{ qualifications : "qualifications_tenant_id_training_session_id_fkey"
   qualification_types ||--o{ qualifications : "qualifications_tenant_id_type_id_fkey"
   users ||--o{ qualifications : "qualifications_tenant_id_withdrawn_by_fkey"
   tenants ||--o{ refresh_tokens : "refresh_tokens_tenant_id_fkey"
@@ -189,6 +190,21 @@ erDiagram
   tenants ||--o{ sites : "sites_tenant_id_fkey"
   tenants ||--o{ stored_files : "stored_files_tenant_id_fkey"
   users ||--o{ stored_files : "stored_files_tenant_id_uploaded_by_fkey"
+  users ||--o{ training_courses : "training_courses_tenant_id_created_by_fkey"
+  tenants ||--o{ training_courses : "training_courses_tenant_id_fkey"
+  qualification_types ||--o{ training_courses : "training_courses_tenant_id_qualification_type_id_fkey"
+  users ||--o{ training_participants : "training_participants_tenant_id_created_by_fkey"
+  tenants ||--o{ training_participants : "training_participants_tenant_id_fkey"
+  people ||--o{ training_participants : "training_participants_tenant_id_person_id_fkey"
+  qualifications ||--o{ training_participants : "training_participants_tenant_id_qualification_id_fkey"
+  users ||--o{ training_participants : "training_participants_tenant_id_removed_by_fkey"
+  training_sessions ||--o{ training_participants : "training_participants_tenant_id_session_id_fkey"
+  users ||--o{ training_sessions : "training_sessions_tenant_id_cancelled_by_fkey"
+  training_courses ||--o{ training_sessions : "training_sessions_tenant_id_course_id_fkey"
+  users ||--o{ training_sessions : "training_sessions_tenant_id_created_by_fkey"
+  tenants ||--o{ training_sessions : "training_sessions_tenant_id_fkey"
+  sites ||--o{ training_sessions : "training_sessions_tenant_id_site_id_fkey"
+  users ||--o{ training_sessions : "training_sessions_tenant_id_validated_by_fkey"
   tenants ||--o{ users : "users_tenant_id_fkey"
   users ||--o{ worked_hours : "worked_hours_tenant_id_created_by_fkey"
   tenants ||--o{ worked_hours : "worked_hours_tenant_id_fkey"
@@ -1095,6 +1111,7 @@ Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_i
 | `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
 | `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
 | `version` | integer | non | `1` |
+| `training_session_id` | uuid | oui |  |
 
 Contraintes, index uniques et déclencheurs :
 
@@ -1104,6 +1121,7 @@ Contraintes, index uniques et déclencheurs :
 - `qualifications_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `qualifications_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `qualifications_tenant_id_person_id_fkey` : `FOREIGN KEY (tenant_id, person_id) REFERENCES people(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `qualifications_tenant_id_training_session_id_fkey` : `FOREIGN KEY (tenant_id, training_session_id) REFERENCES training_sessions(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `qualifications_tenant_id_type_id_fkey` : `FOREIGN KEY (tenant_id, type_id) REFERENCES qualification_types(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `qualifications_tenant_id_withdrawn_by_fkey` : `FOREIGN KEY (tenant_id, withdrawn_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `qualifications_pkey` : `PRIMARY KEY (id)`
@@ -1419,6 +1437,118 @@ Contraintes, index uniques et déclencheurs :
 - `tenants_slug_format_check` : `CHECK (((slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text) AND ((char_length(slug) >= 3) AND (char_length(slug) <= 50))))`
 - `tenants_pkey` : `PRIMARY KEY (id)`
 - `tenants_slug_key` : `CREATE UNIQUE INDEX tenants_slug_key ON public.tenants USING btree (slug)`
+
+### `training_courses`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `code` | text | non |  |
+| `labels` | jsonb | non |  |
+| `qualification_type_id` | uuid | oui |  |
+| `validity_months` | integer | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `training_courses_archive_check` : `CHECK (((archived_at IS NULL) = (archived_by IS NULL)))`
+- `training_courses_code_check` : `CHECK ((code ~ '^[A-Z][A-Z0-9_]{1,31}$'::text))`
+- `training_courses_labels_check` : `CHECK ((jsonb_typeof(labels) = 'object'::text))`
+- `training_courses_validity_check` : `CHECK ((((validity_months IS NULL) OR ((validity_months >= 1) AND (validity_months <= 120))) AND ((qualification_type_id IS NOT NULL) OR (validity_months IS NULL))))`
+- `training_courses_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `training_courses_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `training_courses_tenant_id_qualification_type_id_fkey` : `FOREIGN KEY (tenant_id, qualification_type_id) REFERENCES qualification_types(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `training_courses_pkey` : `PRIMARY KEY (id)`
+- `training_courses_tenant_id_code_key` : `CREATE UNIQUE INDEX training_courses_tenant_id_code_key ON public.training_courses USING btree (tenant_id, code)`
+- déclencheur `training_courses_guard` → `training_courses_guard()`
+
+### `training_participants`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `session_id` | uuid | non |  |
+| `person_id` | uuid | non |  |
+| `attendance` | text | oui |  |
+| `result` | text | oui |  |
+| `qualification_id` | uuid | oui |  |
+| `removed_at` | timestamp(3) with time zone | oui |  |
+| `removed_by` | uuid | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `training_participants_attendance_check` : `CHECK (((attendance IS NULL) OR (attendance = ANY (ARRAY['PRESENT'::text, 'ABSENT'::text]))))`
+- `training_participants_delivery_check` : `CHECK (((qualification_id IS NULL) OR ((attendance = 'PRESENT'::text) AND (result = 'PASSED'::text) AND (removed_at IS NULL))))`
+- `training_participants_removal_check` : `CHECK (((removed_at IS NULL) = (removed_by IS NULL)))`
+- `training_participants_result_check` : `CHECK (((result IS NULL) OR ((result = ANY (ARRAY['PASSED'::text, 'FAILED'::text])) AND (attendance = 'PRESENT'::text))))`
+- `training_participants_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `training_participants_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `training_participants_tenant_id_person_id_fkey` : `FOREIGN KEY (tenant_id, person_id) REFERENCES people(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `training_participants_tenant_id_qualification_id_fkey` : `FOREIGN KEY (tenant_id, qualification_id) REFERENCES qualifications(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `training_participants_tenant_id_removed_by_fkey` : `FOREIGN KEY (tenant_id, removed_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `training_participants_tenant_id_session_id_fkey` : `FOREIGN KEY (tenant_id, session_id) REFERENCES training_sessions(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `training_participants_pkey` : `PRIMARY KEY (id)`
+- `training_participants_session_id_person_id_key` : `CREATE UNIQUE INDEX training_participants_session_id_person_id_key ON public.training_participants USING btree (session_id, person_id)`
+- `training_participants_tenant_id_id_key` : `CREATE UNIQUE INDEX training_participants_tenant_id_id_key ON public.training_participants USING btree (tenant_id, id)`
+- `training_participants_tenant_id_qualification_id_key` : `CREATE UNIQUE INDEX training_participants_tenant_id_qualification_id_key ON public.training_participants USING btree (tenant_id, qualification_id)`
+- déclencheur `training_participants_guard` → `training_participants_guard()`
+
+### `training_sessions`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | text | non |  |
+| `course_id` | uuid | non |  |
+| `site_id` | uuid | non |  |
+| `starts_on` | date | non |  |
+| `ends_on` | date | non |  |
+| `trainer` | text | non |  |
+| `status` | text | non | `'PLANNED'::text` |
+| `validated_at` | timestamp(3) with time zone | oui |  |
+| `validated_by` | uuid | oui |  |
+| `cancelled_at` | timestamp(3) with time zone | oui |  |
+| `cancelled_by` | uuid | oui |  |
+| `cancellation_reason` | text | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `training_sessions_cancellation_check` : `CHECK ((((status = 'CANCELLED'::text) = (cancelled_at IS NOT NULL)) AND ((cancelled_at IS NULL) = (cancelled_by IS NULL)) AND ((cancelled_at IS NULL) = (btrim(COALESCE(cancellation_reason, ''::text)) = ''::text))))`
+- `training_sessions_period_check` : `CHECK ((ends_on >= starts_on))`
+- `training_sessions_status_check` : `CHECK ((status = ANY (ARRAY['PLANNED'::text, 'VALIDATED'::text, 'CANCELLED'::text])))`
+- `training_sessions_trainer_check` : `CHECK (((btrim(trainer) <> ''::text) AND (char_length(trainer) <= 200)))`
+- `training_sessions_validation_check` : `CHECK ((((status = 'VALIDATED'::text) = (validated_at IS NOT NULL)) AND ((validated_at IS NULL) = (validated_by IS NULL))))`
+- `training_sessions_tenant_id_cancelled_by_fkey` : `FOREIGN KEY (tenant_id, cancelled_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `training_sessions_tenant_id_course_id_fkey` : `FOREIGN KEY (tenant_id, course_id) REFERENCES training_courses(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `training_sessions_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `training_sessions_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `training_sessions_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `training_sessions_tenant_id_validated_by_fkey` : `FOREIGN KEY (tenant_id, validated_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `training_sessions_pkey` : `PRIMARY KEY (id)`
+- `training_sessions_tenant_id_number_key` : `CREATE UNIQUE INDEX training_sessions_tenant_id_number_key ON public.training_sessions USING btree (tenant_id, number)`
+- déclencheur `training_sessions_guard` → `training_sessions_guard()`
 
 ### `users`
 
