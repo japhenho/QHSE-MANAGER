@@ -42,6 +42,7 @@ import type { ExportParams } from '@qhse/shared';
 import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
 import { ChecklistsService, type ChecklistReference } from '../checklists/checklists.service.js';
+import type { IndicatorScope } from '../common/indicator.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
 import {
@@ -206,6 +207,25 @@ export class InspectionsService {
     private readonly numbering: NumberingService,
     private readonly checklists: ChecklistsService,
   ) {}
+
+  /**
+   * Indicator measure `INSPECTIONS_PLANNED` (P2-13): inspections planned in the months of
+   * the scope (planned days of their site's calendar), not cancelled; with `completed`,
+   * only those completed (or closed after completion).
+   */
+  async countForIndicator(scope: IndicatorScope, filter: { completed: boolean }): Promise<number> {
+    if (scope.siteIds.length === 0) return 0;
+    return this.db.run(async (tx) => {
+      const rows = await tx.$queryRaw<{ count: number }[]>`
+        SELECT count(*)::int AS count
+          FROM inspections i
+         WHERE i.site_id = ANY(${scope.siteIds}::uuid[])
+           AND i.status <> 'CANCELLED'
+           AND to_char(i.planned_date, 'YYYY-MM') BETWEEN ${scope.from} AND ${scope.to}
+           AND (NOT ${filter.completed}::boolean OR i.status IN ('COMPLETED', 'CLOSED'))`;
+      return rows[0]?.count ?? 0;
+    });
+  }
 
   list(actor: Actor, query: InspectionListQuery): Promise<Paginated<InspectionSummary>> {
     return this.db.run(async (tx) => {

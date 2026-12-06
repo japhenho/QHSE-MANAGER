@@ -3942,6 +3942,180 @@
         ]
       }
     },
+    "/api/v1/kpi/definitions": {
+      "get": {
+        "operationId": "KpiController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The indicators of the tenant, with their latest version",
+        "tags": [
+          "kpi"
+        ]
+      },
+      "post": {
+        "operationId": "KpiController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Define an indicator: its version 1",
+        "tags": [
+          "kpi"
+        ]
+      }
+    },
+    "/api/v1/kpi/definitions/{id}": {
+      "get": {
+        "operationId": "KpiController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "An indicator and every version of its definition",
+        "tags": [
+          "kpi"
+        ]
+      }
+    },
+    "/api/v1/kpi/definitions/{id}/versions": {
+      "post": {
+        "operationId": "KpiController_addVersion_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change an indicator: a new version, applying from its month on",
+        "tags": [
+          "kpi"
+        ]
+      }
+    },
+    "/api/v1/kpi/definitions/{id}/archive": {
+      "post": {
+        "operationId": "KpiController_archive_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive an indicator: it is no longer computed",
+        "tags": [
+          "kpi"
+        ]
+      }
+    },
+    "/api/v1/kpi/definitions/{id}/restore": {
+      "post": {
+        "operationId": "KpiController_restore_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Restore an archived indicator",
+        "tags": [
+          "kpi"
+        ]
+      }
+    },
+    "/api/v1/kpi/results": {
+      "get": {
+        "operationId": "KpiController_results_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The value of each indicator over a period, on the sites of the caller’s scope",
+        "tags": [
+          "kpi"
+        ]
+      }
+    },
     "/api/v1/health/live": {
       "get": {
         "operationId": "HealthController_live_v1",

@@ -221,6 +221,8 @@ describe('scopeArgs (barrier 1)', () => {
       'InspectionPhoto',
       'Investigation',
       'InvestigationMember',
+      'KpiDefinition',
+      'KpiDefinitionVersion',
       'LoginThrottle',
       'NumberSequence',
       'RefreshToken',

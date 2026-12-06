@@ -60,6 +60,8 @@ export const TENANT_SCOPE: Readonly<Record<Prisma.ModelName, ScopeRule>> = {
   InspectionPhoto: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   WorkedHours: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   WorkedHoursPeriod: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
+  KpiDefinition: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
+  KpiDefinitionVersion: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   Risk: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   RiskAssessment: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   RiskMatrix: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },

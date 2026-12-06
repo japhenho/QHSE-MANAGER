@@ -64,6 +64,8 @@ model Tenant {
   inspectionPhotos             InspectionPhoto[]
   workedHours                  WorkedHours[]
   workedHoursPeriods           WorkedHoursPeriod[]
+  kpiDefinitions               KpiDefinition[]
+  kpiDefinitionVersions        KpiDefinitionVersion[]
 
   @@map("tenants")
 }
@@ -127,6 +129,9 @@ model User {
   createdWorkedHours           WorkedHours[]                 @relation("WorkedHoursCreator")
   updatedWorkedHours           WorkedHours[]                 @relation("WorkedHoursUpdater")
   validatedWorkedHoursPeriods  WorkedHoursPeriod[]           @relation("WorkedHoursValidator")
+  createdKpiDefinitions        KpiDefinition[]               @relation("KpiDefinitionCreator")
+  archivedKpiDefinitions       KpiDefinition[]               @relation("KpiDefinitionArchiver")
+  createdKpiVersions           KpiDefinitionVersion[]        @relation("KpiVersionCreator")
 
   @@unique([tenantId, email])
   /// Target of composite foreign keys (tenant_id, <fk>) from other tenant-scoped tables.

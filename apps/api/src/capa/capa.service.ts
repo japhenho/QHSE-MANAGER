@@ -32,6 +32,7 @@ import {
 import type { ExportParams } from '@qhse/shared';
 import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
+import type { IndicatorScope } from '../common/indicator.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
 import {
@@ -207,6 +208,32 @@ export class CapaService {
     private readonly risks: RisksService,
     private readonly inspections: InspectionsService,
   ) {}
+
+  /**
+   * Indicator measure `ACTIONS_DUE` (P2-13): actions due in the months of the scope (due
+   * dates are days of their site's calendar), not cancelled; with `completedOnTime`, only
+   * those completed (and still completed, verified or closed) on or before their due day.
+   */
+  async countForIndicator(
+    scope: IndicatorScope,
+    filter: { completedOnTime: boolean },
+  ): Promise<number> {
+    if (scope.siteIds.length === 0) return 0;
+    return this.db.run(async (tx) => {
+      const rows = await tx.$queryRaw<{ count: number }[]>`
+        SELECT count(*)::int AS count
+          FROM capa_actions a
+          JOIN sites s ON s.tenant_id = a.tenant_id AND s.id = a.site_id
+         WHERE a.site_id = ANY(${scope.siteIds}::uuid[])
+           AND a.status <> 'CANCELLED'
+           AND to_char(a.due_date, 'YYYY-MM') BETWEEN ${scope.from} AND ${scope.to}
+           AND (NOT ${filter.completedOnTime}::boolean OR (
+             a.status IN ('COMPLETED', 'VERIFIED', 'CLOSED')
+             AND (a.completed_at AT TIME ZONE s.time_zone)::date <= a.due_date
+           ))`;
+      return rows[0]?.count ?? 0;
+    });
+  }
 
   list(actor: Actor, query: CapaListQuery): Promise<Paginated<CapaSummary>> {
     return this.db.run(async (tx) => {

@@ -22,5 +22,6 @@ import { CapaService } from './capa.service.js';
   ],
   controllers: [CapaController, CapaEvidenceController],
   providers: [CapaService, CapaEvidenceService],
+  exports: [CapaService],
 })
 export class CapaModule {}

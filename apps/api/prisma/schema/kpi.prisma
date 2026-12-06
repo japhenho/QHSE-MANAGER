@@ -1,0 +1,47 @@
+// Indicators (lot P2-13, decision D-11): definitions are configuration of the tenant,
+// versioned. Row-Level Security and integrity triggers are written in SQL inside the
+// migration.
+
+/// An indicator of the tenant, named by a code. Never deleted: archived (logically).
+model KpiDefinition {
+  id         String    @id @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  code       String    @db.VarChar(32)
+  createdBy  String    @map("created_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
+  archivedBy String?   @map("archived_by") @db.Uuid
+  version    Int       @default(1)
+
+  tenant   Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  creator  User                   @relation("KpiDefinitionCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  archiver User?                  @relation("KpiDefinitionArchiver", fields: [tenantId, archivedBy], references: [tenantId, id], onDelete: Restrict)
+  versions KpiDefinitionVersion[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("kpi_definitions")
+}
+
+/// A version of an indicator: its content (validated by `kpiDefinitionContentSchema`) and
+/// the month it applies from. Immutable; numbered 1, 2…; each applies no earlier than the
+/// one before (trigger).
+model KpiDefinitionVersion {
+  id            String   @id @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  definitionId  String   @map("definition_id") @db.Uuid
+  number        Int
+  /// `2026-01`: the first month this version applies to.
+  effectiveFrom String   @map("effective_from") @db.VarChar(7)
+  content       Json     @db.JsonB
+  createdBy     String   @map("created_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant     Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  definition KpiDefinition @relation(fields: [tenantId, definitionId], references: [tenantId, id], onDelete: Restrict)
+  creator    User          @relation("KpiVersionCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, definitionId, number])
+  @@map("kpi_definition_versions")
+}

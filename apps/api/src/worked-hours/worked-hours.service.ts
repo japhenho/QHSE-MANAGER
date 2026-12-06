@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   ERROR_CODES,
   isFuturePeriod,
+  monthsBetween,
   parseWorkedHoursCsv,
   PERMISSIONS,
   periodsOfYear,
@@ -19,6 +20,7 @@ import {
 } from '@qhse/shared';
 import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
+import type { IndicatorScope } from '../common/indicator.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
@@ -97,6 +99,48 @@ export class WorkedHoursService {
     private readonly audit: AuditService,
     private readonly clock: Clock,
   ) {}
+
+  /**
+   * Indicator measure `WORKED_HOURS` (P2-13): the hours of the population on the sites
+   * and months of the scope. Every site, month and category of the population must be
+   * entered (zero counts): otherwise the total is `null` and `missing` says what lacks,
+   * so that a rate is "not computable", never computed on part of the hours.
+   */
+  async totalForIndicator(
+    scope: IndicatorScope,
+    categories: readonly WorkedHoursCategory[],
+  ): Promise<{
+    total: number | null;
+    missing: { siteId: string; period: string; categories: WorkedHoursCategory[] }[];
+  }> {
+    const months = monthsBetween(scope.from, scope.to);
+    const rows =
+      scope.siteIds.length === 0
+        ? []
+        : await this.db.run((tx) =>
+            tx.workedHours.findMany({
+              where: {
+                siteId: { in: scope.siteIds },
+                period: { in: months },
+                category: { in: [...categories] },
+              },
+              select: { siteId: true, period: true, category: true, hours: true },
+            }),
+          );
+    const missing = scope.siteIds.flatMap((siteId) =>
+      months.flatMap((period) => {
+        const absent = categories.filter(
+          (category) =>
+            !rows.some(
+              (row) => row.siteId === siteId && row.period === period && row.category === category,
+            ),
+        );
+        return absent.length > 0 ? [{ siteId, period, categories: absent }] : [];
+      }),
+    );
+    const total = rows.reduce((sum, row) => sum + row.hours, 0);
+    return { total: missing.length > 0 ? null : total, missing };
+  }
 
   /** Every site the caller reads, with the twelve months of the year asked. */
   async year(actor: Actor, query: WorkedHoursQuery): Promise<WorkedHoursYearView> {

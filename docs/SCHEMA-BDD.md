@@ -132,6 +132,12 @@ erDiagram
   tenants ||--o{ investigations : "investigations_tenant_id_fkey"
   incidents ||--o{ investigations : "investigations_tenant_id_incident_id_fkey"
   users ||--o{ investigations : "investigations_tenant_id_lead_id_fkey"
+  users ||--o{ kpi_definition_versions : "kpi_definition_versions_tenant_id_created_by_fkey"
+  kpi_definitions ||--o{ kpi_definition_versions : "kpi_definition_versions_tenant_id_definition_id_fkey"
+  tenants ||--o{ kpi_definition_versions : "kpi_definition_versions_tenant_id_fkey"
+  users ||--o{ kpi_definitions : "kpi_definitions_tenant_id_archived_by_fkey"
+  users ||--o{ kpi_definitions : "kpi_definitions_tenant_id_created_by_fkey"
+  tenants ||--o{ kpi_definitions : "kpi_definitions_tenant_id_fkey"
   tenants ||--o{ login_throttles : "login_throttles_tenant_id_fkey"
   tenants ||--o{ number_sequences : "number_sequences_tenant_id_fkey"
   tenants ||--o{ refresh_tokens : "refresh_tokens_tenant_id_fkey"
@@ -837,6 +843,58 @@ Contraintes, index uniques et déclencheurs :
 - `investigations_tenant_id_incident_id_key` : `CREATE UNIQUE INDEX investigations_tenant_id_incident_id_key ON public.investigations USING btree (tenant_id, incident_id)`
 - `investigations_tenant_id_number_key` : `CREATE UNIQUE INDEX investigations_tenant_id_number_key ON public.investigations USING btree (tenant_id, number)`
 - déclencheur `investigations_guard` → `investigations_guard()`
+
+### `kpi_definition_versions`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `definition_id` | uuid | non |  |
+| `number` | integer | non |  |
+| `effective_from` | character varying(7) | non |  |
+| `content` | jsonb | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `kpi_definition_versions_effective_from_check` : `CHECK (((effective_from)::text ~ '^\d{4}-(0[1-9]\|1[0-2])$'::text))`
+- `kpi_definition_versions_number_check` : `CHECK ((number >= 1))`
+- `kpi_definition_versions_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `kpi_definition_versions_tenant_id_definition_id_fkey` : `FOREIGN KEY (tenant_id, definition_id) REFERENCES kpi_definitions(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `kpi_definition_versions_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `kpi_definition_versions_pkey` : `PRIMARY KEY (id)`
+- `kpi_definition_versions_tenant_id_definition_id_number_key` : `CREATE UNIQUE INDEX kpi_definition_versions_tenant_id_definition_id_number_key ON public.kpi_definition_versions USING btree (tenant_id, definition_id, number)`
+- déclencheur `kpi_definition_versions_guard` → `kpi_definition_versions_guard()`
+
+### `kpi_definitions`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `code` | character varying(32) | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `kpi_definitions_code_check` : `CHECK (((code)::text ~ '^[A-Z0-9][A-Z0-9_-]{1,31}$'::text))`
+- `kpi_definitions_tenant_id_archived_by_fkey` : `FOREIGN KEY (tenant_id, archived_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `kpi_definitions_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `kpi_definitions_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `kpi_definitions_pkey` : `PRIMARY KEY (id)`
+- `kpi_definitions_tenant_id_code_key` : `CREATE UNIQUE INDEX kpi_definitions_tenant_id_code_key ON public.kpi_definitions USING btree (tenant_id, code)`
+- déclencheur `kpi_definitions_guard` → `kpi_definitions_guard()`
 
 ### `login_throttles`
 

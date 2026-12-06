@@ -30,6 +30,7 @@ import {
 import type { ExportParams } from '@qhse/shared';
 import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
+import type { IndicatorScope } from '../common/indicator.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
 import {
@@ -220,6 +221,36 @@ export class IncidentsService {
     private readonly numbering: NumberingService,
     private readonly classification: IncidentClassificationService,
   ) {}
+
+  /**
+   * Indicator measure `INCIDENTS` (P2-13): incidents that occurred in the months of the
+   * scope (their site's calendar), submitted and not rejected, of the event types and
+   * severities named by their codes (none named: all). The qualified classification wins
+   * over the declared one. The caller's scope is decided by the KPI module.
+   */
+  async countForIndicator(
+    scope: IndicatorScope,
+    filter: { eventTypes: string[]; severities: string[] },
+  ): Promise<number> {
+    if (scope.siteIds.length === 0) return 0;
+    return this.db.run(async (tx) => {
+      const rows = await tx.$queryRaw<{ count: number }[]>`
+        SELECT count(*)::int AS count
+          FROM incidents i
+          JOIN sites s ON s.tenant_id = i.tenant_id AND s.id = i.site_id
+          LEFT JOIN incident_classification_values t
+            ON t.tenant_id = i.tenant_id AND t.id = COALESCE(i.qualified_event_type_id, i.event_type_id)
+          LEFT JOIN incident_classification_values g
+            ON g.tenant_id = i.tenant_id AND g.id = COALESCE(i.actual_severity_id, i.severity_id)
+         WHERE i.site_id = ANY(${scope.siteIds}::uuid[])
+           AND i.status NOT IN ('DRAFT', 'REJECTED')
+           AND i.occurred_at IS NOT NULL
+           AND to_char(i.occurred_at AT TIME ZONE s.time_zone, 'YYYY-MM') BETWEEN ${scope.from} AND ${scope.to}
+           AND (cardinality(${filter.eventTypes}::text[]) = 0 OR t.code = ANY(${filter.eventTypes}::text[]))
+           AND (cardinality(${filter.severities}::text[]) = 0 OR g.code = ANY(${filter.severities}::text[]))`;
+      return rows[0]?.count ?? 0;
+    });
+  }
 
   list(actor: Actor, query: IncidentListQuery): Promise<Paginated<IncidentView>> {
     const where = this.listWhere(actor, query);

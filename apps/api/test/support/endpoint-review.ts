@@ -530,6 +530,32 @@ function workedHoursRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const KPI = 'kpi.e2e-spec.ts';
+const KPI_CC1 = ref(KPI, 'CC-1: a user of another tenant gets the answer of an unknown indicator');
+const KPI_CC2 = ref(
+  KPI,
+  'CC-2: indicator routes need kpi:read, and kpi:manage to change a definition',
+);
+const KPI_SCOPE = ref(KPI, 'scope: a holder of S1 gets results measured on S1 only, never on S2');
+
+// Definitions are configuration of the whole tenant (read with kpi:read wherever held,
+// changed with kpi:manage on the whole tenant); results are measured on the caller's sites.
+function kpiRoutes(): Record<string, EndpointReview> {
+  const read = scoped(PERMISSIONS.KPI_READ);
+  const manage = tenantWide(PERMISSIONS.KPI_MANAGE);
+  const base = '/api/v1/kpi';
+  const one = { isolation: [KPI_CC1, KPI_SCOPE], permission: [KPI_CC2] };
+  return {
+    [`GET ${base}/definitions`]: { access: read, ...one },
+    [`GET ${base}/definitions/{id}`]: { access: read, ...one },
+    [`POST ${base}/definitions`]: { access: manage, ...one },
+    [`POST ${base}/definitions/{id}/versions`]: { access: manage, ...one },
+    [`POST ${base}/definitions/{id}/archive`]: { access: manage, ...one },
+    [`POST ${base}/definitions/{id}/restore`]: { access: manage, ...one },
+    [`GET ${base}/results`]: { access: read, ...one },
+  };
+}
+
 const RK = 'risks.e2e-spec.ts';
 const RK_CC1 = ref(RK, 'CC-1: a user of another tenant gets the answer of an unknown risk');
 const RK_CC2 = ref(RK, 'CC-2: risk routes need risk:read, risk:manage or risk:validate');
@@ -969,6 +995,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...exportRoutes(),
   ...pdfRoutes(),
   ...workedHoursRoutes(),
+  ...kpiRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

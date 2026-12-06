@@ -130,6 +130,26 @@ export class IncidentClassificationService {
     private readonly clock: Clock,
   ) {}
 
+  /**
+   * The codes, among those given, that name no value of this kind in the tenant (on the
+   * tenant or on a site, active or not). An indicator (P2-13) names classification values
+   * by their code, which never changes.
+   */
+  async unknownCodes(
+    kind: IncidentClassificationKind,
+    codes: readonly string[],
+  ): Promise<string[]> {
+    if (codes.length === 0) return [];
+    const known = await this.db.run((tx) =>
+      tx.incidentClassificationValue.findMany({
+        where: { kind, code: { in: [...codes] } },
+        select: { code: true },
+        distinct: ['code'],
+      }),
+    );
+    return codes.filter((code) => !known.some((value) => value.code === code));
+  }
+
   list(
     actor: Actor,
     query: ClassificationValueListQuery,
