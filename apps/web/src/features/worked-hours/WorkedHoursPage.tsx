@@ -319,7 +319,7 @@ function MonthRow({
   return (
     <fieldset className="min-w-0">
       <legend className="sr-only">{label}</legend>
-      <div className="grid gap-3 sm:grid-cols-[minmax(9rem,1fr)_minmax(9rem,1fr)_minmax(9rem,1fr)] lg:grid-cols-[12rem_1fr_1fr_auto] lg:items-end">
+      <div className="grid gap-3 sm:grid-cols-[minmax(9rem,1fr)_minmax(9rem,1fr)_minmax(9rem,1fr)] lg:grid-cols-[12rem_1fr_1fr_17rem] lg:items-end">
         <div className="flex flex-wrap items-center gap-2 sm:col-span-3 lg:col-span-1 lg:flex-col lg:items-start lg:self-center">
           <span aria-hidden="true" className="font-semibold text-fg first-letter:uppercase">
             {label}
