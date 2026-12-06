@@ -628,7 +628,7 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 | ----- | --------------------------------------------------------------------- | ---------------- | ---------- | --- | ------- |
 | P3-01 | Registre des intervenants                                             | Phase 2 validée  | D-14       | SEQ | Livré   |
 | P3-02 | Habilitations et aptitudes : référentiel, attributions, échéances     | P3-01            | D-14, D-15 | SEQ | Livré   |
-| P3-03 | Formations : sessions, présences, attestations                        | P3-02            | —          | A   | À faire |
+| P3-03 | Formations : sessions, présences, attestations                        | P3-02            | —          | A   | Livré   |
 | P3-04 | Analyses de tâche JSA/JHA                                             | Phase 2 validée  | D-15       | B   | À faire |
 | P3-05 | Types de permis et conditions d'activation (configuration versionnée) | P3-02, P3-04     | D-15       | SEQ | À faire |
 | P3-06 | Permis de travail : workflow, approbations, activation, expiration    | P3-05            | D-05, D-15 | SEQ | À faire |
@@ -681,9 +681,9 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 - **Dépendances.** P3-02.
 - **Contenu.** Catalogue de formations (habilitation délivrée, durée de validité) ; sessions (site, dates, formateur) ; présences et résultats ; validation de la session qui crée les habilitations des reçus ; attestation PDF.
 - **Critères d'acceptation.**
-  - [ ] Une session validée est immuable ; les habilitations délivrées référencent la session.
-  - [ ] Un absent ou un échec ne reçoit rien.
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Une session validée est immuable ; les habilitations délivrées référencent la session.
+  - [x] Un absent ou un échec ne reçoit rien.
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
 
 ### P3-04 — Analyses de tâche JSA/JHA
 

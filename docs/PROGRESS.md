@@ -159,6 +159,14 @@ Plan :
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P3-03** : formations :
+  - catalogue `training_courses` du tenant : code immuable, libellés FR/EN, type d'habilitation délivré facultatif avec sa validité (sinon celle du type) ; géré avec `training-course:manage` sur tout le tenant, archivé jamais supprimé (déclencheur) ;
+  - sessions `training_sessions` : numéro `FOR-0001` tiré par le serveur, site, premier et dernier jour au calendrier du site, formateur ; `PLANNED` → `VALIDATED` (`training:validate`) ou `CANCELLED` (motif) ; figées ensuite avec leurs participants (déclencheur) ;
+  - participants `training_participants` : intervenants du site de la session, présence et résultat (un absent n'a pas de résultat), retrait logique tant que la session est planifiée ;
+  - validation possible à partir du dernier jour, quand tout est renseigné (`trainingSessionBlockers`, refait par le déclencheur) ; elle délivre, dans la même unité de travail, l'habilitation de chaque présent reçu, qui référence la session (`qualifications.training_session_id`) ; un absent ou un échec ne reçoit rien (testé) ;
+  - attestation PDF FR/EN d'un participant reçu, tracée ; 15 routes, 199 à la revue d'isolation ;
+  - écrans FR/EN « Formations » (catalogue), « Sessions de formation » (liste, planification) et fiche de session (dates, participants, présences, résultats, manques, validation, annulation, attestation) ; l'habilitation délivrée renvoie à sa session ;
+  - seed « DÉMO » : deux formations, une session planifiée sur S1 avec deux intervenants. Règles : `docs/ROLES-PERMISSIONS.md`, § « Formations ».
 - **P3-02** : habilitations et aptitudes (hypothèses provisoires de D-14 option A et de D-15) :
   - référentiel `qualification_types` du tenant : code immuable, libellés FR/EN, validité par défaut de 1 à 120 mois facultative ; géré avec `qualification-type:manage` sur tout le tenant, archivé jamais supprimé (déclencheur) ;
   - `qualifications` : attribution à un intervenant (obtention jamais future dans le calendrier du site, fin facultative sinon validité du type), état calculé au jour du site (valide, pas encore valide, échue, retirée), retrait motivé par machine à états, champs attribués immuables et habilitation retirée figée (déclencheur) ;
