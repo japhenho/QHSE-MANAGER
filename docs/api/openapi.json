@@ -3862,6 +3862,86 @@
         ]
       }
     },
+    "/api/v1/worked-hours": {
+      "get": {
+        "operationId": "WorkedHoursController_year_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The twelve months of a year for every site read, entries and validations",
+        "tags": [
+          "worked-hours"
+        ]
+      }
+    },
+    "/api/v1/worked-hours/entries": {
+      "put": {
+        "operationId": "WorkedHoursController_record_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enter or correct the hours of a site, a month and a category",
+        "tags": [
+          "worked-hours"
+        ]
+      }
+    },
+    "/api/v1/worked-hours/import": {
+      "post": {
+        "operationId": "WorkedHoursController_import_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Import a CSV file of hours, all or nothing",
+        "tags": [
+          "worked-hours"
+        ]
+      }
+    },
+    "/api/v1/worked-hours/validations": {
+      "post": {
+        "operationId": "WorkedHoursController_validate_v1",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Validate a month of a site: its hours are then locked",
+        "tags": [
+          "worked-hours"
+        ]
+      }
+    },
     "/api/v1/health/live": {
       "get": {
         "operationId": "HealthController_live_v1",

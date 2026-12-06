@@ -505,6 +505,31 @@ function pdfRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const WH = 'worked-hours.e2e-spec.ts';
+const WH_CC1 = ref(
+  WH,
+  'CC-1: a user of another tenant neither sees nor changes the hours of tenant A',
+);
+const WH_CC2 = ref(WH, 'CC-2: worked hours routes need worked-hours:read, :manage or :validate');
+const WH_SCOPE = ref(
+  WH,
+  'scope: a holder of S1 neither sees nor enters nor imports the hours of S2',
+);
+
+function workedHoursRoutes(): Record<string, EndpointReview> {
+  const route = (permission: PermissionKey): EndpointReview => ({
+    access: scoped(permission),
+    isolation: [WH_CC1, WH_SCOPE],
+    permission: [WH_CC2],
+  });
+  return {
+    'GET /api/v1/worked-hours': route(PERMISSIONS.WORKED_HOURS_READ),
+    'PUT /api/v1/worked-hours/entries': route(PERMISSIONS.WORKED_HOURS_MANAGE),
+    'POST /api/v1/worked-hours/import': route(PERMISSIONS.WORKED_HOURS_MANAGE),
+    'POST /api/v1/worked-hours/validations': route(PERMISSIONS.WORKED_HOURS_VALIDATE),
+  };
+}
+
 const RK = 'risks.e2e-spec.ts';
 const RK_CC1 = ref(RK, 'CC-1: a user of another tenant gets the answer of an unknown risk');
 const RK_CC2 = ref(RK, 'CC-2: risk routes need risk:read, risk:manage or risk:validate');
@@ -943,6 +968,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...inspectionRoutes(),
   ...exportRoutes(),
   ...pdfRoutes(),
+  ...workedHoursRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

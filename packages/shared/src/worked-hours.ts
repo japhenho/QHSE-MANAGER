@@ -121,6 +121,21 @@ export interface WorkedHoursYearView {
   sites: WorkedHoursSiteView[];
 }
 
+/** `details.reason` of a refusal (409, 400 or 422) of the worked hours routes. */
+export const WORKED_HOURS_ERROR_REASONS = [
+  'stale_version',
+  'future_period',
+  /** The month is validated: correcting it needs `worked-hours:validate` and a reason. */
+  'period_validated',
+  'reason_required',
+  'already_validated',
+  /** Validating needs every category entered (zero counts, nothing does not). */
+  'period_incomplete',
+  /** An import file holds faulty lines: nothing was applied (`details.errors`). */
+  'import_invalid',
+] as const;
+export type WorkedHoursErrorReason = (typeof WORKED_HOURS_ERROR_REASONS)[number];
+
 // ------------------------------------------------------------------ import
 
 /** Why a line of an import file is refused. */

@@ -235,6 +235,8 @@ describe('scopeArgs (barrier 1)', () => {
       'StoredFile',
       'Tenant',
       'User',
+      'WorkedHours',
+      'WorkedHoursPeriod',
     ]);
   });
 });

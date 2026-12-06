@@ -17,6 +17,7 @@ import { IncidentsModule } from './incidents/incidents.module.js';
 import { CapaModule } from './capa/capa.module.js';
 import { RisksModule } from './risks/risks.module.js';
 import { ChecklistsModule } from './checklists/checklists.module.js';
+import { WorkedHoursModule } from './worked-hours/worked-hours.module.js';
 import { InspectionsModule } from './inspections/inspections.module.js';
 import { InvestigationsModule } from './investigations/investigations.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -45,6 +46,7 @@ import { TenancyModule } from './tenancy/tenancy.module.js';
     CapaModule,
     RisksModule,
     ChecklistsModule,
+    WorkedHoursModule,
     InspectionsModule,
     HealthModule,
   ],

@@ -165,6 +165,13 @@ erDiagram
   tenants ||--o{ stored_files : "stored_files_tenant_id_fkey"
   users ||--o{ stored_files : "stored_files_tenant_id_uploaded_by_fkey"
   tenants ||--o{ users : "users_tenant_id_fkey"
+  users ||--o{ worked_hours : "worked_hours_tenant_id_created_by_fkey"
+  tenants ||--o{ worked_hours : "worked_hours_tenant_id_fkey"
+  sites ||--o{ worked_hours : "worked_hours_tenant_id_site_id_fkey"
+  users ||--o{ worked_hours : "worked_hours_tenant_id_updated_by_fkey"
+  tenants ||--o{ worked_hours_periods : "worked_hours_periods_tenant_id_fkey"
+  sites ||--o{ worked_hours_periods : "worked_hours_periods_tenant_id_site_id_fkey"
+  users ||--o{ worked_hours_periods : "worked_hours_periods_tenant_id_validated_by_fkey"
 ```
 
 ## Tables
@@ -961,7 +968,6 @@ Contraintes, index uniques et déclencheurs :
 - `risk_matrices_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `risk_matrices_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `risk_matrices_pkey` : `PRIMARY KEY (id)`
-- `risk_matrices_place_key` : `CREATE UNIQUE INDEX risk_matrices_place_key ON public.risk_matrices USING btree (tenant_id, site_id) NULLS NOT DISTINCT`
 - déclencheur `risk_matrices_guard` → `risk_matrices_guard()`
 
 ### `risk_matrix_versions`
@@ -1211,6 +1217,59 @@ Contraintes, index uniques et déclencheurs :
 - `users_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `users_pkey` : `PRIMARY KEY (id)`
 - `users_tenant_id_email_key` : `CREATE UNIQUE INDEX users_tenant_id_email_key ON public.users USING btree (tenant_id, email)`
+
+### `worked_hours`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `site_id` | uuid | non |  |
+| `period` | character varying(7) | non |  |
+| `category` | worked_hours_category | non |  |
+| `hours` | integer | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_by` | uuid | non |  |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `worked_hours_hours_check` : `CHECK (((hours >= 0) AND (hours <= 5000000)))`
+- `worked_hours_period_check` : `CHECK (((period)::text ~ '^\d{4}-(0[1-9]\|1[0-2])$'::text))`
+- `worked_hours_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `worked_hours_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `worked_hours_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `worked_hours_tenant_id_updated_by_fkey` : `FOREIGN KEY (tenant_id, updated_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `worked_hours_pkey` : `PRIMARY KEY (id)`
+- `worked_hours_tenant_id_site_id_period_category_key` : `CREATE UNIQUE INDEX worked_hours_tenant_id_site_id_period_category_key ON public.worked_hours USING btree (tenant_id, site_id, period, category)`
+- déclencheur `worked_hours_guard` → `worked_hours_guard()`
+
+### `worked_hours_periods`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `site_id` | uuid | non |  |
+| `period` | character varying(7) | non |  |
+| `validated_by` | uuid | non |  |
+| `validated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `worked_hours_periods_period_check` : `CHECK (((period)::text ~ '^\d{4}-(0[1-9]\|1[0-2])$'::text))`
+- `worked_hours_periods_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `worked_hours_periods_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `worked_hours_periods_tenant_id_validated_by_fkey` : `FOREIGN KEY (tenant_id, validated_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `worked_hours_periods_pkey` : `PRIMARY KEY (id)`
+- `worked_hours_periods_tenant_id_site_id_period_key` : `CREATE UNIQUE INDEX worked_hours_periods_tenant_id_site_id_period_key ON public.worked_hours_periods USING btree (tenant_id, site_id, period)`
+- déclencheur `worked_hours_periods_guard` → `worked_hours_periods_guard()`
 
 <!-- schema:end -->
 <!-- prettier-ignore-end -->

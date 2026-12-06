@@ -1,0 +1,55 @@
+// Worked hours (lot P2-12, decision D-11). Row-Level Security and integrity triggers are
+// written in SQL inside the migration.
+
+enum WorkedHoursCategory {
+  OWN_STAFF
+  CONTRACTORS
+
+  @@map("worked_hours_category")
+}
+
+/// Hours worked on a site during a month by one population category, whole hours. One
+/// row per site, month and category: a second entry corrects the first. No row means
+/// "not entered", which is not zero. Never deleted (trigger).
+model WorkedHours {
+  id        String              @id @db.Uuid
+  tenantId  String              @map("tenant_id") @db.Uuid
+  siteId    String              @map("site_id") @db.Uuid
+  /// `2026-11`, a month of the site's calendar.
+  period    String              @db.VarChar(7)
+  category  WorkedHoursCategory
+  hours     Int
+  createdBy String              @map("created_by") @db.Uuid
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedBy String              @map("updated_by") @db.Uuid
+  updatedAt DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version   Int                 @default(1)
+
+  tenant  Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site    Site   @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  creator User   @relation("WorkedHoursCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  updater User   @relation("WorkedHoursUpdater", fields: [tenantId, updatedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, siteId, period, category])
+  @@index([tenantId, period])
+  @@map("worked_hours")
+}
+
+/// A month of a site whose hours were validated: they are locked, and a correction then
+/// needs `worked-hours:validate` and a reason. Written once, never changed nor deleted
+/// (trigger); validating needs every category entered.
+model WorkedHoursPeriod {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  siteId      String   @map("site_id") @db.Uuid
+  period      String   @db.VarChar(7)
+  validatedBy String   @map("validated_by") @db.Uuid
+  validatedAt DateTime @default(now()) @map("validated_at") @db.Timestamptz(3)
+
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site      Site   @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  validator User   @relation("WorkedHoursValidator", fields: [tenantId, validatedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, siteId, period])
+  @@map("worked_hours_periods")
+}

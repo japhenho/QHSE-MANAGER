@@ -66,6 +66,8 @@ model Site {
   risks                        Risk[]
   checklistTemplates           ChecklistTemplate[]
   inspections                  Inspection[]
+  workedHours                  WorkedHours[]
+  workedHoursPeriods           WorkedHoursPeriod[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])
