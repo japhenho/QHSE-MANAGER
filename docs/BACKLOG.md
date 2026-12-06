@@ -340,8 +340,8 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 | P2-14 | Dashboard par rôle et périmètre                                 | P2-13, P2-07, P2-11 | D-11      | SEQ | Livré (2026-12-06)              |
 | P2-15 | Exports CSV et XLSX                                             | P2-03, P2-07        | —         | F   | Livré                           |
 | P2-16 | Exports PDF                                                     | P2-05, P2-07        | —         | F   | Livré (2026-12-05)              |
-| P2-17 | Notifications d'affectation et d'échéance (**à confirmer**)     | P2-07               | D-03      | F   | Bloqué (D-03)                   |
-| P2-18 | Clôture de la Phase 2 : E2E de la chaîne complète, rapport      | Tous les lots P2    | —         | SEQ | À faire                         |
+| P2-17 | Notifications d'affectation et d'échéance (**à confirmer**)     | P2-07               | D-03      | F   | Reporté en Phase 3              |
+| P2-18 | Clôture de la Phase 2 : E2E de la chaîne complète, rapport      | Tous les lots P2    | —         | SEQ | Livré (2026-12-06)              |
 
 ### Parallélisation de la Phase 2
 
@@ -597,18 +597,20 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
   - [ ] Le contenu de l'e-mail ne contient aucune donnée sensible : un lien vers l'application, soumis à l'authentification.
   - [ ] Si un planificateur ou une file d'attente (Redis + BullMQ) est introduit, un ADR le justifie.
   - [ ] **CC-1 et CC-2** pour chaque endpoint ; CC-3 à CC-7.
+- **Reporté en Phase 3 le 2026-12-06** (décision du porteur du projet) : hors de la liste de la Phase 2 du prompt maître, et dépendant de D-03.
 
 ### P2-18 — Clôture de la Phase 2
 
 - **Objectif.** Démontrer le critère de sortie et obtenir la validation humaine.
 - **Dépendances.** Tous les lots P2 (hors P2-17 s'il est écarté).
 - **Critères d'acceptation.**
-  - [ ] Test E2E automatisé : déclaration d'un incident → qualification → enquête approuvée → action critique créée → preuve → vérification par une **autre** personne → clôture de l'action → clôture de l'incident.
-  - [ ] Le même test vérifie, à chaque étape, qu'un rôle insuffisant est refusé et que le journal d'audit contient la transition (acteur, statuts, motif).
-  - [ ] Le même scénario, rejoué par un utilisateur d'un autre tenant et par un utilisateur d'un autre site, n'accède à rien.
-  - [ ] Revue d'isolation et de permission mise à jour pour tous les endpoints de la phase.
-  - [ ] Relecture des workflows par un praticien QHSE consignée (ou son absence écrite comme risque).
-  - [ ] Rapport de phase ; **arrêt et attente de validation** avant la Phase 3.
+  - [x] Test E2E automatisé : déclaration d'un incident → qualification → enquête approuvée → action critique créée → preuve → vérification par une **autre** personne → clôture de l'action → clôture de l'incident.
+  - [x] Le même test vérifie, à chaque étape, qu'un rôle insuffisant est refusé et que le journal d'audit contient la transition (acteur, statuts, motif).
+  - [x] Le même scénario, rejoué par un utilisateur d'un autre tenant et par un utilisateur d'un autre site, n'accède à rien.
+  - [x] Revue d'isolation et de permission mise à jour pour tous les endpoints de la phase.
+  - [x] Relecture des workflows par un praticien QHSE consignée (ou son absence écrite comme risque).
+  - [x] Rapport de phase ; **arrêt et attente de validation** avant la Phase 3.
+- **Livré le 2026-12-06.** Scénario `apps/api/test/phase2-exit.e2e-spec.ts` (4 tests) ; revue d'isolation à jour (165 routes) ; **aucune relecture par un praticien QHSE : absence écrite comme risque** dans `docs/rapports/RAPPORT-PHASE-2.md`, qui demande la validation de la phase.
 
 ---
 
@@ -621,6 +623,7 @@ Ces phases **ne sont pas découpées en lots**. Elles le seront à leur ouvertur
 - Permis de travail (machine à états complète, conditions d'activation vérifiées par le serveur, expiration calculée par le serveur), JSA/JHA, consignation LOTO, coactivité.
 - Audits et registre de conformité (référentiels et versions de normes en données ; aucune reproduction de texte normatif).
 - Formations et habilitations ; EPI ; sous-traitants et préqualification ; gestion documentaire avancée (circuit de validation, diffusion).
+- Notifications d'affectation et d'échéance (lot P2-17 reporté le 2026-12-06 ; critères d'acceptation au § P2-17), après D-03.
 - **Critère de sortie :** un permis ne peut pas être activé si une condition configurée manque, prouvé par les tests de la machine à états.
 - Points durs prévisibles : données médicales d'aptitude séparées des données opérationnelles ; entités « projet » et « contrat » pour les périmètres ; détail des heures par sous-traitant (D-11).
 

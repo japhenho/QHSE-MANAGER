@@ -12,7 +12,7 @@ Dernière mise à jour : 2026-11-13 (Phase 0).
 | ---- | -------------------------------------------------------------------- | ----------------------------------------------- | ------------------------- |
 | D-01 | Hébergement, localisation des données, lois nationales               | P1-13 (partiel), Phase 7, tout pilote réel      | Avant le pilote           |
 | D-02 | Modèle d'isolation SaaS et attentes on-premise                       | —                                               | **Tranchée**              |
-| D-03 | Fournisseur e-mail/SMS et canaux de notification terrain             | P1-08 (partiel), P2-16                          | Avant P1-08 en production |
+| D-03 | Fournisseur e-mail/SMS et canaux de notification terrain             | P1-08 (partiel), P2-17 (reporté en Phase 3)     | Avant P1-08 en production |
 | D-04 | Client pilote, secteur, modules indispensables                       | Priorisation de la Phase 2 et des phases 3 à 6  | Avant la Phase 2          |
 | D-05 | Rôles métier de référence et séparation des tâches                   | —                                               | **Tranchée**              |
 | D-06 | Durées de conservation (dossiers, journal d'audit)                   | P1-03 (partiel), P1-14 (partiel), Phase 7       | Avant le pilote           |
@@ -98,7 +98,7 @@ Dernière mise à jour : 2026-11-13 (Phase 0).
 
 **Recommandation.** **A** pour les phases 1 et 2, derrière une interface interne de notification (un port « canal » par moyen d'envoi) pour ajouter B puis C sans toucher aux modules métier. Décider B après un test de délivrabilité réel dans le pays du pilote.
 
-**Bloque.** P1-08 uniquement pour la configuration de production (le lot se développe avec un relais SMTP de test local) ; P2-16.
+**Bloque.** P1-08 uniquement pour la configuration de production (le lot se développe avec un relais SMTP de test local) ; P2-17 (notifications), reporté en Phase 3 le 2026-12-06.
 
 **Hypothèse provisoire.** SMTP générique configurable par variables d'environnement, intercepteur d'e-mails local en développement, aucun SMS.
 
@@ -336,6 +336,7 @@ Dernière mise à jour : 2026-11-13 (Phase 0).
 | D-12 | **Option A** : un compte appartient à un seul tenant, e-mail unique par tenant, tenant identifié à la connexion par un code d'organisation saisi (ADR 0003).                                                                                                                                                                                                                                                                                                                         | 2026-11-13 | Non consigné      |
 | D-05 | **Option A** : rôles de référence livrés et modifiables par tenant, matrice de `docs/ROLES-PERMISSIONS.md` ; séparation des tâches stricte par défaut.                                                                                                                                                                                                                                                                                                                               | 2026-11-13 | Non consigné      |
 | D-11 | **Recommandation retenue.** (1) KPI : définitions candidates livrées en configuration « DÉMO — à valider », modifiables par tenant ; facteur (200 000 ou 1 000 000 heures) choisi par chaque tenant, **sans valeur par défaut implicite**. (2) Heures : saisie manuelle par entreprise, site et mois, plus import CSV. (3) Sous-traitants : **option A** — heures par catégorie de population (personnel propre / sous-traitants, en agrégat) ; détail par sous-traitant en Phase 3. | 2026-12-06 | Porteur du projet |
+| —    | **P2-17 (notifications d'affectation et d'échéance) reporté en Phase 3** : hors de la liste de la Phase 2 du prompt maître, et dépendant de D-03, qui reste ouverte. La Phase 2 se clôt sans lui.                                                                                                                                                                                                                                                                                    | 2026-12-06 | Porteur du projet |
 
 Les lots P1-02 et P1-04 reposent sur l'**hypothèse provisoire** de D-13 (création de tenant et du premier compte par commande serveur, aucun compte transverse). Cette décision reste ouverte.
 
