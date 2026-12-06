@@ -336,7 +336,7 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 | P2-10 | Modèles de checklists versionnés                                | P2-02               | —         | D   | Livré                           |
 | P2-11 | Inspections : planification, exécution, constats                | P2-10, P2-06        | —         | D   | Livré                           |
 | P2-12 | Heures travaillées                                              | Phase 1 validée     | D-11      | E   | Livré (2026-12-06)              |
-| P2-13 | Moteur de KPI et dictionnaire en configuration                  | P2-12, P2-03        | D-11      | E   | À faire                         |
+| P2-13 | Moteur de KPI et dictionnaire en configuration                  | P2-12, P2-03        | D-11      | E   | Livré (2026-12-06)              |
 | P2-14 | Dashboard par rôle et périmètre                                 | P2-13, P2-07, P2-11 | D-11      | SEQ | À faire                         |
 | P2-15 | Exports CSV et XLSX                                             | P2-03, P2-07        | —         | F   | Livré                           |
 | P2-16 | Exports PDF                                                     | P2-05, P2-07        | —         | F   | Livré (2026-12-05)              |
@@ -536,14 +536,15 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 - **Dépendances.** P2-12, P2-03. Décision : **D-11 (tranchée le 2026-12-06)** — candidats « DÉMO — à valider », facteur choisi par chaque tenant sans défaut implicite. `docs/KPI.md`.
 - **Contenu.** Définitions de KPI en configuration par tenant (champs du dictionnaire) ; versions de définition ; service de calcul par période et périmètre ; endpoint de consultation ; écran « définitions des indicateurs ». Les KPI s'appuyant sur les CAPA et les inspections sont branchés quand P2-07 et P2-11 sont livrés.
 - **Critères d'acceptation.**
-  - [ ] Dénominateur absent **ou nul** : le résultat est « non calculable » avec sa raison, jamais `0` (tests des deux cas, API et écran).
-  - [ ] Le facteur est lu dans la configuration du tenant : le même jeu de données donne des valeurs différentes pour 200 000 et 1 000 000 (test) ; aucun facteur n'apparaît dans le code.
-  - [ ] Chaque résultat renvoie la version de définition, la période, le périmètre, le numérateur et le dénominateur utilisés.
-  - [ ] Modifier une définition crée une version ; un calcul sur une période passée peut être refait avec la version alors en vigueur.
-  - [ ] Le calcul respecte le périmètre de l'utilisateur : aucun incident ni aucune heure hors périmètre n'entre dans le résultat (test).
-  - [ ] Résultats vérifiés sur des jeux de données calculés à la main, documentés dans les tests.
-  - [ ] `docs/KPI.md` mis à jour avec les définitions réellement livrées, toujours présentées comme configuration validable.
-  - [ ] **CC-1, CC-2 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+  - [x] Dénominateur absent **ou nul** : le résultat est « non calculable » avec sa raison, jamais `0` (tests des deux cas, API et écran).
+  - [x] Le facteur est lu dans la configuration du tenant : le même jeu de données donne des valeurs différentes pour 200 000 et 1 000 000 (test) ; aucun facteur n'apparaît dans le code.
+  - [x] Chaque résultat renvoie la version de définition, la période, le périmètre, le numérateur et le dénominateur utilisés.
+  - [x] Modifier une définition crée une version ; un calcul sur une période passée peut être refait avec la version alors en vigueur.
+  - [x] Le calcul respecte le périmètre de l'utilisateur : aucun incident ni aucune heure hors périmètre n'entre dans le résultat (test).
+  - [x] Résultats vérifiés sur des jeux de données calculés à la main, documentés dans les tests.
+  - [x] `docs/KPI.md` mis à jour avec les définitions réellement livrées, toujours présentées comme configuration validable.
+  - [x] **CC-1, CC-2 et test de périmètre** pour chaque endpoint ; CC-4 à CC-7.
+- **Livré le 2026-12-06.** Le dictionnaire se compose de mesures connues du code (incidents filtrés par codes de classification, actions échues, inspections planifiées, heures par population) et de trois formules (nombre, taux, pourcentage) ; facteur, numérateur, dénominateur, unité et décimales sont des données. Une version s'applique à partir de son mois ; une période prend la version en vigueur à son dernier mois. Une seule case d'heures manquante sur la période rend le taux non calculable (avec la liste des cases). Définitions : configuration du tenant entier (lecture avec `kpi:read` sur tout périmètre, gestion avec `kpi:manage` sur tout le tenant) ; résultats mesurés sur le périmètre. Cinq candidates « DÉMO … (à valider) » dans le seul seed de démonstration. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs », et `docs/KPI.md`.
 
 ### P2-14 — Dashboard par rôle et périmètre
 

@@ -8,13 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-06.
 
 ## Lot en cours
 
-**P2-13 — Moteur de KPI et dictionnaire en configuration** (piste E), débloqué par P2-12 et P2-03 ; D-11 : définitions « DÉMO — à valider », facteur choisi par chaque tenant sans défaut implicite. Plan :
-
-1. Shared : contenu d'une définition (libellés FR/EN, indicateur avancé ou retardé, formule `COUNT` / `RATE` / `PERCENTAGE`, numérateur et dénominateur pris parmi des mesures — incidents filtrés par codes de type et de gravité du tenant, actions dues dans la période (option « réalisées à temps »), inspections planifiées (option « réalisées »), heures travaillées par population —, facteur sans valeur par défaut, unité, décimales) ; calcul pur (`computeKpi`) et choix de la version en vigueur (`applicableVersion`) ; raisons « non calculable » ; permissions `kpi:read` (limitable au site) et `kpi:manage`.
-2. Migration : `kpi_definitions` (code unique par tenant, archivage logique) et `kpi_definition_versions` (numéro, mois d'entrée en vigueur, contenu JSON ; immuables, entrée en vigueur jamais antérieure à la précédente) ; RLS ; déclencheurs.
-3. API : chaque domaine fournit sa mesure par son service public (incidents, CAPA, inspections, heures) ; le module KPI ne lit aucune table d'un autre domaine. Définitions (liste, fiche, création, nouvelle version, archivage, restauration) et résultats par période et périmètre : version utilisée, période, sites, numérateur, dénominateur ; heures manquantes ou nulles = « non calculable » avec sa raison, jamais 0.
-4. Tests : jeux de données calculés à la main, facteur 200 000 / 1 000 000, version d'une période passée, périmètre, CC-1, CC-2.
-5. Web : écran « Indicateurs » (résultats par période et site, définitions et versions, formulaire), FR/EN ; seed « DÉMO » ; `docs/KPI.md`.
+Aucun : P2-13 livré le 2026-12-06. Prochain lot : P2-14 (voir « Prochain lot »).
 
 ## Livré et vérifié
 
@@ -148,7 +142,25 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-06.
   - permissions `worked-hours:read`, `worked-hours:manage`, `worked-hours:validate` (Responsable QHSE), limitables au site ; 4 routes, 156 à la revue d'isolation ; audit `worked_hours.*` ;
   - écran FR/EN « Heures travaillées » : année, site, douze mois (état, deux champs, enregistrer, valider), dialogue de motif pour un mois validé, import avec la liste des lignes refusées ; lecture seule pour qui ne peut pas saisir ;
   - seed « DÉMO » : trois mois fictifs sur S3 (le plus ancien validé, un mois à zéro sous-traitant), le mois dernier de S1 incomplet. Règles : `docs/ROLES-PERMISSIONS.md`, § « Heures travaillées ».
+- **P2-13** : moteur de KPI et dictionnaire en configuration (décision D-11, `docs/KPI.md`) :
+  - définitions du tenant (code unique, immuable) et versions immuables, chacune en vigueur à partir de son mois (jamais avant la précédente) ; une période prend la version en vigueur à son dernier mois ; archivage et restauration, rien ne se supprime (déclencheurs) ;
+  - contenu en configuration : nom et unité FR/EN, nature (avancé / résultat), formule `COUNT` / `RATE` / `PERCENTAGE`, numérateur et dénominateur choisis parmi les mesures (incidents filtrés par codes de classification, actions échues, inspections planifiées, heures par population), **facteur sans valeur par défaut**, décimales ; définition incohérente ou code de classification inconnu refusés ;
+  - chaque mesure est prise par le service de son domaine, dans le calendrier du site ; le module `kpi` ne lit aucune table d'un autre domaine (test d'architecture) ;
+  - résultat : version utilisée, période, sites, numérateur, dénominateur ; heures manquantes (avec la liste des cases), dénominateur nul, période non terminée, aucune version ou aucun site = **« non calculable » avec sa raison, jamais 0** ;
+  - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
+  - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
+  - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-06, lot P2-13 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `pnpm test`                                                      | OK — shared 227 (dont indicateurs 8), API 464, web 397 (dont indicateurs 9)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `pnpm test:e2e`                                                  | OK — 590 (dont indicateurs 12 : jeux calculés à la main documentés dans le test — 3 accidents sur 250 000 h = 12 par million et 2,4 par 200 000 h, version d'une période passée, heures manquantes, dénominateur nul, vrai zéro, périmètre, CC-1, CC-2, déclencheurs)                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Migrations                                                       | 1 nouvelle (24), sans suppression d'index (garde)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Application lancée (`pnpm dev:api`, `pnpm dev:web`, Chromium)    | OK — tenant `demo:seed` neuf, téléphone 390 px sans défilement horizontal : sur janvier–novembre, taux de fréquence « Non calculable » avec les mois d'heures non saisis, presqu'accidents 1, pourcentages « Non calculable » (dénominateur nul) ; sur S3 en septembre–octobre, 0,00 par million d'heures sur 13 500 h (7 420 + 6 080, vérifié à la main) ; nouvelle version de `DEMO-TF` (facteur 500 000, depuis décembre 2026) : la période passée reste calculée avec la version 1 ; `DEMO-TF200K` archivé disparaît des résultats ; création refusée sans facteur puis pour un code « INCONNU », puis acceptée ; le chef du site S1, sans permission, n'a pas l'entrée de menu |
 
 Preuves du 2026-12-06, lot P2-12 (commandes lancées à la racine) :
 
@@ -357,7 +369,7 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Écarts connus
 
-- `docs/KPI.md` n'est pas encore écrit : il dépend de D-11 et sera produit dans le lot P2-13.
+- Le champ « mois » des filtres est le contrôle natif du navigateur : son libellé suit la langue du navigateur, pas celle du profil (« September 2026 » dans un Chromium anglais).
 - Sites des heures travaillées triés par nom d'entreprise puis de site dans la collation de la base : « DÉMO Énergie » passe après « DÉMO Services ». Sans effet sur les données ; à reprendre si l'ordre gêne (tri selon la langue).
 - P1-10 (i18n) et P1-11 (design system) sont partiellement couverts par le socle web ; leur reste à faire est décrit dans le backlog.
 
@@ -370,4 +382,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P2-13** (moteur de KPI et dictionnaire en configuration, `docs/KPI.md`), débloqué par P2-12 et P2-03, puis P2-14 (dashboard). P2-17 attend **D-03** (notifications, hors liste du prompt maître) ; P2-18 (clôture) suit ; P1-09 (MFA) attend D-09.
+**P2-14** (dashboard par rôle et périmètre), débloqué par P2-13, P2-07 et P2-11 : il lit les résultats de `GET /kpi/results`. P2-17 attend **D-03** (notifications, hors liste du prompt maître) ; P2-18 (clôture) suit ; P1-09 (MFA) attend D-09.
