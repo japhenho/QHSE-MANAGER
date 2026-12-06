@@ -148,6 +148,7 @@ export const fr = {
       inspection: 'Inspections',
       kpi: 'Indicateurs',
       worked_hours: 'Heures travaillées',
+      people: 'Intervenants',
     },
     permissions: {
       role_read: 'Consulter les rôles',
@@ -194,6 +195,8 @@ export const fr = {
       worked_hours_read: 'Consulter les heures travaillées des sites',
       worked_hours_manage: 'Saisir et importer les heures travaillées',
       worked_hours_validate: 'Valider un mois d’heures travaillées et corriger un mois validé',
+      people_read: 'Consulter le registre des intervenants',
+      people_manage: 'Inscrire, modifier, archiver et restaurer les intervenants',
       incident_classification_manage:
         'Configurer la classification des incidents (types d’événement, niveaux de gravité)',
     },

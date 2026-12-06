@@ -146,6 +146,7 @@ export const en: Translation = {
       inspection: 'Inspections',
       kpi: 'Indicators',
       worked_hours: 'Worked hours',
+      people: 'People',
     },
     permissions: {
       role_read: 'View roles',
@@ -192,6 +193,8 @@ export const en: Translation = {
       worked_hours_read: 'View the worked hours of sites',
       worked_hours_manage: 'Enter and import worked hours',
       worked_hours_validate: 'Validate a month of worked hours and correct a validated month',
+      people_read: 'View the register of people',
+      people_manage: 'Register, edit, archive and restore people',
       incident_classification_manage:
         'Configure the incident classification (event types, severity levels)',
     },
