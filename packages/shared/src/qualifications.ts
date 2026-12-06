@@ -376,5 +376,8 @@ export const QUALIFICATION_ERROR_REASONS = [
   'future_date',
   'withdrawn',
   'outside_scope',
+  'transition_not_allowed',
+  'transition_forbidden',
+  'reason_required',
 ] as const;
 export type QualificationErrorReason = (typeof QUALIFICATION_ERROR_REASONS)[number];
