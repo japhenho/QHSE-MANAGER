@@ -1,0 +1,105 @@
+// Qualifications and fitness of people (lot P3-02, decisions D-14 and D-15 provisional).
+// Row-Level Security and guard triggers are written in SQL inside the migration.
+
+/// A kind of qualification the tenant tracks (hot work, confined space...). The code
+/// never changes; a type is archived, never deleted.
+model QualificationType {
+  id                    String    @id @db.Uuid
+  tenantId              String    @map("tenant_id") @db.Uuid
+  /// Stable identifier, e.g. `HOT_WORK`.
+  code                  String
+  /// `{ "fr": "...", "en": "..." }`.
+  labels                Json      @db.JsonB
+  /// Validity proposed when a grant gives no end; null: no default end.
+  defaultValidityMonths Int?      @map("default_validity_months")
+  createdBy             String    @map("created_by") @db.Uuid
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version               Int       @default(1)
+  archivedAt            DateTime? @map("archived_at") @db.Timestamptz(3)
+  archivedBy            String?   @map("archived_by") @db.Uuid
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  creator        User            @relation("QualificationTypeCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  qualifications Qualification[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("qualification_types")
+}
+
+/// A qualification granted to a person for a period of days of the person's site. Only
+/// its withdrawal changes it afterwards.
+model Qualification {
+  id               String    @id @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  personId         String    @map("person_id") @db.Uuid
+  typeId           String    @map("type_id") @db.Uuid
+  /// First valid day, on the site's calendar.
+  obtainedOn       DateTime  @map("obtained_on") @db.Date
+  /// Last valid day, inclusive; null when it never ends.
+  expiresOn        DateTime? @map("expires_on") @db.Date
+  /// `ACTIVE` or `WITHDRAWN`.
+  status           String    @default("ACTIVE")
+  withdrawnAt      DateTime? @map("withdrawn_at") @db.Timestamptz(3)
+  withdrawnBy      String?   @map("withdrawn_by") @db.Uuid
+  withdrawalReason String?   @map("withdrawal_reason")
+  createdBy        String    @map("created_by") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version          Int       @default(1)
+
+  tenant     Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  person     Person               @relation(fields: [tenantId, personId], references: [tenantId, id], onDelete: Restrict)
+  type       QualificationType    @relation(fields: [tenantId, typeId], references: [tenantId, id], onDelete: Restrict)
+  creator    User                 @relation("QualificationCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  withdrawer User?                @relation("QualificationWithdrawer", fields: [tenantId, withdrawnBy], references: [tenantId, id], onDelete: Restrict)
+  proofs     QualificationProof[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, personId, typeId])
+  @@map("qualifications")
+}
+
+/// A proof of a qualification (certificate...). Appended only: the latest one counts,
+/// earlier ones stay traced. Its file is reached only through the qualification.
+model QualificationProof {
+  id              String   @id @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  qualificationId String   @map("qualification_id") @db.Uuid
+  fileId          String   @map("file_id") @db.Uuid
+  createdBy       String   @map("created_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant        Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  qualification Qualification @relation(fields: [tenantId, qualificationId], references: [tenantId, id], onDelete: Restrict)
+  file          StoredFile    @relation(fields: [tenantId, fileId], references: [tenantId, id], onDelete: Restrict)
+  author        User          @relation("QualificationProofAuthor", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, fileId])
+  @@index([tenantId, qualificationId, createdAt])
+  @@map("qualification_proofs")
+}
+
+/// One fitness status of a person, appended to their history: the status only, no
+/// medical detail (D-14, option A). Never changed, never deleted.
+model PersonFitness {
+  id         String    @id @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  personId   String    @map("person_id") @db.Uuid
+  /// `FIT`, `FIT_WITH_RESTRICTIONS` or `UNFIT`.
+  status     String
+  /// Day of the assessment, on the site's calendar.
+  assessedOn DateTime  @map("assessed_on") @db.Date
+  /// Last day a fit status holds, inclusive; null for unfit.
+  validUntil DateTime? @map("valid_until") @db.Date
+  recordedBy String    @map("recorded_by") @db.Uuid
+  recordedAt DateTime  @default(now()) @map("recorded_at") @db.Timestamptz(3)
+
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  person   Person @relation(fields: [tenantId, personId], references: [tenantId, id], onDelete: Restrict)
+  recorder User   @relation("PersonFitnessRecorder", fields: [tenantId, recordedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@index([tenantId, personId, assessedOn])
+  @@map("person_fitness")
+}

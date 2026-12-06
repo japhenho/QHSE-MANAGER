@@ -4305,6 +4305,360 @@
         ]
       }
     },
+    "/api/v1/qualification-types": {
+      "get": {
+        "operationId": "QualificationTypesController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Qualification types of the tenant",
+        "tags": [
+          "qualifications"
+        ]
+      },
+      "post": {
+        "operationId": "QualificationTypesController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a qualification type (its code never changes)",
+        "tags": [
+          "qualifications"
+        ]
+      }
+    },
+    "/api/v1/qualification-types/{id}": {
+      "patch": {
+        "operationId": "QualificationTypesController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the labels or default validity of a type",
+        "tags": [
+          "qualifications"
+        ]
+      }
+    },
+    "/api/v1/qualification-types/{id}/archive": {
+      "post": {
+        "operationId": "QualificationTypesController_archive_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "qualifications"
+        ]
+      }
+    },
+    "/api/v1/qualification-types/{id}/restore": {
+      "post": {
+        "operationId": "QualificationTypesController_restore_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "qualifications"
+        ]
+      }
+    },
+    "/api/v1/people/{personId}/qualifications": {
+      "get": {
+        "operationId": "QualificationsController_list_v1",
+        "parameters": [
+          {
+            "name": "personId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Qualifications of a person, and whether they are fit today",
+        "tags": [
+          "qualifications"
+        ]
+      },
+      "post": {
+        "operationId": "QualificationsController_grant_v1",
+        "parameters": [
+          {
+            "name": "personId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Grant a qualification (end from the type unless given)",
+        "tags": [
+          "qualifications"
+        ]
+      }
+    },
+    "/api/v1/people/{personId}/qualifications/{id}/transitions": {
+      "post": {
+        "operationId": "QualificationsController_transition_v1",
+        "parameters": [
+          {
+            "name": "personId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Withdraw a qualification, with a reason",
+        "tags": [
+          "qualifications"
+        ]
+      }
+    },
+    "/api/v1/people/{personId}/qualifications/{id}/proofs": {
+      "post": {
+        "operationId": "QualificationsController_addProof_v1",
+        "parameters": [
+          {
+            "name": "personId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a proof to an active qualification (multipart: \"file\", \"id\")",
+        "tags": [
+          "qualifications"
+        ]
+      }
+    },
+    "/api/v1/people/{personId}/qualifications/{id}/proofs/{proofId}/download-link": {
+      "post": {
+        "operationId": "QualificationsController_proofLink_v1",
+        "parameters": [
+          {
+            "name": "personId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "proofId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Short-lived link to download a proof",
+        "tags": [
+          "qualifications"
+        ]
+      }
+    },
+    "/api/v1/people/{personId}/fitness": {
+      "get": {
+        "operationId": "FitnessController_get_v1",
+        "parameters": [
+          {
+            "name": "personId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Fitness statuses of a person (no medical detail)",
+        "tags": [
+          "qualifications"
+        ]
+      },
+      "post": {
+        "operationId": "FitnessController_record_v1",
+        "parameters": [
+          {
+            "name": "personId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Append a fitness status to the history",
+        "tags": [
+          "qualifications"
+        ]
+      }
+    },
     "/api/v1/dashboard": {
       "get": {
         "operationId": "DashboardController_view_v1",

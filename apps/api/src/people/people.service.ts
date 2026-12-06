@@ -70,6 +70,20 @@ interface PersonRow {
   account: { id: string; email: string } | null;
 }
 
+/**
+ * Where a person works, for the modules that attach records to people (qualifications,
+ * fitness...). It says nothing about who may see the person: the caller applies its own
+ * permissions to `site` and answers 404 outside them.
+ */
+export interface PersonPlacement {
+  id: string;
+  number: string;
+  lastName: string;
+  firstName: string;
+  archived: boolean;
+  site: { id: string; name: string; companyId: string; timeZone: string };
+}
+
 const location = (site: SiteRow) => ({ id: site.id, companyId: site.companyId });
 
 /** A person is seen by whoever reads or manages the people of their site. */
@@ -328,6 +342,29 @@ export class PeopleService {
         });
       }
       return this.toView(actor, await this.requireVisible(tx, actor, id));
+    });
+  }
+
+  /**
+   * The placement of a person of the tenant, or 404. No visibility check: see
+   * `PersonPlacement`. Joins the caller's unit of work when called inside one.
+   */
+  placeOf(id: string): Promise<PersonPlacement> {
+    return this.db.run(async (tx) => {
+      const row = await tx.person.findFirst({
+        where: { id },
+        select: {
+          id: true,
+          number: true,
+          lastName: true,
+          firstName: true,
+          archivedAt: true,
+          site: { select: { id: true, name: true, companyId: true, timeZone: true } },
+        },
+      });
+      if (!row) throw notFound('Person');
+      const { archivedAt, ...person } = row;
+      return { ...person, archived: archivedAt !== null };
     });
   }
 

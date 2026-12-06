@@ -782,6 +782,63 @@ function peopleRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const QU = 'qualifications.e2e-spec.ts';
+const QU_CC1 = ref(
+  QU,
+  'CC-1: a user of another tenant gets the answer of an unknown person or type',
+);
+const QU_CC2 = ref(
+  QU,
+  'CC-2: qualification routes need qualification, type or fitness permissions',
+);
+const QU_SCOPE = ref(
+  QU,
+  'scope: a holder of S1 neither sees nor changes the qualifications of a person of S2',
+);
+const QU_TYPES = ref(QU, 'a type code is unique and immutable; an archived type grants nothing');
+
+function qualificationRoutes(): Record<string, EndpointReview> {
+  const types = '/api/v1/qualification-types';
+  const base = '/api/v1/people/{personId}';
+  const typeManaged = {
+    access: tenantWide(PERMISSIONS.QUALIFICATION_TYPE_MANAGE),
+    isolation: [QU_CC1, QU_TYPES],
+    permission: [QU_CC2],
+  };
+  const person = { isolation: [QU_CC1, QU_SCOPE], permission: [QU_CC2] };
+  return {
+    [`GET ${types}`]: {
+      access: SESSION,
+      isolation: [QU_CC1],
+      permission: [QU_CC2, SESSION_ONLY],
+    },
+    [`POST ${types}`]: { ...typeManaged, isolation: [QU_TYPES] },
+    [`PATCH ${types}/{id}`]: typeManaged,
+    [`POST ${types}/{id}/archive`]: typeManaged,
+    [`POST ${types}/{id}/restore`]: typeManaged,
+    [`GET ${base}/qualifications`]: { access: scoped(PERMISSIONS.QUALIFICATION_READ), ...person },
+    [`POST ${base}/qualifications`]: {
+      access: scoped(PERMISSIONS.QUALIFICATION_MANAGE),
+      ...person,
+    },
+    [`POST ${base}/qualifications/{id}/transitions`]: {
+      access: scoped(PERMISSIONS.QUALIFICATION_READ),
+      ...person,
+    },
+    [`POST ${base}/qualifications/{id}/proofs`]: {
+      access: scoped(PERMISSIONS.QUALIFICATION_MANAGE),
+      ...person,
+    },
+    [`POST ${base}/qualifications/{id}/proofs/{proofId}/download-link`]: {
+      access: scoped(PERMISSIONS.QUALIFICATION_READ),
+      isolation: [QU_CC1],
+      permission: [QU_CC2],
+    },
+    [`GET ${base}/fitness`]: { access: scoped(PERMISSIONS.FITNESS_READ), ...person },
+    [`POST ${base}/fitness`]: { access: scoped(PERMISSIONS.FITNESS_MANAGE), ...person },
+  };
+}
+
 export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   'GET /api/v1/health/live': {
     access: PUBLIC,
@@ -1090,6 +1147,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...kpiRoutes(),
   ...dashboardRoutes(),
   ...peopleRoutes(),
+  ...qualificationRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

@@ -67,6 +67,10 @@ model Tenant {
   kpiDefinitions               KpiDefinition[]
   kpiDefinitionVersions        KpiDefinitionVersion[]
   people                       Person[]
+  qualificationTypes           QualificationType[]
+  qualifications               Qualification[]
+  qualificationProofs          QualificationProof[]
+  personFitness                PersonFitness[]
 
   @@map("tenants")
 }
@@ -135,6 +139,11 @@ model User {
   createdKpiVersions           KpiDefinitionVersion[]        @relation("KpiVersionCreator")
   linkedPerson                 Person[]                      @relation("PersonAccount")
   createdPeople                Person[]                      @relation("PersonCreator")
+  createdQualificationTypes    QualificationType[]           @relation("QualificationTypeCreator")
+  grantedQualifications        Qualification[]               @relation("QualificationCreator")
+  withdrawnQualifications      Qualification[]               @relation("QualificationWithdrawer")
+  qualificationProofs          QualificationProof[]          @relation("QualificationProofAuthor")
+  recordedFitness              PersonFitness[]               @relation("PersonFitnessRecorder")
 
   @@unique([tenantId, email])
   /// Target of composite foreign keys (tenant_id, <fk>) from other tenant-scoped tables.

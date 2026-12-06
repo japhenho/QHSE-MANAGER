@@ -177,6 +177,9 @@ describe('access control (RBAC)', () => {
         // Any signed-in user has a dashboard; it holds only the widgets of the permissions
         // held (lot P2-14).
         'GET /api/v1/dashboard',
+        // Readers and grantors of qualifications anywhere, and type managers, read the
+        // referential of types (lot P3-02).
+        'GET /api/v1/qualification-types',
       ]);
 
       const document = SwaggerModule.createDocument(app, new DocumentBuilder().build());

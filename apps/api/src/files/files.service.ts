@@ -92,6 +92,7 @@ const STANDALONE = {
   incidentAttachment: { is: null },
   capaEvidence: { is: null },
   inspectionPhoto: { is: null },
+  qualificationProof: { is: null },
 } as const;
 
 interface FileRow {

@@ -145,6 +145,20 @@ erDiagram
   tenants ||--o{ people : "people_tenant_id_fkey"
   sites ||--o{ people : "people_tenant_id_site_id_fkey"
   users ||--o{ people : "people_tenant_id_user_id_fkey"
+  tenants ||--o{ person_fitness : "person_fitness_tenant_id_fkey"
+  people ||--o{ person_fitness : "person_fitness_tenant_id_person_id_fkey"
+  users ||--o{ person_fitness : "person_fitness_tenant_id_recorded_by_fkey"
+  users ||--o{ qualification_proofs : "qualification_proofs_tenant_id_created_by_fkey"
+  stored_files ||--o{ qualification_proofs : "qualification_proofs_tenant_id_file_id_fkey"
+  tenants ||--o{ qualification_proofs : "qualification_proofs_tenant_id_fkey"
+  qualifications ||--o{ qualification_proofs : "qualification_proofs_tenant_id_qualification_id_fkey"
+  users ||--o{ qualification_types : "qualification_types_tenant_id_created_by_fkey"
+  tenants ||--o{ qualification_types : "qualification_types_tenant_id_fkey"
+  users ||--o{ qualifications : "qualifications_tenant_id_created_by_fkey"
+  tenants ||--o{ qualifications : "qualifications_tenant_id_fkey"
+  people ||--o{ qualifications : "qualifications_tenant_id_person_id_fkey"
+  qualification_types ||--o{ qualifications : "qualifications_tenant_id_type_id_fkey"
+  users ||--o{ qualifications : "qualifications_tenant_id_withdrawn_by_fkey"
   tenants ||--o{ refresh_tokens : "refresh_tokens_tenant_id_fkey"
   auth_sessions ||--o{ refresh_tokens : "refresh_tokens_tenant_id_session_id_fkey"
   users ||--o{ risk_assessments : "risk_assessments_tenant_id_created_by_fkey"
@@ -982,6 +996,118 @@ Contraintes, index uniques et déclencheurs :
 - `people_tenant_id_number_key` : `CREATE UNIQUE INDEX people_tenant_id_number_key ON public.people USING btree (tenant_id, number)`
 - `people_tenant_id_user_id_key` : `CREATE UNIQUE INDEX people_tenant_id_user_id_key ON public.people USING btree (tenant_id, user_id)`
 - déclencheur `people_guard` → `people_guard()`
+
+### `person_fitness`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `person_id` | uuid | non |  |
+| `status` | text | non |  |
+| `assessed_on` | date | non |  |
+| `valid_until` | date | oui |  |
+| `recorded_by` | uuid | non |  |
+| `recorded_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `person_fitness_status_check` : `CHECK ((status = ANY (ARRAY['FIT'::text, 'FIT_WITH_RESTRICTIONS'::text, 'UNFIT'::text])))`
+- `person_fitness_until_check` : `CHECK ((((status = 'UNFIT'::text) = (valid_until IS NULL)) AND ((valid_until IS NULL) OR (valid_until >= assessed_on))))`
+- `person_fitness_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `person_fitness_tenant_id_person_id_fkey` : `FOREIGN KEY (tenant_id, person_id) REFERENCES people(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `person_fitness_tenant_id_recorded_by_fkey` : `FOREIGN KEY (tenant_id, recorded_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `person_fitness_pkey` : `PRIMARY KEY (id)`
+- déclencheur `person_fitness_guard` → `person_fitness_guard()`
+
+### `qualification_proofs`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `qualification_id` | uuid | non |  |
+| `file_id` | uuid | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `qualification_proofs_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `qualification_proofs_tenant_id_file_id_fkey` : `FOREIGN KEY (tenant_id, file_id) REFERENCES stored_files(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `qualification_proofs_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `qualification_proofs_tenant_id_qualification_id_fkey` : `FOREIGN KEY (tenant_id, qualification_id) REFERENCES qualifications(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `qualification_proofs_pkey` : `PRIMARY KEY (id)`
+- `qualification_proofs_tenant_id_file_id_key` : `CREATE UNIQUE INDEX qualification_proofs_tenant_id_file_id_key ON public.qualification_proofs USING btree (tenant_id, file_id)`
+- déclencheur `qualification_proofs_guard` → `qualification_proofs_guard()`
+
+### `qualification_types`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `code` | text | non |  |
+| `labels` | jsonb | non |  |
+| `default_validity_months` | integer | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `qualification_types_archive_check` : `CHECK (((archived_at IS NULL) = (archived_by IS NULL)))`
+- `qualification_types_code_check` : `CHECK ((code ~ '^[A-Z][A-Z0-9_]{1,31}$'::text))`
+- `qualification_types_labels_check` : `CHECK ((jsonb_typeof(labels) = 'object'::text))`
+- `qualification_types_validity_check` : `CHECK (((default_validity_months IS NULL) OR ((default_validity_months >= 1) AND (default_validity_months <= 120))))`
+- `qualification_types_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `qualification_types_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `qualification_types_pkey` : `PRIMARY KEY (id)`
+- `qualification_types_tenant_id_code_key` : `CREATE UNIQUE INDEX qualification_types_tenant_id_code_key ON public.qualification_types USING btree (tenant_id, code)`
+- déclencheur `qualification_types_guard` → `qualification_types_guard()`
+
+### `qualifications`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `person_id` | uuid | non |  |
+| `type_id` | uuid | non |  |
+| `obtained_on` | date | non |  |
+| `expires_on` | date | oui |  |
+| `status` | text | non | `'ACTIVE'::text` |
+| `withdrawn_at` | timestamp(3) with time zone | oui |  |
+| `withdrawn_by` | uuid | oui |  |
+| `withdrawal_reason` | text | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `qualifications_period_check` : `CHECK (((expires_on IS NULL) OR (expires_on >= obtained_on)))`
+- `qualifications_status_check` : `CHECK ((status = ANY (ARRAY['ACTIVE'::text, 'WITHDRAWN'::text])))`
+- `qualifications_withdrawal_check` : `CHECK ((((status = 'ACTIVE'::text) AND (withdrawn_at IS NULL) AND (withdrawn_by IS NULL) AND (withdrawal_reason IS NULL)) OR ((status = 'WITHDRAWN'::text) AND (withdrawn_at IS NOT NULL) AND (withdrawn_by IS NOT NULL) AND (btrim(COALESCE(withdrawal_reason, ''::text)) <> ''::text))))`
+- `qualifications_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `qualifications_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `qualifications_tenant_id_person_id_fkey` : `FOREIGN KEY (tenant_id, person_id) REFERENCES people(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `qualifications_tenant_id_type_id_fkey` : `FOREIGN KEY (tenant_id, type_id) REFERENCES qualification_types(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `qualifications_tenant_id_withdrawn_by_fkey` : `FOREIGN KEY (tenant_id, withdrawn_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `qualifications_pkey` : `PRIMARY KEY (id)`
+- déclencheur `qualifications_guard` → `qualifications_guard()`
 
 ### `refresh_tokens`
 

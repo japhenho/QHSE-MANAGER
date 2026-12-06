@@ -30,6 +30,10 @@ model Person {
   account  User?   @relation("PersonAccount", fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict)
   creator  User    @relation("PersonCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
 
+  qualifications Qualification[]
+  fitness        PersonFitness[]
+
+  @@unique([tenantId, id])
   @@unique([tenantId, number])
   @@unique([tenantId, employeeNumber])
   @@unique([tenantId, userId])
