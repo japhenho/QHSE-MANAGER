@@ -210,3 +210,10 @@ export const GridIcon = createIcon(
     <path d="M3 9h18M3 15h18M9 3v18M15 3v18" />
   </>,
 );
+
+export const ClockIcon = createIcon(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </>,
+);

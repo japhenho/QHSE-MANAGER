@@ -286,6 +286,15 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.WORKED_HOURS_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.workedHours,
+                    ...lazyPage(() => import('../features/worked-hours/WorkedHoursPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.CAPA_MANAGE} anyScope />,
                 children: [
                   {

@@ -45,6 +45,9 @@ export const PERMISSION_LABELS = {
   'inspection:manage': 'access.permissions.inspection_manage',
   'inspection:perform': 'access.permissions.inspection_perform',
   'inspection:export': 'access.permissions.inspection_export',
+  'worked-hours:read': 'access.permissions.worked_hours_read',
+  'worked-hours:manage': 'access.permissions.worked_hours_manage',
+  'worked-hours:validate': 'access.permissions.worked_hours_validate',
 } as const satisfies Record<PermissionKey, string>;
 
 export const GROUP_LABELS = {
@@ -62,6 +65,7 @@ export const GROUP_LABELS = {
   risk: 'access.groups.risk',
   checklist: 'access.groups.checklist',
   inspection: 'access.groups.inspection',
+  'worked-hours': 'access.groups.worked_hours',
 } as const;
 
 const REFERENCE_ROLE_LABELS = {
