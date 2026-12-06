@@ -173,6 +173,15 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-06.
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
 
+Preuves du 2026-12-06, lot P3-01 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                                                             |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                                                                                                   |
+| `pnpm test`                                                      | OK — shared 231, API 465, web 412                                                                                                                                                    |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | 614 / 615 au premier passage : le test de provisionnement attendait 36 droits au Responsable QHSE, qui en reçoit volontairement 38 ; valeur corrigée, fichier relancé seul : 26 / 26 |
+| Parcours réel dans un navigateur                                 | Non fait pour ce lot                                                                                                                                                                 |
+
 Preuves du 2026-12-06, lot P2-18 (commandes lancées à la racine) :
 
 | Commande                                                         | Résultat                                                                                                                                                                                                                                                                                                                                                 |
