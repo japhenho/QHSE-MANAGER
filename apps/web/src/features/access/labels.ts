@@ -52,6 +52,11 @@ export const PERMISSION_LABELS = {
   'worked-hours:validate': 'access.permissions.worked_hours_validate',
   'people:read': 'access.permissions.people_read',
   'people:manage': 'access.permissions.people_manage',
+  'qualification:read': 'access.permissions.qualification_read',
+  'qualification:manage': 'access.permissions.qualification_manage',
+  'qualification-type:manage': 'access.permissions.qualification_type_manage',
+  'fitness:read': 'access.permissions.fitness_read',
+  'fitness:manage': 'access.permissions.fitness_manage',
 } as const satisfies Record<PermissionKey, string>;
 
 export const GROUP_LABELS = {
@@ -72,6 +77,8 @@ export const GROUP_LABELS = {
   kpi: 'access.groups.kpi',
   'worked-hours': 'access.groups.worked_hours',
   people: 'access.groups.people',
+  qualification: 'access.groups.qualification',
+  fitness: 'access.groups.fitness',
 } as const;
 
 const REFERENCE_ROLE_LABELS = {

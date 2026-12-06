@@ -1,6 +1,6 @@
-import { createPersonSchema, formatDateTime, type PersonView } from '@qhse/shared';
+import { createPersonSchema, formatDateTime, PERMISSIONS, type PersonView } from '@qhse/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -17,9 +17,12 @@ import { UnsavedChangesDialog } from '../../components/UnsavedChangesDialog';
 import { personPath, ROUTES } from '../../app/navigation';
 import { deviceTimeZone, getCurrentLocale } from '../../i18n';
 import { IdempotencyKeys, newClientId } from '../../lib/api';
+import { usePermissions } from '../../lib/auth';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { useUnsavedChangesWarning } from '../../lib/hooks/useUnsavedChangesWarning';
 import { ListStates } from '../access/ListStates';
+import { PersonFitnessSection } from '../qualifications/PersonFitnessSection';
+import { PersonQualificationsSection } from '../qualifications/PersonQualificationsSection';
 import {
   createPerson,
   getPerson,
@@ -137,7 +140,20 @@ function PersonForm({ person, onReloaded }: { person?: PersonView; onReloaded?: 
     enabled: editable && canLinkAccount,
   });
 
-  const { blocker, allowNextNavigation } = useUnsavedChangesWarning(dirty && editable);
+  const can = usePermissions();
+  // React Router allows one blocker per page: the sections report their input here.
+  const [sectionsDirty, setSectionsDirty] = useState({ qualifications: false, fitness: false });
+  const qualificationsDirty = useCallback(
+    (value: boolean) => setSectionsDirty((before) => ({ ...before, qualifications: value })),
+    [],
+  );
+  const fitnessDirty = useCallback(
+    (value: boolean) => setSectionsDirty((before) => ({ ...before, fitness: value })),
+    [],
+  );
+  const { blocker, allowNextNavigation } = useUnsavedChangesWarning(
+    (dirty && editable) || sectionsDirty.qualifications || sectionsDirty.fitness,
+  );
 
   const save = useMutation({
     mutationFn: (fieldsToSend: PersonFields) => {
@@ -437,6 +453,12 @@ function PersonForm({ person, onReloaded }: { person?: PersonView; onReloaded?: 
           </form>
         </Card>
       )}
+      {person && can(PERMISSIONS.QUALIFICATION_READ, { anywhere: true }) ? (
+        <PersonQualificationsSection personId={person.id} onDirtyChange={qualificationsDirty} />
+      ) : null}
+      {person && can(PERMISSIONS.FITNESS_READ, { anywhere: true }) ? (
+        <PersonFitnessSection personId={person.id} onDirtyChange={fitnessDirty} />
+      ) : null}
       {person ? (
         <ConfirmDialog
           open={confirmingArchive}

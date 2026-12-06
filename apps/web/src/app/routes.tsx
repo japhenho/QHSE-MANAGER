@@ -255,6 +255,15 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.QUALIFICATION_TYPE_MANAGE} />,
+                children: [
+                  {
+                    path: ROUTES.qualificationTypes,
+                    ...lazyPage(() => import('../features/qualifications/QualificationTypesPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.PEOPLE_MANAGE} anyScope />,
                 children: [
                   {

@@ -20,6 +20,7 @@ import {
   TagIcon,
   UsersIcon,
   IdCardIcon,
+  ShieldCheckIcon,
 } from '../components/ui';
 import type { Translation } from '../i18n/locales';
 
@@ -80,6 +81,7 @@ export const ROUTES = {
   people: '/people',
   personNew: '/people/new',
   person: '/people/:id',
+  qualificationTypes: '/qualification-types',
   kpi: '/kpi',
   kpiDefinitions: '/kpi/definitions',
   kpiDefinitionNew: '/kpi/definitions/new',
@@ -336,6 +338,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: IdCardIcon,
     permission: PERMISSIONS.PEOPLE_READ,
     anyScope: true,
+  },
+  {
+    id: 'qualification-types',
+    path: ROUTES.qualificationTypes,
+    labelKey: 'nav.qualificationTypes',
+    icon: ShieldCheckIcon,
+    permission: PERMISSIONS.QUALIFICATION_TYPE_MANAGE,
   },
   {
     id: 'worked-hours',
