@@ -4,11 +4,11 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-06.
 
 ## Phase en cours
 
-**Phase 2 — MVP QHSE**, ouverte le 2026-12-04 après validation de la Phase 1 par le responsable (`docs/rapports/RAPPORT-PHASE-1.md`, § 8). P1-09 (MFA) reste reporté (D-09), à livrer avant tout pilote réel. D-04 et D-10 sans réponse : les contenus de démonstration suivent l'hypothèse provisoire « DÉMO — à valider ».
+**Phase 2 — MVP QHSE**, ouverte le 2026-12-04 après validation de la Phase 1 par le responsable (`docs/rapports/RAPPORT-PHASE-1.md`, § 8). **Livrée le 2026-12-06, en attente de validation humaine** (`docs/rapports/RAPPORT-PHASE-2.md`) : aucun lot de la Phase 3 n'est ouvert. P2-17 (notifications) est reporté en Phase 3 (décision du 2026-12-06). P1-09 (MFA) reste reporté (D-09), à livrer avant tout pilote réel. D-04 et D-10 sans réponse : les contenus de démonstration suivent l'hypothèse provisoire « DÉMO — à valider ».
 
 ## Lot en cours
 
-Aucun. P2-14 est livré (voir ci-dessous).
+Aucun. P2-18 (clôture de la Phase 2) est livré : arrêt et attente de validation.
 
 ## Livré et vérifié
 
@@ -150,6 +150,12 @@ Aucun. P2-14 est livré (voir ci-dessous).
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P2-18** : clôture de la Phase 2 (`docs/rapports/RAPPORT-PHASE-2.md`) :
+  - scénario de sortie `phase2-exit.e2e-spec.ts` : incident → enquête approuvée → action critique créée depuis l'incident → preuve → vérification par une autre personne → clôture de l'action → clôture de l'incident, par la vraie connexion et les vraies routes ;
+  - à chaque étape, un rôle insuffisant est refusé avec son code stable, puis l'événement d'audit est relu en base (acteur, heure serveur, statuts, motif) ; les historiques affichés contiennent les mêmes transitions ;
+  - la chaîne terminée, rejouée par un administrateur d'un autre tenant puis par un utilisateur d'un autre site détenant toutes les permissions : 13 routes répondent `404`, aucune liste ne la mentionne, rien n'a changé ;
+  - revue d'isolation mise à jour : 165 routes, scénario cité sur 16 routes, libellé des routes de session corrigé (« filtré par le service »), constats de la Phase 2 ;
+  - relecture des workflows par un praticien QHSE : **non faite**, écrite comme risque.
 - **P2-14** : tableau de bord par rôle et périmètre (décision D-11) :
   - l'accueil après connexion est le tableau de bord ; `GET /dashboard` (toute session) n'envoie que les widgets des permissions détenues, chacun calculé sur leur périmètre par la liste de son domaine — un widget sans permission n'est ni envoyé ni calculé (test avec espions) ;
   - listes d'attention : incidents soumis à traiter, actions en retard, mes actions en cours, inspections en retard, mes inspections à réaliser ; total, cinq premiers éléments et lien vers la liste du domaine filtrée de la même façon (filtres lus dans l'adresse) ;
@@ -158,6 +164,16 @@ Aucun. P2-14 est livré (voir ci-dessous).
   - `GET /kpi/records` et page « Enregistrements comptés » : enregistrements d'un numérateur ou d'un dénominateur, listés seulement sur les sites où l'on lit aussi le domaine, les autres comptés sans être montrés ;
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-06, lot P2-18 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                                                                                                                                                                                                                                                                       |
+| `pnpm test`                                                      | OK : shared 227, API 465, web 405                                                                                                                                                                                                                                                                                                                        |
+| `pnpm test:e2e`                                                  | OK : 600 tests, 34 suites (dont sortie de Phase 2 : 4)                                                                                                                                                                                                                                                                                                   |
+| `pnpm --filter @qhse/api docs:generate`                          | OK — revue d'isolation régénérée ; OpenAPI et schéma de base inchangés                                                                                                                                                                                                                                                                                   |
+| Écart trouvé par le scénario                                     | aucun défaut applicatif. Deux attentes du test corrigées pour suivre les règles documentées : le brouillon d'un autre répond `404` (pas `403`), et une transition refusée porte `transition_forbidden`. Le rejeu d'un autre tenant envoyait d'abord un corps invalide (`400` avant toute lecture, sans fuite) : corps rendu valide pour prouver le `404` |
 
 Preuves du 2026-12-06, lot P2-14 (commandes lancées à la racine) :
 
@@ -401,4 +417,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P2-18** (clôture de la Phase 2) : tous les lots P2 sont livrés sauf P2-17, qui attend **D-03** (notifications, hors liste du prompt maître) ; P2-18 peut l'écarter si D-03 le confirme. Scénario de bout en bout incident → enquête → action critique → preuve → vérification → clôtures, revue d'isolation, rapport de phase, puis **arrêt et attente de validation**. P1-09 (MFA) attend D-09.
+**Aucun avant validation.** La Phase 2 est livrée : rapport `docs/rapports/RAPPORT-PHASE-2.md`, validation demandée (§ 7) — valider la phase, relecture des workflows par un praticien QHSE (recommandée avant la Phase 3), D-04, D-10. P1-09 (MFA) attend D-09 ; P2-17 (notifications) attend D-03 en Phase 3.
