@@ -264,6 +264,28 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.TRAINING_COURSE_MANAGE} />,
+                children: [
+                  {
+                    path: ROUTES.trainingCourses,
+                    ...lazyPage(() => import('../features/trainings/TrainingCoursesPage')),
+                  },
+                ],
+              },
+              {
+                element: <RequirePermission permission={PERMISSIONS.TRAINING_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.trainingSessions,
+                    ...lazyPage(() => import('../features/trainings/TrainingSessionsPage')),
+                  },
+                  {
+                    path: ROUTES.trainingSession,
+                    ...lazyPage(() => import('../features/trainings/TrainingSessionPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.PEOPLE_MANAGE} anyScope />,
                 children: [
                   {

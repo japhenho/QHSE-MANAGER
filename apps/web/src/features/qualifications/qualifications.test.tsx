@@ -58,6 +58,7 @@ function qualification(overrides: Partial<QualificationView> = {}): Qualificatio
     withdrawnAt: null,
     withdrawnBy: null,
     withdrawalReason: null,
+    trainingSessionId: null,
     proof: null,
     version: 1,
     createdAt: '2026-03-10T09:00:00.000Z',
@@ -181,6 +182,38 @@ describe('qualifications of a person', () => {
     expect(within(section).queryByRole('button', { name: q.grant })).toBeNull();
     expect(within(section).queryByRole('button', { name: q.withdraw })).toBeNull();
     expect(calls.some((call) => call.call.endsWith('/fitness'))).toBe(false);
+  });
+
+  it('names the training session that delivered a qualification', async () => {
+    const SESSION = '0193a000-0000-7000-8000-000000000901';
+    stubApi({
+      [`GET /people/${PERSON}/qualifications`]: () =>
+        jsonResponse(
+          qualifications({
+            canGrant: false,
+            items: [
+              qualification({
+                availableActions: [],
+                canAttachProof: false,
+                trainingSessionId: SESSION,
+              }),
+            ],
+          }),
+        ),
+    });
+    renderApp(`/people/${PERSON}`, {
+      status: 'authenticated',
+      identity: scopedIdentity([
+        PERMISSIONS.PEOPLE_READ,
+        PERMISSIONS.QUALIFICATION_READ,
+        PERMISSIONS.TRAINING_READ,
+      ]),
+    });
+    expect(await screen.findByText(q.fromTraining, { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: q.openTraining })).toHaveAttribute(
+      'href',
+      `/training-sessions/${SESSION}`,
+    );
   });
 
   it('grants a qualification with the day obtained, the end left to the type', async () => {

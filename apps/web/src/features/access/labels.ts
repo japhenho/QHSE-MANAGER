@@ -57,6 +57,10 @@ export const PERMISSION_LABELS = {
   'qualification-type:manage': 'access.permissions.qualification_type_manage',
   'fitness:read': 'access.permissions.fitness_read',
   'fitness:manage': 'access.permissions.fitness_manage',
+  'training:read': 'access.permissions.training_read',
+  'training:manage': 'access.permissions.training_manage',
+  'training:validate': 'access.permissions.training_validate',
+  'training-course:manage': 'access.permissions.training_course_manage',
 } as const satisfies Record<PermissionKey, string>;
 
 export const GROUP_LABELS = {
@@ -79,6 +83,7 @@ export const GROUP_LABELS = {
   people: 'access.groups.people',
   qualification: 'access.groups.qualification',
   fitness: 'access.groups.fitness',
+  training: 'access.groups.training',
 } as const;
 
 const REFERENCE_ROLE_LABELS = {

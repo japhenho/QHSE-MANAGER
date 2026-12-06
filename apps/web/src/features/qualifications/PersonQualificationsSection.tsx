@@ -2,12 +2,15 @@ import {
   calendarDateSchema,
   classificationLabel,
   formatCalendarDate,
+  PERMISSIONS,
   type QualificationState,
   type QualificationView,
 } from '@qhse/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { trainingSessionPath } from '../../app/navigation';
 import {
   Badge,
   Button,
@@ -23,6 +26,7 @@ import {
 import { getCurrentLocale } from '../../i18n';
 import { browser } from '../../lib/browser';
 import { IdempotencyKeys, isApiRequestError, newClientId } from '../../lib/api';
+import { usePermissions } from '../../lib/auth';
 import { ListStates } from '../access/ListStates';
 import {
   addQualificationProof,
@@ -234,6 +238,7 @@ function QualificationItem({
   onChanged: () => Promise<unknown>;
 }) {
   const { t } = useTranslation();
+  const can = usePermissions();
   const locale = getCurrentLocale();
   const keys = useRef(new IdempotencyKeys()).current;
   const [withdrawing, setWithdrawing] = useState(false);
@@ -285,6 +290,22 @@ function QualificationItem({
             })
           : t('qualifications.periodOpen', { from: formatCalendarDate(item.obtainedOn, locale) })}
       </p>
+      {item.trainingSessionId ? (
+        <p className="text-sm text-fg-muted">
+          {t('qualifications.fromTraining')}
+          {can(PERMISSIONS.TRAINING_READ, { anywhere: true }) ? (
+            <>
+              {' · '}
+              <Link
+                to={trainingSessionPath(item.trainingSessionId)}
+                className="font-semibold text-primary underline underline-offset-4"
+              >
+                {t('qualifications.openTraining')}
+              </Link>
+            </>
+          ) : null}
+        </p>
+      ) : null}
       {item.withdrawalReason ? (
         <p className="text-sm">
           {t('qualifications.withdrawnBecause', { reason: item.withdrawalReason })}

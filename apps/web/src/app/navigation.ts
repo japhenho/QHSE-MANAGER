@@ -4,9 +4,11 @@ import {
   AlertTriangleIcon,
   BookIcon,
   BuildingIcon,
+  CalendarIcon,
   ClipboardCheckIcon,
   ChartIcon,
   ClockIcon,
+  GraduationCapIcon,
   GridIcon,
   TargetIcon,
   FileIcon,
@@ -82,6 +84,9 @@ export const ROUTES = {
   personNew: '/people/new',
   person: '/people/:id',
   qualificationTypes: '/qualification-types',
+  trainingCourses: '/training-courses',
+  trainingSessions: '/training-sessions',
+  trainingSession: '/training-sessions/:id',
   kpi: '/kpi',
   kpiDefinitions: '/kpi/definitions',
   kpiDefinitionNew: '/kpi/definitions/new',
@@ -133,6 +138,11 @@ export function investigationPath(id: string): string {
 /** Path of a person's page in the register of people. */
 export function personPath(id: string): string {
   return ROUTES.person.replace(':id', id);
+}
+
+/** Path of a training session's page. */
+export function trainingSessionPath(id: string): string {
+  return ROUTES.trainingSession.replace(':id', id);
 }
 
 /** Path of a risk's page. */
@@ -345,6 +355,21 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.qualificationTypes',
     icon: ShieldCheckIcon,
     permission: PERMISSIONS.QUALIFICATION_TYPE_MANAGE,
+  },
+  {
+    id: 'training-sessions',
+    path: ROUTES.trainingSessions,
+    labelKey: 'nav.trainingSessions',
+    icon: CalendarIcon,
+    permission: PERMISSIONS.TRAINING_READ,
+    anyScope: true,
+  },
+  {
+    id: 'training-courses',
+    path: ROUTES.trainingCourses,
+    labelKey: 'nav.trainingCourses',
+    icon: GraduationCapIcon,
+    permission: PERMISSIONS.TRAINING_COURSE_MANAGE,
   },
   {
     id: 'worked-hours',

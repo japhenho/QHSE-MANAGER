@@ -227,3 +227,18 @@ export const IdCardIcon = createIcon(
 );
 
 export const ChartIcon = createIcon(<path d="M4 20V11M10 20V5M16 20v-6M21 20H3" />);
+
+export const GraduationCapIcon = createIcon(
+  <>
+    <path d="M2 9.5 12 5l10 4.5-10 4.5z" />
+    <path d="M6 11.5V16c2 2 10 2 12 0v-4.5" />
+    <path d="M22 9.5V15" />
+  </>,
+);
+
+export const CalendarIcon = createIcon(
+  <>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M3 10h18M8 3v4M16 3v4" />
+  </>,
+);
