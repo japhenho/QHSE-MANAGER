@@ -375,6 +375,41 @@ describe('Phase 1 exit (lot P1-15)', () => {
       ]);
     });
 
+    it('seeds a "DÉMO" training catalogue and a session planned on S1 with two people', async () => {
+      const seeded = await asTenant(owner, a.tenantId, async () => {
+        const courses = await owner.query<{ code: string; label: string; delivers: string | null }>(
+          `SELECT c.code, c.labels->>'fr' AS label, t.code AS delivers
+             FROM training_courses c
+             LEFT JOIN qualification_types t ON t.id = c.qualification_type_id
+            ORDER BY c.code`,
+        );
+        const sessions = await owner.query<{
+          number: string;
+          site: string;
+          status: string;
+          participants: number;
+          offSite: number;
+        }>(
+          `SELECT ts.number, s.code AS site, ts.status,
+                  (SELECT count(*)::int FROM training_participants p
+                    WHERE p.session_id = ts.id) AS participants,
+                  (SELECT count(*)::int FROM training_participants p
+                     JOIN people pe ON pe.id = p.person_id
+                    WHERE p.session_id = ts.id AND pe.site_id <> ts.site_id) AS "offSite"
+             FROM training_sessions ts JOIN sites s ON s.id = ts.site_id`,
+        );
+        return { courses: courses.rows, sessions: sessions.rows };
+      });
+      expect(seeded.courses.map((row) => [row.code, row.delivers])).toEqual([
+        ['H2S_AWARENESS', null],
+        ['HOT_WORK_BASICS', 'HOT_WORK'],
+      ]);
+      expect(seeded.courses.every((row) => row.label.startsWith(DEMO_LABEL))).toBe(true);
+      expect(seeded.sessions).toEqual([
+        { number: 'FOR-0001', site: 'DEMO-S1', status: 'PLANNED', participants: 2, offSite: 0 },
+      ]);
+    });
+
     it('refuses to run when NODE_ENV=production, before sending any query', async () => {
       const sent: string[] = [];
       const recorder = {

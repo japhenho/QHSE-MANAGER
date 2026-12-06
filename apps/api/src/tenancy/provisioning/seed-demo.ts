@@ -28,6 +28,7 @@ import {
   kpiDefinitionContentSchema,
   type WorkedHoursCategory,
   PERSON_NUMBER_DEFAULTS,
+  TRAINING_SESSION_NUMBER_DEFAULTS,
 } from '@qhse/shared';
 import type pg from 'pg';
 import { z } from 'zod';
@@ -85,6 +86,8 @@ export interface DemoSeedResult {
     qualificationTypes: number;
     qualifications: number;
     fitnessRecords: number;
+    trainingCourses: number;
+    trainingSessions: number;
   };
 }
 
@@ -268,6 +271,8 @@ const SITE_MANAGER_ROLE: { name: string; permissions: readonly PermissionKey[] }
     PERMISSIONS.PEOPLE_MANAGE,
     PERMISSIONS.QUALIFICATION_READ,
     PERMISSIONS.QUALIFICATION_MANAGE,
+    PERMISSIONS.TRAINING_READ,
+    PERMISSIONS.TRAINING_MANAGE,
   ],
 };
 
@@ -308,6 +313,42 @@ const FITNESS: readonly {
   { person: 1, status: 'FIT_WITH_RESTRICTIONS', assessedMonthsAgo: 1, validMonths: 6 },
   { person: 3, status: 'UNFIT', assessedMonthsAgo: 1, validMonths: null },
 ];
+
+/**
+ * Training catalogue (P3-03), fictitious: one course delivers a qualification type, the
+ * other none. A session of the first is planned on S1 a week after the seed, with two
+ * people of the site registered; it is validated through the application.
+ */
+const TRAINING_COURSES: readonly {
+  code: string;
+  fr: string;
+  en: string;
+  type: string | null;
+  months: number | null;
+}[] = [
+  {
+    code: 'HOT_WORK_BASICS',
+    fr: 'Travail à chaud — fondamentaux',
+    en: 'Hot work basics',
+    type: 'HOT_WORK',
+    months: null,
+  },
+  {
+    code: 'H2S_AWARENESS',
+    fr: 'Sensibilisation H2S',
+    en: 'H2S awareness',
+    type: null,
+    months: null,
+  },
+];
+const TRAINING_SESSION = {
+  course: 'HOT_WORK_BASICS',
+  site: 'S1',
+  inDays: 7,
+  days: 2,
+  trainer: `${DEMO_LABEL} Organisme de formation`,
+  participants: [1, 2],
+} as const;
 
 /**
  * People of the register (P3-01), fictitious: professional identity only. The first one
@@ -1377,6 +1418,66 @@ async function insertDemo(
     await audit('fitness.recorded', 'person', personId);
   }
 
+  // Training catalogue and a planned session (P3-03), traced like the API does.
+  const courseIds = new Map<string, string>();
+  for (const course of TRAINING_COURSES) {
+    const id = uuidv7();
+    courseIds.set(course.code, id);
+    await client.query(
+      `INSERT INTO training_courses
+         (id, tenant_id, code, labels, qualification_type_id, validity_months, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        id,
+        tenantId,
+        course.code,
+        JSON.stringify({ fr: `${DEMO_LABEL} ${course.fr}`, en: `DEMO ${course.en}` }),
+        course.type === null ? null : (typeIds.get(course.type) ?? null),
+        course.months,
+        qhseManager.id,
+      ],
+    );
+    await audit('training_course.created', 'training_course', id);
+  }
+  {
+    const site = SITES.find((candidate) => candidate.key === TRAINING_SESSION.site);
+    const courseId = courseIds.get(TRAINING_SESSION.course);
+    if (!site || !courseId) throw new Error('The demonstration training session is incomplete');
+    const day = new Date(`${todayIn(site.timeZone, new Date())}T00:00:00Z`).getTime();
+    const dayAfter = (count: number) =>
+      new Date(day + count * 86_400_000).toISOString().slice(0, 10);
+    const sessionId = uuidv7();
+    const number = await drawNumber('training_session', TRAINING_SESSION_NUMBER_DEFAULTS);
+    await client.query(
+      `INSERT INTO training_sessions
+         (id, tenant_id, number, course_id, site_id, starts_on, ends_on, trainer, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [
+        sessionId,
+        tenantId,
+        number,
+        courseId,
+        siteIds[TRAINING_SESSION.site],
+        dayAfter(TRAINING_SESSION.inDays),
+        dayAfter(TRAINING_SESSION.inDays + TRAINING_SESSION.days - 1),
+        TRAINING_SESSION.trainer,
+        qhseManager.id,
+      ],
+    );
+    await audit('training_session.created', 'training_session', sessionId);
+    for (const index of TRAINING_SESSION.participants) {
+      const personId = personIds[index];
+      if (!personId) throw new Error(`Unknown demo person ${String(index)}`);
+      const participantId = uuidv7();
+      await client.query(
+        `INSERT INTO training_participants (id, tenant_id, session_id, person_id, created_by)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [participantId, tenantId, sessionId, personId, qhseManager.id],
+      );
+      await audit('training_session.participant_added', 'training_session', sessionId);
+    }
+  }
+
   return {
     tenant,
     accounts: [
@@ -1403,6 +1504,8 @@ async function insertDemo(
       qualificationTypes: QUALIFICATION_TYPES.length,
       qualifications: QUALIFICATIONS.length,
       fitnessRecords: FITNESS.length,
+      trainingCourses: TRAINING_COURSES.length,
+      trainingSessions: 1,
     },
   };
 }
