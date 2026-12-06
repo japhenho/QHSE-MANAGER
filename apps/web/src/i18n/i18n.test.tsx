@@ -9,10 +9,10 @@ describe('language switching', () => {
     const { user } = renderApp('/');
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: translations.fr.home.title }),
+      await screen.findByRole('heading', { level: 1, name: translations.fr.dashboard.title }),
     ).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute('lang', 'fr');
-    expect(screen.getByText(translations.fr.home.foundationTitle)).toBeInTheDocument();
+    expect(screen.getByText(translations.fr.dashboard.description)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Français' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -22,14 +22,14 @@ describe('language switching', () => {
     await user.click(within(switcher).getByRole('button', { name: 'English' }));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: translations.en.home.title }),
+      await screen.findByRole('heading', { level: 1, name: translations.en.dashboard.title }),
     ).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute('lang', 'en');
-    expect(screen.getByText(translations.en.home.foundationTitle)).toBeInTheDocument();
-    expect(screen.queryByText(translations.fr.home.foundationTitle)).not.toBeInTheDocument();
+    expect(screen.getByText(translations.en.dashboard.description)).toBeInTheDocument();
+    expect(screen.queryByText(translations.fr.dashboard.description)).not.toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: translations.en.nav.label })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
-    expect(document.title).toContain(translations.en.home.title);
+    expect(document.title).toContain(translations.en.dashboard.title);
     expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en');
   });
 

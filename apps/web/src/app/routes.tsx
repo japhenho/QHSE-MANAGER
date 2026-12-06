@@ -71,7 +71,10 @@ export const routes: RouteObject[] = [
             // Page-level boundary: a failing page keeps the shell and its navigation usable.
             ErrorBoundary: RouteError,
             children: [
-              { path: ROUTES.home, ...lazyPage(() => import('../features/home/HomePage')) },
+              {
+                path: ROUTES.home,
+                ...lazyPage(() => import('../features/dashboard/DashboardPage')),
+              },
               {
                 path: ROUTES.account,
                 ...lazyPage(() => import('../features/account/AccountPage')),
@@ -299,6 +302,10 @@ export const routes: RouteObject[] = [
                   {
                     path: ROUTES.kpiDefinition,
                     ...lazyPage(() => import('../features/kpi/KpiDefinitionPage')),
+                  },
+                  {
+                    path: ROUTES.kpiRecords,
+                    ...lazyPage(() => import('../features/kpi/KpiRecordsPage')),
                   },
                 ],
               },

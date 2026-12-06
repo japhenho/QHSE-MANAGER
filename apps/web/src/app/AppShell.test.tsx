@@ -39,7 +39,7 @@ describe('application shell', () => {
   it('marks the current page and navigates through the links', async () => {
     const { user } = renderApp('/');
     const nav = await screen.findByRole('navigation', { name: fr.nav.label });
-    await screen.findByRole('heading', { level: 1, name: fr.home.title });
+    await screen.findByRole('heading', { level: 1, name: fr.dashboard.title });
 
     expect(within(nav).getByRole('link', { name: fr.nav.home })).toHaveAttribute(
       'aria-current',

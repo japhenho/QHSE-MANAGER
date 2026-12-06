@@ -15,7 +15,7 @@ export const fr = {
     label: 'Navigation principale',
     openMenu: 'Ouvrir le menu',
     closeMenu: 'Fermer le menu',
-    home: 'Accueil',
+    home: 'Tableau de bord',
     systemStatus: 'État du système',
     organization: 'Organisation',
     roles: 'Rôles',
@@ -479,21 +479,49 @@ export const fr = {
       },
     },
   },
-  home: {
-    title: 'Accueil',
-    description: 'Plateforme QHSE pour les opérations industrielles.',
-    foundationTitle: 'Socle technique en place',
-    foundationBody:
-      "Cette version contient uniquement les fondations de l'application : navigation, système de design, interface en français et en anglais, et liaison avec l'API. Aucune donnée métier n'est encore gérée.",
-    foundationBadge: 'Phase 0',
-    statusTitle: "Liaison avec l'API",
-    statusBody:
-      "La page « État du système » interroge l'API en temps réel et indique si elle est joignable.",
-    statusLink: "Voir l'état du système",
-    modulesTitle: 'Modules',
-    modulesEmptyTitle: 'Aucun module disponible pour le moment',
-    modulesEmptyBody:
-      'Les modules métier apparaîtront ici et dans le menu au fur et à mesure de leur livraison.',
+  lists: {
+    siteFilter: {
+      text: 'Liste limitée au site choisi sur le tableau de bord.',
+      clear: 'Afficher tous les sites',
+    },
+  },
+  dashboard: {
+    title: 'Tableau de bord',
+    description:
+      'Ce qui demande votre attention et les indicateurs de votre périmètre, selon vos rôles.',
+    periodHint: 'La période s’applique aux indicateurs ; les listes montrent l’état actuel.',
+    empty: 'Rien à afficher pour vos rôles',
+    emptyDescription:
+      'Le tableau de bord montre les incidents, actions, inspections et indicateurs que vos rôles permettent de lire. Demandez à un administrateur si un rôle vous manque.',
+    listsLabel: 'À traiter',
+    indicatorNotOnSite:
+      'Vous ne lisez pas les indicateurs de ce site : choisissez un site de votre périmètre d’indicateurs.',
+    count_one: '{{count}}',
+    count_other: '{{count}}',
+    seeAll_one: 'Voir dans la liste',
+    seeAll_other: 'Voir les {{count}} dans la liste',
+    lists: {
+      incidentsToProcess: {
+        title: 'Incidents à traiter',
+        empty: 'Aucun incident déclaré n’attend d’être pris en charge.',
+      },
+      overdueActions: {
+        title: 'Actions en retard',
+        empty: 'Aucune action n’a dépassé son échéance.',
+      },
+      myActions: {
+        title: 'Mes actions en cours',
+        empty: 'Aucune action ouverte ne vous est confiée.',
+      },
+      overdueInspections: {
+        title: 'Inspections en retard',
+        empty: 'Aucune inspection planifiée n’a dépassé sa date.',
+      },
+      myInspections: {
+        title: 'Mes inspections à réaliser',
+        empty: 'Aucune inspection ne vous attend.',
+      },
+    },
   },
   systemStatus: {
     title: 'État du système',
@@ -1096,6 +1124,7 @@ export const fr = {
       allPriorities: 'Toutes les priorités',
       overdue: 'En retard seulement',
       mine: 'Mes actions seulement',
+      active: 'Ouvertes ou en cours seulement',
     },
     statuses: {
       OPEN: 'Ouverte',
@@ -1875,6 +1904,7 @@ export const fr = {
       allStatuses: 'Tous les statuts',
       overdue: 'En retard seulement',
       mine: 'Mes inspections',
+      active: 'Planifiées ou en cours seulement',
     },
     columns: {
       number: 'Numéro',
@@ -2251,6 +2281,47 @@ export const fr = {
       hours_missing:
         'Des heures travaillées ne sont pas saisies : le taux n’est pas calculé sur une partie des heures.',
       denominator_zero: 'Le dénominateur vaut zéro : une division par zéro n’a pas de valeur.',
+    },
+    records: {
+      title: 'Enregistrements comptés',
+      titleOf: 'Enregistrements comptés — {{name}}',
+      description: '{{measure}}, {{period}}.',
+      definition: 'Voir la définition',
+      numeratorLink: 'Voir les enregistrements comptés',
+      denominatorLink: 'Voir les enregistrements du dénominateur',
+      invalidLink: 'Ce lien est incomplet : ouvrez les enregistrements depuis un indicateur.',
+      back: 'Retour aux indicateurs',
+      noVersion:
+        'Aucune version de la définition n’est en vigueur à la fin de cette période : rien n’est compté.',
+      counted_one: 'L’indicateur compte {{count}} enregistrement sur votre périmètre.',
+      counted_other: 'L’indicateur compte {{count}} enregistrements sur votre périmètre.',
+      hidden_one:
+        '{{count}} enregistrement compté se trouve sur un site où vous ne lisez pas ce domaine : il n’est pas listé.',
+      hidden_other:
+        '{{count}} enregistrements comptés se trouvent sur des sites où vous ne lisez pas ce domaine : ils ne sont pas listés.',
+      truncated: 'Les {{shown}} plus anciens sont affichés sur {{count}}.',
+      caption: 'Enregistrements comptés par l’indicateur',
+      none: 'Aucun enregistrement à afficher.',
+      columns: {
+        number: 'Numéro',
+        type: 'Type',
+        title: 'Titre',
+        site: 'Site',
+        date: 'Date retenue',
+        status: 'Statut',
+      },
+      types: { INCIDENT: 'Incident', CAPA: 'Action', INSPECTION: 'Inspection' },
+    },
+    trend: {
+      title: 'Évolution mois par mois',
+      label: 'Évolution mensuelle — {{name}}',
+      loading: 'Chargement du graphique…',
+      none: 'Aucun mois de la période n’est calculable : rien à tracer.',
+      notComputableKey: 'Mois non calculable (jamais tracé comme une valeur)',
+      table: 'Voir les valeurs mois par mois',
+      month: 'Mois',
+      value: 'Valeur',
+      version: 'Version',
     },
     missingTitle: 'Heures non saisies',
     missingItem: '{{site}} — {{month}} : {{categories}}',

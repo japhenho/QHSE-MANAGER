@@ -97,7 +97,7 @@ describe('adding a language', () => {
     };
     const i18n = createI18nInstance(registry, { language: 'xx', fallback: 'fr' });
 
-    expect(i18n.t('home.title')).toBe(`[xx] ${translations.fr.home.title}`);
+    expect(i18n.t('dashboard.title')).toBe(`[xx] ${translations.fr.dashboard.title}`);
     expect(i18n.t('roles.permissionCount', { count: 3 })).toBe(
       `[xx] ${translations.fr.roles.permissionCount_other.replace('{{count}}', '3')}`,
     );
@@ -107,16 +107,19 @@ describe('adding a language', () => {
     });
     // The existing languages keep working beside it.
     void i18n.changeLanguage('en');
-    expect(i18n.t('home.title')).toBe(translations.en.home.title);
+    expect(i18n.t('dashboard.title')).toBe(translations.en.dashboard.title);
   });
 
   it('a text missing in the new language falls back to French instead of showing a key', () => {
-    const partial = { ...fakeTranslation(), home: { ...fakeTranslation().home, title: undefined } };
+    const partial = {
+      ...fakeTranslation(),
+      dashboard: { ...fakeTranslation().dashboard, title: undefined },
+    };
     const registry = {
       ...LOCALE_REGISTRY,
       xx: { name: 'Fakelang', translation: partial as unknown as Translation },
     };
     const i18n = createI18nInstance(registry, { language: 'xx', fallback: 'fr' });
-    expect(i18n.t('home.title')).toBe(translations.fr.home.title);
+    expect(i18n.t('dashboard.title')).toBe(translations.fr.dashboard.title);
   });
 });

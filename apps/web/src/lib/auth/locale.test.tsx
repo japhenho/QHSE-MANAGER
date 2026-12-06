@@ -33,7 +33,7 @@ describe('language preference', () => {
     await user.click(await screen.findByRole('button', { name: 'English' }));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: translations.en.home.title }),
+      await screen.findByRole('heading', { level: 1, name: translations.en.dashboard.title }),
     ).toBeInTheDocument();
     await waitFor(() => expect(calls).toEqual([{ method: 'PATCH', body: { locale: 'en' } }]));
     await waitFor(() => {
@@ -62,7 +62,7 @@ describe('language preference', () => {
     renderApp('/', { status: 'loading' }); // the session is restored at start-up
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: translations.en.home.title }),
+      await screen.findByRole('heading', { level: 1, name: translations.en.dashboard.title }),
     ).toBeInTheDocument();
     expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en');
   });
@@ -75,7 +75,7 @@ describe('language preference', () => {
     renderApp('/', { status: 'loading' });
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: translations.fr.home.title }),
+      await screen.findByRole('heading', { level: 1, name: translations.fr.dashboard.title }),
     ).toBeInTheDocument();
   });
 

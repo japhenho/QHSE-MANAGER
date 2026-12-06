@@ -3,6 +3,8 @@ import type {
   CreateKpiVersionRequest,
   KpiDefinitionSummary,
   KpiDefinitionView,
+  KpiRecordMeasure,
+  KpiRecordsView,
   KpiResultsView,
 } from '@qhse/shared';
 import { apiFetch } from '../../lib/api';
@@ -19,7 +21,14 @@ export const kpiKeys = {
   definitions: ['kpi', 'definitions'] as const,
   definition: (id: string) => ['kpi', 'definitions', id] as const,
   results: (filters: KpiResultsFilters) => ['kpi', 'results', filters] as const,
+  records: (filters: KpiRecordsFilters) => ['kpi', 'records', filters] as const,
 };
+
+/** What `/kpi/records` lists: a measure of an indicator over a period. */
+export interface KpiRecordsFilters extends KpiResultsFilters {
+  definitionId: string;
+  measure: KpiRecordMeasure;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -88,4 +97,20 @@ export function getKpiResults(filters: KpiResultsFilters, signal?: AbortSignal) 
   const query = new URLSearchParams({ from: filters.from, to: filters.to });
   if (filters.siteId) query.set('siteId', filters.siteId);
   return apiFetch(`/kpi/results?${query.toString()}`, { signal, parse: parseResults });
+}
+
+function parseRecords(data: unknown): KpiRecordsView {
+  if (!isRecord(data) || !Array.isArray(data['items'])) throw new TypeError('indicator records');
+  return data as unknown as KpiRecordsView;
+}
+
+export function getKpiRecords(filters: KpiRecordsFilters, signal?: AbortSignal) {
+  const query = new URLSearchParams({
+    definitionId: filters.definitionId,
+    from: filters.from,
+    to: filters.to,
+    measure: filters.measure,
+  });
+  if (filters.siteId) query.set('siteId', filters.siteId);
+  return apiFetch(`/kpi/records?${query.toString()}`, { signal, parse: parseRecords });
 }

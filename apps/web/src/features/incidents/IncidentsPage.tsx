@@ -8,7 +8,7 @@ import {
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   buttonClasses,
   Checkbox,
@@ -22,6 +22,8 @@ import {
 import { incidentPath, ROUTES } from '../../app/navigation';
 import { getCurrentLocale } from '../../i18n';
 import { ExportButtons } from '../../components/ExportButtons';
+import { SiteFilterNotice } from '../../components/SiteFilterNotice';
+import { enumParam, flagParam, uuidParam } from '../../lib/list-url';
 import { usePermissions } from '../../lib/auth';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { ListStates } from '../access/ListStates';
@@ -39,12 +41,14 @@ export default function IncidentsPage() {
   usePageTitle(t('incidents.title'));
   const can = usePermissions();
   const locale = getCurrentLocale();
-  const [params, setParams] = useState<IncidentListParams>({
+  const [address] = useSearchParams();
+  const [params, setParams] = useState<IncidentListParams>(() => ({
     page: 1,
     search: '',
-    status: '',
-    mine: false,
-  });
+    status: enumParam(address, 'status', INCIDENT_STATUSES),
+    mine: flagParam(address, 'mine'),
+    siteId: uuidParam(address, 'siteId'),
+  }));
 
   const list = useQuery({
     queryKey: incidentKeys.list(params),
@@ -142,6 +146,9 @@ export default function IncidentsPage() {
           onChange={(event) => setParams({ ...params, page: 1, mine: event.target.checked })}
         />
       </SearchBar>
+      {params.siteId ? (
+        <SiteFilterNotice onClear={() => setParams({ ...params, page: 1, siteId: '' })} />
+      ) : null}
       {can(PERMISSIONS.INCIDENT_EXPORT, { anywhere: true }) ? (
         <ExportButtons path="/incidents" filters={incidentFilters(params)} />
       ) : null}

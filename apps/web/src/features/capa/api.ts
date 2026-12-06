@@ -26,6 +26,10 @@ export interface CapaListParams {
   priority: CapaPriority | '';
   overdue: boolean;
   mine: boolean;
+  /** Only open or in progress actions. */
+  active: boolean;
+  /** Empty: every site of the caller's scope. */
+  siteId: string;
 }
 
 export const capaKeys = {
@@ -72,6 +76,8 @@ export function capaFilters(params: Omit<CapaListParams, 'page'>): URLSearchPara
   if (params.priority) search.set('priority', params.priority);
   if (params.overdue) search.set('overdue', 'true');
   if (params.mine) search.set('mine', 'true');
+  if (params.active) search.set('active', 'true');
+  if (params.siteId) search.set('siteId', params.siteId);
   return search;
 }
 

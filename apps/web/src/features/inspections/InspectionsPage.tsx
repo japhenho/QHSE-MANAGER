@@ -7,7 +7,7 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Button,
   Checkbox,
@@ -25,6 +25,8 @@ import { inspectionPath } from '../../app/navigation';
 import { getCurrentLocale } from '../../i18n';
 import { IdempotencyKeys, newClientId } from '../../lib/api';
 import { ExportButtons } from '../../components/ExportButtons';
+import { SiteFilterNotice } from '../../components/SiteFilterNotice';
+import { enumParam, flagParam, uuidParam } from '../../lib/list-url';
 import { usePermissions } from '../../lib/auth';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { ListStates } from '../access/ListStates';
@@ -50,13 +52,16 @@ export default function InspectionsPage() {
   const can = usePermissions();
   const locale = getCurrentLocale();
   const [planning, setPlanning] = useState(false);
-  const [params, setParams] = useState<InspectionListParams>({
+  const [address] = useSearchParams();
+  const [params, setParams] = useState<InspectionListParams>(() => ({
     page: 1,
     search: '',
-    status: '',
-    overdue: false,
-    mine: false,
-  });
+    status: enumParam(address, 'status', INSPECTION_STATUSES),
+    overdue: flagParam(address, 'overdue'),
+    mine: flagParam(address, 'mine'),
+    active: flagParam(address, 'active'),
+    siteId: uuidParam(address, 'siteId'),
+  }));
   const list = useQuery({
     queryKey: inspectionKeys.list(params),
     queryFn: ({ signal }) => listInspections(params, signal),
@@ -156,7 +161,15 @@ export default function InspectionsPage() {
           checked={params.mine}
           onChange={(event) => setParams({ ...params, page: 1, mine: event.target.checked })}
         />
+        <Checkbox
+          label={t('inspections.filters.active')}
+          checked={params.active}
+          onChange={(event) => setParams({ ...params, page: 1, active: event.target.checked })}
+        />
       </SearchBar>
+      {params.siteId ? (
+        <SiteFilterNotice onClear={() => setParams({ ...params, page: 1, siteId: '' })} />
+      ) : null}
       {can(PERMISSIONS.INSPECTION_EXPORT, { anywhere: true }) ? (
         <ExportButtons path="/inspections" filters={inspectionFilters(params)} />
       ) : null}

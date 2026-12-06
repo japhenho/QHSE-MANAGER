@@ -23,6 +23,10 @@ export interface InspectionListParams {
   status: InspectionStatus | '';
   overdue: boolean;
   mine: boolean;
+  /** Only planned or in progress inspections. */
+  active: boolean;
+  /** Empty: every site of the caller's scope. */
+  siteId: string;
 }
 
 export const inspectionKeys = {
@@ -60,6 +64,8 @@ export function inspectionFilters(params: Omit<InspectionListParams, 'page'>): U
   if (params.status) search.set('status', params.status);
   if (params.overdue) search.set('overdue', 'true');
   if (params.mine) search.set('mine', 'true');
+  if (params.active) search.set('active', 'true');
+  if (params.siteId) search.set('siteId', params.siteId);
   return search;
 }
 

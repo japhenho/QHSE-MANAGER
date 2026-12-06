@@ -80,6 +80,7 @@ export const ROUTES = {
   kpiDefinitions: '/kpi/definitions',
   kpiDefinitionNew: '/kpi/definitions/new',
   kpiDefinition: '/kpi/definitions/:id',
+  kpiRecords: '/kpi/records',
   incidentClassification: '/incident-classification',
   incidentClassificationNew: '/incident-classification/new',
   incidentClassificationValue: '/incident-classification/:id',
@@ -161,6 +162,24 @@ export function checklistVersionPath(checklistId: string, versionId: string): st
 /** Path of an indicator's definition page. */
 export function kpiDefinitionPath(id: string): string {
   return ROUTES.kpiDefinition.replace(':id', id);
+}
+
+/** Path of the records counted by a measure of an indicator over a period. */
+export function kpiRecordsPath(filters: {
+  definitionId: string;
+  from: string;
+  to: string;
+  siteId?: string;
+  measure?: 'numerator' | 'denominator';
+}): string {
+  const query = new URLSearchParams({
+    definitionId: filters.definitionId,
+    from: filters.from,
+    to: filters.to,
+  });
+  if (filters.siteId) query.set('siteId', filters.siteId);
+  if (filters.measure && filters.measure !== 'numerator') query.set('measure', filters.measure);
+  return `${ROUTES.kpiRecords}?${query.toString()}`;
 }
 
 /** Path of one inspection's page. */

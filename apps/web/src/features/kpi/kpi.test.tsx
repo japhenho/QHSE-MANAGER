@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { translations } from '../../i18n/locales';
 import { identityWith, jsonResponse, renderApp, scopedIdentity } from '../../test/render-app';
 import { contentOf, parseCodes } from './DefinitionForm';
-import { defaultPeriod, periodProblem } from './KpiPage';
+import { defaultPeriod, periodProblem } from './PeriodFilters';
 
 const fr = translations.fr;
 const k = fr.kpi;
@@ -227,7 +227,8 @@ describe('indicator results page', () => {
     expect(query?.get('from')).toMatch(/^\d{4}-01$/);
     expect(query?.has('siteId')).toBe(false);
 
-    const [rate, zero, missing] = within(list).getAllByRole('listitem');
+    // The cards themselves, not the lists of links inside them.
+    const [rate, zero, missing] = Array.from(list.children) as HTMLElement[];
     expect(rate).toHaveTextContent('12,00par million d’heures');
     expect(rate).toHaveTextContent(
       '3 — Incidents survenus (déclarés, non rejetés) — types : ACCIDENT',

@@ -20,6 +20,8 @@ export interface IncidentListParams {
   search: string;
   status: IncidentStatus | '';
   mine: boolean;
+  /** Empty: every site of the caller's scope. */
+  siteId: string;
 }
 
 export const incidentKeys = {
@@ -64,6 +66,7 @@ export function incidentFilters(params: Omit<IncidentListParams, 'page'>): URLSe
   if (params.search) search.set('search', params.search);
   if (params.status) search.set('status', params.status);
   if (params.mine) search.set('mine', 'true');
+  if (params.siteId) search.set('siteId', params.siteId);
   return search;
 }
 

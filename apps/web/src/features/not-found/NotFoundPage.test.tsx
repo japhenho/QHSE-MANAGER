@@ -17,7 +17,7 @@ describe('404 route', () => {
     await user.click(screen.getByRole('link', { name: fr.common.backToHome }));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: fr.home.title }),
+      await screen.findByRole('heading', { level: 1, name: fr.dashboard.title }),
     ).toBeInTheDocument();
   });
 });

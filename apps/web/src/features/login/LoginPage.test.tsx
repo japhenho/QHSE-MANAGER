@@ -168,7 +168,7 @@ describe('login screen', () => {
   it('a signed-in user opening /login is sent to the home page', async () => {
     renderApp('/login');
     expect(
-      await screen.findByRole('heading', { level: 1, name: fr.home.title }),
+      await screen.findByRole('heading', { level: 1, name: fr.dashboard.title }),
     ).toBeInTheDocument();
   });
 });
@@ -179,7 +179,7 @@ describe('session', () => {
     renderApp('/', { status: 'loading' });
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: fr.home.title }),
+      await screen.findByRole('heading', { level: 1, name: fr.dashboard.title }),
     ).toBeInTheDocument();
     expect(calls.filter((call) => call.path === '/auth/refresh')).toHaveLength(1);
     expect(calls[0]?.init.credentials).toBe('include');
@@ -212,7 +212,10 @@ describe('session', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: fr.auth.title }),
     ).toBeInTheDocument();
-    expect(calls.map((call) => call.path)).toEqual(['/auth/logout']);
+    // Besides the dashboard the home page reads, signing out calls the API once.
+    expect(calls.map((call) => call.path).filter((path) => path !== '/dashboard')).toEqual([
+      '/auth/logout',
+    ]);
     await waitFor(() => expect(getAuthState().status).toBe('anonymous'));
   });
 

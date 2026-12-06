@@ -8,7 +8,7 @@ import {
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   buttonClasses,
   Checkbox,
@@ -22,6 +22,8 @@ import {
 import { capaPath, ROUTES } from '../../app/navigation';
 import { getCurrentLocale } from '../../i18n';
 import { ExportButtons } from '../../components/ExportButtons';
+import { SiteFilterNotice } from '../../components/SiteFilterNotice';
+import { enumParam, flagParam, uuidParam } from '../../lib/list-url';
 import { usePermissions } from '../../lib/auth';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { ListStates } from '../access/ListStates';
@@ -34,14 +36,17 @@ export default function CapaListPage() {
   usePageTitle(t('capa.title'));
   const can = usePermissions();
   const locale = getCurrentLocale();
-  const [params, setParams] = useState<CapaListParams>({
+  const [address] = useSearchParams();
+  const [params, setParams] = useState<CapaListParams>(() => ({
     page: 1,
     search: '',
-    status: '',
-    priority: '',
-    overdue: false,
-    mine: false,
-  });
+    status: enumParam(address, 'status', CAPA_STATUSES),
+    priority: enumParam(address, 'priority', CAPA_PRIORITIES),
+    overdue: flagParam(address, 'overdue'),
+    mine: flagParam(address, 'mine'),
+    active: flagParam(address, 'active'),
+    siteId: uuidParam(address, 'siteId'),
+  }));
   const list = useQuery({
     queryKey: capaKeys.list(params),
     queryFn: ({ signal }) => listActions(params, signal),
@@ -154,7 +159,15 @@ export default function CapaListPage() {
           checked={params.mine}
           onChange={(event) => setParams({ ...params, page: 1, mine: event.target.checked })}
         />
+        <Checkbox
+          label={t('capa.filters.active')}
+          checked={params.active}
+          onChange={(event) => setParams({ ...params, page: 1, active: event.target.checked })}
+        />
       </SearchBar>
+      {params.siteId ? (
+        <SiteFilterNotice onClear={() => setParams({ ...params, page: 1, siteId: '' })} />
+      ) : null}
       {can(PERMISSIONS.CAPA_EXPORT, { anywhere: true }) ? (
         <ExportButtons path="/capa" filters={capaFilters(params)} />
       ) : null}

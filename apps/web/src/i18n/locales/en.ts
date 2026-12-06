@@ -14,7 +14,7 @@ export const en: Translation = {
     label: 'Main navigation',
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
-    home: 'Home',
+    home: 'Dashboard',
     systemStatus: 'System status',
     organization: 'Organisation',
     roles: 'Roles',
@@ -470,20 +470,48 @@ export const en: Translation = {
       },
     },
   },
-  home: {
-    title: 'Home',
-    description: 'QHSE platform for industrial operations.',
-    foundationTitle: 'Technical foundation in place',
-    foundationBody:
-      'This version only contains the application foundations: navigation, design system, French and English interface, and the link to the API. No business data is managed yet.',
-    foundationBadge: 'Phase 0',
-    statusTitle: 'Link to the API',
-    statusBody:
-      'The “System status” page queries the API in real time and shows whether it can be reached.',
-    statusLink: 'View system status',
-    modulesTitle: 'Modules',
-    modulesEmptyTitle: 'No module available yet',
-    modulesEmptyBody: 'Business modules will appear here and in the menu as they are delivered.',
+  lists: {
+    siteFilter: {
+      text: 'List limited to the site chosen on the dashboard.',
+      clear: 'Show every site',
+    },
+  },
+  dashboard: {
+    title: 'Dashboard',
+    description: 'What needs your attention and the indicators of your scope, by your roles.',
+    periodHint: 'The period applies to the indicators; the lists show the current state.',
+    empty: 'Nothing to show for your roles',
+    emptyDescription:
+      'The dashboard shows the incidents, actions, inspections and indicators your roles let you read. Ask an administrator if a role is missing.',
+    listsLabel: 'To handle',
+    indicatorNotOnSite:
+      'You do not read the indicators of this site: choose a site of your indicator scope.',
+    count_one: '{{count}}',
+    count_other: '{{count}}',
+    seeAll_one: 'See it in the list',
+    seeAll_other: 'See all {{count}} in the list',
+    lists: {
+      incidentsToProcess: {
+        title: 'Incidents to process',
+        empty: 'No reported incident is waiting to be taken in hand.',
+      },
+      overdueActions: {
+        title: 'Overdue actions',
+        empty: 'No action is past its due date.',
+      },
+      myActions: {
+        title: 'My open actions',
+        empty: 'No open action is assigned to you.',
+      },
+      overdueInspections: {
+        title: 'Overdue inspections',
+        empty: 'No planned inspection is past its date.',
+      },
+      myInspections: {
+        title: 'My inspections to perform',
+        empty: 'No inspection is waiting for you.',
+      },
+    },
   },
   systemStatus: {
     title: 'System status',
@@ -1079,6 +1107,7 @@ export const en: Translation = {
       allPriorities: 'All priorities',
       overdue: 'Overdue only',
       mine: 'My actions only',
+      active: 'Open or in progress only',
     },
     statuses: {
       OPEN: 'Open',
@@ -1852,6 +1881,7 @@ export const en: Translation = {
       allStatuses: 'All statuses',
       overdue: 'Overdue only',
       mine: 'My inspections',
+      active: 'Planned or in progress only',
     },
     columns: {
       number: 'Number',
@@ -2229,6 +2259,47 @@ export const en: Translation = {
       hours_missing:
         'Some worked hours are not entered: the rate is not computed on part of the hours.',
       denominator_zero: 'The denominator is zero: a division by zero has no value.',
+    },
+    records: {
+      title: 'Counted records',
+      titleOf: 'Counted records — {{name}}',
+      description: '{{measure}}, {{period}}.',
+      definition: 'See the definition',
+      numeratorLink: 'See the counted records',
+      denominatorLink: 'See the records of the denominator',
+      invalidLink: 'This link is incomplete: open the records from an indicator.',
+      back: 'Back to the indicators',
+      noVersion:
+        'No version of the definition is in force at the end of this period: nothing is counted.',
+      counted_one: 'The indicator counts {{count}} record on your scope.',
+      counted_other: 'The indicator counts {{count}} records on your scope.',
+      hidden_one:
+        '{{count}} counted record is on a site where you do not read this domain: it is not listed.',
+      hidden_other:
+        '{{count}} counted records are on sites where you do not read this domain: they are not listed.',
+      truncated: 'The {{shown}} oldest of {{count}} are shown.',
+      caption: 'Records counted by the indicator',
+      none: 'No record to show.',
+      columns: {
+        number: 'Number',
+        type: 'Type',
+        title: 'Title',
+        site: 'Site',
+        date: 'Date used',
+        status: 'Status',
+      },
+      types: { INCIDENT: 'Incident', CAPA: 'Action', INSPECTION: 'Inspection' },
+    },
+    trend: {
+      title: 'Month by month',
+      label: 'Monthly trend — {{name}}',
+      loading: 'Loading the chart…',
+      none: 'No month of the period is computable: nothing to draw.',
+      notComputableKey: 'Month not computable (never drawn as a value)',
+      table: 'See the values month by month',
+      month: 'Month',
+      value: 'Value',
+      version: 'Version',
     },
     missingTitle: 'Hours not entered',
     missingItem: '{{site}} — {{month}}: {{categories}}',

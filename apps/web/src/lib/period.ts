@@ -8,6 +8,14 @@ export function monthLabel(period: string, locale: string): string {
   }).format(new Date(Date.UTC(year ?? 2000, (month ?? 1) - 1, 1)));
 }
 
+/** "janv." / "Jan", the short name of the month of `AAAA-MM` (chart axes). */
+export function shortMonthLabel(period: string, locale: string): string {
+  const [year, month] = period.split('-').map(Number);
+  return new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(year ?? 2000, (month ?? 1) - 1, 1)),
+  );
+}
+
 /** The month of a date on the device's calendar, `AAAA-MM`. */
 export function periodOf(date: Date): string {
   return `${String(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, '0')}`;
