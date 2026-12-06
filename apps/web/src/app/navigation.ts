@@ -19,6 +19,7 @@ import {
   SearchIcon,
   TagIcon,
   UsersIcon,
+  IdCardIcon,
 } from '../components/ui';
 import type { Translation } from '../i18n/locales';
 
@@ -76,6 +77,9 @@ export const ROUTES = {
   inspections: '/inspections',
   inspection: '/inspections/:id',
   workedHours: '/worked-hours',
+  people: '/people',
+  personNew: '/people/new',
+  person: '/people/:id',
   kpi: '/kpi',
   kpiDefinitions: '/kpi/definitions',
   kpiDefinitionNew: '/kpi/definitions/new',
@@ -122,6 +126,11 @@ export function incidentPath(id: string): string {
 /** Path of one investigation's page. */
 export function investigationPath(id: string): string {
   return ROUTES.investigation.replace(':id', id);
+}
+
+/** Path of a person's page in the register of people. */
+export function personPath(id: string): string {
+  return ROUTES.person.replace(':id', id);
 }
 
 /** Path of a risk's page. */
@@ -318,6 +327,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.inspections',
     icon: ScanCheckIcon,
     permission: PERMISSIONS.INSPECTION_READ,
+    anyScope: true,
+  },
+  {
+    id: 'people',
+    path: ROUTES.people,
+    labelKey: 'nav.people',
+    icon: IdCardIcon,
+    permission: PERMISSIONS.PEOPLE_READ,
     anyScope: true,
   },
   {

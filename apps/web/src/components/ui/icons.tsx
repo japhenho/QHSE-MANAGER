@@ -218,4 +218,12 @@ export const ClockIcon = createIcon(
   </>,
 );
 
+export const IdCardIcon = createIcon(
+  <>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <circle cx="9" cy="11" r="2.5" />
+    <path d="M5.5 17a3.5 3.5 0 0 1 7 0M15 10h3M15 14h3" />
+  </>,
+);
+
 export const ChartIcon = createIcon(<path d="M4 20V11M10 20V5M16 20v-6M21 20H3" />);

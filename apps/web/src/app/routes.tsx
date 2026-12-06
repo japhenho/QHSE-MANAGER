@@ -242,6 +242,28 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.PEOPLE_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.people,
+                    ...lazyPage(() => import('../features/people/PeoplePage')),
+                  },
+                  {
+                    path: ROUTES.person,
+                    ...lazyPage(() => import('../features/people/PersonPage')),
+                  },
+                ],
+              },
+              {
+                element: <RequirePermission permission={PERMISSIONS.PEOPLE_MANAGE} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.personNew,
+                    ...lazyPage(() => import('../features/people/PersonPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.RISK_MATRIX_READ} anyScope />,
                 children: [
                   {
