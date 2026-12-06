@@ -22,6 +22,7 @@ import {
   riskMatrixGaps,
   type RiskMatrixDefinition,
   todayIn,
+  addMonths,
   currentPeriod,
   type KpiDefinitionContent,
   kpiDefinitionContentSchema,
@@ -81,6 +82,9 @@ export interface DemoSeedResult {
     workedHours: number;
     kpiDefinitions: number;
     people: number;
+    qualificationTypes: number;
+    qualifications: number;
+    fitnessRecords: number;
   };
 }
 
@@ -262,8 +266,48 @@ const SITE_MANAGER_ROLE: { name: string; permissions: readonly PermissionKey[] }
     PERMISSIONS.CAPA_READ,
     PERMISSIONS.PEOPLE_READ,
     PERMISSIONS.PEOPLE_MANAGE,
+    PERMISSIONS.QUALIFICATION_READ,
+    PERMISSIONS.QUALIFICATION_MANAGE,
   ],
 };
+
+/**
+ * Qualification types (P3-02, D-15 provisional): fictitious reference values, to be
+ * validated by the client; the durations are examples, not requirements.
+ */
+const QUALIFICATION_TYPES: readonly {
+  code: string;
+  fr: string;
+  en: string;
+  months: number | null;
+}[] = [
+  { code: 'HOT_WORK', fr: 'Travail à chaud', en: 'Hot work', months: 12 },
+  { code: 'CONFINED_SPACE', fr: 'Espace confiné', en: 'Confined space', months: 24 },
+  { code: 'WORK_AT_HEIGHT', fr: 'Travail en hauteur', en: 'Work at height', months: 36 },
+  { code: 'ELECTRICAL', fr: 'Habilitation électrique', en: 'Electrical work', months: 36 },
+];
+
+/**
+ * Qualifications and fitness of the demo people (P3-02), dated from the seed day on the
+ * person's site: one valid, one expired, one without proof of fitness. Status only, no
+ * medical detail (D-14 option A).
+ */
+const QUALIFICATIONS: readonly { person: number; type: string; obtainedMonthsAgo: number }[] = [
+  { person: 0, type: 'HOT_WORK', obtainedMonthsAgo: 6 },
+  { person: 0, type: 'CONFINED_SPACE', obtainedMonthsAgo: 30 },
+  { person: 1, type: 'WORK_AT_HEIGHT', obtainedMonthsAgo: 2 },
+  { person: 3, type: 'ELECTRICAL', obtainedMonthsAgo: 12 },
+];
+const FITNESS: readonly {
+  person: number;
+  status: 'FIT' | 'FIT_WITH_RESTRICTIONS' | 'UNFIT';
+  assessedMonthsAgo: number;
+  validMonths: number | null;
+}[] = [
+  { person: 0, status: 'FIT', assessedMonthsAgo: 2, validMonths: 12 },
+  { person: 1, status: 'FIT_WITH_RESTRICTIONS', assessedMonthsAgo: 1, validMonths: 6 },
+  { person: 3, status: 'UNFIT', assessedMonthsAgo: 1, validMonths: null },
+];
 
 /**
  * People of the register (P3-01), fictitious: professional identity only. The first one
@@ -1214,8 +1258,10 @@ async function insertDemo(
   }
 
   // The register of people, numbered and traced like the API does.
+  const personIds: string[] = [];
   for (const person of PEOPLE) {
     const id = uuidv7();
+    personIds.push(id);
     const site = SITES.find((candidate) => candidate.key === person.site);
     if (!site) throw new Error(`Unknown demo site ${person.site}`);
     const number = await drawNumber('person', PERSON_NUMBER_DEFAULTS);
@@ -1256,6 +1302,81 @@ async function insertDemo(
     );
   }
 
+  // Qualification types, qualifications and fitness (P3-02), traced like the API does.
+  const typeIds = new Map<string, string>();
+  for (const type of QUALIFICATION_TYPES) {
+    const id = uuidv7();
+    typeIds.set(type.code, id);
+    await client.query(
+      `INSERT INTO qualification_types
+         (id, tenant_id, code, labels, default_validity_months, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        id,
+        tenantId,
+        type.code,
+        JSON.stringify({
+          fr: `${DEMO_LABEL} ${type.fr} (à valider)`,
+          en: `DEMO ${type.en} (to be validated)`,
+        }),
+        type.months,
+        qhseManager.id,
+      ],
+    );
+    await audit('qualification_type.created', 'qualification_type', id);
+  }
+  const personDay = (index: number) => {
+    const person = PEOPLE[index];
+    const site = SITES.find((candidate) => candidate.key === person?.site);
+    const id = personIds[index];
+    if (!site || !id) throw new Error(`Unknown demo person ${String(index)}`);
+    return { id, today: todayIn(site.timeZone, new Date()) };
+  };
+  for (const grant of QUALIFICATIONS) {
+    const { id: personId, today } = personDay(grant.person);
+    const type = QUALIFICATION_TYPES.find((candidate) => candidate.code === grant.type);
+    const typeId = typeIds.get(grant.type);
+    if (!type || !typeId) throw new Error(`Unknown demo qualification type ${grant.type}`);
+    const obtainedOn = addMonths(today, -grant.obtainedMonthsAgo);
+    const id = uuidv7();
+    await client.query(
+      `INSERT INTO qualifications
+         (id, tenant_id, person_id, type_id, obtained_on, expires_on, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        id,
+        tenantId,
+        personId,
+        typeId,
+        obtainedOn,
+        type.months === null ? null : addMonths(obtainedOn, type.months),
+        qhseManager.id,
+      ],
+    );
+    await audit('qualification.granted', 'qualification', id);
+  }
+  for (const record of FITNESS) {
+    const { id: personId, today } = personDay(record.person);
+    const assessedOn = addMonths(today, -record.assessedMonthsAgo);
+    const id = uuidv7();
+    await client.query(
+      `INSERT INTO person_fitness
+         (id, tenant_id, person_id, status, assessed_on, valid_until, recorded_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        id,
+        tenantId,
+        personId,
+        record.status,
+        assessedOn,
+        record.validMonths === null ? null : addMonths(assessedOn, record.validMonths),
+        administrator.id,
+      ],
+    );
+    // The record is named, never its status (D-14).
+    await audit('fitness.recorded', 'person', personId);
+  }
+
   return {
     tenant,
     accounts: [
@@ -1279,6 +1400,9 @@ async function insertDemo(
       workedHours,
       kpiDefinitions: KPI_DEFINITIONS.length,
       people: PEOPLE.length,
+      qualificationTypes: QUALIFICATION_TYPES.length,
+      qualifications: QUALIFICATIONS.length,
+      fitnessRecords: FITNESS.length,
     },
   };
 }
