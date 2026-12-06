@@ -298,6 +298,34 @@ describe('Indicators (lot P2-13)', () => {
     await owner.end();
   });
 
+  it('the demonstration tenant holds candidate indicators to validate, rates per 1 000 000 and 200 000 h', async () => {
+    const list = (await as(reader).get('/definitions').expect(200)).body as {
+      code: string;
+      latest: { number: number; content: KpiDefinitionContent };
+    }[];
+    const demo = list.filter((item) => item.code.startsWith('DEMO-'));
+    expect(demo.map((item) => item.code).sort()).toEqual([
+      'DEMO-CAPA-ONTIME',
+      'DEMO-INSPECTIONS',
+      'DEMO-NEARMISS',
+      'DEMO-TF',
+      'DEMO-TF200K',
+    ]);
+    for (const item of demo) {
+      expect(item.latest.number).toBe(1);
+      expect(item.latest.content.name.fr).toMatch(/^DÉMO .*\(à valider\)$/);
+    }
+    const factors = demo
+      .filter((item) => item.latest.content.formula === 'RATE')
+      .map((item) => item.latest.content.factor);
+    expect(factors.sort()).toEqual([1_000_000, 200_000]);
+    expect(
+      (await auditOf('kpi.definition_created')).filter(
+        (item) => item.metadata['via'] === 'demo-seed',
+      ),
+    ).toHaveLength(5);
+  });
+
   // ------------------------------------------------------------------ CC-2
 
   it('CC-2: indicator routes need kpi:read, and kpi:manage to change a definition', async () => {
@@ -583,7 +611,9 @@ describe('Indicators (lot P2-13)', () => {
       .post('/definitions', { code: 'once', effectiveFrom: '2025-01', content: RATE })
       .expect(409);
     expect(taken.body.details).toEqual({ reason: 'code_taken' });
-    const [created] = await auditOf('kpi.definition_created');
+    const created = (await auditOf('kpi.definition_created')).find(
+      (item) => item.metadata['code'] === 'ONCE',
+    );
     expect(created?.metadata).toMatchObject({ versionNumber: 1, effectiveFrom: '2025-01' });
   });
 

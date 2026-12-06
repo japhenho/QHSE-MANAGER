@@ -23,6 +23,8 @@ import {
   type RiskMatrixDefinition,
   todayIn,
   currentPeriod,
+  type KpiDefinitionContent,
+  kpiDefinitionContentSchema,
   type WorkedHoursCategory,
 } from '@qhse/shared';
 import type pg from 'pg';
@@ -76,6 +78,7 @@ export interface DemoSeedResult {
     checklists: number;
     inspections: number;
     workedHours: number;
+    kpiDefinitions: number;
   };
 }
 
@@ -443,6 +446,94 @@ const WORKED_HOURS: readonly {
   { site: 'S1', monthsBack: 1, hours: { OWN_STAFF: 18_400 }, validated: false },
 ];
 
+/**
+ * Indicators (P2-13): candidate definitions, to be validated by the organisation (decision
+ * D-11): the factor of a rate is theirs to choose, and the same rate is offered per
+ * 1 000 000 and per 200 000 hours to show it. Each applies from January of last year.
+ */
+const KPI_DEFINITIONS: readonly { code: string; content: KpiDefinitionContent }[] = [
+  {
+    code: 'DEMO-TF',
+    content: {
+      name: {
+        fr: `${DEMO_LABEL} Taux de fréquence des accidents (à valider)`,
+        en: `${DEMO_LABEL} Accident frequency rate (to be validated)`,
+      },
+      unit: { fr: 'par million d’heures', en: 'per million hours' },
+      kind: 'LAGGING',
+      formula: 'RATE',
+      numerator: { source: 'INCIDENTS', eventTypes: ['ACCIDENT'], severities: [] },
+      denominator: { source: 'WORKED_HOURS', population: 'ALL' },
+      factor: 1_000_000,
+      decimals: 2,
+    },
+  },
+  {
+    code: 'DEMO-TF200K',
+    content: {
+      name: {
+        fr: `${DEMO_LABEL} Taux de fréquence des accidents, base 200 000 h (à valider)`,
+        en: `${DEMO_LABEL} Accident frequency rate, 200,000 h basis (to be validated)`,
+      },
+      unit: { fr: 'par 200 000 heures', en: 'per 200,000 hours' },
+      kind: 'LAGGING',
+      formula: 'RATE',
+      numerator: { source: 'INCIDENTS', eventTypes: ['ACCIDENT'], severities: [] },
+      denominator: { source: 'WORKED_HOURS', population: 'ALL' },
+      factor: 200_000,
+      decimals: 2,
+    },
+  },
+  {
+    code: 'DEMO-NEARMISS',
+    content: {
+      name: {
+        fr: `${DEMO_LABEL} Presqu’accidents déclarés (à valider)`,
+        en: `${DEMO_LABEL} Near misses reported (to be validated)`,
+      },
+      unit: { fr: 'événements', en: 'events' },
+      kind: 'LEADING',
+      formula: 'COUNT',
+      numerator: { source: 'INCIDENTS', eventTypes: ['NEAR_MISS'], severities: [] },
+      denominator: null,
+      factor: null,
+      decimals: 0,
+    },
+  },
+  {
+    code: 'DEMO-CAPA-ONTIME',
+    content: {
+      name: {
+        fr: `${DEMO_LABEL} Actions réalisées dans les délais (à valider)`,
+        en: `${DEMO_LABEL} Actions completed on time (to be validated)`,
+      },
+      unit: { fr: '%', en: '%' },
+      kind: 'LEADING',
+      formula: 'PERCENTAGE',
+      numerator: { source: 'ACTIONS_DUE', completedOnTime: true },
+      denominator: { source: 'ACTIONS_DUE', completedOnTime: false },
+      factor: null,
+      decimals: 1,
+    },
+  },
+  {
+    code: 'DEMO-INSPECTIONS',
+    content: {
+      name: {
+        fr: `${DEMO_LABEL} Inspections réalisées (à valider)`,
+        en: `${DEMO_LABEL} Inspections completed (to be validated)`,
+      },
+      unit: { fr: '%', en: '%' },
+      kind: 'LEADING',
+      formula: 'PERCENTAGE',
+      numerator: { source: 'INSPECTIONS_PLANNED', completed: true },
+      denominator: { source: 'INSPECTIONS_PLANNED', completed: false },
+      factor: null,
+      decimals: 1,
+    },
+  },
+];
+
 /** The month `count` months before `period`: `2026-01` minus 2 is `2025-11`. */
 function periodBefore(period: string, count: number): string {
   const [year, month] = period.split('-').map(Number) as [number, number];
@@ -455,7 +546,7 @@ const VIA = JSON.stringify({ via: 'demo-seed' });
 /**
  * Creates a demonstration tenant, labelled "DÉMO" in every name: two companies, three
  * sites in two countries, departments, documents, an incident classification, two
- * incidents, a corrective action, a published risk matrix, two assessed risks, a published checklist template, two inspections, worked hours, and four
+ * incidents, a corrective action, a published risk matrix, two assessed risks, a published checklist template, two inspections, worked hours, candidate indicators, and four
  * accounts showing the access scopes (administrator, site manager limited to S1, QHSE
  * manager, auditor).
  *
@@ -1048,6 +1139,47 @@ async function insertDemo(
     }
   }
 
+  // Indicator definitions, candidates to validate, traced like the API does.
+  const kpiFrom = `${periodBefore(currentPeriod('Africa/Brazzaville', new Date()), 12).slice(0, 4)}-01`;
+  for (const definition of KPI_DEFINITIONS) {
+    const id = uuidv7();
+    const versionId = uuidv7();
+    await client.query(
+      `INSERT INTO kpi_definitions (id, tenant_id, code, created_by) VALUES ($1, $2, $3, $4)`,
+      [id, tenantId, definition.code, qhseManager.id],
+    );
+    await client.query(
+      `INSERT INTO kpi_definition_versions
+         (id, tenant_id, definition_id, number, effective_from, content, created_by)
+       VALUES ($1, $2, $3, 1, $4, $5, $6)`,
+      [
+        versionId,
+        tenantId,
+        id,
+        kpiFrom,
+        JSON.stringify(kpiDefinitionContentSchema.parse(definition.content)),
+        qhseManager.id,
+      ],
+    );
+    await client.query(
+      `INSERT INTO audit_events
+         (id, tenant_id, actor_type, action, resource_type, resource_id, metadata)
+       VALUES ($1, $2, 'SYSTEM', 'kpi.definition_created', 'kpi_definition', $3, $4)`,
+      [
+        uuidv7(),
+        tenantId,
+        id,
+        JSON.stringify({
+          via: 'demo-seed',
+          code: definition.code,
+          versionId,
+          versionNumber: 1,
+          effectiveFrom: kpiFrom,
+        }),
+      ],
+    );
+  }
+
   return {
     tenant,
     accounts: [
@@ -1069,6 +1201,7 @@ async function insertDemo(
       checklists: 1,
       inspections: INSPECTIONS.length,
       workedHours,
+      kpiDefinitions: KPI_DEFINITIONS.length,
     },
   };
 }
