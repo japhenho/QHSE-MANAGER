@@ -8,16 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-06.
 
 ## Lot en cours
 
-**P3-02 — Habilitations et aptitudes** (séquentiel), hypothèses provisoires de D-14 (option A : statut d'aptitude seul, sans détail médical) et de D-15 (types de référence « DÉMO … (à valider) »).
-
-Plan :
-
-1. **Contrat partagé** (`packages/shared/src/qualifications.ts`) : permissions `qualification:read`, `qualification:manage` (périmètre du site de l'intervenant), `qualification-type:manage` (tout le tenant), `fitness:read`, `fitness:manage` (périmètre du site, distinctes) ; schémas zod (type, attribution, retrait, aptitude) ; fonctions pures `qualificationValidOn`, `qualificationState`, `fitnessOn`, `fitOn`, `personEligibility` (« habilité et apte à la date D », pour le permis), `addMonths`. Une habilitation est valide du jour d'obtention au jour de fin **inclus**, jamais à partir du jour de son retrait ; la date du jour est celle du fuseau du site (`todayIn`). Apte avec restrictions = apte ; aucune aptitude enregistrée = non apte.
-2. **Base** : tables `qualification_types` (code immuable, libellés FR/EN, validité par défaut en mois, archivage), `qualifications` (intervenant, type, obtention, fin, statut `ACTIVE`/`WITHDRAWN`, retrait motivé ; immuable hors retrait), `qualification_proofs` (justificatifs en ajout seul, le dernier fait foi), `person_fitness` (historique en ajout seul : statut, date d'évaluation, fin de validité, obligatoire sauf inapte). RLS, contrôles et déclencheurs de garde.
-3. **API** (module `src/qualifications`) : référentiel (`GET/POST/PATCH /qualification-types`, archivage, restauration) ; habilitations d'un intervenant (`GET/POST /people/:personId/qualifications`, retrait par `…/:id/transitions`, justificatif `…/:id/proof` et lien de téléchargement) ; aptitude (`GET/POST /people/:personId/fitness`). L'intervenant est lu par une méthode publique de `PeopleService`, jamais la table `people` (`FOREIGN_TABLES`). Un lecteur d'habilitations ne voit de l'aptitude que « apte / non apte aujourd'hui ». Audit `qualification.*` et `fitness.recorded` **sans le statut d'aptitude** dans les métadonnées.
-4. **Tests e2e** : CC-1, CC-2, périmètre, validité dans le fuseau du site, séparation de l'aptitude, retrait motivé, immuabilité (déclencheurs), justificatif hors de `/files`, revue d'isolation.
-5. **Web** : page « Types d'habilitation » ; sections « Habilitations » et « Aptitude » de la fiche intervenant ; FR/EN ; tests.
-6. **Seed DÉMO**, docs (`ROLES-PERMISSIONS.md`, `AGENTS.md`, `BACKLOG.md`, documents générés), contrôles complets, commits, push, rapport.
+Aucun : P3-02 livré, P3-03 à planifier (voir « Prochain lot »).
 
 ## Livré et vérifié
 
@@ -159,6 +150,15 @@ Plan :
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P3-02** : habilitations et aptitudes (hypothèses provisoires de D-14 option A et de D-15) :
+  - référentiel `qualification_types` du tenant : code immuable, libellés FR/EN, validité par défaut de 1 à 120 mois facultative ; géré avec `qualification-type:manage` sur tout le tenant, archivé jamais supprimé (déclencheur) ;
+  - `qualifications` : attribution à un intervenant (obtention jamais future dans le calendrier du site, fin facultative sinon validité du type), état calculé au jour du site (valide, pas encore valide, échue, retirée), retrait motivé par machine à états, champs attribués immuables et habilitation retirée figée (déclencheur) ;
+  - preuves `qualification_proofs` en ajout seul (la dernière fait foi), refusées sur une habilitation retirée, lien signé tracé, exclues de `/files` ;
+  - aptitude `person_fitness` en ajout seul : statut seul (apte, apte avec restrictions, inapte), sans donnée médicale, permissions distinctes `fitness:read` / `fitness:manage` non accordées au Responsable QHSE ; un lecteur d'habilitations ne reçoit que « apte aujourd'hui » ; statut jamais écrit dans l'audit ;
+  - fonction partagée `personEligibility` (« habilité et apte à la date D ») prête pour le permis ;
+  - permissions `qualification:read`, `qualification:manage` (périmètre du site de l'intervenant), `qualification-type:manage` ; 12 routes, 184 à la revue d'isolation ;
+  - écrans FR/EN : page « Types d'habilitation », sections « Habilitations » et « Aptitude » de la fiche intervenant ;
+  - seed « DÉMO » : quatre types « (à valider) », quatre habilitations, trois aptitudes fictives. Règles : `docs/ROLES-PERMISSIONS.md`, § « Habilitations et aptitudes ».
 - **P3-01** : registre des intervenants (hypothèse provisoire de D-14 : identité professionnelle seulement) :
   - table `people` : numéro `PER-0001` attribué par le serveur, nom, prénom, matricule facultatif (majuscules, unique dans le tenant), site d'affectation, employeur (entreprise du tenant), compte lié facultatif ; RLS ; jamais de suppression, numéro et auteur immuables (déclencheur) ;
   - permissions `people:read` et `people:manage`, limitées au site de l'intervenant (`404` hors périmètre, `403` `outside_scope` s'il est vu sans être géré ; un déplacement exige la gestion des deux sites) ; données au Responsable QHSE et au chef de site « DÉMO » ;
@@ -181,6 +181,16 @@ Plan :
   - `GET /kpi/records` et page « Enregistrements comptés » : enregistrements d'un numérateur ou d'un dénominateur, listés seulement sur les sites où l'on lit aussi le domaine, les autres comptés sans être montrés ;
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-06, lot P3-02 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                          |
+| ---------------------------------------------------------------- | --------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                |
+| `pnpm test`                                                      | OK — shared 242, API 468, web 419 |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 625                          |
+| `pnpm --filter @qhse/api docs:generate`                          | OK — documents générés à jour     |
+| Parcours réel dans un navigateur                                 | **Non fait** pour ce lot          |
 
 Preuves du 2026-12-06, lot P3-01 (commandes lancées à la racine) :
 
@@ -443,4 +453,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P3-03** (formations), après P3-02. En parallèle possible : P3-04 (JSA/JHA), qui ne dépend que de la Phase 2, et P3-11 (EPI), qui ne dépend que de P3-01.
+**P3-03** (formations : sessions, présences, attestations, délivrance de l'habilitation), après P3-02. En parallèle possible : P3-04 (JSA/JHA), qui ne dépend que de la Phase 2, et P3-11 (EPI), qui ne dépend que de P3-01.
