@@ -22,6 +22,8 @@ import {
   riskMatrixGaps,
   type RiskMatrixDefinition,
   todayIn,
+  currentPeriod,
+  type WorkedHoursCategory,
 } from '@qhse/shared';
 import type pg from 'pg';
 import { z } from 'zod';
@@ -73,6 +75,7 @@ export interface DemoSeedResult {
     risks: number;
     checklists: number;
     inspections: number;
+    workedHours: number;
   };
 }
 
@@ -422,12 +425,37 @@ const INSPECTIONS = [
   },
 ] as const;
 
+/**
+ * Worked hours (P2-12), fictitious: the three months before the seed on S3, the oldest
+ * validated, one with no contractor (zero, not "not entered"); last month on S1 with its own
+ * staff only, so that the screen shows a month incomplete and ready to be finished. Months
+ * are counted back from each site's clock; S2 and the other months of S1 stay empty.
+ */
+const WORKED_HOURS: readonly {
+  site: DemoSite['key'];
+  monthsBack: number;
+  hours: Partial<Record<WorkedHoursCategory, number>>;
+  validated: boolean;
+}[] = [
+  { site: 'S3', monthsBack: 3, hours: { OWN_STAFF: 6_240, CONTRACTORS: 1_180 }, validated: true },
+  { site: 'S3', monthsBack: 2, hours: { OWN_STAFF: 6_080, CONTRACTORS: 0 }, validated: false },
+  { site: 'S3', monthsBack: 1, hours: { OWN_STAFF: 6_310, CONTRACTORS: 960 }, validated: false },
+  { site: 'S1', monthsBack: 1, hours: { OWN_STAFF: 18_400 }, validated: false },
+];
+
+/** The month `count` months before `period`: `2026-01` minus 2 is `2025-11`. */
+function periodBefore(period: string, count: number): string {
+  const [year, month] = period.split('-').map(Number) as [number, number];
+  const index = year * 12 + (month - 1) - count;
+  return `${String(Math.floor(index / 12))}-${String((index % 12) + 1).padStart(2, '0')}`;
+}
+
 const VIA = JSON.stringify({ via: 'demo-seed' });
 
 /**
  * Creates a demonstration tenant, labelled "DÉMO" in every name: two companies, three
  * sites in two countries, departments, documents, an incident classification, two
- * incidents, a corrective action, a published risk matrix, two assessed risks, a published checklist template, and four
+ * incidents, a corrective action, a published risk matrix, two assessed risks, a published checklist template, two inspections, worked hours, and four
  * accounts showing the access scopes (administrator, site manager limited to S1, QHSE
  * manager, auditor).
  *
@@ -978,6 +1006,48 @@ async function insertDemo(
     }
   }
 
+  // Worked hours, entered and validated by the QHSE manager, traced like the API does.
+  let workedHours = 0;
+  for (const month of WORKED_HOURS) {
+    const site = SITES.find((candidate) => candidate.key === month.site);
+    const siteId = siteIds[month.site];
+    if (!site || !siteId) throw new Error('A demonstration month has no site');
+    const period = periodBefore(currentPeriod(site.timeZone, new Date()), month.monthsBack);
+    const trace = (action: string, type: string, id: string, metadata: object) =>
+      client.query(
+        `INSERT INTO audit_events
+           (id, tenant_id, actor_type, action, resource_type, resource_id, metadata)
+         VALUES ($1, $2, 'SYSTEM', $3, $4, $5, $6)`,
+        [uuidv7(), tenantId, action, type, id, JSON.stringify({ via: 'demo-seed', ...metadata })],
+      );
+    for (const [category, hours] of Object.entries(month.hours)) {
+      const id = uuidv7();
+      await client.query(
+        `INSERT INTO worked_hours
+           (id, tenant_id, site_id, period, category, hours, created_by, updated_by)
+         VALUES ($1, $2, $3, $4, $5::worked_hours_category, $6, $7, $7)`,
+        [id, tenantId, siteId, period, category, hours, qhseManager.id],
+      );
+      await trace('worked_hours.recorded', 'worked_hours', id, {
+        siteId,
+        period,
+        category,
+        hours,
+        previousHours: null,
+      });
+      workedHours += 1;
+    }
+    if (month.validated) {
+      const id = uuidv7();
+      await client.query(
+        `INSERT INTO worked_hours_periods (id, tenant_id, site_id, period, validated_by)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [id, tenantId, siteId, period, qhseManager.id],
+      );
+      await trace('worked_hours.period_validated', 'worked_hours_period', id, { siteId, period });
+    }
+  }
+
   return {
     tenant,
     accounts: [
@@ -998,6 +1068,7 @@ async function insertDemo(
       risks: RISKS.length,
       checklists: 1,
       inspections: INSPECTIONS.length,
+      workedHours,
     },
   };
 }

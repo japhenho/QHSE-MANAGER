@@ -47,7 +47,7 @@ describe('Worked hours (lot P2-12)', () => {
   let app: TestApp;
   let owner: pg.Client;
   let tenantA: Pick<Account, 'organization' | 'tenantId'>;
-  const site = {} as Record<'S1' | 'S2', string>;
+  const site = {} as Record<'S1' | 'S2' | 'S3', string>;
   let qhseA: string;
   let qhseB: string;
   let nobody: string;
@@ -116,6 +116,7 @@ describe('Worked hours (lot P2-12)', () => {
     for (const row of await sqlA<{ id: string; code: string }>('SELECT id, code FROM sites')) {
       if (row.code === 'DEMO-S1') site.S1 = row.id;
       if (row.code === 'DEMO-S2') site.S2 = row.id;
+      if (row.code === 'DEMO-S3') site.S3 = row.id;
     }
     app = await createTestApp();
     qhseA = await tokenOf('demo-a', 'qhse@demo-a.example.test');
@@ -135,6 +136,29 @@ describe('Worked hours (lot P2-12)', () => {
   afterAll(async () => {
     await app.close();
     await owner.end();
+  });
+
+  it('the demonstration tenant holds fictitious hours: S3 validated, S1 incomplete', async () => {
+    const libreville = (months: number) => {
+      const [year, month] = currentPeriod('Africa/Libreville', new Date())
+        .split('-')
+        .map(Number) as [number, number];
+      const index = year * 12 + (month - 1) - months;
+      return `${String(Math.floor(index / 12))}-${String((index % 12) + 1).padStart(2, '0')}`;
+    };
+    const oldest = periodOf(await yearView(qhseA, yearOf(libreville(3))), site.S3, libreville(3));
+    expect(oldest?.entries).toHaveLength(2);
+    expect(oldest?.validated?.byEmail).toBe('qhse@demo-a.example.test');
+    const zero = periodOf(await yearView(qhseA, yearOf(libreville(2))), site.S3, libreville(2));
+    expect(zero?.entries.find((item) => item.category === 'CONTRACTORS')?.hours).toBe(0);
+    expect(zero?.validated).toBeNull();
+    const s1 = periodOf(await yearView(qhseA, yearOf(back(1))), site.S1, back(1));
+    expect(s1?.entries.map((item) => item.category)).toEqual(['OWN_STAFF']);
+    expect(
+      (await auditOf('worked_hours.recorded')).filter(
+        (item) => item.metadata['via'] === 'demo-seed',
+      ),
+    ).toHaveLength(7);
   });
 
   /** Entering on this site answers as for a site that does not exist (404, same body). */
