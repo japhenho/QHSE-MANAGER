@@ -74,7 +74,7 @@ Les deux taux de fréquence existent pour montrer que le facteur est une donnée
 
 - Pas de distinction « accident avec arrêt » ni de jours perdus : la classification de démonstration (D-10) n'a pas de tels attributs. Un tenant peut filtrer par types et gravités de sa propre classification.
 - Pas de taux de gravité (jours perdus) ni de mesure de formation, d'audit ou de sous-traitant détaillé (Phase 3).
-- Le tableau de bord par rôle (P2-14) lira ces résultats.
+- Le tableau de bord (P2-14) affiche ces résultats avec leurs **mois** : chaque mois est calculé avec la version alors en vigueur, un mois non calculable garde sa raison. Chaque mesure mène à ses enregistrements (`GET /kpi/records`), listés seulement sur les sites où l'on lit aussi le domaine.
 
 ## Accès
 

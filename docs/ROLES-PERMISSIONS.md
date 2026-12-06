@@ -368,6 +368,23 @@ Le dictionnaire, les mesures et les définitions candidates sont décrits dans `
 - **Audit** : `kpi.definition_created`, `kpi.version_created` (numéro et mois d'entrée en vigueur), `kpi.definition_archived`, `kpi.definition_restored` ; ressource `kpi_definition`. Lire un résultat n'est pas tracé.
 - **Tenant neuf** : aucune définition. Cinq candidates « DÉMO … (à valider) » ne sont écrites que par `pnpm demo:seed`.
 
+## Tableau de bord (lot P2-14, décision D-11)
+
+- `GET /dashboard?from=&to=&siteId=` : toute personne connectée ; la réponse ne contient que les widgets des permissions détenues (sur n'importe quel périmètre), chacun calculé sur ce périmètre par la liste de son domaine. **Un widget sans permission n'est ni envoyé ni calculé** (vérifié côté serveur).
+  - indicateurs : `kpi:read` ; résultats de la période, chacun avec ses mois ;
+  - incidents soumis à traiter : `incident:read` ;
+  - actions en retard, et mes actions en cours : `capa:read` ;
+  - inspections en retard, et mes inspections planifiées ou en cours : `inspection:read`.
+- Chaque liste donne son total et ses cinq premiers éléments ; elle mène à la liste du domaine avec les mêmes filtres, qui montre les mêmes enregistrements.
+- Le filtre de site ne propose que les sites des périmètres détenus ; un autre site répond `404`, comme un site inconnu. Un indicateur sans site mesurable sur le site choisi est « non calculable » (`no_site`), jamais `0`.
+- Sans aucune de ces permissions, le tableau de bord est vide et le dit. Lire le tableau de bord n'est pas tracé.
+
+## Enregistrements d'un indicateur (lot P2-14)
+
+- `GET /kpi/records?definitionId=&from=&to=&siteId=&measure=numerator|denominator` : `kpi:read` (périmètre). Donne les enregistrements comptés par le numérateur ou le dénominateur sur la période (100 au plus, avec le total).
+- Seuls sont **listés** les enregistrements des sites où l'on lit aussi le domaine (`incident:read`, `capa:read`, `inspection:read`) ; les autres sont **comptés** (`hidden`), jamais montrés. Les heures travaillées n'ont pas d'enregistrement à lister.
+- Chaque résultat d'indicateur porte aussi ses **mois** : chaque mois est calculé avec la version alors en vigueur ; la période entière, avec la version de son dernier mois.
+
 ## Exports (lot P2-15, ADR 0009)
 
 - `GET /incidents/export`, `GET /capa/export`, `GET /risks/export`, `GET /inspections/export`, avec `format=csv|xlsx`, `locale=fr|en` (français par défaut) et les filtres de la liste ; la pagination est ignorée.

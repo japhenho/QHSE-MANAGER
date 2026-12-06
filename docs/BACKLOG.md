@@ -337,7 +337,7 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 | P2-11 | Inspections : planification, exécution, constats                | P2-10, P2-06        | —         | D   | Livré                           |
 | P2-12 | Heures travaillées                                              | Phase 1 validée     | D-11      | E   | Livré (2026-12-06)              |
 | P2-13 | Moteur de KPI et dictionnaire en configuration                  | P2-12, P2-03        | D-11      | E   | Livré (2026-12-06)              |
-| P2-14 | Dashboard par rôle et périmètre                                 | P2-13, P2-07, P2-11 | D-11      | SEQ | À faire                         |
+| P2-14 | Dashboard par rôle et périmètre                                 | P2-13, P2-07, P2-11 | D-11      | SEQ | Livré (2026-12-06)              |
 | P2-15 | Exports CSV et XLSX                                             | P2-03, P2-07        | —         | F   | Livré                           |
 | P2-16 | Exports PDF                                                     | P2-05, P2-07        | —         | F   | Livré (2026-12-05)              |
 | P2-17 | Notifications d'affectation et d'échéance (**à confirmer**)     | P2-07               | D-03      | F   | Bloqué (D-03)                   |
@@ -551,13 +551,14 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 - **Objectif.** Chaque utilisateur voit, à la connexion, les indicateurs et les listes d'attention de son périmètre.
 - **Dépendances.** P2-13, P2-07, P2-11. Décision : D-11.
 - **Critères d'acceptation.**
-  - [ ] Toute valeur affichée vient d'un endpoint ; aucune donnée fictive ni aucun graphique factice ; les données du seed portent la mention « DÉMO ».
-  - [ ] Un KPI non calculable s'affiche « non calculable » avec sa raison, jamais 0 ni un graphique vide trompeur.
-  - [ ] Le contenu dépend des permissions : un widget dont l'utilisateur n'a pas la permission n'est ni affiché ni chargé (test côté serveur).
-  - [ ] Filtres de période et de site limités au périmètre de l'utilisateur.
-  - [ ] Chaque indicateur affiche sa définition (formule, facteur, période) et mène à la liste des enregistrements sous-jacents.
-  - [ ] Poids de la page et nombre de requêtes consignés ; chargement à la demande du module de graphiques ; dépendance de graphiques justifiée.
-  - [ ] **CC-1, CC-2 et test de périmètre** pour chaque endpoint d'agrégat ; CC-4 à CC-7.
+  - [x] Toute valeur affichée vient d'un endpoint ; aucune donnée fictive ni aucun graphique factice ; les données du seed portent la mention « DÉMO ».
+  - [x] Un KPI non calculable s'affiche « non calculable » avec sa raison, jamais 0 ni un graphique vide trompeur.
+  - [x] Le contenu dépend des permissions : un widget dont l'utilisateur n'a pas la permission n'est ni affiché ni chargé (test côté serveur).
+  - [x] Filtres de période et de site limités au périmètre de l'utilisateur.
+  - [x] Chaque indicateur affiche sa définition (formule, facteur, période) et mène à la liste des enregistrements sous-jacents.
+  - [x] Poids de la page et nombre de requêtes consignés ; chargement à la demande du module de graphiques ; dépendance de graphiques justifiée.
+  - [x] **CC-1, CC-2 et test de périmètre** pour chaque endpoint d'agrégat ; CC-4 à CC-7.
+- **Livré le 2026-12-06.** `GET /dashboard` (session) assemble, pour les seules permissions détenues, les indicateurs et cinq listes d'attention lues par les listes des domaines ; `GET /kpi/records` donne les enregistrements sous-jacents d'une mesure, listés seulement là où l'on lit le domaine. Courbe mensuelle en SVG écrite dans le projet, chargée à la demande (2,0 ko), **sans dépendance de graphiques** : une seule série, un axe partant de zéro, valeurs aussi dans un tableau ; un mois non calculable interrompt la courbe et n'est jamais dessiné à zéro. Accueil après connexion : 19 requêtes dont 2 à l'API, 115 ko transférés. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord ».
 
 ### P2-15 — Exports CSV et XLSX
 
