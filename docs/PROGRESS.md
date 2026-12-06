@@ -4,11 +4,16 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-06.
 
 ## Phase en cours
 
-**Phase 2 — MVP QHSE**, ouverte le 2026-12-04 après validation de la Phase 1 par le responsable (`docs/rapports/RAPPORT-PHASE-1.md`, § 8). **Livrée le 2026-12-06, en attente de validation humaine** (`docs/rapports/RAPPORT-PHASE-2.md`) : aucun lot de la Phase 3 n'est ouvert. P2-17 (notifications) est reporté en Phase 3 (décision du 2026-12-06). P1-09 (MFA) reste reporté (D-09), à livrer avant tout pilote réel. D-04 et D-10 sans réponse : les contenus de démonstration suivent l'hypothèse provisoire « DÉMO — à valider ».
+**Phase 3 — Opérations industrielles**, ouverte le 2026-12-06 après validation de la Phase 2 (`docs/rapports/RAPPORT-PHASE-2.md`, § 8). Lots P3-01 à P3-15 dans `docs/BACKLOG.md`. La relecture des workflows par un praticien QHSE est reportée avant le premier pilote. D-04, D-10 et les nouvelles D-14 à D-17 sont sans réponse : leurs hypothèses provisoires s'appliquent. P1-09 (MFA) attend D-09 ; P3-14 (notifications, ex-P2-17) attend D-03.
 
 ## Lot en cours
 
-Aucun. P2-18 (clôture de la Phase 2) est livré : arrêt et attente de validation.
+**P3-01 — Registre des intervenants** (séquentiel), hypothèse provisoire de D-14 (identité professionnelle seulement). Plan :
+
+1. Shared : permissions `people:read` et `people:manage` (périmètre site), schémas de création, modification et liste, vue d'un intervenant.
+2. API : table `people` (numéro `PER-0001`, nom, prénom, matricule facultatif unique dans le tenant, employeur, site, compte lié facultatif unique), RLS ; module `people` (liste filtrée par périmètre, détail, création, modification avec version, archivage et restauration audités) ; tests CC-1, CC-2, périmètre, doublons, lien de compte.
+3. Web : liste et fiche FR/EN, formulaire avec avertissement de perte de saisie.
+4. Seed « DÉMO », documentation, revue d'isolation, contrôles, navigateur.
 
 ## Livré et vérifié
 
@@ -417,4 +422,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**Aucun avant validation.** La Phase 2 est livrée : rapport `docs/rapports/RAPPORT-PHASE-2.md`, validation demandée (§ 7) — valider la phase, relecture des workflows par un praticien QHSE (recommandée avant la Phase 3), D-04, D-10. P1-09 (MFA) attend D-09 ; P2-17 (notifications) attend D-03 en Phase 3.
+**P3-02** (habilitations et aptitudes), après P3-01. En parallèle possible : P3-04 (JSA/JHA), qui ne dépend que de la Phase 2.

@@ -614,18 +614,194 @@ Les états et transitions cités ci-dessous sont des **propositions** à valider
 
 ---
 
-# Phases 3 à 7 — gros grain (non détaillées)
+# Phase 3 — Opérations industrielles
+
+**Ouverte le 2026-12-06** après validation de la Phase 2 (`docs/rapports/RAPPORT-PHASE-2.md`, § 8).
+
+**Sortie de phase (prompt maître) :** un permis ne peut pas être activé si une condition configurée manque, prouvé par les tests de la machine à états.
+
+Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont des **propositions** à faire relire par un praticien QHSE (relecture acceptée avant le premier pilote, décision du 2026-12-06) ; chaque lot écrit sa table de transitions dans la documentation du module. L'ordre suit le prompt maître tant que D-04 (client pilote) est sans réponse.
+
+## Synthèse et ordonnancement
+
+| ID    | Titre                                                                 | Dépend de        | Décisions  | //  | Statut  |
+| ----- | --------------------------------------------------------------------- | ---------------- | ---------- | --- | ------- |
+| P3-01 | Registre des intervenants                                             | Phase 2 validée  | D-14       | SEQ | À faire |
+| P3-02 | Habilitations et aptitudes : référentiel, attributions, échéances     | P3-01            | D-14, D-15 | SEQ | À faire |
+| P3-03 | Formations : sessions, présences, attestations                        | P3-02            | —          | A   | À faire |
+| P3-04 | Analyses de tâche JSA/JHA                                             | Phase 2 validée  | D-15       | B   | À faire |
+| P3-05 | Types de permis et conditions d'activation (configuration versionnée) | P3-02, P3-04     | D-15       | SEQ | À faire |
+| P3-06 | Permis de travail : workflow, approbations, activation, expiration    | P3-05            | D-05, D-15 | SEQ | À faire |
+| P3-07 | Consignation LOTO liée au permis                                      | P3-06            | D-15       | C   | À faire |
+| P3-08 | Coactivité / SIMOPS : zones et chevauchements de permis               | P3-07            | D-15       | C   | À faire |
+| P3-09 | Audits : programme, réalisation, constats                             | Phase 2 validée  | —          | D   | À faire |
+| P3-10 | Référentiels et registre de conformité                                | P3-09            | D-16       | D   | À faire |
+| P3-11 | EPI : catalogue, dotations, renouvellements                           | P3-01            | —          | E   | À faire |
+| P3-12 | Sous-traitants : registre, préqualification, intervenants, heures     | P3-01            | D-11, D-17 | E   | À faire |
+| P3-13 | Gestion documentaire : circuit de validation et diffusion             | Phase 2 validée  | —          | F   | À faire |
+| P3-14 | Notifications d'affectation et d'échéance (ex-P2-17)                  | P2-07            | **D-03**   | F   | Bloqué  |
+| P3-15 | Clôture de la Phase 3 : E2E du permis, rapport                        | Tous les lots P3 | —          | SEQ | À faire |
+
+### Parallélisation de la Phase 3
+
+- **Séquentiel d'abord :** P3-01 → P3-02. Le registre des intervenants est la cible des habilitations, des formations, des EPI et des équipes de permis.
+- **Chaîne du permis, séquentielle :** P3-05 → P3-06 → P3-07 → P3-08 (même module `permits`). P3-05 attend P3-02 (habilitations exigées) et P3-04 (analyse exigée).
+- **Pistes ensuite** sur des modules et des tables distincts : **A** formations (P3-03) ; **B** JSA (P3-04, dès l'ouverture) ; **D** audits puis conformité (P3-09 → P3-10) ; **E** EPI et sous-traitants (P3-11, P3-12) ; **F** documents (P3-13).
+- **Condition du parallélisme :** un permis lit les habilitations, les analyses et les intervenants par les services publics de leurs modules, jamais leurs tables (`FOREIGN_TABLES`), comme en Phase 2.
+- Migrations intégrées une par une ; P3-14 reste bloqué tant que D-03 est ouverte.
+
+## Lots détaillés
+
+### P3-01 — Registre des intervenants
+
+- **Objectif.** Tenir la liste des personnes qui interviennent sur les sites, qu'elles aient ou non un compte : c'est à elles que s'attachent habilitations, formations, EPI et équipes de permis.
+- **Dépendances.** Phase 2 validée. Décision : D-14 (données personnelles et d'aptitude).
+- **Contenu.** Table `people` (numéro métier, nom, prénom, matricule facultatif, employeur = entreprise du tenant, site d'affectation, compte utilisateur lié facultatif, archivage logique) ; endpoints liste, détail, création, modification, archivage, restauration ; écrans liste et fiche. Aucune donnée médicale, aucune pièce d'identité.
+- **Critères d'acceptation.**
+  - [ ] Un intervenant appartient à un site ; ses droits de lecture et de gestion suivent le périmètre du site (permissions `people:read`, `people:manage`).
+  - [ ] Un compte ne se lie qu'à un intervenant de son tenant, et à un seul ; le lien n'ouvre aucun droit.
+  - [ ] Doublon de matricule refusé dans le tenant ; archivage et restauration audités, jamais de suppression.
+  - [ ] Seed « DÉMO » : intervenants fictifs (noms « DÉMO »).
+  - [ ] **CC-1, CC-2 et test de périmètre** pour chaque endpoint ; CC-3 à CC-7.
+
+### P3-02 — Habilitations et aptitudes
+
+- **Objectif.** Savoir, à une date donnée, si un intervenant est habilité (travail à chaud, espace confiné, travail en hauteur, électrique…) et apte, pour que le permis le vérifie au moment de l'activation.
+- **Dépendances.** P3-01. Décisions : D-14 (aptitude), D-15 (types de référence).
+- **Contenu.** Référentiel des types d'habilitation (données du tenant, codes immuables, durée de validité par défaut) ; attribution à un intervenant avec date d'obtention, date de fin, justificatif (fichier) ; retrait motivé ; statut d'aptitude séparé (apte, apte avec restrictions, inapte, date de fin) sans aucun détail médical, sous une permission distincte ; fonction partagée « habilité et apte à la date D » utilisée par le permis ; écrans.
+- **Critères d'acceptation.**
+  - [ ] Validité calculée dans le fuseau du site ; une habilitation échue n'est jamais « valide ».
+  - [ ] Le statut d'aptitude n'est visible qu'avec sa permission ; un gestionnaire de permis ne voit que « apte / non apte à la date ».
+  - [ ] Attribution, retrait et changement d'aptitude audités, sans donnée médicale dans l'audit.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P3-03 — Formations
+
+- **Objectif.** Planifier une session, enregistrer les présences et les résultats, et délivrer l'habilitation correspondante.
+- **Dépendances.** P3-02.
+- **Contenu.** Catalogue de formations (habilitation délivrée, durée de validité) ; sessions (site, dates, formateur) ; présences et résultats ; validation de la session qui crée les habilitations des reçus ; attestation PDF.
+- **Critères d'acceptation.**
+  - [ ] Une session validée est immuable ; les habilitations délivrées référencent la session.
+  - [ ] Un absent ou un échec ne reçoit rien.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P3-04 — Analyses de tâche JSA/JHA
+
+- **Objectif.** Décomposer une tâche en étapes, dangers et mesures de maîtrise, évaluées avec la matrice de risques du site, et faire valider l'analyse avant qu'un permis l'utilise.
+- **Dépendances.** Phase 2 validée (matrices de risques). Décision : D-15.
+- **Contenu.** Analyse (site, tâche, équipe) avec étapes ordonnées, dangers, mesures, risque avant et après mesures (rangs, niveau calculé par le serveur) ; workflow brouillon → soumise → validée → retirée ; une version validée est figée et référence la version de matrice ; copie d'une analyse validée comme point de départ.
+- **Critères d'acceptation.**
+  - [ ] Une analyse validée ne change plus (déclencheur) ; la validation est faite par une autre personne que le rédacteur.
+  - [ ] Une étape sans danger ni mesure, ou un risque résiduel au-dessus du seuil du site sans justification, bloque la soumission (manques calculés par le serveur).
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P3-05 — Types de permis et conditions d'activation
+
+- **Objectif.** Configurer, par tenant et par site, les types de permis et ce qu'exige leur activation.
+- **Dépendances.** P3-02, P3-04. Décision : D-15.
+- **Contenu.** Type de permis versionné (comme les checklists) : durée maximale, prolongations admises, approbations exigées (permission et nombre, séparation des tâches), habilitations exigées des exécutants, analyse validée exigée ou non, checklist de vérification avant activation (modèle P2-10), consignation exigée ou non (utilisée en P3-07). Résolution site → tenant ; publication immuable.
+- **Critères d'acceptation.**
+  - [ ] Une version publiée est immuable ; un permis référence la version de son type.
+  - [ ] Une configuration incohérente est refusée (manques calculés par une fonction partagée).
+  - [ ] Seed « DÉMO » : quatre types « (à valider) ».
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P3-06 — Permis de travail
+
+- **Objectif.** Demander, approuver, activer, suspendre, prolonger, terminer et clôturer un permis, l'activation n'étant possible que si **toutes** les conditions de sa version de type sont satisfaites à cet instant.
+- **Dépendances.** P3-05. Décisions : D-05, D-15.
+- **Contenu.** Table `permits` (numéro, site, type et version, lieu, description, début et fin prévus, demandeur, responsable, exécutants, analyse liée) ; machine à états : brouillon, soumis, en revue, approuvé, actif, suspendu, prolongé, terminé, clôturé, rejeté, expiré ; approbations enregistrées une à une ; contrôle d'activation côté serveur (approbations, habilitations et aptitudes des exécutants à la date, analyse validée, checklist complète, conditions refaites par un déclencheur) ; expiration calculée par le serveur ; fiche PDF ; écrans.
+- **Critères d'acceptation.**
+  - [ ] **Critère de sortie :** pour chaque condition configurée, un test prouve que son absence refuse l'activation avec un code stable, et que sa présence la permet.
+  - [ ] Un permis expiré ne redevient jamais actif sans nouvelle approbation ; l'expiration ne dépend pas de l'heure du client.
+  - [ ] Approbateurs distincts du demandeur ; chaque approbation, suspension, prolongation et clôture est motivée quand la table l'exige, et auditée.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P3-07 — Consignation LOTO
+
+- **Objectif.** Lister les points d'isolement d'un permis, les poser, les vérifier, puis les déposer à la fin des travaux.
+- **Dépendances.** P3-06. Décision : D-15.
+- **Contenu.** Points d'isolement d'un permis (équipement, type d'énergie, moyen, cadenas), états posé → vérifié → déposé, auteur et vérificateur distincts ; condition d'activation « consignation vérifiée » ; condition de clôture « tout déposé ».
+- **Critères d'acceptation.**
+  - [ ] Un permis qui exige une consignation ne s'active pas tant qu'un point n'est pas vérifié par une autre personne que celle qui l'a posé ; il ne se clôt pas tant qu'un point reste posé.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P3-08 — Coactivité / SIMOPS
+
+- **Objectif.** Signaler les permis qui se chevauchent dans une même zone et sur la même période, et exiger une décision motivée avant d'activer le second.
+- **Dépendances.** P3-07. Décision : D-15.
+- **Contenu.** Zones d'un site (données du tenant) ; zone d'un permis ; détection des chevauchements par le serveur ; acceptation motivée par une permission dédiée, ou refus.
+- **Critères d'acceptation.**
+  - [ ] Un chevauchement non accepté bloque l'activation ; l'acceptation est auditée avec son motif.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P3-09 — Audits
+
+- **Objectif.** Programmer des audits internes, les réaliser avec une grille, enregistrer les constats et en faire des sources d'actions CAPA.
+- **Dépendances.** Phase 2 validée.
+- **Contenu.** Programme annuel ; audit (site, périmètre, équipe, grille issue d'une checklist versionnée) ; constats classés (non-conformité majeure, mineure, observation, point fort) ; rapport PDF ; source CAPA `AUDIT` par le service public du module.
+- **Critères d'acceptation.**
+  - [ ] Un auditeur n'audite pas son propre périmètre quand la règle du site l'interdit (séparation des tâches réglable).
+  - [ ] Un audit clôturé est immuable ; ses constats restent des sources CAPA jusqu'à la clôture des actions.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P3-10 — Référentiels et registre de conformité
+
+- **Objectif.** Tenir, par site, l'état de conformité aux exigences des référentiels choisis par le client (normes, exigences internes, réglementaires), avec preuves.
+- **Dépendances.** P3-09. Décision : D-16.
+- **Contenu.** Référentiels et leurs versions en données (référence, numéro de clause, formulation propre au client — **aucun texte normatif reproduit**) ; exigences applicables à un site ; évaluation (conforme, partiel, non conforme, sans objet) avec preuve et date ; liens vers constats d'audit et CAPA.
+- **Critères d'acceptation.**
+  - [ ] Aucun contenu normatif protégé dans le code, le seed ou les tests ; le seed n'utilise que des exigences « DÉMO » inventées.
+  - [ ] Une nouvelle version de référentiel ne modifie pas les évaluations passées.
+  - [ ] L'écran ne présente jamais le registre comme une certification ou une garantie de conformité.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P3-11 — EPI
+
+- **Objectif.** Savoir quel EPI a été remis à quel intervenant, quand le renouveler, et ce qui manque pour un poste.
+- **Dépendances.** P3-01.
+- **Contenu.** Catalogue d'EPI (données du tenant, durée de vie) ; dotations (intervenant, article, taille, date, retour) ; échéances de renouvellement calculées dans le fuseau du site ; liste des renouvellements dus.
+- **Critères d'acceptation.**
+  - [ ] Une dotation ne se supprime pas ; un retour ou une perte se trace.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P3-12 — Sous-traitants
+
+- **Objectif.** Tenir le registre des entreprises sous-traitantes, leur préqualification, leurs intervenants et leurs heures.
+- **Dépendances.** P3-01. Décisions : D-11 (heures par sous-traitant), D-17 (accès des sous-traitants).
+- **Contenu.** Sous-traitant (raison sociale, statut de préqualification, documents exigés avec échéance) ; workflow de préqualification ; intervenants rattachés à un sous-traitant ; heures travaillées par sous-traitant (détail de la population « sous-traitants » de P2-12).
+- **Critères d'acceptation.**
+  - [ ] Un sous-traitant non qualifié ou dont un document exigé est échu est signalé ; ses intervenants ne peuvent pas être exécutants d'un permis si la configuration du type l'exige.
+  - [ ] Les totaux d'heures par sous-traitant égalent la population « sous-traitants » quand le détail est saisi ; sinon « non saisi », jamais zéro.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P3-13 — Gestion documentaire : circuit de validation et diffusion
+
+- **Objectif.** Faire passer une nouvelle version de document par rédaction, vérification et approbation, puis la diffuser avec accusé de lecture.
+- **Dépendances.** Phase 2 validée (documents de P1-14).
+- **Contenu.** Workflow de version (brouillon → en vérification → en approbation → publiée, ou renvoyée) avec vérificateur et approbateur distincts du rédacteur ; date de révision périodique ; diffusion à des destinataires et accusés de lecture.
+- **Critères d'acceptation.**
+  - [ ] Seule une version approuvée devient courante (règle actuelle conservée) ; chaque étape est motivée si renvoyée, et auditée.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P3-14 — Notifications d'affectation et d'échéance
+
+- Lot P2-17 reporté (critères au § P2-17). **Bloqué par D-03.**
+
+### P3-15 — Clôture de la Phase 3
+
+- **Objectif.** Démontrer le critère de sortie et obtenir la validation humaine.
+- **Dépendances.** Tous les lots P3 (hors P3-14 s'il reste bloqué).
+- **Critères d'acceptation.**
+  - [ ] Test E2E : un permis dont il manque, tour à tour, chaque condition configurée (approbation, habilitation, aptitude, analyse, checklist, consignation, coactivité) est refusé à l'activation ; complet, il s'active ; échu, il expire et ne se réactive pas.
+  - [ ] Le même scénario, rejoué par un autre tenant et un autre site, n'atteint rien.
+  - [ ] Revue d'isolation à jour ; rapport de phase ; **arrêt et attente de validation**.
+
+---
+
+# Phases 4 à 7 — gros grain (non détaillées)
 
 Ces phases **ne sont pas découpées en lots**. Elles le seront à leur ouverture, après validation de la phase précédente. Leur ordre peut changer selon D-04.
-
-### Phase 3 — Opérations industrielles
-
-- Permis de travail (machine à états complète, conditions d'activation vérifiées par le serveur, expiration calculée par le serveur), JSA/JHA, consignation LOTO, coactivité.
-- Audits et registre de conformité (référentiels et versions de normes en données ; aucune reproduction de texte normatif).
-- Formations et habilitations ; EPI ; sous-traitants et préqualification ; gestion documentaire avancée (circuit de validation, diffusion).
-- Notifications d'affectation et d'échéance (lot P2-17 reporté le 2026-12-06 ; critères d'acceptation au § P2-17), après D-03.
-- **Critère de sortie :** un permis ne peut pas être activé si une condition configurée manque, prouvé par les tests de la machine à états.
-- Points durs prévisibles : données médicales d'aptitude séparées des données opérationnelles ; entités « projet » et « contrat » pour les périmètres ; détail des heures par sous-traitant (D-11).
 
 ### Phase 4 — Environnement et équipements
 

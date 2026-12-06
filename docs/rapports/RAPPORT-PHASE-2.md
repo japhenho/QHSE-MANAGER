@@ -113,3 +113,10 @@ pas tourné sur GitHub (§ 6) ; le rejeu local reste la preuve acceptée le 2026
 3. **D-04** (client pilote et modules prioritaires) : sa réponse fixerait l'ordre des lots de la Phase 3.
 4. **D-10** : valider ou remplacer les contenus « DÉMO » (classification, matrice, checklists, KPI).
 5. **Rappels** avant tout pilote réel : D-09 (MFA), D-01 (hébergement), D-06 (conservation), D-03 (canaux de notification, P2-17).
+
+## 8. Réponses reçues (2026-12-06)
+
+- **Phase 2 validée**, ouverture de la Phase 3 autorisée.
+- **Relecture des workflows par un praticien QHSE : option (b)**. La Phase 3 s'ouvre ; la relecture aura lieu avant le premier pilote, en acceptant de reprendre des workflows ensuite.
+- **D-04 et D-10 : sans réponse.** La Phase 3 suit l'ordre du prompt maître ; les contenus de démonstration restent « DÉMO … (à valider) ».
+- La Phase 3 est découpée en lots dans `docs/BACKLOG.md` ; quatre décisions nouvelles sont ouvertes (D-14 à D-17), chacune avec une hypothèse provisoire sûre.

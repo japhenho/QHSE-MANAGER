@@ -8,21 +8,25 @@ Dernière mise à jour : 2026-11-13 (Phase 0).
 
 ## Vue d'ensemble
 
-| ID   | Sujet                                                                | Bloque (lots)                                   | Urgence                   |
-| ---- | -------------------------------------------------------------------- | ----------------------------------------------- | ------------------------- |
-| D-01 | Hébergement, localisation des données, lois nationales               | P1-13 (partiel), Phase 7, tout pilote réel      | Avant le pilote           |
-| D-02 | Modèle d'isolation SaaS et attentes on-premise                       | —                                               | **Tranchée**              |
-| D-03 | Fournisseur e-mail/SMS et canaux de notification terrain             | P1-08 (partiel), P2-17 (reporté en Phase 3)     | Avant P1-08 en production |
-| D-04 | Client pilote, secteur, modules indispensables                       | Priorisation de la Phase 2 et des phases 3 à 6  | Avant la Phase 2          |
-| D-05 | Rôles métier de référence et séparation des tâches                   | —                                               | **Tranchée**              |
-| D-06 | Durées de conservation (dossiers, journal d'audit)                   | P1-03 (partiel), P1-14 (partiel), Phase 7       | Avant le pilote           |
-| D-07 | Synchronisation serveur de site ↔ cloud : périmètre et calendrier    | Aucun lot des phases 1-2 ; Phase 5 et suivantes | Avant la Phase 5          |
-| D-08 | Licence et activation on-premise                                     | Phase 7 (packaging)                             | Avant la Phase 7          |
-| D-09 | Méthodes MFA utilisables en faible connectivité                      | P1-09                                           | Avant P1-09               |
-| D-10 | Classification des incidents et matrice de risques « DÉMO »          | P2-01 (partiel), P2-07 (partiel)                | Avant la Phase 2          |
-| D-11 | Définitions KPI de référence et source des heures travaillées        | —                                               | **Tranchée**              |
-| D-12 | Identité des utilisateurs et identification du tenant à la connexion | —                                               | **Tranchée**              |
-| D-13 | Provisionnement des tenants et rôle « opérateur de plateforme »      | P1-02 (partiel)                                 | Avant P1-02               |
+| ID   | Sujet                                                                  | Bloque (lots)                                   | Urgence                   |
+| ---- | ---------------------------------------------------------------------- | ----------------------------------------------- | ------------------------- |
+| D-01 | Hébergement, localisation des données, lois nationales                 | P1-13 (partiel), Phase 7, tout pilote réel      | Avant le pilote           |
+| D-02 | Modèle d'isolation SaaS et attentes on-premise                         | —                                               | **Tranchée**              |
+| D-03 | Fournisseur e-mail/SMS et canaux de notification terrain               | P1-08 (partiel), P2-17 (reporté en Phase 3)     | Avant P1-08 en production |
+| D-04 | Client pilote, secteur, modules indispensables                         | Priorisation de la Phase 2 et des phases 3 à 6  | Avant la Phase 2          |
+| D-05 | Rôles métier de référence et séparation des tâches                     | —                                               | **Tranchée**              |
+| D-06 | Durées de conservation (dossiers, journal d'audit)                     | P1-03 (partiel), P1-14 (partiel), Phase 7       | Avant le pilote           |
+| D-07 | Synchronisation serveur de site ↔ cloud : périmètre et calendrier      | Aucun lot des phases 1-2 ; Phase 5 et suivantes | Avant la Phase 5          |
+| D-08 | Licence et activation on-premise                                       | Phase 7 (packaging)                             | Avant la Phase 7          |
+| D-09 | Méthodes MFA utilisables en faible connectivité                        | P1-09                                           | Avant P1-09               |
+| D-10 | Classification des incidents et matrice de risques « DÉMO »            | P2-01 (partiel), P2-07 (partiel)                | Avant la Phase 2          |
+| D-11 | Définitions KPI de référence et source des heures travaillées          | —                                               | **Tranchée**              |
+| D-12 | Identité des utilisateurs et identification du tenant à la connexion   | —                                               | **Tranchée**              |
+| D-13 | Provisionnement des tenants et rôle « opérateur de plateforme »        | P1-02 (partiel)                                 | Avant P1-02               |
+| D-14 | Registre des intervenants et données d'aptitude médicale               | P3-01, P3-02 (partiel)                          | Avant P3-02               |
+| D-15 | Types de permis, approbations et conditions de référence « DÉMO »      | P3-02, P3-04 à P3-08 (contenu DÉMO)             | Avant le pilote           |
+| D-16 | Exigences légales nationales et contenu des référentiels de conformité | P3-10 (contenu)                                 | Avant P3-10               |
+| D-17 | Sous-traitants : accès à la plateforme et périmètre « contrat »        | P3-12 (partiel)                                 | Avant P3-12               |
 
 ---
 
@@ -327,6 +331,94 @@ Dernière mise à jour : 2026-11-13 (Phase 0).
 
 ---
 
+## D-14 — Registre des intervenants et données d'aptitude médicale
+
+**Question.** Quelles données personnelles la plateforme tient-elle sur les intervenants (avec ou sans compte) et que stocke-t-elle de leur aptitude médicale ? Qui la saisit, qui la voit ?
+
+**Pourquoi c'est important.** Le permis de travail vérifie l'aptitude des exécutants (prompt maître 5.1), mais les données médicales doivent rester séparées des données opérationnelles : un manager ne voit que le statut nécessaire, jamais le détail (4.3). Les lois nationales sur les données de santé (D-01) peuvent interdire certains traitements ou imposer un hébergement.
+
+**Options.**
+
+| Option                                                                                                                                       | Conséquences                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| A. Statut d'aptitude seul (apte, apte avec restrictions, inapte) et date de fin, saisi sous une permission dédiée, sans aucun détail médical | Suffit au contrôle du permis ; aucun dossier médical à protéger ; la nature des restrictions reste hors plateforme. |
+| B. A + nature des restrictions (texte), visible du seul service médical                                                                      | Plus utile au terrain ; donnée de santé à protéger (chiffrement, journal d'accès, hébergement selon D-01).          |
+| C. Dossier médical d'aptitude complet                                                                                                        | Hors du rôle d'une plateforme QHSE ; obligations lourdes ; non recommandé.                                          |
+
+**Recommandation.** **A** pour la Phase 3 ; B seulement après D-01 et avis d'un spécialiste local.
+
+**Bloque.** P3-01 et P3-02 sur ce seul point (le registre et les habilitations se développent sous l'hypothèse provisoire).
+
+**Hypothèse provisoire.** Option A. Registre des intervenants limité à l'identité professionnelle (nom, prénom, matricule facultatif, employeur, site) ; aucune pièce d'identité, aucune donnée de santé hors du statut d'aptitude.
+
+---
+
+## D-15 — Types de permis, approbations et conditions de référence
+
+**Question.** Quels types de permis, quelles approbations (rôles, nombre, ordre), quelles habilitations exigées et quelles conditions d'activation (analyse, vérifications, consignation, coactivité) livre-t-on comme configuration de démonstration, et quelles règles de séparation des tâches par défaut ?
+
+**Pourquoi c'est important.** Le moteur est configurable par tenant et par site (5.1), mais il faut un jeu de départ pour les démonstrations et les tests. Les pratiques varient selon l'exploitant et le donneur d'ordre ; aucune ne doit être présentée comme une norme.
+
+**Options.**
+
+| Option                                                                                                                      | Conséquences                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| A. Quatre types génériques (travail à chaud, espace confiné, travail en hauteur, électrique) étiquetés « DÉMO (à valider) » | Démontre le moteur ; doit être relu par un praticien avant un pilote.         |
+| B. Configuration du client pilote                                                                                           | Pertinente pour lui ; dépend de D-04 ; ne pas la diffuser aux autres tenants. |
+| C. Aucune configuration livrée                                                                                              | Aucune hypothèse métier ; démonstrations laborieuses.                         |
+
+**Recommandation.** **A**, installée par le seul seed de démonstration, puis **B** pour le pilote.
+
+**Bloque.** Le contenu de démonstration de P3-02, P3-04 à P3-08 (les mécanismes ne sont pas bloqués).
+
+**Hypothèse provisoire.** Option A ; séparation des tâches stricte par défaut (le demandeur n'approuve pas son permis, l'auteur d'une consignation ne la vérifie pas), réglable par site comme en Phase 2.
+
+---
+
+## D-16 — Exigences légales nationales et contenu des référentiels de conformité
+
+**Question.** Quels référentiels le registre de conformité doit-il proposer (normes ISO, IOGP/API, MARPOL/SOLAS, exigences nationales des pays visés) et qui valide les obligations légales nationales ?
+
+**Pourquoi c'est important.** Le prompt maître (5.5) interdit de reproduire un contenu normatif protégé et exige qu'une obligation légale nationale soit validée par un spécialiste local, jamais supposée. Un registre mal renseigné peut faire croire à une conformité.
+
+**Options.**
+
+| Option                                                                                                                        | Conséquences                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| A. Registre vide à la livraison : chaque client saisit ses référentiels (références, numéros de clause, formulations propres) | Aucun risque juridique pour l'éditeur ; mise en route plus longue pour le client. |
+| B. A + bibliothèque de références (titres et numéros de clause, sans texte) des normes courantes                              | Aide à la saisie ; vérifier que la liste des titres et numéros est réutilisable.  |
+| C. A + obligations nationales pré-remplies, validées par un juriste local par pays                                            | Forte valeur ; coût et responsabilité ; dépend de D-04 (pays du pilote).          |
+
+**Recommandation.** **A** en Phase 3 ; B ou C à décider avec le pilote.
+
+**Bloque.** Le contenu de démonstration de P3-10 uniquement.
+
+**Hypothèse provisoire.** Option A ; seed avec des exigences internes inventées « DÉMO », aucune référence à un texte réel.
+
+---
+
+## D-17 — Sous-traitants : accès à la plateforme et périmètre « contrat »
+
+**Question.** Les sous-traitants ont-ils des comptes (pour déposer leurs documents de préqualification, déclarer leurs heures) ? Faut-il un périmètre d'accès « contrat » ou « projet » (prompt maître 4.3) ?
+
+**Pourquoi c'est important.** Donner des comptes à des tiers impose de limiter strictement ce qu'ils voient (leurs données seulement) ; un périmètre « contrat » change le modèle d'accès de l'ADR 0007.
+
+**Options.**
+
+| Option                                                                                                  | Conséquences                                                                            |
+| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| A. Aucun compte sous-traitant en Phase 3 : le donneur d'ordre saisit tout                               | Simple, aucun nouvel accès ; charge de saisie côté client.                              |
+| B. Comptes sous-traitants limités à leur entreprise, via un nouveau type de périmètre « sous-traitant » | Autonomie des sous-traitants ; nouvel ADR d'accès et tests d'isolation supplémentaires. |
+| C. Périmètres « projet » et « contrat » complets                                                        | Couvre les grands chantiers ; travail important sur le modèle d'accès.                  |
+
+**Recommandation.** **A** en Phase 3 ; B à décider avec le pilote.
+
+**Bloque.** P3-12 sur ce seul point.
+
+**Hypothèse provisoire.** Option A ; aucun périmètre nouveau.
+
+---
+
 ## Décisions tranchées
 
 | ID   | Décision                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Date       | Par               |
@@ -336,6 +428,7 @@ Dernière mise à jour : 2026-11-13 (Phase 0).
 | D-12 | **Option A** : un compte appartient à un seul tenant, e-mail unique par tenant, tenant identifié à la connexion par un code d'organisation saisi (ADR 0003).                                                                                                                                                                                                                                                                                                                         | 2026-11-13 | Non consigné      |
 | D-05 | **Option A** : rôles de référence livrés et modifiables par tenant, matrice de `docs/ROLES-PERMISSIONS.md` ; séparation des tâches stricte par défaut.                                                                                                                                                                                                                                                                                                                               | 2026-11-13 | Non consigné      |
 | D-11 | **Recommandation retenue.** (1) KPI : définitions candidates livrées en configuration « DÉMO — à valider », modifiables par tenant ; facteur (200 000 ou 1 000 000 heures) choisi par chaque tenant, **sans valeur par défaut implicite**. (2) Heures : saisie manuelle par entreprise, site et mois, plus import CSV. (3) Sous-traitants : **option A** — heures par catégorie de population (personnel propre / sous-traitants, en agrégat) ; détail par sous-traitant en Phase 3. | 2026-12-06 | Porteur du projet |
+| —    | **Phase 2 validée et Phase 3 ouverte**, la relecture des workflows par un praticien QHSE étant reportée avant le premier pilote.                                                                                                                                                                                                                                                                                                                                                     | 2026-12-06 | Porteur du projet |
 | —    | **P2-17 (notifications d'affectation et d'échéance) reporté en Phase 3** : hors de la liste de la Phase 2 du prompt maître, et dépendant de D-03, qui reste ouverte. La Phase 2 se clôt sans lui.                                                                                                                                                                                                                                                                                    | 2026-12-06 | Porteur du projet |
 
 Les lots P1-02 et P1-04 reposent sur l'**hypothèse provisoire** de D-13 (création de tenant et du premier compte par commande serveur, aucun compte transverse). Cette décision reste ouverte.
