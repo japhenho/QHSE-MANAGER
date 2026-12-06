@@ -73,6 +73,20 @@ const E2E_LISTS = ref(
   'no list of tenant A mentions S2 or tenant B, whatever the filter asked',
 );
 const E2E_WRITES = ref('phase1-exit.e2e-spec.ts', 'writes stay inside S1');
+const EXIT2 = 'phase2-exit.e2e-spec.ts';
+/** Phase 2 exit: the finished chain replayed from another tenant and another site. */
+const EXIT2_REPLAY = [
+  ref(EXIT2, 'replayed by a user of another tenant holding every permission, reaches nothing'),
+  ref(
+    EXIT2,
+    'replayed by a user of another site of the same tenant holding every permission, reaches nothing',
+  ),
+];
+/** Phase 2 exit: each step refused to a role that does not allow it. */
+const EXIT2_CHAIN = ref(
+  EXIT2,
+  'runs incident → investigation → critical action → evidence → verification → closures',
+);
 
 const RBAC_CC2 = ref(
   'rbac.e2e-spec.ts',
@@ -305,12 +319,16 @@ function investigationRoutes(): Record<string, EndpointReview> {
   return {
     [`GET ${base}`]: team,
     [`GET ${base}/team-candidates`]: managed,
-    [`GET ${base}/{id}`]: team,
-    [`GET ${base}/{id}/history`]: team,
-    [`POST ${base}`]: managed,
+    [`GET ${base}/{id}`]: { ...team, isolation: [...team.isolation, ...EXIT2_REPLAY] },
+    [`GET ${base}/{id}/history`]: { ...team, isolation: [...team.isolation, ...EXIT2_REPLAY] },
+    [`POST ${base}`]: { ...managed, permission: [...managed.permission, EXIT2_CHAIN] },
     [`PUT ${base}/{id}/team`]: managed,
     [`PATCH ${base}/{id}`]: team,
-    [`POST ${base}/{id}/transitions`]: team,
+    [`POST ${base}/{id}/transitions`]: {
+      ...team,
+      isolation: [...team.isolation, ...EXIT2_REPLAY],
+      permission: [...team.permission, EXIT2_CHAIN],
+    },
   };
 }
 
@@ -495,7 +513,11 @@ const PDF_SCOPE = ref(PDF, 'scope: a reader of S2 only gets the answer of an unk
 function pdfRoutes(): Record<string, EndpointReview> {
   const pdf = { isolation: [PDF_CC1, PDF_SCOPE], permission: [PDF_CC2] };
   return {
-    'GET /api/v1/incidents/{id}/pdf': { access: scoped(PERMISSIONS.INCIDENT_READ), ...pdf },
+    'GET /api/v1/incidents/{id}/pdf': {
+      access: scoped(PERMISSIONS.INCIDENT_READ),
+      ...pdf,
+      isolation: [...pdf.isolation, ...EXIT2_REPLAY],
+    },
     'GET /api/v1/capa/{id}/pdf': { access: scoped(PERMISSIONS.CAPA_READ), ...pdf },
     'GET /api/v1/investigations/{id}/pdf': {
       access: SESSION,
@@ -614,26 +636,35 @@ function capaRoutes(): Record<string, EndpointReview> {
   const base = '/api/v1/capa';
   const one = { isolation: [CAPA_CC1, CAPA_SCOPE], permission: [CAPA_CC2] };
   const evidence = { isolation: [CW_CC1, CW_SCOPE], permission: [CW_CC2] };
+  const replayed = { ...one, isolation: [...one.isolation, ...EXIT2_REPLAY] };
   return {
     [`GET ${base}`]: { access: read, ...one },
     [`GET ${base}/creation-sites`]: { access: manage, ...one },
     [`GET ${base}/owner-candidates`]: { access: manage, ...one },
-    [`GET ${base}/{id}`]: { access: read, ...one },
-    [`GET ${base}/{id}/history`]: { access: read, ...one },
+    [`GET ${base}/{id}`]: { access: read, ...replayed },
+    [`GET ${base}/{id}/history`]: { access: read, ...replayed },
     [`POST ${base}`]: {
       access: manage,
-      isolation: [CAPA_CC1, CAPA_SCOPE, CAPA_SOURCE, CAPA_RISK_SOURCE, INS_SOURCE],
-      permission: [CAPA_CC2],
+      isolation: [CAPA_CC1, CAPA_SCOPE, CAPA_SOURCE, CAPA_RISK_SOURCE, INS_SOURCE, ...EXIT2_REPLAY],
+      permission: [CAPA_CC2, EXIT2_CHAIN],
     },
     [`PATCH ${base}/{id}`]: { access: manage, ...one },
     [`PUT ${base}/{id}/assignment`]: { access: manage, ...one },
     [`POST ${base}/{id}/transitions`]: {
       access: read,
-      isolation: [CAPA_CC1, CAPA_SCOPE, CW_SCOPE],
-      permission: [CAPA_CC2],
+      isolation: [CAPA_CC1, CAPA_SCOPE, CW_SCOPE, ...EXIT2_REPLAY],
+      permission: [CAPA_CC2, EXIT2_CHAIN],
     },
-    [`GET ${base}/{id}/evidence`]: { access: read, ...evidence },
-    [`POST ${base}/{id}/evidence`]: { access: read, ...evidence },
+    [`GET ${base}/{id}/evidence`]: {
+      access: read,
+      ...evidence,
+      isolation: [...evidence.isolation, ...EXIT2_REPLAY],
+    },
+    [`POST ${base}/{id}/evidence`]: {
+      access: read,
+      ...evidence,
+      permission: [...evidence.permission, EXIT2_CHAIN],
+    },
     [`POST ${base}/{id}/evidence/{evidenceId}/archive`]: { access: read, ...evidence },
     [`POST ${base}/{id}/evidence/{evidenceId}/download-link`]: { access: read, ...evidence },
   };
@@ -646,7 +677,11 @@ function incidentRoutes(): Record<string, EndpointReview> {
   const readIsolation = [INC_CC1, INC_READ_SCOPE, INC_COMPANY_SCOPE, INC_DRAFT_PRIVATE];
   return {
     [`GET ${base}`]: { access: read, isolation: readIsolation, permission: [INC_CC2] },
-    [`GET ${base}/{id}`]: { access: read, isolation: readIsolation, permission: [INC_CC2] },
+    [`GET ${base}/{id}`]: {
+      access: read,
+      isolation: [...readIsolation, ...EXIT2_REPLAY],
+      permission: [INC_CC2],
+    },
     [`GET ${base}/reporting-sites`]: {
       access: report,
       isolation: [INC_CC1, INC_REPORT_SCOPE],
@@ -660,7 +695,7 @@ function incidentRoutes(): Record<string, EndpointReview> {
     [`POST ${base}`]: {
       access: report,
       isolation: [INC_CC1, INC_REPORT_SCOPE],
-      permission: [INC_CC2],
+      permission: [INC_CC2, EXIT2_CHAIN],
     },
     [`PATCH ${base}/{id}`]: {
       access: report,
@@ -669,12 +704,12 @@ function incidentRoutes(): Record<string, EndpointReview> {
     },
     [`POST ${base}/{id}/transitions`]: {
       access: read,
-      isolation: [INC_CC1, INC_DRAFT_PRIVATE, IR_CC1, IR_SCOPE],
-      permission: [INC_CC2, IR_CC2],
+      isolation: [INC_CC1, INC_DRAFT_PRIVATE, IR_CC1, IR_SCOPE, ...EXIT2_REPLAY],
+      permission: [INC_CC2, IR_CC2, EXIT2_CHAIN],
     },
     [`GET ${base}/{id}/history`]: {
       access: read,
-      isolation: [IR_CC1, IR_SCOPE, INC_READ_SCOPE],
+      isolation: [IR_CC1, IR_SCOPE, INC_READ_SCOPE, ...EXIT2_REPLAY],
       permission: [IR_CC2],
     },
     [`GET ${base}/{id}/applicable-classification`]: {
@@ -684,8 +719,8 @@ function incidentRoutes(): Record<string, EndpointReview> {
     },
     [`PUT ${base}/{id}/qualification`]: {
       access: scoped(PERMISSIONS.INCIDENT_QUALIFY),
-      isolation: [IR_CC1, IR_SCOPE],
-      permission: [IR_CC2],
+      isolation: [IR_CC1, IR_SCOPE, ...EXIT2_REPLAY],
+      permission: [IR_CC2, EXIT2_CHAIN],
     },
     [`GET ${base}/{id}/attachments`]: {
       access: read,
@@ -1023,7 +1058,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {
   public: 'publique',
-  session: 'session (son propre compte)',
+  session: 'session (filtré par le service)',
   permission: '',
 };
 
