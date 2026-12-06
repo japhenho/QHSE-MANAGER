@@ -1,0 +1,39 @@
+// Register of people working on the sites (lot P3-01, decision D-14 provisional).
+// Row-Level Security is written in SQL inside the migration.
+
+/// A person who works on a site, with or without an account: professional identity only
+/// (no medical data, no identity document). Never deleted: archived and restored.
+model Person {
+  id             String    @id @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  /// `PER-0001`, attributed by the server.
+  number         String
+  lastName       String    @map("last_name")
+  firstName      String    @map("first_name")
+  /// Staff number given by the employer, unique within the tenant when present.
+  employeeNumber String?   @map("employee_number")
+  siteId         String    @map("site_id") @db.Uuid
+  /// A company of the tenant.
+  employerId     String    @map("employer_id") @db.Uuid
+  /// The account of this person, if any: at most one person per account. Grants no right.
+  userId         String?   @map("user_id") @db.Uuid
+  createdBy      String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  archivedBy     String?   @map("archived_by") @db.Uuid
+
+  tenant   Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site     Site    @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  employer Company @relation(fields: [tenantId, employerId], references: [tenantId, id], onDelete: Restrict)
+  account  User?   @relation("PersonAccount", fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict)
+  creator  User    @relation("PersonCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, number])
+  @@unique([tenantId, employeeNumber])
+  @@unique([tenantId, userId])
+  @@index([tenantId, siteId])
+  @@index([tenantId, lastName])
+  @@map("people")
+}

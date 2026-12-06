@@ -747,6 +747,41 @@ function incidentRoutes(): Record<string, EndpointReview> {
 
 // -------------------------------------------------------------- the list
 
+const PE = 'people.e2e-spec.ts';
+const PE_CC1 = ref(PE, 'CC-1: a user of another tenant gets the answer of an unknown person');
+const PE_CC2 = ref(PE, 'CC-2: people routes need people:read or people:manage');
+const PE_SCOPE = ref(PE, 'scope: a holder of S1 neither sees nor changes a person of S2');
+const PE_SITES = ref(
+  PE,
+  'a manager of S1 registers a person on S1, numbered by the server, and nowhere else',
+);
+const PE_OPTIONS = ref(PE, 'the form options follow the scope of people:manage');
+const PE_MANAGE_SCOPE = ref(
+  PE,
+  'a person seen but outside the scope of people:manage cannot be changed',
+);
+
+function peopleRoutes(): Record<string, EndpointReview> {
+  const read = scoped(PERMISSIONS.PEOPLE_READ);
+  const manage = scoped(PERMISSIONS.PEOPLE_MANAGE);
+  const base = '/api/v1/people';
+  const one = { isolation: [PE_CC1, PE_SCOPE], permission: [PE_CC2] };
+  const managed = { ...one, isolation: [...one.isolation, PE_MANAGE_SCOPE] };
+  return {
+    [`GET ${base}`]: { access: read, ...one },
+    [`GET ${base}/options`]: {
+      access: manage,
+      isolation: [PE_CC1, PE_OPTIONS],
+      permission: [PE_CC2],
+    },
+    [`POST ${base}`]: { access: manage, isolation: [PE_CC1, PE_SITES], permission: [PE_CC2] },
+    [`GET ${base}/{id}`]: { access: read, ...one },
+    [`PATCH ${base}/{id}`]: { access: manage, ...managed },
+    [`POST ${base}/{id}/archive`]: { access: manage, ...managed },
+    [`POST ${base}/{id}/restore`]: { access: manage, ...managed },
+  };
+}
+
 export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   'GET /api/v1/health/live': {
     access: PUBLIC,
@@ -1054,6 +1089,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...workedHoursRoutes(),
   ...kpiRoutes(),
   ...dashboardRoutes(),
+  ...peopleRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

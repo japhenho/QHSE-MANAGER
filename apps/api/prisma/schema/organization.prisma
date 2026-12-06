@@ -17,6 +17,7 @@ model Company {
   sites           Site[]
   roleAssignments RoleAssignment[]
   documents       Document[]
+  employees       Person[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])
@@ -68,6 +69,7 @@ model Site {
   inspections                  Inspection[]
   workedHours                  WorkedHours[]
   workedHoursPeriods           WorkedHoursPeriod[]
+  people                       Person[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])

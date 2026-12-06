@@ -140,6 +140,11 @@ erDiagram
   tenants ||--o{ kpi_definitions : "kpi_definitions_tenant_id_fkey"
   tenants ||--o{ login_throttles : "login_throttles_tenant_id_fkey"
   tenants ||--o{ number_sequences : "number_sequences_tenant_id_fkey"
+  users ||--o{ people : "people_tenant_id_created_by_fkey"
+  companies ||--o{ people : "people_tenant_id_employer_id_fkey"
+  tenants ||--o{ people : "people_tenant_id_fkey"
+  sites ||--o{ people : "people_tenant_id_site_id_fkey"
+  users ||--o{ people : "people_tenant_id_user_id_fkey"
   tenants ||--o{ refresh_tokens : "refresh_tokens_tenant_id_fkey"
   auth_sessions ||--o{ refresh_tokens : "refresh_tokens_tenant_id_session_id_fkey"
   users ||--o{ risk_assessments : "risk_assessments_tenant_id_created_by_fkey"
@@ -939,6 +944,44 @@ Contraintes, index uniques et déclencheurs :
 - `number_sequences_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `number_sequences_pkey` : `PRIMARY KEY (tenant_id, sequence_key)`
 - déclencheur `number_sequences_monotonic` → `number_sequences_refuse_rewind()`
+
+### `people`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | text | non |  |
+| `last_name` | text | non |  |
+| `first_name` | text | non |  |
+| `employee_number` | text | oui |  |
+| `site_id` | uuid | non |  |
+| `employer_id` | uuid | non |  |
+| `user_id` | uuid | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `people_archive_check` : `CHECK (((archived_at IS NULL) = (archived_by IS NULL)))`
+- `people_employee_number_check` : `CHECK (((employee_number IS NULL) OR (employee_number = upper(btrim(employee_number)))))`
+- `people_names_check` : `CHECK (((btrim(last_name) <> ''::text) AND (btrim(first_name) <> ''::text)))`
+- `people_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `people_tenant_id_employer_id_fkey` : `FOREIGN KEY (tenant_id, employer_id) REFERENCES companies(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `people_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `people_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `people_tenant_id_user_id_fkey` : `FOREIGN KEY (tenant_id, user_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `people_pkey` : `PRIMARY KEY (id)`
+- `people_tenant_id_employee_number_key` : `CREATE UNIQUE INDEX people_tenant_id_employee_number_key ON public.people USING btree (tenant_id, employee_number)`
+- `people_tenant_id_number_key` : `CREATE UNIQUE INDEX people_tenant_id_number_key ON public.people USING btree (tenant_id, number)`
+- `people_tenant_id_user_id_key` : `CREATE UNIQUE INDEX people_tenant_id_user_id_key ON public.people USING btree (tenant_id, user_id)`
+- déclencheur `people_guard` → `people_guard()`
 
 ### `refresh_tokens`
 

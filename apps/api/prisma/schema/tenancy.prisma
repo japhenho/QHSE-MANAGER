@@ -66,6 +66,7 @@ model Tenant {
   workedHoursPeriods           WorkedHoursPeriod[]
   kpiDefinitions               KpiDefinition[]
   kpiDefinitionVersions        KpiDefinitionVersion[]
+  people                       Person[]
 
   @@map("tenants")
 }
@@ -132,6 +133,8 @@ model User {
   createdKpiDefinitions        KpiDefinition[]               @relation("KpiDefinitionCreator")
   archivedKpiDefinitions       KpiDefinition[]               @relation("KpiDefinitionArchiver")
   createdKpiVersions           KpiDefinitionVersion[]        @relation("KpiVersionCreator")
+  linkedPerson                 Person[]                      @relation("PersonAccount")
+  createdPeople                Person[]                      @relation("PersonCreator")
 
   @@unique([tenantId, email])
   /// Target of composite foreign keys (tenant_id, <fk>) from other tenant-scoped tables.

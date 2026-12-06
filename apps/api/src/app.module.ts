@@ -21,6 +21,7 @@ import { WorkedHoursModule } from './worked-hours/worked-hours.module.js';
 import { InspectionsModule } from './inspections/inspections.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { KpiModule } from './kpi/kpi.module.js';
+import { PeopleModule } from './people/people.module.js';
 import { InvestigationsModule } from './investigations/investigations.module.js';
 import { UsersModule } from './users/users.module.js';
 import { OrganizationModule } from './organization/organization.module.js';
@@ -51,6 +52,7 @@ import { TenancyModule } from './tenancy/tenancy.module.js';
     WorkedHoursModule,
     InspectionsModule,
     KpiModule,
+    PeopleModule,
     DashboardModule,
     HealthModule,
   ],
