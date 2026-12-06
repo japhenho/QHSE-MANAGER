@@ -112,6 +112,15 @@ function archiveFilter(status: PersonListQuery['status']): object {
  * the whole tenant; an account is linked to one person at most and the link grants
  * nothing. Nothing is deleted (database trigger); every write is audited.
  */
+const PLACEMENT = {
+  id: true,
+  number: true,
+  lastName: true,
+  firstName: true,
+  archivedAt: true,
+  site: { select: { id: true, name: true, companyId: true, timeZone: true } },
+} as const;
+
 @Injectable()
 export class PeopleService {
   constructor(
@@ -351,20 +360,43 @@ export class PeopleService {
    */
   placeOf(id: string): Promise<PersonPlacement> {
     return this.db.run(async (tx) => {
-      const row = await tx.person.findFirst({
-        where: { id },
-        select: {
-          id: true,
-          number: true,
-          lastName: true,
-          firstName: true,
-          archivedAt: true,
-          site: { select: { id: true, name: true, companyId: true, timeZone: true } },
-        },
-      });
+      const row = await tx.person.findFirst({ where: { id }, select: PLACEMENT });
       if (!row) throw notFound('Person');
       const { archivedAt, ...person } = row;
       return { ...person, archived: archivedAt !== null };
+    });
+  }
+
+  /** Several people at once, by identifier; those unknown are left out (lot P3-03). */
+  placesOf(ids: readonly string[]): Promise<Map<string, PersonPlacement>> {
+    if (ids.length === 0) return Promise.resolve(new Map());
+    return this.db.run(async (tx) => {
+      const rows = await tx.person.findMany({
+        where: { id: { in: [...new Set(ids)] } },
+        select: PLACEMENT,
+      });
+      return new Map(
+        rows.map(({ archivedAt, ...person }) => [
+          person.id,
+          { ...person, archived: archivedAt !== null },
+        ]),
+      );
+    });
+  }
+
+  /** Active people of a site, by name, at most `limit` (lot P3-03). */
+  activeOnSite(siteId: string, limit: number): Promise<PersonPlacement[]> {
+    return this.db.run(async (tx) => {
+      const rows = await tx.person.findMany({
+        where: { siteId, archivedAt: null },
+        select: PLACEMENT,
+        orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { number: 'asc' }],
+        take: limit,
+      });
+      return rows.map(({ archivedAt, ...person }) => ({
+        ...person,
+        archived: archivedAt !== null,
+      }));
     });
   }
 

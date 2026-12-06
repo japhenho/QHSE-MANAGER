@@ -39,6 +39,15 @@ interface TypeRow {
   archivedAt: Date | null;
 }
 
+/** A type as another module sees it. */
+export interface DeliverableType {
+  id: string;
+  code: string;
+  labels: Partial<LocalizedLabels>;
+  defaultValidityMonths: number | null;
+  archived: boolean;
+}
+
 export function toTypeView(row: TypeRow): QualificationTypeView {
   return {
     id: row.id,
@@ -203,6 +212,38 @@ export class QualificationTypesService {
         });
       }
       return toTypeView(await this.require(tx, id));
+    });
+  }
+
+  /**
+   * Types by identifier, archived ones included, for another module (training courses,
+   * lot P3-03); those unknown are left out.
+   */
+  describe(ids: readonly string[]): Promise<Map<string, DeliverableType>> {
+    if (ids.length === 0) return Promise.resolve(new Map());
+    return this.db.run(async (tx) => {
+      const rows = await tx.qualificationType.findMany({
+        where: { id: { in: [...new Set(ids)] } },
+        select: {
+          id: true,
+          code: true,
+          labels: true,
+          defaultValidityMonths: true,
+          archivedAt: true,
+        },
+      });
+      return new Map(
+        rows.map((row) => [
+          row.id,
+          {
+            id: row.id,
+            code: row.code,
+            labels: row.labels as Partial<LocalizedLabels>,
+            defaultValidityMonths: row.defaultValidityMonths,
+            archived: row.archivedAt !== null,
+          },
+        ]),
+      );
     });
   }
 

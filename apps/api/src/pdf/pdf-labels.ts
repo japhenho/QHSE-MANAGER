@@ -1,7 +1,10 @@
 import type { CapaSourceType, InvestigationStatus, Locale } from '@qhse/shared';
 
-/** The three documents the API prints (lot P2-16). */
-export const PDF_DOCUMENTS = ['incident', 'investigation', 'capa'] as const;
+/** The documents the API prints (lot P2-16; training attestation, lot P3-03). */
+/** Records with a history, printed the same way. */
+export const PDF_RECORDS = ['incident', 'investigation', 'capa'] as const;
+export type PdfRecordKind = (typeof PDF_RECORDS)[number];
+export const PDF_DOCUMENTS = [...PDF_RECORDS, 'trainingAttestation'] as const;
 export type PdfDocumentKind = (typeof PDF_DOCUMENTS)[number];
 
 /**
@@ -109,6 +112,30 @@ export interface PdfLabels {
     verificationRequired: string;
     history: Record<string, string>;
   };
+  trainingAttestation: {
+    attestation: string;
+    /** `{{name}}`, `{{course}}`. */
+    statement: string;
+    person: string;
+    personNumber: string;
+    course: string;
+    courseCode: string;
+    site: string;
+    period: string;
+    /** `{{from}}`, `{{to}}`. */
+    periodValue: string;
+    trainer: string;
+    result: string;
+    passed: string;
+    qualification: string;
+    qualificationValue: string;
+    expiresOn: string;
+    noExpiry: string;
+    validation: string;
+    validatedAt: string;
+    validatedBy: string;
+    statuses: Record<'PLANNED' | 'VALIDATED' | 'CANCELLED', string>;
+  };
 }
 
 export const PDF_LABELS: Record<Locale, PdfLabels> = {
@@ -117,8 +144,14 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       incident: 'Fiche d’incident',
       investigation: 'Rapport d’enquête',
       capa: 'Fiche d’action',
+      trainingAttestation: 'Attestation de formation',
     },
-    files: { incident: 'incident', investigation: 'enquete', capa: 'action' },
+    files: {
+      incident: 'incident',
+      investigation: 'enquete',
+      capa: 'action',
+      trainingAttestation: 'attestation',
+    },
     frame: {
       status: 'Statut : {{status}}',
       statusAt: 'au {{date}}',
@@ -250,14 +283,42 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         pdf_generated: 'Fiche PDF générée',
       },
     },
+    trainingAttestation: {
+      attestation: 'Attestation',
+      statement: '{{name}} a suivi et réussi la formation « {{course}} ».',
+      person: 'Intervenant',
+      personNumber: 'Numéro',
+      course: 'Formation',
+      courseCode: 'Code',
+      site: 'Site',
+      period: 'Dates',
+      periodValue: 'du {{from}} au {{to}}',
+      trainer: 'Formateur',
+      result: 'Résultat',
+      passed: 'Reçu',
+      qualification: 'Habilitation délivrée',
+      qualificationValue: '{{type}}, obtenue le {{from}}',
+      expiresOn: 'Valable jusqu’au',
+      noExpiry: 'Sans échéance',
+      validation: 'Validation',
+      validatedAt: 'Session validée le',
+      validatedBy: 'Validée par',
+      statuses: { PLANNED: 'Planifiée', VALIDATED: 'Validée', CANCELLED: 'Annulée' },
+    },
   },
   en: {
     titles: {
       incident: 'Incident record',
       investigation: 'Investigation report',
       capa: 'Action record',
+      trainingAttestation: 'Training attestation',
     },
-    files: { incident: 'incident', investigation: 'investigation', capa: 'action' },
+    files: {
+      incident: 'incident',
+      investigation: 'investigation',
+      capa: 'action',
+      trainingAttestation: 'training-attestation',
+    },
     frame: {
       status: 'Status: {{status}}',
       statusAt: 'as of {{date}}',
@@ -388,6 +449,28 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         evidence_download_link_issued: 'Evidence downloaded',
         pdf_generated: 'PDF record generated',
       },
+    },
+    trainingAttestation: {
+      attestation: 'Attestation',
+      statement: '{{name}} attended and passed the training "{{course}}".',
+      person: 'Worker',
+      personNumber: 'Number',
+      course: 'Training',
+      courseCode: 'Code',
+      site: 'Site',
+      period: 'Dates',
+      periodValue: 'from {{from}} to {{to}}',
+      trainer: 'Trainer',
+      result: 'Result',
+      passed: 'Passed',
+      qualification: 'Qualification delivered',
+      qualificationValue: '{{type}}, obtained on {{from}}',
+      expiresOn: 'Valid until',
+      noExpiry: 'No end',
+      validation: 'Validation',
+      validatedAt: 'Session validated on',
+      validatedBy: 'Validated by',
+      statuses: { PLANNED: 'Planned', VALIDATED: 'Validated', CANCELLED: 'Cancelled' },
     },
   },
 };

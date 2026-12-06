@@ -114,7 +114,10 @@ const FOREIGN_TABLES: Record<string, RegExp> = {
   kpi: /\btx\.(incident\w*|capa\w*|inspection\w*|workedHours\w*)\b/g,
   dashboard: /\btx\.(incident\w*|capa\w*|inspection\w*|kpi\w*|workedHours\w*)\b/g,
   // People and their sites are read through `PeopleService`; `personFitness` is its own.
-  qualifications: /\btx\.(person|site|company)\b/g,
+  qualifications: /\btx\.(person|site|company|training\w*)\b/g,
+  // People are read through `PeopleService`, qualification types and the delivered
+  // qualifications through the services of `qualifications`.
+  trainings: /\btx\.(person\w*|qualification\w*)\b/g,
 };
 
 export function findForeignReads(module: string, source: string): string[] {
@@ -149,6 +152,10 @@ describe('architecture: module boundaries', () => {
       'tx.person',
     ]);
     expect(findForeignReads('qualifications', 'await tx.personFitness.findMany()')).toEqual([]);
+    expect(findForeignReads('trainings', 'await tx.qualificationType.findMany()')).toEqual([
+      'tx.qualificationType',
+    ]);
+    expect(findForeignReads('trainings', 'await tx.trainingSession.findMany()')).toEqual([]);
     expect(findForeignReads('capa', 'await tx.capaAction.findMany()')).toEqual([]);
     expect(findForeignReads('inspections', 'await tx.inspection.findMany()')).toEqual([]);
   });

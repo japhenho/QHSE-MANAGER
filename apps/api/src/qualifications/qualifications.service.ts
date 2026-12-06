@@ -51,6 +51,12 @@ const idTaken = () => conflict('id_taken', 'This identifier is already used');
 const isUniqueViolation = (error: unknown) =>
   (error as { code?: string }).code === UNIQUE_VIOLATION;
 
+export interface DeliveredQualification {
+  type: { code: string; labels: Partial<LocalizedLabels> };
+  obtainedOn: string;
+  expiresOn: string | null;
+}
+
 export const toDay = (date: Date) => date.toISOString().slice(0, 10);
 export const fromDay = (day: string) => new Date(`${day}T00:00:00.000Z`);
 
@@ -92,6 +98,7 @@ interface QualificationRow {
   status: string;
   withdrawnAt: Date | null;
   withdrawalReason: string | null;
+  trainingSessionId: string | null;
   createdBy: string;
   createdAt: Date;
   version: number;
@@ -240,6 +247,76 @@ export class QualificationsService {
         },
       });
       return this.toView(actor, person, await this.require(tx, personId, id));
+    });
+  }
+
+  /**
+   * A qualification delivered by a validated training session (lot P3-03), within the
+   * caller's unit of work: the session checked the person and the type, and their
+   * scope. Returns the new qualification's identifier.
+   */
+  deliver(
+    actor: Actor,
+    input: {
+      personId: string;
+      personNumber: string;
+      typeId: string;
+      typeCode: string;
+      obtainedOn: string;
+      expiresOn: string | null;
+      trainingSessionId: string;
+      sessionNumber: string;
+    },
+  ): Promise<string> {
+    return this.db.run(async (tx) => {
+      const id = uuidv7();
+      await tx.qualification.create({
+        data: {
+          id,
+          tenantId: actor.tenantId,
+          personId: input.personId,
+          typeId: input.typeId,
+          obtainedOn: fromDay(input.obtainedOn),
+          expiresOn: input.expiresOn === null ? null : fromDay(input.expiresOn),
+          trainingSessionId: input.trainingSessionId,
+          createdBy: actor.userId,
+        },
+      });
+      await this.audit.record(tx, {
+        action: 'qualification.granted',
+        resource: { type: RESOURCE, id },
+        metadata: {
+          personId: input.personId,
+          personNumber: input.personNumber,
+          typeCode: input.typeCode,
+          obtainedOn: input.obtainedOn,
+          expiresOn: input.expiresOn,
+          trainingSessionId: input.trainingSessionId,
+          sessionNumber: input.sessionNumber,
+        },
+      });
+      return id;
+    });
+  }
+
+  /** A delivered qualification as a certificate prints it (lot P3-03); null if unknown. */
+  delivered(id: string): Promise<DeliveredQualification | null> {
+    return this.db.run(async (tx) => {
+      const row = await tx.qualification.findUnique({
+        where: { id },
+        select: {
+          obtainedOn: true,
+          expiresOn: true,
+          type: { select: { code: true, labels: true } },
+        },
+      });
+      return row
+        ? {
+            type: { code: row.type.code, labels: row.type.labels as Partial<LocalizedLabels> },
+            obtainedOn: toDay(row.obtainedOn),
+            expiresOn: row.expiresOn ? toDay(row.expiresOn) : null,
+          }
+        : null;
     });
   }
 
@@ -506,6 +583,7 @@ export class QualificationsService {
             createdAt: proof.createdAt.toISOString(),
           }
         : null,
+      trainingSessionId: row.trainingSessionId,
       version: row.version,
       createdAt: row.createdAt.toISOString(),
       createdBy: row.creator,

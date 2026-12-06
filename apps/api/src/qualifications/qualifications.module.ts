@@ -19,5 +19,6 @@ import { QualificationsService } from './qualifications.service.js';
   ],
   controllers: [QualificationTypesController, QualificationsController, FitnessController],
   providers: [QualificationTypesService, QualificationsService, FitnessService],
+  exports: [QualificationTypesService, QualificationsService],
 })
 export class QualificationsModule {}
