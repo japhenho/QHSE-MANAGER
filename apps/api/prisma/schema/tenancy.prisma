@@ -58,6 +58,8 @@ model Tenant {
   riskAssessments              RiskAssessment[]
   checklistTemplates           ChecklistTemplate[]
   checklistTemplateVersions    ChecklistTemplateVersion[]
+  permitTypes                  PermitType[]
+  permitTypeVersions           PermitTypeVersion[]
   inspections                  Inspection[]
   inspectionAnswers            InspectionAnswer[]
   inspectionFindings           InspectionFinding[]
@@ -130,6 +132,9 @@ model User {
   createdChecklists            ChecklistTemplate[]           @relation("ChecklistTemplateCreator")
   createdChecklistVersions     ChecklistTemplateVersion[]    @relation("ChecklistVersionCreator")
   publishedChecklistVersions   ChecklistTemplateVersion[]    @relation("ChecklistVersionPublisher")
+  createdPermitTypes           PermitType[]                  @relation("PermitTypeCreator")
+  createdPermitTypeVersions    PermitTypeVersion[]           @relation("PermitTypeVersionCreator")
+  publishedPermitTypeVersions  PermitTypeVersion[]           @relation("PermitTypeVersionPublisher")
   createdRiskAssessments       RiskAssessment[]              @relation("RiskAssessmentCreator")
   validatedRiskAssessments     RiskAssessment[]              @relation("RiskAssessmentValidator")
   inspectionsToDo              Inspection[]                  @relation("InspectionInspector")

@@ -20,6 +20,7 @@ import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index
 const MANAGE_TYPES = PERMISSIONS.QUALIFICATION_TYPE_MANAGE;
 const UNIQUE_VIOLATION = 'P2002';
 const RESOURCE = 'qualification_type';
+const ACTIVE_LIMIT = 500;
 
 const notFound = () => new AppException(ERROR_CODES.NOT_FOUND, 'Qualification type not found');
 const conflict = (reason: QualificationErrorReason, message: string) =>
@@ -212,6 +213,25 @@ export class QualificationTypesService {
         });
       }
       return toTypeView(await this.require(tx, id));
+    });
+  }
+
+  /** Types not archived, by code, for another module (permit types, lot P3-05). */
+  active(): Promise<DeliverableType[]> {
+    return this.db.run(async (tx) => {
+      const rows = await tx.qualificationType.findMany({
+        where: { archivedAt: null },
+        select: { id: true, code: true, labels: true, defaultValidityMonths: true },
+        orderBy: [{ code: 'asc' }, { id: 'asc' }],
+        take: ACTIVE_LIMIT,
+      });
+      return rows.map((row) => ({
+        id: row.id,
+        code: row.code,
+        labels: row.labels as Partial<LocalizedLabels>,
+        defaultValidityMonths: row.defaultValidityMonths,
+        archived: false,
+      }));
     });
   }
 

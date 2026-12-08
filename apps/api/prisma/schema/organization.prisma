@@ -66,6 +66,7 @@ model Site {
   riskMatrices                 RiskMatrix[]
   risks                        Risk[]
   checklistTemplates           ChecklistTemplate[]
+  permitTypes                  PermitType[]
   inspections                  Inspection[]
   workedHours                  WorkedHours[]
   workedHoursPeriods           WorkedHoursPeriod[]

@@ -123,6 +123,8 @@ const FOREIGN_TABLES: Record<string, RegExp> = {
   risks: /\btx\.(taskAnalysis\w*)\b/g,
   // People are read through `PeopleService`, never the `people` table.
   ppe: /\btx\.(person\w*|qualification\w*|training\w*)\b/g,
+  // Qualification types and checklist templates are read through their services.
+  permits: /\btx\.(qualification\w*|checklist\w*|taskAnalysis\w*|person\w*)\b/g,
 };
 
 export function findForeignReads(module: string, source: string): string[] {
@@ -167,6 +169,10 @@ describe('architecture: module boundaries', () => {
     expect(findForeignReads('task-analyses', 'await tx.taskAnalysis.findMany()')).toEqual([]);
     expect(findForeignReads('ppe', 'await tx.person.findFirst()')).toEqual(['tx.person']);
     expect(findForeignReads('ppe', 'await tx.ppeIssue.findMany()')).toEqual([]);
+    expect(findForeignReads('permits', 'await tx.checklistTemplate.findFirst()')).toEqual([
+      'tx.checklistTemplate',
+    ]);
+    expect(findForeignReads('permits', 'await tx.permitType.findMany()')).toEqual([]);
     expect(findForeignReads('capa', 'await tx.capaAction.findMany()')).toEqual([]);
     expect(findForeignReads('inspections', 'await tx.inspection.findMany()')).toEqual([]);
   });

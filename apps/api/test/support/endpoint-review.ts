@@ -422,6 +422,58 @@ function checklistRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const PT = 'permit-types.e2e-spec.ts';
+const PT_CC1 = ref(PT, 'CC-1: a user of another tenant gets the answer of an unknown permit type');
+const PT_CC2 = ref(PT, 'CC-2: permit type routes need permit-type:read or permit-type:manage');
+const PT_SCOPE = ref(PT, 'scope: a holder of S1 neither sees nor changes a permit type of S2');
+const PT_READERS = ref(PT, 'a reader of S1 sees the tenant’s types and S1’s, changes nothing');
+const PT_PLACES = ref(
+  PT,
+  'offers the tenant and the sites of the caller’s scope, and what a draft may require there',
+);
+const PT_CREATE = ref(
+  PT,
+  'a tenant type needs the permission on the whole tenant; a site type, on the site',
+);
+const PT_RESOLVED = ref(
+  PT,
+  'on a site, the site’s type of a code replaces the tenant’s, state included',
+);
+
+function permitTypeRoutes(): Record<string, EndpointReview> {
+  const read = scoped(PERMISSIONS.PERMIT_TYPE_READ);
+  const manage = scoped(PERMISSIONS.PERMIT_TYPE_MANAGE);
+  const base = '/api/v1/permit-types';
+  const one = { isolation: [PT_CC1, PT_SCOPE], permission: [PT_CC2] };
+  return {
+    [`GET ${base}`]: {
+      access: read,
+      isolation: [PT_CC1, PT_SCOPE, PT_READERS],
+      permission: [PT_CC2],
+    },
+    [`GET ${base}/places`]: { access: manage, isolation: [PT_PLACES], permission: [PT_CC2] },
+    [`GET ${base}/options`]: {
+      access: manage,
+      isolation: [PT_PLACES, PT_CC1],
+      permission: [PT_CC2],
+    },
+    [`GET ${base}/resolved`]: {
+      access: read,
+      isolation: [PT_RESOLVED, PT_CC1],
+      permission: [PT_CC2],
+    },
+    [`POST ${base}`]: { access: manage, isolation: [PT_CC1, PT_CREATE], permission: [PT_CC2] },
+    [`GET ${base}/{id}`]: { access: read, ...one },
+    [`PATCH ${base}/{id}`]: { access: manage, ...one },
+    [`POST ${base}/{id}/transitions`]: { access: manage, ...one },
+    [`GET ${base}/{id}/history`]: { access: read, ...one },
+    [`POST ${base}/{id}/versions`]: { access: manage, ...one },
+    [`GET ${base}/{id}/versions/{versionId}`]: { access: read, ...one },
+    [`PATCH ${base}/{id}/versions/{versionId}`]: { access: manage, ...one },
+    [`POST ${base}/{id}/versions/{versionId}/transitions`]: { access: manage, ...one },
+  };
+}
+
 const INS = 'inspections.e2e-spec.ts';
 const INS_CC1 = ref(INS, 'CC-1: a user of another tenant gets the answer of an unknown inspection');
 const INS_CC2 = ref(
@@ -1276,6 +1328,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...trainingRoutes(),
   ...taskAnalysisRoutes(),
   ...ppeRoutes(),
+  ...permitTypeRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

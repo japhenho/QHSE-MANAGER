@@ -637,11 +637,11 @@ export class ChecklistsService {
   // ------------------------------------------------- for inspections (P2-11)
 
   /**
-   * Active templates that apply to a site (its own and the tenant's) with their published
-   * version, by number. The caller's right to plan inspections there is checked by the
+   * Active templates that apply to a site (its own and the tenant's; with `null`, the
+   * tenant's only) with their published version, by number. The caller's right to plan inspections there is checked by the
    * inspection module, not `checklist:read`: an inspector never needs to manage templates.
    */
-  publishedForSite(siteId: string): Promise<PublishedChecklist[]> {
+  publishedForSite(siteId: string | null): Promise<PublishedChecklist[]> {
     return this.db.run(async (tx) => {
       const rows = await tx.checklistTemplate.findMany({
         where: {
@@ -657,8 +657,11 @@ export class ChecklistsService {
     });
   }
 
-  /** One template applying to a site, with its published version; null otherwise. */
-  publishedOn(templateId: string, siteId: string): Promise<PublishedChecklist | null> {
+  /**
+   * One template applying to a site (or, with `null`, to the whole tenant: a template of the
+   * tenant), with its published version; null otherwise.
+   */
+  publishedOn(templateId: string, siteId: string | null): Promise<PublishedChecklist | null> {
     return this.db.run(async (tx) => {
       const row = await tx.checklistTemplate.findFirst({
         where: { id: templateId, status: 'ACTIVE', OR: [{ siteId: null }, { siteId }] },

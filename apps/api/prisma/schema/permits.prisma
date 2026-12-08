@@ -1,0 +1,76 @@
+// Permit types and their versions (lot P3-05). Row-Level Security and integrity triggers
+// are written in SQL inside the migration.
+
+enum PermitTypeStatus {
+  ACTIVE
+  ARCHIVED
+
+  @@map("permit_type_status")
+}
+
+enum PermitTypeVersionStatus {
+  DRAFT
+  PUBLISHED
+  RETIRED
+
+  @@map("permit_type_version_status")
+}
+
+/// A permit type of the whole tenant (no site) or of one site, known by its code (unique
+/// per place, partial indexes in SQL). On a site, a type of the site replaces the tenant's
+/// type of the same code. Never deleted; archived and restored through transitions.
+model PermitType {
+  id         String           @id @db.Uuid
+  tenantId   String           @map("tenant_id") @db.Uuid
+  /// `HOT_WORK`; immutable (trigger).
+  code       String           @db.VarChar(32)
+  status     PermitTypeStatus @default(ACTIVE)
+  siteId     String?          @map("site_id") @db.Uuid
+  /// Title in every supported language, validated by `localizedLabelsSchema`.
+  title      Json             @db.JsonB
+  createdBy  String           @map("created_by") @db.Uuid
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt DateTime?        @map("archived_at") @db.Timestamptz(3)
+  /// Bumped with every change and every new version: numbering versions is serialised here.
+  version    Int              @default(1)
+
+  tenant   Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site     Site?               @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  creator  User                @relation("PermitTypeCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  versions PermitTypeVersion[]
+
+  @@unique([tenantId, id])
+  @@map("permit_types")
+}
+
+/// A version of a permit type. A draft changes; a published or retired version never does
+/// (trigger): a permit (P3-06) refers to the version it was requested under. At most one
+/// draft and one published version per type (partial unique indexes written in SQL).
+model PermitTypeVersion {
+  id          String                  @id @db.Uuid
+  tenantId    String                  @map("tenant_id") @db.Uuid
+  typeId      String                  @map("type_id") @db.Uuid
+  /// 1, 2, 3… within the type, drawn by the server.
+  number      Int
+  status      PermitTypeVersionStatus @default(DRAFT)
+  /// Duration, extensions, approvals and activation conditions, validated by
+  /// `permitTypeDefinitionSchema` (packages/shared).
+  definition  Json                    @db.JsonB
+  createdBy   String                  @map("created_by") @db.Uuid
+  createdAt   DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  publishedBy String?                 @map("published_by") @db.Uuid
+  publishedAt DateTime?               @map("published_at") @db.Timestamptz(3)
+  retiredAt   DateTime?               @map("retired_at") @db.Timestamptz(3)
+  version     Int                     @default(1)
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  type      PermitType @relation(fields: [tenantId, typeId], references: [tenantId, id], onDelete: Restrict)
+  creator   User       @relation("PermitTypeVersionCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  publisher User?      @relation("PermitTypeVersionPublisher", fields: [tenantId, publishedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([typeId, number])
+  @@map("permit_type_versions")
+}

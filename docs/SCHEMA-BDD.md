@@ -145,6 +145,13 @@ erDiagram
   tenants ||--o{ people : "people_tenant_id_fkey"
   sites ||--o{ people : "people_tenant_id_site_id_fkey"
   users ||--o{ people : "people_tenant_id_user_id_fkey"
+  users ||--o{ permit_type_versions : "permit_type_versions_tenant_id_created_by_fkey"
+  tenants ||--o{ permit_type_versions : "permit_type_versions_tenant_id_fkey"
+  users ||--o{ permit_type_versions : "permit_type_versions_tenant_id_published_by_fkey"
+  permit_types ||--o{ permit_type_versions : "permit_type_versions_tenant_id_type_id_fkey"
+  users ||--o{ permit_types : "permit_types_tenant_id_created_by_fkey"
+  tenants ||--o{ permit_types : "permit_types_tenant_id_fkey"
+  sites ||--o{ permit_types : "permit_types_tenant_id_site_id_fkey"
   tenants ||--o{ person_fitness : "person_fitness_tenant_id_fkey"
   people ||--o{ person_fitness : "person_fitness_tenant_id_person_id_fkey"
   users ||--o{ person_fitness : "person_fitness_tenant_id_recorded_by_fkey"
@@ -1028,6 +1035,74 @@ Contraintes, index uniques et déclencheurs :
 - `people_tenant_id_number_key` : `CREATE UNIQUE INDEX people_tenant_id_number_key ON public.people USING btree (tenant_id, number)`
 - `people_tenant_id_user_id_key` : `CREATE UNIQUE INDEX people_tenant_id_user_id_key ON public.people USING btree (tenant_id, user_id)`
 - déclencheur `people_guard` → `people_guard()`
+
+### `permit_type_versions`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `type_id` | uuid | non |  |
+| `number` | integer | non |  |
+| `status` | permit_type_version_status | non | `'DRAFT'::permit_type_version_status` |
+| `definition` | jsonb | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `published_by` | uuid | oui |  |
+| `published_at` | timestamp(3) with time zone | oui |  |
+| `retired_at` | timestamp(3) with time zone | oui |  |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `permit_type_versions_definition_check` : `CHECK (((jsonb_typeof(definition) = 'object'::text) AND (jsonb_typeof(((definition -> 'approvals'::text) -> 'steps'::text)) = 'array'::text)))`
+- `permit_type_versions_number_check` : `CHECK ((number >= 1))`
+- `permit_type_versions_published_check` : `CHECK ((((status = 'DRAFT'::permit_type_version_status) = (published_at IS NULL)) AND ((published_at IS NULL) = (published_by IS NULL))))`
+- `permit_type_versions_retired_check` : `CHECK (((status = 'RETIRED'::permit_type_version_status) = (retired_at IS NOT NULL)))`
+- `permit_type_versions_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_type_versions_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_type_versions_tenant_id_published_by_fkey` : `FOREIGN KEY (tenant_id, published_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_type_versions_tenant_id_type_id_fkey` : `FOREIGN KEY (tenant_id, type_id) REFERENCES permit_types(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_type_versions_pkey` : `PRIMARY KEY (id)`
+- `permit_type_versions_one_draft_idx` : `CREATE UNIQUE INDEX permit_type_versions_one_draft_idx ON public.permit_type_versions USING btree (type_id) WHERE (status = 'DRAFT'::permit_type_version_status)`
+- `permit_type_versions_one_published_idx` : `CREATE UNIQUE INDEX permit_type_versions_one_published_idx ON public.permit_type_versions USING btree (type_id) WHERE (status = 'PUBLISHED'::permit_type_version_status)`
+- `permit_type_versions_tenant_id_id_key` : `CREATE UNIQUE INDEX permit_type_versions_tenant_id_id_key ON public.permit_type_versions USING btree (tenant_id, id)`
+- `permit_type_versions_type_id_number_key` : `CREATE UNIQUE INDEX permit_type_versions_type_id_number_key ON public.permit_type_versions USING btree (type_id, number)`
+- déclencheur `permit_type_versions_guard` → `permit_type_versions_guard()`
+
+### `permit_types`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `code` | character varying(32) | non |  |
+| `status` | permit_type_status | non | `'ACTIVE'::permit_type_status` |
+| `site_id` | uuid | oui |  |
+| `title` | jsonb | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `permit_types_archived_check` : `CHECK (((status = 'ARCHIVED'::permit_type_status) = (archived_at IS NOT NULL)))`
+- `permit_types_code_check` : `CHECK (((code)::text ~ '^[A-Z][A-Z0-9_]{1,31}$'::text))`
+- `permit_types_title_check` : `CHECK ((jsonb_typeof(title) = 'object'::text))`
+- `permit_types_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_types_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_types_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_types_pkey` : `PRIMARY KEY (id)`
+- `permit_types_site_code_key` : `CREATE UNIQUE INDEX permit_types_site_code_key ON public.permit_types USING btree (tenant_id, site_id, code) WHERE (site_id IS NOT NULL)`
+- `permit_types_tenant_code_key` : `CREATE UNIQUE INDEX permit_types_tenant_code_key ON public.permit_types USING btree (tenant_id, code) WHERE (site_id IS NULL)`
+- déclencheur `permit_types_guard` → `permit_types_guard()`
 
 ### `person_fitness`
 

@@ -270,6 +270,8 @@ export type PermitTypeListQuery = z.infer<typeof permitTypeListQuerySchema>;
 /** `GET /permit-types/resolved?siteId=` and `GET /permit-types/options?siteId=`. */
 export const permitTypeSiteQuerySchema = z.strictObject({ siteId: z.uuid() });
 export const permitTypeOptionsQuerySchema = z.strictObject({ siteId: z.uuid().optional() });
+export type PermitTypeSiteQuery = z.infer<typeof permitTypeSiteQuerySchema>;
+export type PermitTypeOptionsQuery = z.infer<typeof permitTypeOptionsQuerySchema>;
 
 export interface PermitTypeSite {
   id: string;
@@ -286,7 +288,7 @@ export interface PermitTypePlaces {
 
 /** What a draft of a place may refer to. */
 export interface PermitTypeOptions {
-  qualificationTypes: { id: string; code: string; labels: LocalizedLabels }[];
+  qualificationTypes: { id: string; code: string; labels: Partial<LocalizedLabels> }[];
   /** Active templates with a published version, of the tenant or of the site. */
   checklists: { id: string; number: string; title: LocalizedLabels }[];
 }
