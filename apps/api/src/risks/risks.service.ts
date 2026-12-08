@@ -688,6 +688,32 @@ export class RisksService {
     });
   }
 
+  /**
+   * The matrix version in force on a site, if any, for another domain that rates on it
+   * (task analyses, P3-04). No visibility check: the caller already located its record.
+   */
+  matrixInForce(siteId: string): Promise<RiskAssessmentMatrix | null> {
+    return this.db.run((tx) => this.applicableMatrix(tx, siteId));
+  }
+
+  /** A matrix version by its identifier, with where it applies; `null` if unknown. */
+  matrixVersion(versionId: string): Promise<RiskAssessmentMatrix | null> {
+    return this.db.run(async (tx) => {
+      const row = await tx.riskMatrixVersion.findUnique({
+        where: { id: versionId },
+        select: { ...MATRIX_VERSION.select, matrix: { select: { siteId: true } } },
+      });
+      if (!row) return null;
+      return {
+        matrixId: row.matrixId,
+        versionId: row.id,
+        number: row.number,
+        origin: row.matrix.siteId === null ? 'tenant' : 'site',
+        definition: definitionOf(row.definition),
+      };
+    });
+  }
+
   // ---------------------------------------------------------------- internals
 
   /** The version published on the site's own matrix, otherwise on the tenant's. */

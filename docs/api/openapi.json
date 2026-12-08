@@ -4659,6 +4659,177 @@
         ]
       }
     },
+    "/api/v1/task-analyses": {
+      "get": {
+        "operationId": "TaskAnalysesController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Task analyses (JSA) of the sites where the caller reads them",
+        "tags": [
+          "task-analyses"
+        ]
+      },
+      "post": {
+        "operationId": "TaskAnalysesController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start a draft analysis, blank or copied from a validated one",
+        "tags": [
+          "task-analyses"
+        ]
+      }
+    },
+    "/api/v1/task-analyses/options": {
+      "get": {
+        "operationId": "TaskAnalysesController_options_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sites and validated analyses offered to start an analysis",
+        "tags": [
+          "task-analyses"
+        ]
+      }
+    },
+    "/api/v1/task-analyses/{id}": {
+      "get": {
+        "operationId": "TaskAnalysesController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "task-analyses"
+        ]
+      },
+      "patch": {
+        "operationId": "TaskAnalysesController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the title, the team or the steps of a draft analysis",
+        "tags": [
+          "task-analyses"
+        ]
+      }
+    },
+    "/api/v1/task-analyses/{id}/history": {
+      "get": {
+        "operationId": "TaskAnalysesController_history_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "History of an analysis, read from the audit log",
+        "tags": [
+          "task-analyses"
+        ]
+      }
+    },
+    "/api/v1/task-analyses/{id}/transitions": {
+      "post": {
+        "operationId": "TaskAnalysesController_transition_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Submit, return (reason), validate or retire (reason) an analysis",
+        "tags": [
+          "task-analyses"
+        ]
+      }
+    },
     "/api/v1/training-courses": {
       "get": {
         "operationId": "TrainingCoursesController_list_v1",

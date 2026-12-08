@@ -71,6 +71,7 @@ model Site {
   workedHoursPeriods           WorkedHoursPeriod[]
   people                       Person[]
   trainingSessions             TrainingSession[]
+  taskAnalyses                 TaskAnalysis[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])

@@ -23,6 +23,7 @@ import { DashboardModule } from './dashboard/dashboard.module.js';
 import { KpiModule } from './kpi/kpi.module.js';
 import { PeopleModule } from './people/people.module.js';
 import { QualificationsModule } from './qualifications/qualifications.module.js';
+import { TaskAnalysesModule } from './task-analyses/task-analyses.module.js';
 import { TrainingsModule } from './trainings/trainings.module.js';
 import { InvestigationsModule } from './investigations/investigations.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -56,6 +57,7 @@ import { TenancyModule } from './tenancy/tenancy.module.js';
     KpiModule,
     PeopleModule,
     QualificationsModule,
+    TaskAnalysesModule,
     TrainingsModule,
     DashboardModule,
     HealthModule,

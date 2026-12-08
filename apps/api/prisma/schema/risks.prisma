@@ -49,11 +49,12 @@ model RiskMatrixVersion {
   retiredAt   DateTime?               @map("retired_at") @db.Timestamptz(3)
   version     Int                     @default(1)
 
-  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  matrix      RiskMatrix       @relation(fields: [tenantId, matrixId], references: [tenantId, id], onDelete: Restrict)
-  creator     User             @relation("RiskMatrixVersionCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
-  publisher   User?            @relation("RiskMatrixVersionPublisher", fields: [tenantId, publishedBy], references: [tenantId, id], onDelete: Restrict)
-  assessments RiskAssessment[]
+  tenant       Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  matrix       RiskMatrix       @relation(fields: [tenantId, matrixId], references: [tenantId, id], onDelete: Restrict)
+  creator      User             @relation("RiskMatrixVersionCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  publisher    User?            @relation("RiskMatrixVersionPublisher", fields: [tenantId, publishedBy], references: [tenantId, id], onDelete: Restrict)
+  assessments  RiskAssessment[]
+  taskAnalyses TaskAnalysis[]
 
   @@unique([tenantId, id])
   @@unique([matrixId, number])

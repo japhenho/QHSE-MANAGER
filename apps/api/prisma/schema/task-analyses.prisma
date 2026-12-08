@@ -1,0 +1,48 @@
+// Task analyses, JSA/JHA (lot P3-04).
+// Row-Level Security and guard triggers are written in SQL inside the migration.
+
+/// An analysis of a task done on a site: ordered steps, their hazards, measures and
+/// ratings on the site's risk matrix (JSON content). Submitted, it is rated on a fixed
+/// matrix version; validated or retired, it changes no more.
+model TaskAnalysis {
+  id              String    @id @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  /// `JSA-0001`, drawn by the server.
+  number          String
+  siteId          String    @map("site_id") @db.Uuid
+  title           String
+  team            String    @default("")
+  /// `{ "steps": [...] }`, validated by `taskAnalysisContentSchema`.
+  content         Json      @db.JsonB
+  /// `DRAFT`, `SUBMITTED`, `VALIDATED` or `RETIRED`.
+  status          String    @default("DRAFT")
+  /// The matrix version it is rated on, fixed at submission; null while a draft.
+  matrixVersionId String?   @map("matrix_version_id") @db.Uuid
+  /// The validated analysis it was copied from, if any.
+  copiedFromId    String?   @map("copied_from_id") @db.Uuid
+  createdBy       String    @map("created_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  submittedAt     DateTime? @map("submitted_at") @db.Timestamptz(3)
+  submittedBy     String?   @map("submitted_by") @db.Uuid
+  validatedAt     DateTime? @map("validated_at") @db.Timestamptz(3)
+  validatedBy     String?   @map("validated_by") @db.Uuid
+  retiredAt       DateTime? @map("retired_at") @db.Timestamptz(3)
+  retiredBy       String?   @map("retired_by") @db.Uuid
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version         Int       @default(1)
+
+  tenant        Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site          Site               @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  matrixVersion RiskMatrixVersion? @relation(fields: [tenantId, matrixVersionId], references: [tenantId, id], onDelete: Restrict)
+  copiedFrom    TaskAnalysis?      @relation("TaskAnalysisCopy", fields: [tenantId, copiedFromId], references: [tenantId, id], onDelete: Restrict)
+  copies        TaskAnalysis[]     @relation("TaskAnalysisCopy")
+  creator       User               @relation("TaskAnalysisCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  submitter     User?              @relation("TaskAnalysisSubmitter", fields: [tenantId, submittedBy], references: [tenantId, id], onDelete: Restrict)
+  validator     User?              @relation("TaskAnalysisValidator", fields: [tenantId, validatedBy], references: [tenantId, id], onDelete: Restrict)
+  retirer       User?              @relation("TaskAnalysisRetirer", fields: [tenantId, retiredBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, siteId, status])
+  @@map("task_analyses")
+}

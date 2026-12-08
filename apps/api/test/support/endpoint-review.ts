@@ -898,6 +898,30 @@ function trainingRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const JSA = 'task-analyses.e2e-spec.ts';
+const JSA_CC1 = ref(JSA, 'CC-1: a user of another tenant gets the answer of an unknown analysis');
+const JSA_CC2 = ref(
+  JSA,
+  'CC-2: task analysis routes need task-analysis:read, :manage or :validate',
+);
+const JSA_SCOPE = ref(JSA, 'scope: a holder of S1 neither sees nor changes an analysis of S2');
+
+function taskAnalysisRoutes(): Record<string, EndpointReview> {
+  const base = '/api/v1/task-analyses';
+  const review = { isolation: [JSA_CC1, JSA_SCOPE], permission: [JSA_CC2] };
+  const read = { access: scoped(PERMISSIONS.TASK_ANALYSIS_READ), ...review };
+  const manage = { access: scoped(PERMISSIONS.TASK_ANALYSIS_MANAGE), ...review };
+  return {
+    [`GET ${base}`]: read,
+    [`GET ${base}/options`]: manage,
+    [`POST ${base}`]: manage,
+    [`GET ${base}/{id}`]: read,
+    [`GET ${base}/{id}/history`]: read,
+    [`PATCH ${base}/{id}`]: manage,
+    [`POST ${base}/{id}/transitions`]: read,
+  };
+}
+
 export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   'GET /api/v1/health/live': {
     access: PUBLIC,
@@ -1208,6 +1232,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...peopleRoutes(),
   ...qualificationRoutes(),
   ...trainingRoutes(),
+  ...taskAnalysisRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

@@ -240,6 +240,7 @@ describe('scopeArgs (barrier 1)', () => {
       'RolePermission',
       'Site',
       'StoredFile',
+      'TaskAnalysis',
       'Tenant',
       'TrainingCourse',
       'TrainingParticipant',

@@ -190,6 +190,14 @@ erDiagram
   tenants ||--o{ sites : "sites_tenant_id_fkey"
   tenants ||--o{ stored_files : "stored_files_tenant_id_fkey"
   users ||--o{ stored_files : "stored_files_tenant_id_uploaded_by_fkey"
+  task_analyses ||--o{ task_analyses : "task_analyses_tenant_id_copied_from_id_fkey"
+  users ||--o{ task_analyses : "task_analyses_tenant_id_created_by_fkey"
+  tenants ||--o{ task_analyses : "task_analyses_tenant_id_fkey"
+  risk_matrix_versions ||--o{ task_analyses : "task_analyses_tenant_id_matrix_version_id_fkey"
+  users ||--o{ task_analyses : "task_analyses_tenant_id_retired_by_fkey"
+  sites ||--o{ task_analyses : "task_analyses_tenant_id_site_id_fkey"
+  users ||--o{ task_analyses : "task_analyses_tenant_id_submitted_by_fkey"
+  users ||--o{ task_analyses : "task_analyses_tenant_id_validated_by_fkey"
   users ||--o{ training_courses : "training_courses_tenant_id_created_by_fkey"
   tenants ||--o{ training_courses : "training_courses_tenant_id_fkey"
   qualification_types ||--o{ training_courses : "training_courses_tenant_id_qualification_type_id_fkey"
@@ -1418,6 +1426,54 @@ Contraintes, index uniques et déclencheurs :
 - `stored_files_pkey` : `PRIMARY KEY (id)`
 - `stored_files_storage_key_key` : `CREATE UNIQUE INDEX stored_files_storage_key_key ON public.stored_files USING btree (storage_key)`
 - déclencheur `stored_files_immutable` → `stored_files_refuse_change()`
+
+### `task_analyses`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | text | non |  |
+| `site_id` | uuid | non |  |
+| `title` | text | non |  |
+| `team` | text | non | `''::text` |
+| `content` | jsonb | non |  |
+| `status` | text | non | `'DRAFT'::text` |
+| `matrix_version_id` | uuid | oui |  |
+| `copied_from_id` | uuid | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `submitted_at` | timestamp(3) with time zone | oui |  |
+| `submitted_by` | uuid | oui |  |
+| `validated_at` | timestamp(3) with time zone | oui |  |
+| `validated_by` | uuid | oui |  |
+| `retired_at` | timestamp(3) with time zone | oui |  |
+| `retired_by` | uuid | oui |  |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `task_analyses_content_check` : `CHECK (((jsonb_typeof(content) = 'object'::text) AND (jsonb_typeof((content -> 'steps'::text)) = 'array'::text)))`
+- `task_analyses_retirement_check` : `CHECK ((((status = 'RETIRED'::text) = (retired_at IS NOT NULL)) AND ((retired_at IS NULL) = (retired_by IS NULL))))`
+- `task_analyses_status_check` : `CHECK ((status = ANY (ARRAY['DRAFT'::text, 'SUBMITTED'::text, 'VALIDATED'::text, 'RETIRED'::text])))`
+- `task_analyses_submission_check` : `CHECK ((((status = 'DRAFT'::text) = (matrix_version_id IS NULL)) AND ((status = 'DRAFT'::text) = (submitted_at IS NULL)) AND ((submitted_at IS NULL) = (submitted_by IS NULL))))`
+- `task_analyses_team_check` : `CHECK ((char_length(team) <= 1000))`
+- `task_analyses_title_check` : `CHECK (((btrim(title) <> ''::text) AND (char_length(title) <= 200)))`
+- `task_analyses_validation_check` : `CHECK ((((status = ANY (ARRAY['VALIDATED'::text, 'RETIRED'::text])) = (validated_at IS NOT NULL)) AND ((validated_at IS NULL) = (validated_by IS NULL))))`
+- `task_analyses_tenant_id_copied_from_id_fkey` : `FOREIGN KEY (tenant_id, copied_from_id) REFERENCES task_analyses(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `task_analyses_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `task_analyses_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `task_analyses_tenant_id_matrix_version_id_fkey` : `FOREIGN KEY (tenant_id, matrix_version_id) REFERENCES risk_matrix_versions(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `task_analyses_tenant_id_retired_by_fkey` : `FOREIGN KEY (tenant_id, retired_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `task_analyses_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `task_analyses_tenant_id_submitted_by_fkey` : `FOREIGN KEY (tenant_id, submitted_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `task_analyses_tenant_id_validated_by_fkey` : `FOREIGN KEY (tenant_id, validated_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `task_analyses_pkey` : `PRIMARY KEY (id)`
+- `task_analyses_tenant_id_number_key` : `CREATE UNIQUE INDEX task_analyses_tenant_id_number_key ON public.task_analyses USING btree (tenant_id, number)`
+- déclencheur `task_analyses_guard` → `task_analyses_guard()`
 
 ### `tenants`
 
