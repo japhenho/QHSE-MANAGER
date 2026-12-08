@@ -72,6 +72,8 @@ export const PERMISSIONS = {
   PERMIT_TYPE_READ: 'permit-type:read',
   PERMIT_TYPE_MANAGE: 'permit-type:manage',
   PERMIT_APPROVE: 'permit:approve',
+  PERMIT_READ: 'permit:read',
+  PERMIT_MANAGE: 'permit:manage',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -216,6 +218,8 @@ export const PERMISSION_GROUPS: readonly {
       PERMISSIONS.PERMIT_TYPE_READ,
       PERMISSIONS.PERMIT_TYPE_MANAGE,
       PERMISSIONS.PERMIT_APPROVE,
+      PERMISSIONS.PERMIT_READ,
+      PERMISSIONS.PERMIT_MANAGE,
     ],
   },
 ];
@@ -248,7 +252,7 @@ export const REFERENCE_ROLES: readonly {
     key: 'qhse-manager',
     name: 'Responsable QHSE',
     description:
-      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists ; planifie, réalise et clôture les inspections ; exporte les listes d’incidents, d’actions, de risques et d’inspections ; saisit, importe et valide les heures travaillées ; configure les indicateurs et consulte leurs résultats ; tient le registre des intervenants ; configure les types d’habilitation, attribue et retire les habilitations (sans accès au statut d’aptitude) ; tient le catalogue des formations, planifie et valide les sessions ; rédige et valide les analyses de tâche ; tient le catalogue des EPI, enregistre les dotations, les retours et les pertes ; configure les types de permis de travail et approuve les permis.',
+      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists ; planifie, réalise et clôture les inspections ; exporte les listes d’incidents, d’actions, de risques et d’inspections ; saisit, importe et valide les heures travaillées ; configure les indicateurs et consulte leurs résultats ; tient le registre des intervenants ; configure les types d’habilitation, attribue et retire les habilitations (sans accès au statut d’aptitude) ; tient le catalogue des formations, planifie et valide les sessions ; rédige et valide les analyses de tâche ; tient le catalogue des EPI, enregistre les dotations, les retours et les pertes ; configure les types de permis de travail ; demande, approuve, active, suspend, prolonge et clôture les permis de travail.',
     isSystem: false,
     permissions: [
       PERMISSIONS.ROLE_READ,
@@ -305,6 +309,8 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.PERMIT_TYPE_READ,
       PERMISSIONS.PERMIT_TYPE_MANAGE,
       PERMISSIONS.PERMIT_APPROVE,
+      PERMISSIONS.PERMIT_READ,
+      PERMISSIONS.PERMIT_MANAGE,
     ],
   },
   {

@@ -231,6 +231,8 @@ export const fr = {
       permit_type_read: 'Consulter les types de permis et leurs conditions d’activation',
       permit_type_manage: 'Configurer les types de permis (durées, approbations, conditions)',
       permit_approve: 'Approuver un permis de travail (étape d’approbation d’un type)',
+      permit_read: 'Consulter les permis de travail',
+      permit_manage: 'Demander, activer, suspendre, prolonger et terminer les permis de travail',
       incident_classification_manage:
         'Configurer la classification des incidents (types d’événement, niveaux de gravité)',
     },

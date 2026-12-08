@@ -30,3 +30,4 @@ export * from './trainings';
 export * from './task-analyses';
 export * from './ppe';
 export * from './permits';
+export * from './work-permits';

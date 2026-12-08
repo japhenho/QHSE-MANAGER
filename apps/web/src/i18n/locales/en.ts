@@ -228,6 +228,8 @@ export const en: Translation = {
       permit_type_read: 'View permit types and their activation conditions',
       permit_type_manage: 'Configure permit types (durations, approvals, conditions)',
       permit_approve: 'Approve a permit to work (approval step of a type)',
+      permit_read: 'View the permits to work',
+      permit_manage: 'Request, activate, suspend, extend and complete permits to work',
       incident_classification_manage:
         'Configure the incident classification (event types, severity levels)',
     },

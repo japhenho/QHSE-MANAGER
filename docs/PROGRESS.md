@@ -8,7 +8,14 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-08.
 
 ## Lot en cours
 
-Aucun : P3-05 est livré. Le prochain lot (ci-dessous) écrira son plan ici en commençant.
+**P3-06 — Permis de travail** (module `permits`, hypothèse provisoire de D-05 et D-15). Plan :
+
+1. `packages/shared/src/work-permits.ts` : statuts (`DRAFT`, `SUBMITTED` = soumis puis en revue tant qu'il manque des approbations, `APPROVED`, `ACTIVE`, `SUSPENDED`, `COMPLETED`, `CLOSED`, `REJECTED`, et `EXPIRED` **déduit** : un permis approuvé, actif ou suspendu dont la fin prévue est passée à l'horloge du serveur), actions, manques avant soumission (`permitBlockers`), conditions d'activation à codes stables (`PERMIT_ACTIVATION_CONDITIONS`), étape d'approbation en attente (`pendingApprovalStep`), schémas, vues ; permissions `permit:read`, `permit:manage`.
+2. Migration `permits` + `permit_approvals` (ajout seul) : RLS, contraintes, déclencheurs — version de type figée à la soumission, durée maximale, approbations dans l'ordre des étapes avec séparation des tâches, `APPROVED` seulement quand toutes les étapes sont complètes, activation et reprise refaisant les conditions (analyse validée, checklist terminée après l'approbation, habilitations et aptitude de chaque exécutant au jour du site, consignation exigée = refus jusqu'à P3-07, heure d'activation dans la fenêtre prévue), prolongations bornées, rien ne se supprime.
+3. Machine à états : soumettre, approuver (une approbation par appel ; la dernière fait passer à `APPROVED`), rejeter (motif), activer, suspendre (motif), reprendre, prolonger (motif, nouvelle fin), terminer, clôturer (motif, aussi depuis `EXPIRED`). Un permis expiré ne redevient jamais actif : il faut un nouveau permis.
+4. Service, routes (liste, options, création, lecture, modification du brouillon, transitions, historique, fiche PDF), lectures par les services publics (`PermitTypesService`, `PeopleService`, `QualificationsService`, `TaskAnalysesService`, `InspectionsService`), tests e2e : CC-1, CC-2, périmètre, et pour chaque condition un refus avec son code puis une activation réussie.
+5. Web FR/EN : liste, création, fiche (brouillon modifiable, approbations, conditions d'activation, actions, historique, PDF) ; seed « DÉMO » ; docs.
+
 
 ## Livré et vérifié
 

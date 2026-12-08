@@ -70,6 +70,8 @@ export const PERMISSION_LABELS = {
   'permit-type:read': 'access.permissions.permit_type_read',
   'permit-type:manage': 'access.permissions.permit_type_manage',
   'permit:approve': 'access.permissions.permit_approve',
+  'permit:read': 'access.permissions.permit_read',
+  'permit:manage': 'access.permissions.permit_manage',
 } as const satisfies Record<PermissionKey, string>;
 
 export const GROUP_LABELS = {
