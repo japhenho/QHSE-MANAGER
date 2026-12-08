@@ -24,6 +24,7 @@ import {
   IdCardIcon,
   ShieldCheckIcon,
   StepsIcon,
+  HardHatIcon,
 } from '../components/ui';
 import type { Translation } from '../i18n/locales';
 
@@ -90,6 +91,9 @@ export const ROUTES = {
   trainingSession: '/training-sessions/:id',
   taskAnalyses: '/task-analyses',
   taskAnalysis: '/task-analyses/:id',
+  ppeItems: '/ppe-items',
+  ppeIssues: '/ppe-issues',
+  ppeIssue: '/ppe-issues/:id',
   kpi: '/kpi',
   kpiDefinitions: '/kpi/definitions',
   kpiDefinitionNew: '/kpi/definitions/new',
@@ -151,6 +155,11 @@ export function trainingSessionPath(id: string): string {
 /** Path of a task analysis' page. */
 export function taskAnalysisPath(id: string): string {
   return ROUTES.taskAnalysis.replace(':id', id);
+}
+
+/** Path of a PPE issue's page. */
+export function ppeIssuePath(id: string): string {
+  return ROUTES.ppeIssue.replace(':id', id);
 }
 
 /** Path of a risk's page. */
@@ -386,6 +395,21 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: StepsIcon,
     permission: PERMISSIONS.TASK_ANALYSIS_READ,
     anyScope: true,
+  },
+  {
+    id: 'ppe-issues',
+    path: ROUTES.ppeIssues,
+    labelKey: 'nav.ppeIssues',
+    icon: HardHatIcon,
+    permission: PERMISSIONS.PPE_READ,
+    anyScope: true,
+  },
+  {
+    id: 'ppe-items',
+    path: ROUTES.ppeItems,
+    labelKey: 'nav.ppeItems',
+    icon: HardHatIcon,
+    permission: PERMISSIONS.PPE_ITEM_MANAGE,
   },
   {
     id: 'worked-hours',

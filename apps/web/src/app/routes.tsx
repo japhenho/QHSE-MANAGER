@@ -299,6 +299,28 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.PPE_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.ppeIssues,
+                    ...lazyPage(() => import('../features/ppe/PpeIssuesPage')),
+                  },
+                  {
+                    path: ROUTES.ppeIssue,
+                    ...lazyPage(() => import('../features/ppe/PpeIssuePage')),
+                  },
+                ],
+              },
+              {
+                element: <RequirePermission permission={PERMISSIONS.PPE_ITEM_MANAGE} />,
+                children: [
+                  {
+                    path: ROUTES.ppeItems,
+                    ...lazyPage(() => import('../features/ppe/PpeItemsPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.PEOPLE_MANAGE} anyScope />,
                 children: [
                   {
