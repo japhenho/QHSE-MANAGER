@@ -227,6 +227,17 @@ Aucun : P3-06 est livré. Le lot suivant est indiqué au § « Prochain lot ».
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
 
+Preuves du 2026-12-08, lot P3-06 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                      |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                            |
+| `pnpm test`                                                      | OK — shared 282 (dont permis 14), API 496 (dont machine du permis 4), web 457 (dont permis 7) |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 696 (dont permis 16, seed « DÉMO » 26)                                                   |
+| Migrations                                                       | 31, dont `20261209100000_permits` appliquée sur les bases de développement et de test         |
+| Revue d'isolation                                                | 239 routes, dont 9 nouvelles                                                                  |
+| Parcours réel dans un navigateur                                 | Non fait pour ce lot                                                                          |
+
 Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 | Commande                                                         | Résultat                                                                                   |
