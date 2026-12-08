@@ -200,6 +200,17 @@ Aucun : P3-04 est livré. Le prochain lot (ci-dessous) écrira son plan ici en c
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
 
+Preuves du 2026-12-08, lot P3-04 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                                                                                   |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                                                                                                                         |
+| `pnpm test`                                                      | OK — shared 255 (dont analyses de tâche 7), API 475 (dont machine à états 2), web 433 (dont analyses de tâche 5)                                                                                           |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 652 (dont analyses de tâche 16, seed DÉMO de l'analyse 1)                                                                                                                                             |
+| `pnpm --filter @qhse/api docs:generate`                          | OK — revue d'isolation (206 routes), OpenAPI et schéma de base régénérés                                                                                                                                   |
+| Migrations                                                       | 1 nouvelle (28 au total), sans suppression d'index (garde). Un défaut trouvé par les tests e2e avant le push : variable PL/pgSQL homonyme d'une colonne (`500` à la soumission), corrigé dans la migration |
+| Application lancée dans un navigateur                            | **Non faite** pour ce lot : écrans vérifiés par les tests de composants seulement                                                                                                                          |
+
 Preuves du 2026-12-06, lot P3-03 (commandes lancées à la racine) :
 
 | Commande                                                         | Résultat                                                                          |
