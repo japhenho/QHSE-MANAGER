@@ -512,6 +512,41 @@ describe('Phase 1 exit (lot P1-15)', () => {
       ).toBe(true);
     });
 
+    it('seeds a draft permit and a hot work permit awaiting approval, under a fixed version', async () => {
+      const rows = await asTenant(
+        owner,
+        a.tenantId,
+        async () =>
+          (
+            await owner.query<{
+              number: string;
+              status: string;
+              code: string;
+              location: string;
+              fixed: boolean;
+              workers: number;
+              approvals: number;
+            }>(
+              `SELECT p.number, p.status, t.code, p.location,
+                      p.type_version_id IS NOT NULL AS fixed,
+                      cardinality(p.worker_ids) AS workers,
+                      (SELECT count(*)::int FROM permit_approvals a WHERE a.permit_id = p.id)
+                        AS approvals
+                 FROM permits p JOIN permit_types t ON t.id = p.type_id
+                ORDER BY p.number`,
+            )
+          ).rows,
+      );
+      expect(
+        rows.map((row) => [row.number, row.status, row.code, row.fixed, row.approvals]),
+      ).toEqual([
+        ['PTW-0001', 'DRAFT', 'HOT_WORK', false, 0],
+        ['PTW-0002', 'SUBMITTED', 'HOT_WORK', true, 0],
+      ]);
+      expect(rows[1]?.workers).toBeGreaterThan(0);
+      expect(rows.every((row) => row.location.startsWith(DEMO_LABEL))).toBe(true);
+    });
+
     it('refuses to run when NODE_ENV=production, before sending any query', async () => {
       const sent: string[] = [];
       const recorder = {

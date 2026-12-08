@@ -8,13 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-08.
 
 ## Lot en cours
 
-**P3-06 — Permis de travail** (module `permits`, hypothèse provisoire de D-05 et D-15). Plan :
-
-1. `packages/shared/src/work-permits.ts` : statuts (`DRAFT`, `SUBMITTED` = soumis puis en revue tant qu'il manque des approbations, `APPROVED`, `ACTIVE`, `SUSPENDED`, `COMPLETED`, `CLOSED`, `REJECTED`, et `EXPIRED` **déduit** : un permis approuvé, actif ou suspendu dont la fin prévue est passée à l'horloge du serveur), actions, manques avant soumission (`permitBlockers`), conditions d'activation à codes stables (`PERMIT_ACTIVATION_CONDITIONS`), étape d'approbation en attente (`pendingApprovalStep`), schémas, vues ; permissions `permit:read`, `permit:manage`.
-2. Migration `permits` + `permit_approvals` (ajout seul) : RLS, contraintes, déclencheurs — version de type figée à la soumission, durée maximale, approbations dans l'ordre des étapes avec séparation des tâches, `APPROVED` seulement quand toutes les étapes sont complètes, activation et reprise refaisant les conditions (analyse validée, checklist terminée après l'approbation, habilitations et aptitude de chaque exécutant au jour du site, consignation exigée = refus jusqu'à P3-07, heure d'activation dans la fenêtre prévue), prolongations bornées, rien ne se supprime.
-3. Machine à états : soumettre, approuver (une approbation par appel ; la dernière fait passer à `APPROVED`), rejeter (motif), activer, suspendre (motif), reprendre, prolonger (motif, nouvelle fin), terminer, clôturer (motif, aussi depuis `EXPIRED`). Un permis expiré ne redevient jamais actif : il faut un nouveau permis.
-4. Service, routes (liste, options, création, lecture, modification du brouillon, transitions, historique, fiche PDF), lectures par les services publics (`PermitTypesService`, `PeopleService`, `QualificationsService`, `TaskAnalysesService`, `InspectionsService`), tests e2e : CC-1, CC-2, périmètre, et pour chaque condition un refus avec son code puis une activation réussie.
-5. Web FR/EN : liste, création, fiche (brouillon modifiable, approbations, conditions d'activation, actions, historique, PDF) ; seed « DÉMO » ; docs.
+Aucun : P3-06 est livré. Le lot suivant est indiqué au § « Prochain lot ».
 
 ## Livré et vérifié
 
@@ -156,6 +150,15 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-08.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P3-06** : permis de travail (hypothèses provisoires de D-05 et D-15) :
+  - tables `permits` et `permit_approvals` (ajout seul), RLS ; numéro `PTW-0001` attribué par le serveur ; le brouillon suit la version publiée du type résolu pour le site, la soumission la fige ; rien ne se supprime, un permis clôturé ou refusé est figé (déclencheurs) ;
+  - machine à états : soumettre, approuver (une approbation par appel, étapes dans l'ordre, séparation des tâches ; la dernière fait passer à « approuvé »), refuser, activer, suspendre, reprendre, prolonger (bornes du type), terminer, clôturer ; motif exigé pour refuser, suspendre, prolonger et clôturer ; chaque transition auditée ;
+  - **expiration déduite** de l'horloge du serveur, jamais enregistrée : un permis expiré ne se fait plus que clôturer et ne redevient jamais actif ;
+  - **critère de sortie** : pour chaque condition d'activation (début atteint, exécutants habilités et aptes au jour du site, analyse validée, inspection terminée de la checklist après l'approbation), un test prouve que son absence refuse l'activation avec son code stable et que sa présence la permet ; la base refait chaque condition (`permit_assert_activable`) ; la consignation exigée reste refusée jusqu'à P3-07 ;
+  - lectures étrangères par les services publics (`QualificationsService.eligibilityOn`, `TaskAnalysesService.forPermit`, `InspectionsService.completedForPermit`, `PeopleService`) ; fiche PDF « Permis de travail » FR/EN auditée ;
+  - permissions `permit:read` et `permit:manage` (périmètre du site) ; `permit:approve` sert aux approbations et à la clôture ; 9 routes ;
+  - écrans FR/EN « Permis de travail » (liste, recherche, création) et fiche (brouillon en heure locale du site, manques, exigences du type, approbations par étape, conditions d'activation, actions avec motif, nouvelle fin ou inspection, historique, PDF) ;
+  - seed « DÉMO » : un brouillon et un permis de travail à chaud du lendemain en attente d'approbation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Permis de travail ».
 - **P3-05** : types de permis et conditions d'activation (hypothèse provisoire de D-15) :
   - tables `permit_types` (code immuable unique par portée, tenant ou site, intitulé FR/EN, archivage motivé) et `permit_type_versions` (brouillon → publiée → retirée ; publiée ou retirée immuable, rien ne se supprime, type archivé figé : déclencheurs testés en SQL) ; RLS ;
   - contenu d'une version validé par `permitTypeDefinitionSchema` : durée maximale, prolongations (nombre, durée), étapes d'approbation ordonnées (permission du catalogue, nombre d'approbateurs), séparation des tâches (stricte par défaut), habilitations exigées, analyse de tâche validée exigée, checklist avant activation, consignation exigée ;
@@ -255,4 +258,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P3-06** (permis de travail : demande, approbations une à une, activation conditionnée par la version de son type, suspension, prolongation, clôture, expiration calculée par le serveur, fiche PDF) : deuxième lot de la chaîne séquentielle du permis, dans le module `permits`. Décision D-05 à relire avant de commencer.
+**P3-07** (consignation LOTO : points d'isolement d'un permis posés, vérifiés par une autre personne, puis déposés ; condition d'activation « consignation vérifiée » et condition de clôture « tout déposé »), troisième lot de la chaîne séquentielle du permis, dans le module `permits`. Décision D-15 à relire avant de commencer.

@@ -31,6 +31,8 @@ import {
   TRAINING_SESSION_NUMBER_DEFAULTS,
   TASK_ANALYSIS_NUMBER_DEFAULTS,
   PPE_ISSUE_NUMBER_DEFAULTS,
+  PERMIT_NUMBER_DEFAULTS,
+  zonedLocalToUtc,
   type PermitTypeDefinition,
   permitTypeDefinitionSchema,
   permitTypeGaps,
@@ -100,6 +102,7 @@ export interface DemoSeedResult {
     ppeItems: number;
     ppeIssues: number;
     permitTypes: number;
+    permits: number;
   };
 }
 
@@ -1637,8 +1640,8 @@ async function insertDemo(
   }
 
   // The task analysis: a draft, submitted by its author, validated by someone else.
+  const analysisId = uuidv7();
   {
-    const analysisId = uuidv7();
     const number = await drawNumber('task_analysis', TASK_ANALYSIS_NUMBER_DEFAULTS);
     await client.query(
       `INSERT INTO task_analyses (id, tenant_id, number, site_id, title, team, content, created_by)
@@ -1731,6 +1734,7 @@ async function insertDemo(
   }
 
   // Permit types (P3-05), of the tenant, written as a draft and then published.
+  const permitTypeIds = new Map<string, { id: string; versionId: string }>();
   for (const [index, permitType] of PERMIT_TYPES.entries()) {
     const qualificationTypeId = typeIds.get(permitType.qualification);
     if (!qualificationTypeId) throw new Error(`Unknown demo type ${permitType.qualification}`);
@@ -1782,6 +1786,73 @@ async function insertDemo(
     );
     await audit('permit_type.created', 'permit_type', id);
     await audit('permit_type.version_published', 'permit_type', id, ['DRAFT', 'PUBLISHED']);
+    permitTypeIds.set(permitType.code, { id, versionId });
+  }
+
+  // Work permits (P3-06) on the site of the task analysis: a draft still incomplete, and a
+  // hot work permit for tomorrow, submitted by the site manager, awaiting its approvals.
+  {
+    const hotWork = permitTypeIds.get('HOT_WORK');
+    const site = SITES.find((candidate) => candidate.key === TASK_ANALYSIS.site);
+    const people = personIds.filter((_, index) => PEOPLE[index]?.site === TASK_ANALYSIS.site);
+    const [responsible, ...workers] = people;
+    if (!hotWork || !site || !responsible || workers.length === 0) {
+      throw new Error('The demonstration permits are incomplete');
+    }
+    const today = new Date(`${todayIn(site.timeZone, new Date())}T00:00:00Z`).getTime();
+    const tomorrow = new Date(today + 86_400_000).toISOString().slice(0, 10);
+    const at = (time: string) => zonedLocalToUtc(`${tomorrow}T${time}`, site.timeZone);
+    const startsAt = at('08:00');
+    const endsAt = at('16:00');
+    if (!startsAt || !endsAt) throw new Error('The demonstration permit period is invalid');
+
+    const draftId = uuidv7();
+    await client.query(
+      `INSERT INTO permits (id, tenant_id, number, site_id, type_id, location, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        draftId,
+        tenantId,
+        await drawNumber('permit', PERMIT_NUMBER_DEFAULTS),
+        siteIds[TASK_ANALYSIS.site],
+        hotWork.id,
+        `${DEMO_LABEL} Bac de stockage 3, passerelle nord`,
+        siteManager.id,
+      ],
+    );
+    await audit('permit.created', 'permit', draftId);
+
+    const submittedId = uuidv7();
+    await client.query(
+      `INSERT INTO permits
+         (id, tenant_id, number, site_id, type_id, location, description, starts_at, ends_at,
+          responsible_person_id, worker_ids, task_analysis_id, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+      [
+        submittedId,
+        tenantId,
+        await drawNumber('permit', PERMIT_NUMBER_DEFAULTS),
+        siteIds[TASK_ANALYSIS.site],
+        hotWork.id,
+        `${DEMO_LABEL} Ligne produit, vanne V-12`,
+        `${DEMO_LABEL} Découpe et soudure de la bride de la vanne remplacée.`,
+        startsAt,
+        endsAt,
+        responsible,
+        workers,
+        analysisId,
+        siteManager.id,
+      ],
+    );
+    await audit('permit.created', 'permit', submittedId);
+    await client.query(
+      `UPDATE permits
+          SET status = 'SUBMITTED', type_version_id = $2, submitted_at = now(),
+              submitted_by = $3, version = version + 1
+        WHERE id = $1`,
+      [submittedId, hotWork.versionId, siteManager.id],
+    );
+    await audit('permit.submitted', 'permit', submittedId, ['DRAFT', 'SUBMITTED']);
   }
 
   return {
@@ -1816,6 +1887,7 @@ async function insertDemo(
       ppeItems: PPE_ITEMS.length,
       ppeIssues: PPE_ISSUES.length,
       permitTypes: PERMIT_TYPES.length,
+      permits: 2,
     },
   };
 }
