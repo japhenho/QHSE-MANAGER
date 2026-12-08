@@ -27,3 +27,4 @@ export * from './dashboard';
 export * from './people';
 export * from './qualifications';
 export * from './trainings';
+export * from './task-analyses';
