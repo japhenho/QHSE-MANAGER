@@ -1,0 +1,445 @@
+import {
+  type PermitSummary,
+  type PermitTypeDefinition,
+  type PermitView,
+  PERMISSIONS,
+} from '@qhse/shared';
+import { screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { translations } from '../../i18n/locales';
+import { identityWith, jsonResponse, renderApp, scopedIdentity } from '../../test/render-app';
+
+const fr = translations.fr;
+const PERMIT = '0193a000-0000-7000-8000-000000000901';
+const TYPE = '0193a000-0000-7000-8000-000000000701';
+const VERSION = '0193a000-0000-7000-8000-000000000703';
+const SITE = '0193a000-0000-7000-8000-0000000000e1';
+const STEP_1 = '0193a000-0000-7000-8000-000000000711';
+const STEP_2 = '0193a000-0000-7000-8000-000000000712';
+const HOT_WORK = '0193a000-0000-7000-8000-000000000721';
+const CHECKLIST = '0193a000-0000-7000-8000-000000000731';
+const RESPONSIBLE = '0193a000-0000-7000-8000-000000000741';
+const WORKER = '0193a000-0000-7000-8000-000000000742';
+const ANALYSIS = '0193a000-0000-7000-8000-000000000751';
+const INSPECTION = '0193a000-0000-7000-8000-000000000761';
+
+const DJENO = {
+  id: SITE,
+  name: 'Terminal Djeno',
+  companyName: 'DÉMO Société',
+  timeZone: 'Africa/Brazzaville',
+};
+
+const DEFINITION: PermitTypeDefinition = {
+  maxDurationHours: 12,
+  extensions: { maxCount: 1, maxHours: 4 },
+  approvals: {
+    steps: [
+      { id: STEP_1, permission: 'permit:approve', count: 1 },
+      { id: STEP_2, permission: 'permit:manage', count: 1 },
+    ],
+    separationOfDuties: true,
+  },
+  qualificationTypeIds: [HOT_WORK],
+  taskAnalysisRequired: true,
+  checklistTemplateId: CHECKLIST,
+  lockoutRequired: false,
+};
+
+const TYPE_REF = {
+  id: TYPE,
+  code: 'HOT_WORK',
+  title: { fr: 'DÉMO Travail à chaud', en: 'DEMO Hot work' },
+  versionId: VERSION,
+  versionNumber: 1,
+};
+
+const PERSON = (id: string, number: string, name: string) => ({ id, number, name });
+
+function permit(overrides: Partial<PermitView> = {}): PermitView {
+  return {
+    id: PERMIT,
+    number: 'PTW-0007',
+    site: DJENO,
+    type: TYPE_REF,
+    location: '',
+    status: 'DRAFT',
+    startsAt: null,
+    endsAt: null,
+    updatedAt: '2026-12-08T08:00:00.000Z',
+    description: '',
+    startsAtLocal: null,
+    endsAtLocal: null,
+    responsible: null,
+    workers: [],
+    taskAnalysis: null,
+    inspection: null,
+    definition: DEFINITION,
+    requiredQualifications: [
+      { id: HOT_WORK, code: 'HOT_WORK', labels: { fr: 'DÉMO Travail à chaud', en: 'DEMO Hot' } },
+    ],
+    steps: [
+      { id: STEP_1, number: 1, permission: 'permit:approve', count: 1, given: 0 },
+      { id: STEP_2, number: 2, permission: 'permit:manage', count: 1, given: 0 },
+    ],
+    approvals: [],
+    blockers: [{ kind: 'location' }, { kind: 'no_worker' }],
+    activation: null,
+    extensionCount: 0,
+    createdAt: '2026-12-08T08:00:00.000Z',
+    createdBy: { id: '0193a000-0000-7000-8000-000000000771', email: 'demo.user@example.test' },
+    submittedAt: null,
+    approvedAt: null,
+    activatedAt: null,
+    completedAt: null,
+    closedAt: null,
+    version: 1,
+    availableActions: [],
+    canEdit: true,
+    ...overrides,
+  };
+}
+
+const APPROVED = permit({
+  status: 'APPROVED',
+  location: 'DÉMO Ligne 2',
+  description: 'DÉMO Soudure',
+  startsAt: '2026-12-08T07:00:00.000Z',
+  endsAt: '2026-12-08T15:00:00.000Z',
+  startsAtLocal: '2026-12-08T08:00',
+  endsAtLocal: '2026-12-08T16:00',
+  responsible: PERSON(RESPONSIBLE, 'PER-0001', 'DÉMO Chef'),
+  workers: [
+    {
+      ...PERSON(WORKER, 'PER-0002', 'DÉMO Soudeur'),
+      check: { personId: WORKER, fit: true, missingTypeIds: [HOT_WORK] },
+    },
+  ],
+  taskAnalysis: { id: ANALYSIS, number: 'JSA-0001', title: 'DÉMO Soudure', status: 'VALIDATED' },
+  steps: [
+    { id: STEP_1, number: 1, permission: 'permit:approve', count: 1, given: 1 },
+    { id: STEP_2, number: 2, permission: 'permit:manage', count: 1, given: 1 },
+  ],
+  approvals: [
+    {
+      id: '0193a000-0000-7000-8000-000000000781',
+      stepId: STEP_1,
+      stepNumber: 1,
+      approver: { id: '0193a000-0000-7000-8000-000000000772', email: 'demo.approver@example.test' },
+      approvedAt: '2026-12-08T07:30:00.000Z',
+    },
+  ],
+  blockers: [],
+  activation: {
+    conditions: [
+      { condition: 'not_started', met: true },
+      { condition: 'workers_eligible', met: false },
+      { condition: 'task_analysis_validated', met: true },
+      { condition: 'checklist_completed', met: true },
+    ],
+    inspections: [{ id: INSPECTION, number: 'INS-0003', completedAt: '2026-12-08T07:45:00.000Z' }],
+  },
+  submittedAt: '2026-12-08T07:10:00.000Z',
+  approvedAt: '2026-12-08T07:40:00.000Z',
+  version: 4,
+  availableActions: ['activate'],
+  canEdit: false,
+});
+
+const SUMMARY: PermitSummary = {
+  id: PERMIT,
+  number: 'PTW-0007',
+  site: DJENO,
+  type: TYPE_REF,
+  location: 'DÉMO Ligne 2',
+  status: 'ACTIVE',
+  startsAt: '2026-12-08T07:00:00.000Z',
+  endsAt: '2026-12-08T15:00:00.000Z',
+  updatedAt: '2026-12-08T08:00:00.000Z',
+};
+
+const OPTIONS = {
+  types: [{ id: TYPE, code: 'HOT_WORK', title: TYPE_REF.title, versionNumber: 1 }],
+  people: [
+    PERSON(RESPONSIBLE, 'PER-0001', 'DÉMO Chef'),
+    PERSON(WORKER, 'PER-0002', 'DÉMO Soudeur'),
+  ],
+  taskAnalyses: [{ id: ANALYSIS, number: 'JSA-0001', title: 'DÉMO Soudure', status: 'SUBMITTED' }],
+};
+
+const apiError = (status: number, code: string, reason?: string) =>
+  jsonResponse(
+    { code, message: 'developer message', ...(reason ? { details: { reason } } : {}) },
+    status,
+  );
+
+interface Call {
+  call: string;
+  query: string;
+  body?: unknown;
+  idempotencyKey?: string | null;
+}
+
+type Handler = (call: Call) => Response;
+
+function stubApi(overrides: Record<string, Handler> = {}) {
+  const calls: Call[] = [];
+  const handlers: Record<string, Handler> = {
+    'GET /permits': () => jsonResponse({ items: [SUMMARY], page: 1, pageSize: 25, total: 1 }),
+    'GET /permits/sites': () => jsonResponse([DJENO]),
+    'GET /permits/options': () => jsonResponse(OPTIONS),
+    [`GET /permits/${PERMIT}`]: () => jsonResponse(permit()),
+    [`GET /permits/${PERMIT}/history`]: () =>
+      jsonResponse([
+        {
+          id: '0193a000-0000-7000-8000-000000000801',
+          occurredAt: '2026-12-08T07:30:00.000Z',
+          action: 'permit.approval_recorded',
+          actorEmail: 'demo.approver@example.test',
+          fromStatus: 'SUBMITTED',
+          toStatus: 'SUBMITTED',
+          reason: null,
+          stepNumber: 1,
+        },
+      ]),
+    ...overrides,
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const url = new URL(String(input));
+      const entry: Call = {
+        call: `${init.method ?? 'GET'} ${url.pathname.replace('/api/v1', '')}`,
+        query: url.search,
+        body: init.body ? JSON.parse(String(init.body)) : undefined,
+        idempotencyKey: new Headers(init.headers).get('Idempotency-Key'),
+      };
+      calls.push(entry);
+      const handler = handlers[entry.call];
+      if (!handler) throw new Error(`Unexpected API call: ${entry.call}`);
+      return handler(entry);
+    }),
+  );
+  return calls;
+}
+
+const MANAGER = identityWith([PERMISSIONS.PERMIT_READ, PERMISSIONS.PERMIT_MANAGE]);
+const READER = scopedIdentity([PERMISSIONS.PERMIT_READ]);
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('permit list', () => {
+  it('shows each permit with its type, place and status, and searches', async () => {
+    const calls = stubApi();
+    const { user } = renderApp('/permits', { status: 'authenticated', identity: MANAGER });
+
+    const row = (await screen.findByRole('link', { name: 'PTW-0007' })).closest(
+      'tr',
+    ) as HTMLElement;
+    expect(row).toHaveTextContent('DÉMO Travail à chaud');
+    expect(row).toHaveTextContent('DÉMO Ligne 2');
+    expect(row).toHaveTextContent(fr.permits.statuses.ACTIVE);
+    expect(row).toHaveTextContent('08/12/2026 08:00 UTC+1 → 08/12/2026 16:00 UTC+1');
+    expect(screen.getByRole('link', { name: fr.nav.permits })).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(fr.permits.list.search), 'ligne');
+    await user.click(screen.getByRole('button', { name: fr.permits.list.searchSubmit }));
+    await waitFor(() =>
+      expect(calls.some((call) => call.query.includes('search=ligne'))).toBe(true),
+    );
+  });
+
+  it('creates a draft on a site under a type of that site, then opens it', async () => {
+    const calls = stubApi({ 'POST /permits': () => jsonResponse(permit(), 201) });
+    const { user, router } = renderApp('/permits', { status: 'authenticated', identity: MANAGER });
+
+    await user.click(await screen.findByRole('button', { name: fr.permits.create.open }));
+    const dialog = await screen.findByRole('dialog');
+    const confirm = within(dialog).getByRole('button', { name: fr.permits.create.confirm });
+    await user.click(confirm);
+    expect(within(dialog).getAllByText(fr.permits.fields.required)).toHaveLength(2);
+    expect(calls.some((call) => call.call === 'POST /permits')).toBe(false);
+
+    await user.selectOptions(within(dialog).getByLabelText(fr.permits.fields.site), SITE);
+    await waitFor(() =>
+      expect(calls.find((call) => call.call === 'GET /permits/options')?.query).toBe(
+        `?siteId=${SITE}`,
+      ),
+    );
+    await user.selectOptions(
+      await within(dialog).findByLabelText(fr.permits.fields.type),
+      await within(dialog).findByRole('option', { name: 'HOT_WORK — DÉMO Travail à chaud' }),
+    );
+    await user.click(confirm);
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/permits/${PERMIT}`));
+    const post = calls.find((call) => call.call === 'POST /permits');
+    expect(post?.idempotencyKey).toBeTruthy();
+    expect(post?.body).toMatchObject({ siteId: SITE, permitTypeId: TYPE });
+  });
+
+  it('offers no creation to a reader', async () => {
+    const calls = stubApi();
+    renderApp('/permits', { status: 'authenticated', identity: READER });
+
+    await screen.findByRole('link', { name: 'PTW-0007' });
+    expect(screen.queryByRole('button', { name: fr.permits.create.open })).toBeNull();
+    expect(calls.some((call) => call.call === 'GET /permits/sites')).toBe(false);
+  });
+});
+
+describe('permit page', () => {
+  it('writes a draft in site time, lists what it lacks, then submits it once saved', async () => {
+    const saved = permit({
+      location: 'DÉMO Ligne 2',
+      startsAtLocal: '2026-12-09T08:00',
+      endsAtLocal: '2026-12-09T16:00',
+      workers: [{ ...PERSON(WORKER, 'PER-0002', 'DÉMO Soudeur'), check: null }],
+      blockers: [],
+      version: 2,
+      availableActions: ['submit'],
+    });
+    const calls = stubApi({
+      [`PATCH /permits/${PERMIT}`]: () => jsonResponse(saved),
+      [`POST /permits/${PERMIT}/transitions`]: () =>
+        jsonResponse({ ...saved, status: 'SUBMITTED', canEdit: false, availableActions: [] }),
+    });
+    const { user } = renderApp(`/permits/${PERMIT}`, {
+      status: 'authenticated',
+      identity: MANAGER,
+    });
+
+    expect(await screen.findByText(fr.permits.blockers.location)).toBeInTheDocument();
+    expect(screen.getByText(fr.permits.blockers.no_worker)).toBeInTheDocument();
+    expect(screen.getByText(fr.permits.requirements.taskAnalysis)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: fr.permits.actions.submit.label })).toBeNull();
+
+    await user.type(screen.getByLabelText(fr.permits.fields.location), 'DÉMO Ligne 2');
+    const start = screen.getByLabelText(fr.permits.fields.startsAt);
+    await user.clear(start);
+    await user.type(start, '2026-12-09T08:00');
+    const end = screen.getByLabelText(fr.permits.fields.endsAt);
+    await user.clear(end);
+    await user.type(end, '2026-12-09T16:00');
+    await user.click(await screen.findByRole('checkbox', { name: 'DÉMO Soudeur (PER-0002)' }));
+    await user.click(screen.getByRole('button', { name: fr.permits.editor.save }));
+
+    await waitFor(() =>
+      expect(calls.find((call) => call.call === `PATCH /permits/${PERMIT}`)?.body).toMatchObject({
+        version: 1,
+        location: 'DÉMO Ligne 2',
+        startsAtLocal: '2026-12-09T08:00',
+        endsAtLocal: '2026-12-09T16:00',
+        workerIds: [WORKER],
+        responsiblePersonId: null,
+        taskAnalysisId: null,
+      }),
+    );
+    await user.click(await screen.findByRole('button', { name: fr.permits.actions.submit.label }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      within(dialog).getByRole('button', { name: fr.permits.actions.submit.confirm }),
+    );
+    expect(await screen.findByText(fr.permits.statuses.SUBMITTED)).toBeInTheDocument();
+    expect(calls.find((call) => call.call.endsWith('/transitions'))?.body).toEqual({
+      action: 'submit',
+      version: 2,
+    });
+  });
+
+  it('shows approvals and activation conditions; activation names the inspection and explains a refusal', async () => {
+    const calls = stubApi({
+      [`GET /permits/${PERMIT}`]: () => jsonResponse(APPROVED),
+      [`POST /permits/${PERMIT}/transitions`]: () =>
+        apiError(409, 'CONFLICT', 'workers_not_eligible'),
+    });
+    const { user } = renderApp(`/permits/${PERMIT}`, {
+      status: 'authenticated',
+      identity: MANAGER,
+    });
+
+    expect(await screen.findByText(fr.permits.conditions.workers_eligible)).toBeInTheDocument();
+    expect(screen.getAllByText(fr.permits.conditions.unmet)).toHaveLength(1);
+    expect(screen.getByText(/Étape 1 —/)).toBeInTheDocument();
+    expect(screen.getByText(/demo.approver@example.test, le/)).toBeInTheDocument();
+    expect(screen.getByText(fr.permits.workers.notEligible)).toBeInTheDocument();
+    expect(screen.getByText('Habilitation manquante : DÉMO Travail à chaud')).toBeInTheDocument();
+    expect(await screen.findByText('Approbation de l’étape 1')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: fr.permits.actions.activate.label }));
+    const dialog = await screen.findByRole('dialog');
+    const confirm = within(dialog).getByRole('button', {
+      name: fr.permits.actions.activate.confirm,
+    });
+    await user.click(confirm);
+    expect(within(dialog).getByText(fr.permits.fields.required)).toBeInTheDocument();
+    await user.selectOptions(
+      within(dialog).getByLabelText(fr.permits.actions.inspection),
+      INSPECTION,
+    );
+    await user.click(confirm);
+
+    expect(
+      await within(dialog).findByText(fr.permits.errors.workers_not_eligible),
+    ).toBeInTheDocument();
+    expect(calls.find((call) => call.call.endsWith('/transitions'))?.body).toEqual({
+      action: 'activate',
+      version: 4,
+      inspectionId: INSPECTION,
+    });
+  });
+
+  it('extends an active permit with a new end and a reason', async () => {
+    const active = permit({
+      ...APPROVED,
+      status: 'ACTIVE',
+      activation: null,
+      workers: APPROVED.workers.map((worker) => ({ ...worker, check: null })),
+      availableActions: ['suspend', 'extend', 'complete'],
+    });
+    const calls = stubApi({
+      [`GET /permits/${PERMIT}`]: () => jsonResponse(active),
+      [`POST /permits/${PERMIT}/transitions`]: () =>
+        jsonResponse({ ...active, extensionCount: 1, availableActions: ['suspend', 'complete'] }),
+    });
+    const { user } = renderApp(`/permits/${PERMIT}`, {
+      status: 'authenticated',
+      identity: MANAGER,
+    });
+
+    await user.click(await screen.findByRole('button', { name: fr.permits.actions.extend.label }));
+    const dialog = await screen.findByRole('dialog');
+    const confirm = within(dialog).getByRole('button', { name: fr.permits.actions.extend.confirm });
+    await user.click(confirm);
+    expect(within(dialog).getByText(fr.permits.actions.reasonMissing)).toBeInTheDocument();
+    const end = within(dialog).getByLabelText(fr.permits.actions.newEnd);
+    expect(end).toHaveValue('2026-12-08T16:00');
+    await user.clear(end);
+    await user.type(end, '2026-12-08T19:00');
+    await user.type(within(dialog).getByLabelText(fr.permits.actions.reason), 'DÉMO retard');
+    await user.click(confirm);
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(calls.find((call) => call.call.endsWith('/transitions'))?.body).toEqual({
+      action: 'extend',
+      version: 4,
+      endsAtLocal: '2026-12-08T19:00',
+      reason: 'DÉMO retard',
+    });
+    expect(screen.queryByRole('button', { name: fr.permits.actions.extend.label })).toBeNull();
+  });
+
+  it('shows a reader the permit without any action', async () => {
+    stubApi({
+      [`GET /permits/${PERMIT}`]: () => jsonResponse({ ...APPROVED, availableActions: [] }),
+    });
+    renderApp(`/permits/${PERMIT}`, { status: 'authenticated', identity: READER });
+
+    expect(await screen.findByText('DÉMO Soudure', { selector: 'dd' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: fr.permits.actions.title })).toBeNull();
+    expect(screen.getByRole('button', { name: fr.pdf.label })).toBeInTheDocument();
+  });
+});

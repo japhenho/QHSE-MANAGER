@@ -98,6 +98,8 @@ export const ROUTES = {
   permitTypes: '/permit-types',
   permitType: '/permit-types/:id',
   permitTypeVersion: '/permit-types/:id/versions/:versionId',
+  permits: '/permits',
+  permit: '/permits/:id',
   kpi: '/kpi',
   kpiDefinitions: '/kpi/definitions',
   kpiDefinitionNew: '/kpi/definitions/new',
@@ -174,6 +176,11 @@ export function permitTypePath(id: string): string {
 /** Path of a version of a permit type. */
 export function permitTypeVersionPath(typeId: string, versionId: string): string {
   return ROUTES.permitTypeVersion.replace(':id', typeId).replace(':versionId', versionId);
+}
+
+/** Path of a work permit's page. */
+export function permitPath(id: string): string {
+  return ROUTES.permit.replace(':id', id);
 }
 
 /** Path of a risk's page. */
@@ -424,6 +431,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.ppeItems',
     icon: HardHatIcon,
     permission: PERMISSIONS.PPE_ITEM_MANAGE,
+  },
+  {
+    id: 'permits',
+    path: ROUTES.permits,
+    labelKey: 'nav.permits',
+    icon: PermitIcon,
+    permission: PERMISSIONS.PERMIT_READ,
+    anyScope: true,
   },
   {
     id: 'permit-types',
