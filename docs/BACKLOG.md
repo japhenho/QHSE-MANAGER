@@ -630,7 +630,7 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 | P3-02 | Habilitations et aptitudes : référentiel, attributions, échéances     | P3-01            | D-14, D-15 | SEQ | Livré   |
 | P3-03 | Formations : sessions, présences, attestations                        | P3-02            | —          | A   | Livré   |
 | P3-04 | Analyses de tâche JSA/JHA                                             | Phase 2 validée  | D-15       | B   | Livré   |
-| P3-05 | Types de permis et conditions d'activation (configuration versionnée) | P3-02, P3-04     | D-15       | SEQ | À faire |
+| P3-05 | Types de permis et conditions d'activation (configuration versionnée) | P3-02, P3-04     | D-15       | SEQ | Livré   |
 | P3-06 | Permis de travail : workflow, approbations, activation, expiration    | P3-05            | D-05, D-15 | SEQ | À faire |
 | P3-07 | Consignation LOTO liée au permis                                      | P3-06            | D-15       | C   | À faire |
 | P3-08 | Coactivité / SIMOPS : zones et chevauchements de permis               | P3-07            | D-15       | C   | À faire |
@@ -701,10 +701,10 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 - **Dépendances.** P3-02, P3-04. Décision : D-15.
 - **Contenu.** Type de permis versionné (comme les checklists) : durée maximale, prolongations admises, approbations exigées (permission et nombre, séparation des tâches), habilitations exigées des exécutants, analyse validée exigée ou non, checklist de vérification avant activation (modèle P2-10), consignation exigée ou non (utilisée en P3-07). Résolution site → tenant ; publication immuable.
 - **Critères d'acceptation.**
-  - [ ] Une version publiée est immuable ; un permis référence la version de son type.
-  - [ ] Une configuration incohérente est refusée (manques calculés par une fonction partagée).
-  - [ ] Seed « DÉMO » : quatre types « (à valider) ».
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Une version publiée est immuable ; un permis référence la version de son type (la version applicable est fournie par `resolvedForSite` ; la colonne du permis arrive avec la table `permits` en P3-06).
+  - [x] Une configuration incohérente est refusée (manques calculés par une fonction partagée).
+  - [x] Seed « DÉMO » : quatre types « (à valider) ».
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
 
 ### P3-06 — Permis de travail
 

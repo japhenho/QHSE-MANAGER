@@ -8,13 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-08.
 
 ## Lot en cours
 
-**P3-05 — Types de permis et conditions d'activation.** Plan :
-
-1. Contrat partagé (`packages/shared/src/permits.ts`) : type de permis du tenant ou d'un site, identifié par un code immuable ; versions brouillon → publiée → retirée (comme les checklists) ; contenu d'une version validé par `permitTypeDefinitionSchema` : durée maximale (heures), prolongations admises (nombre, durée maximale de chacune), étapes d'approbation (permission du catalogue et nombre d'approbateurs), séparation des tâches, types d'habilitation exigés des exécutants, analyse de tâche validée exigée, modèle de checklist de vérification avant activation, consignation exigée. Manques avec `permitTypeGaps` (contenu et références introuvables) ; résolution site → tenant par code avec `resolvePermitTypes` (le type du site l'emporte, état compris).
-2. Permissions `permit-type:read`, `permit-type:manage` et `permit:approve` (permission d'approbation proposée par défaut dans une étape ; elle n'ouvre rien avant P3-06), groupe « Permis de travail », ajoutées au responsable QHSE.
-3. Migration `permit_types` / `permit_type_versions` : RLS, code unique par niveau, version publiée ou retirée immuable, rien ne se supprime, type archivé figé (déclencheurs).
-4. Module API `src/permits` : liste, lieux, création, renommage, archivage, versions (brouillon, contenu, publication, retrait), historique, types applicables à un site (`GET /permit-types/resolved`). Habilitations lues par `QualificationTypesService.describe`, checklists par `ChecklistsService` (jamais leurs tables). Tests CC-1, CC-2, périmètre, immuabilité, configuration incohérente refusée, résolution.
-5. Écrans web FR/EN (liste, type, éditeur de version) et tests ; seed « DÉMO » de quatre types « (à valider) » (D-15) ; documentation.
+Aucun : P3-05 est livré. Le prochain lot (ci-dessous) écrira son plan ici en commençant.
 
 ## Livré et vérifié
 
@@ -156,6 +150,14 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-08.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P3-05** : types de permis et conditions d'activation (hypothèse provisoire de D-15) :
+  - tables `permit_types` (code immuable unique par portée, tenant ou site, intitulé FR/EN, archivage motivé) et `permit_type_versions` (brouillon → publiée → retirée ; publiée ou retirée immuable, rien ne se supprime, type archivé figé : déclencheurs testés en SQL) ; RLS ;
+  - contenu d'une version validé par `permitTypeDefinitionSchema` : durée maximale, prolongations (nombre, durée), étapes d'approbation ordonnées (permission du catalogue, nombre d'approbateurs), séparation des tâches (stricte par défaut), habilitations exigées, analyse de tâche validée exigée, checklist avant activation, consignation exigée ;
+  - configuration incohérente refusée : `permitTypeGaps` (partagée, aussi affichée à l'écran) avec les références vérifiées par les services des habilitations et des checklists ; la base refuse une publication sans durée ni étape ;
+  - résolution site → tenant par code (`resolvePermitTypes`, `GET /permit-types/resolved`, `PermitTypesService.resolvedForSite` pour P3-06) : le type du site l'emporte, état compris ;
+  - permissions `permit-type:read`, `permit-type:manage` (tout le tenant pour un type du tenant, site sinon) et `permit:approve` (sans route avant P3-06), au Responsable QHSE ; 13 routes, 230 à la revue d'isolation ;
+  - écrans FR/EN « Types de permis » (liste, création), fiche (versions, intitulé, archivage, historique) et version (manques, éditeur des durées, étapes, conditions ; lecture seule une fois publiée) ;
+  - seed « DÉMO » : quatre types du tenant « (à valider) » publiés (travail à chaud, espace confiné, hauteur, électrique). Règles : `docs/ROLES-PERMISSIONS.md`, § « Types de permis ».
 - **P3-11** : EPI :
   - catalogue `ppe_items` du tenant : code immuable, libellés FR/EN, durée de vie de 1 à 120 mois ou aucune ; géré avec `ppe-item:manage` sur tout le tenant, archivé jamais supprimé (déclencheur) ; lu par tout détenteur d'un droit EPI (liste vide pour les autres) ;
   - dotations `ppe_issues` : numéro `EPI-00001` tiré par le serveur, intervenant, article, taille, date de remise jamais future au calendrier du site, échéance calculée à la remise (`ppeDueOn`) ; le site est celui de l'intervenant à la remise (vérifié par le déclencheur) et porte le périmètre ;
@@ -216,16 +218,16 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-08.
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
 
-Preuves du 2026-12-08, lot P3-11 (commandes lancées à la racine) :
+Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
-| Commande                                                         | Résultat                                                                             |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                   |
-| `pnpm test`                                                      | OK — shared 260 (dont EPI 5), API 478 (dont machine à états 2), web 440 (dont EPI 7) |
-| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 660 (dont EPI 7, seed « DÉMO » 24)                                              |
-| Migrations                                                       | 29, dont `20261208140000_ppe` appliquée sur les bases de développement et de test    |
-| Revue d'isolation                                                | 217 routes, dont 11 nouvelles                                                        |
-| Parcours réel dans un navigateur                                 | Non fait pour ce lot                                                                 |
+| Commande                                                         | Résultat                                                                                   |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                         |
+| `pnpm test`                                                      | OK — shared 268 (dont types de permis 8), API 492, web 450 (dont types de permis 10)       |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 679 (dont types de permis 18, seed « DÉMO » 25)                                       |
+| Migrations                                                       | 30, dont `20261208180000_permit_types` appliquée sur les bases de développement et de test |
+| Revue d'isolation                                                | 230 routes, dont 13 nouvelles                                                              |
+| Parcours réel dans un navigateur                                 | Non fait pour ce lot                                                                       |
 
 ## Non vérifié
 
@@ -247,4 +249,4 @@ Preuves du 2026-12-08, lot P3-11 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P3-05** (types de permis et conditions d'activation, configuration versionnée ; P3-02 et P3-04 livrés) : premier lot de la chaîne séquentielle du permis (P3-05 → P3-08, module `permits`).
+**P3-06** (permis de travail : demande, approbations une à une, activation conditionnée par la version de son type, suspension, prolongation, clôture, expiration calculée par le serveur, fiche PDF) : deuxième lot de la chaîne séquentielle du permis, dans le module `permits`. Décision D-05 à relire avant de commencer.
