@@ -69,6 +69,9 @@ export const PERMISSIONS = {
   PPE_READ: 'ppe:read',
   PPE_MANAGE: 'ppe:manage',
   PPE_ITEM_MANAGE: 'ppe-item:manage',
+  PERMIT_TYPE_READ: 'permit-type:read',
+  PERMIT_TYPE_MANAGE: 'permit-type:manage',
+  PERMIT_APPROVE: 'permit:approve',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -207,6 +210,14 @@ export const PERMISSION_GROUPS: readonly {
     resource: 'ppe',
     permissions: [PERMISSIONS.PPE_READ, PERMISSIONS.PPE_MANAGE, PERMISSIONS.PPE_ITEM_MANAGE],
   },
+  {
+    resource: 'permits',
+    permissions: [
+      PERMISSIONS.PERMIT_TYPE_READ,
+      PERMISSIONS.PERMIT_TYPE_MANAGE,
+      PERMISSIONS.PERMIT_APPROVE,
+    ],
+  },
 ];
 
 /** Stable keys of the roles installed with every tenant. */
@@ -237,7 +248,7 @@ export const REFERENCE_ROLES: readonly {
     key: 'qhse-manager',
     name: 'Responsable QHSE',
     description:
-      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists ; planifie, réalise et clôture les inspections ; exporte les listes d’incidents, d’actions, de risques et d’inspections ; saisit, importe et valide les heures travaillées ; configure les indicateurs et consulte leurs résultats ; tient le registre des intervenants ; configure les types d’habilitation, attribue et retire les habilitations (sans accès au statut d’aptitude) ; tient le catalogue des formations, planifie et valide les sessions ; rédige et valide les analyses de tâche ; tient le catalogue des EPI, enregistre les dotations, les retours et les pertes.',
+      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists ; planifie, réalise et clôture les inspections ; exporte les listes d’incidents, d’actions, de risques et d’inspections ; saisit, importe et valide les heures travaillées ; configure les indicateurs et consulte leurs résultats ; tient le registre des intervenants ; configure les types d’habilitation, attribue et retire les habilitations (sans accès au statut d’aptitude) ; tient le catalogue des formations, planifie et valide les sessions ; rédige et valide les analyses de tâche ; tient le catalogue des EPI, enregistre les dotations, les retours et les pertes ; configure les types de permis de travail et approuve les permis.',
     isSystem: false,
     permissions: [
       PERMISSIONS.ROLE_READ,
@@ -291,6 +302,9 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.PPE_READ,
       PERMISSIONS.PPE_MANAGE,
       PERMISSIONS.PPE_ITEM_MANAGE,
+      PERMISSIONS.PERMIT_TYPE_READ,
+      PERMISSIONS.PERMIT_TYPE_MANAGE,
+      PERMISSIONS.PERMIT_APPROVE,
     ],
   },
   {

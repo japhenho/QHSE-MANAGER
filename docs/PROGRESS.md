@@ -8,7 +8,13 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-08.
 
 ## Lot en cours
 
-Aucun : P3-11 est livré. Le prochain lot (ci-dessous) écrira son plan ici en commençant.
+**P3-05 — Types de permis et conditions d'activation.** Plan :
+
+1. Contrat partagé (`packages/shared/src/permits.ts`) : type de permis du tenant ou d'un site, identifié par un code immuable ; versions brouillon → publiée → retirée (comme les checklists) ; contenu d'une version validé par `permitTypeDefinitionSchema` : durée maximale (heures), prolongations admises (nombre, durée maximale de chacune), étapes d'approbation (permission du catalogue et nombre d'approbateurs), séparation des tâches, types d'habilitation exigés des exécutants, analyse de tâche validée exigée, modèle de checklist de vérification avant activation, consignation exigée. Manques avec `permitTypeGaps` (contenu et références introuvables) ; résolution site → tenant par code avec `resolvePermitTypes` (le type du site l'emporte, état compris).
+2. Permissions `permit-type:read`, `permit-type:manage` et `permit:approve` (permission d'approbation proposée par défaut dans une étape ; elle n'ouvre rien avant P3-06), groupe « Permis de travail », ajoutées au responsable QHSE.
+3. Migration `permit_types` / `permit_type_versions` : RLS, code unique par niveau, version publiée ou retirée immuable, rien ne se supprime, type archivé figé (déclencheurs).
+4. Module API `src/permits` : liste, lieux, création, renommage, archivage, versions (brouillon, contenu, publication, retrait), historique, types applicables à un site (`GET /permit-types/resolved`). Habilitations lues par `QualificationTypesService.describe`, checklists par `ChecklistsService` (jamais leurs tables). Tests CC-1, CC-2, périmètre, immuabilité, configuration incohérente refusée, résolution.
+5. Écrans web FR/EN (liste, type, éditeur de version) et tests ; seed « DÉMO » de quatre types « (à valider) » (D-15) ; documentation.
 
 ## Livré et vérifié
 
