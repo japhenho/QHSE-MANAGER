@@ -242,3 +242,11 @@ export const CalendarIcon = createIcon(
     <path d="M3 10h18M8 3v4M16 3v4" />
   </>,
 );
+
+/** A task broken into steps: task analyses (JSA). */
+export const StepsIcon = createIcon(
+  <>
+    <path d="M4 6h4M4 12h4M4 18h4" />
+    <path d="M11 6h9M11 12h9M11 18h9" />
+  </>,
+);

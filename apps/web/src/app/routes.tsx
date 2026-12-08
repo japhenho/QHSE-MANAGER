@@ -286,6 +286,19 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.TASK_ANALYSIS_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.taskAnalyses,
+                    ...lazyPage(() => import('../features/task-analyses/TaskAnalysesPage')),
+                  },
+                  {
+                    path: ROUTES.taskAnalysis,
+                    ...lazyPage(() => import('../features/task-analyses/TaskAnalysisPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.PEOPLE_MANAGE} anyScope />,
                 children: [
                   {

@@ -23,6 +23,7 @@ import {
   UsersIcon,
   IdCardIcon,
   ShieldCheckIcon,
+  StepsIcon,
 } from '../components/ui';
 import type { Translation } from '../i18n/locales';
 
@@ -87,6 +88,8 @@ export const ROUTES = {
   trainingCourses: '/training-courses',
   trainingSessions: '/training-sessions',
   trainingSession: '/training-sessions/:id',
+  taskAnalyses: '/task-analyses',
+  taskAnalysis: '/task-analyses/:id',
   kpi: '/kpi',
   kpiDefinitions: '/kpi/definitions',
   kpiDefinitionNew: '/kpi/definitions/new',
@@ -143,6 +146,11 @@ export function personPath(id: string): string {
 /** Path of a training session's page. */
 export function trainingSessionPath(id: string): string {
   return ROUTES.trainingSession.replace(':id', id);
+}
+
+/** Path of a task analysis' page. */
+export function taskAnalysisPath(id: string): string {
+  return ROUTES.taskAnalysis.replace(':id', id);
 }
 
 /** Path of a risk's page. */
@@ -370,6 +378,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.trainingCourses',
     icon: GraduationCapIcon,
     permission: PERMISSIONS.TRAINING_COURSE_MANAGE,
+  },
+  {
+    id: 'task-analyses',
+    path: ROUTES.taskAnalyses,
+    labelKey: 'nav.taskAnalyses',
+    icon: StepsIcon,
+    permission: PERMISSIONS.TASK_ANALYSIS_READ,
+    anyScope: true,
   },
   {
     id: 'worked-hours',
