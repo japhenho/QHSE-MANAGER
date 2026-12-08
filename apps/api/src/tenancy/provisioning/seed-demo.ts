@@ -30,6 +30,8 @@ import {
   PERSON_NUMBER_DEFAULTS,
   TRAINING_SESSION_NUMBER_DEFAULTS,
   TASK_ANALYSIS_NUMBER_DEFAULTS,
+  PPE_ISSUE_NUMBER_DEFAULTS,
+  ppeDueOn,
   type TaskAnalysisContent,
   taskAnalysisBlockers,
 } from '@qhse/shared';
@@ -92,6 +94,8 @@ export interface DemoSeedResult {
     trainingCourses: number;
     trainingSessions: number;
     taskAnalyses: number;
+    ppeItems: number;
+    ppeIssues: number;
   };
 }
 
@@ -279,8 +283,34 @@ const SITE_MANAGER_ROLE: { name: string; permissions: readonly PermissionKey[] }
     PERMISSIONS.TRAINING_MANAGE,
     PERMISSIONS.TASK_ANALYSIS_READ,
     PERMISSIONS.TASK_ANALYSIS_MANAGE,
+    PERMISSIONS.PPE_READ,
+    PERMISSIONS.PPE_MANAGE,
   ],
 };
+
+/**
+ * PPE catalogue and issues (P3-11), fictitious; lifespans are examples. Issues are dated
+ * from the seed day on the person's site: one renewal due today, one up to date, one
+ * without renewal, one returned.
+ */
+const PPE_ITEMS: readonly { code: string; fr: string; en: string; months: number | null }[] = [
+  { code: 'HELMET', fr: 'Casque de sécurité', en: 'Safety helmet', months: 36 },
+  { code: 'SAFETY_SHOES', fr: 'Chaussures de sécurité', en: 'Safety shoes', months: 12 },
+  { code: 'COVERALL', fr: 'Combinaison ignifugée', en: 'Flame-resistant coverall', months: 12 },
+  { code: 'GLOVES', fr: 'Gants de manutention', en: 'Handling gloves', months: null },
+];
+const PPE_ISSUES: readonly {
+  person: number;
+  item: string;
+  size: string | null;
+  issuedMonthsAgo: number;
+  returnedMonthsAgo?: number;
+}[] = [
+  { person: 1, item: 'SAFETY_SHOES', size: '42', issuedMonthsAgo: 12 },
+  { person: 0, item: 'HELMET', size: 'M', issuedMonthsAgo: 2 },
+  { person: 2, item: 'GLOVES', size: '8', issuedMonthsAgo: 1 },
+  { person: 1, item: 'COVERALL', size: 'L', issuedMonthsAgo: 13, returnedMonthsAgo: 1 },
+];
 
 /**
  * Qualification types (P3-02, D-15 provisional): fictitious reference values, to be
@@ -1575,6 +1605,64 @@ async function insertDemo(
     await audit('task_analysis.validated', 'task_analysis', analysisId, ['SUBMITTED', 'VALIDATED']);
   }
 
+  // PPE catalogue and issues (P3-11), traced like the API does.
+  const ppeItemIds = new Map<string, string>();
+  for (const ppeItem of PPE_ITEMS) {
+    const id = uuidv7();
+    ppeItemIds.set(ppeItem.code, id);
+    await client.query(
+      `INSERT INTO ppe_items (id, tenant_id, code, labels, lifespan_months, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        id,
+        tenantId,
+        ppeItem.code,
+        JSON.stringify({ fr: `${DEMO_LABEL} ${ppeItem.fr}`, en: `DEMO ${ppeItem.en}` }),
+        ppeItem.months,
+        qhseManager.id,
+      ],
+    );
+    await audit('ppe_item.created', 'ppe_item', id);
+  }
+  for (const grant of PPE_ISSUES) {
+    const { id: personId, today } = personDay(grant.person);
+    const ppeItem = PPE_ITEMS.find((candidate) => candidate.code === grant.item);
+    const itemId = ppeItemIds.get(grant.item);
+    const person = PEOPLE[grant.person];
+    if (!ppeItem || !itemId || !person) throw new Error(`Unknown demo PPE ${grant.item}`);
+    const issuedOn = addMonths(today, -grant.issuedMonthsAgo);
+    const id = uuidv7();
+    const number = await drawNumber('ppe_issue', PPE_ISSUE_NUMBER_DEFAULTS);
+    await client.query(
+      `INSERT INTO ppe_issues
+         (id, tenant_id, number, person_id, item_id, site_id, size, issued_on, due_on, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [
+        id,
+        tenantId,
+        number,
+        personId,
+        itemId,
+        siteIds[person.site],
+        grant.size,
+        issuedOn,
+        ppeDueOn(issuedOn, ppeItem.months),
+        siteManager.id,
+      ],
+    );
+    await audit('ppe_issue.created', 'ppe_issue', id);
+    if (grant.returnedMonthsAgo !== undefined) {
+      await client.query(
+        `UPDATE ppe_issues
+            SET status = 'RETURNED', returned_on = $2, closed_at = now(), closed_by = $3,
+                version = version + 1
+          WHERE id = $1`,
+        [id, addMonths(today, -grant.returnedMonthsAgo), siteManager.id],
+      );
+      await audit('ppe_issue.returned', 'ppe_issue', id, ['ISSUED', 'RETURNED']);
+    }
+  }
+
   return {
     tenant,
     accounts: [
@@ -1604,6 +1692,8 @@ async function insertDemo(
       trainingCourses: TRAINING_COURSES.length,
       trainingSessions: 1,
       taskAnalyses: 1,
+      ppeItems: PPE_ITEMS.length,
+      ppeIssues: PPE_ISSUES.length,
     },
   };
 }

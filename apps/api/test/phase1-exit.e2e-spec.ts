@@ -446,6 +446,37 @@ describe('Phase 1 exit (lot P1-15)', () => {
       ]);
     });
 
+    it('seeds a "DÉMO" PPE catalogue and issues on the site of each person, one renewal due', async () => {
+      const rows = await asTenant(
+        owner,
+        a.tenantId,
+        async () =>
+          (
+            await owner.query<{
+              number: string;
+              code: string;
+              status: string;
+              renewed: boolean;
+              label: string;
+              sameSite: boolean;
+            }>(
+              `SELECT i.number, it.code, i.status, i.due_on IS NOT NULL AS renewed,
+                      it.labels->>'fr' AS label, i.site_id = p.site_id AS "sameSite"
+                 FROM ppe_issues i JOIN ppe_items it ON it.id = i.item_id
+                 JOIN people p ON p.id = i.person_id
+                ORDER BY i.number`,
+            )
+          ).rows,
+      );
+      expect(rows.map((row) => [row.number, row.code, row.status, row.renewed])).toEqual([
+        ['EPI-00001', 'SAFETY_SHOES', 'ISSUED', true],
+        ['EPI-00002', 'HELMET', 'ISSUED', true],
+        ['EPI-00003', 'GLOVES', 'ISSUED', false],
+        ['EPI-00004', 'COVERALL', 'RETURNED', true],
+      ]);
+      expect(rows.every((row) => row.label.startsWith(DEMO_LABEL) && row.sameSite)).toBe(true);
+    });
+
     it('refuses to run when NODE_ENV=production, before sending any query', async () => {
       const sent: string[] = [];
       const recorder = {
