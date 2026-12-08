@@ -410,6 +410,42 @@ describe('Phase 1 exit (lot P1-15)', () => {
       ]);
     });
 
+    it('seeds a "DÉMO" task analysis of S1, validated by someone other than its author', async () => {
+      const rows = await asTenant(
+        owner,
+        a.tenantId,
+        async () =>
+          (
+            await owner.query<{
+              number: string;
+              site: string;
+              status: string;
+              title: string;
+              steps: number;
+              distinct: boolean;
+              fixed: boolean;
+            }>(
+              `SELECT t.number, s.code AS site, t.status, t.title,
+                    jsonb_array_length(t.content->'steps') AS steps,
+                    t.validated_by <> t.created_by AND t.validated_by <> t.submitted_by AS distinct,
+                    t.matrix_version_id IS NOT NULL AS fixed
+               FROM task_analyses t JOIN sites s ON s.id = t.site_id`,
+            )
+          ).rows,
+      );
+      expect(rows).toEqual([
+        {
+          number: 'JSA-0001',
+          site: 'DEMO-S1',
+          status: 'VALIDATED',
+          title: expect.stringMatching(/^DÉMO /),
+          steps: 2,
+          distinct: true,
+          fixed: true,
+        },
+      ]);
+    });
+
     it('refuses to run when NODE_ENV=production, before sending any query', async () => {
       const sent: string[] = [];
       const recorder = {

@@ -29,6 +29,9 @@ import {
   type WorkedHoursCategory,
   PERSON_NUMBER_DEFAULTS,
   TRAINING_SESSION_NUMBER_DEFAULTS,
+  TASK_ANALYSIS_NUMBER_DEFAULTS,
+  type TaskAnalysisContent,
+  taskAnalysisBlockers,
 } from '@qhse/shared';
 import type pg from 'pg';
 import { z } from 'zod';
@@ -88,6 +91,7 @@ export interface DemoSeedResult {
     fitnessRecords: number;
     trainingCourses: number;
     trainingSessions: number;
+    taskAnalyses: number;
   };
 }
 
@@ -273,6 +277,8 @@ const SITE_MANAGER_ROLE: { name: string; permissions: readonly PermissionKey[] }
     PERMISSIONS.QUALIFICATION_MANAGE,
     PERMISSIONS.TRAINING_READ,
     PERMISSIONS.TRAINING_MANAGE,
+    PERMISSIONS.TASK_ANALYSIS_READ,
+    PERMISSIONS.TASK_ANALYSIS_MANAGE,
   ],
 };
 
@@ -466,6 +472,61 @@ for (const risk of RISKS) {
   if (riskAssessmentBlockers(RISK_MATRIX, risk).length > 0) {
     throw new Error('A demonstration risk cannot be validated on the demonstration matrix');
   }
+}
+
+/**
+ * A task analysis (P3-04) of S1, written by its site manager and validated by the QHSE
+ * manager on the matrix above. Fictitious; step and hazard ids are drawn at seed time.
+ */
+const TASK_ANALYSIS = {
+  site: 'S1',
+  title: `${DEMO_LABEL} Remplacement d’une vanne sur ligne produit`,
+  team: `${DEMO_LABEL} Équipe maintenance mécanique, chef de quart`,
+  steps: [
+    {
+      description: `${DEMO_LABEL} Consigner et purger la ligne`,
+      hazard: `${DEMO_LABEL} Retour de pression, projection de produit`,
+      initial: { likelihood: 3, severity: 4 },
+      measures: [
+        `${DEMO_LABEL} Consignation verrouillée des vannes amont et aval`,
+        `${DEMO_LABEL} Purge et contrôle de pression nulle avant ouverture`,
+      ],
+      residual: { likelihood: 1, severity: 4 },
+    },
+    {
+      description: `${DEMO_LABEL} Déposer et remplacer la vanne`,
+      hazard: `${DEMO_LABEL} Chute de la charge pendant la manutention`,
+      initial: { likelihood: 3, severity: 4 },
+      measures: [
+        `${DEMO_LABEL} Élingues contrôlées et adaptées à la masse`,
+        `${DEMO_LABEL} Zone balisée sous la charge`,
+      ],
+      residual: { likelihood: 2, severity: 3 },
+    },
+  ],
+} as const;
+function taskAnalysisContent(): TaskAnalysisContent {
+  return {
+    steps: TASK_ANALYSIS.steps.map((step) => ({
+      id: uuidv7(),
+      description: step.description,
+      hazards: [
+        {
+          id: uuidv7(),
+          description: step.hazard,
+          initial: step.initial,
+          measures: step.measures.map((description) => ({ description })),
+          residual: step.residual,
+          justification: null,
+        },
+      ],
+    })),
+  };
+}
+if (taskAnalysisBlockers(RISK_MATRIX, taskAnalysisContent()).length > 0) {
+  throw new Error(
+    'The demonstration task analysis cannot be submitted on the demonstration matrix',
+  );
 }
 
 /** A checklist template of the tenant, published: two sections, six points (fixed ids). */
@@ -1478,6 +1539,42 @@ async function insertDemo(
     }
   }
 
+  // The task analysis: a draft, submitted by its author, validated by someone else.
+  {
+    const analysisId = uuidv7();
+    const number = await drawNumber('task_analysis', TASK_ANALYSIS_NUMBER_DEFAULTS);
+    await client.query(
+      `INSERT INTO task_analyses (id, tenant_id, number, site_id, title, team, content, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        analysisId,
+        tenantId,
+        number,
+        siteIds[TASK_ANALYSIS.site],
+        TASK_ANALYSIS.title,
+        TASK_ANALYSIS.team,
+        JSON.stringify(taskAnalysisContent()),
+        siteManager.id,
+      ],
+    );
+    await audit('task_analysis.created', 'task_analysis', analysisId);
+    await client.query(
+      `UPDATE task_analyses
+          SET status = 'SUBMITTED', matrix_version_id = $2, submitted_at = now(),
+              submitted_by = $3, version = version + 1
+        WHERE id = $1`,
+      [analysisId, matrixVersionId, siteManager.id],
+    );
+    await audit('task_analysis.submitted', 'task_analysis', analysisId, ['DRAFT', 'SUBMITTED']);
+    await client.query(
+      `UPDATE task_analyses
+          SET status = 'VALIDATED', validated_at = now(), validated_by = $2, version = version + 1
+        WHERE id = $1`,
+      [analysisId, qhseManager.id],
+    );
+    await audit('task_analysis.validated', 'task_analysis', analysisId, ['SUBMITTED', 'VALIDATED']);
+  }
+
   return {
     tenant,
     accounts: [
@@ -1506,6 +1603,7 @@ async function insertDemo(
       fitnessRecords: FITNESS.length,
       trainingCourses: TRAINING_COURSES.length,
       trainingSessions: 1,
+      taskAnalyses: 1,
     },
   };
 }
