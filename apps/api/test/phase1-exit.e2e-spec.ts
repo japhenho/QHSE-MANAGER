@@ -477,6 +477,41 @@ describe('Phase 1 exit (lot P1-15)', () => {
       expect(rows.every((row) => row.label.startsWith(DEMO_LABEL) && row.sameSite)).toBe(true);
     });
 
+    it('seeds four published "DÉMO (à valider)" permit types with strict separation of duties', async () => {
+      const rows = await asTenant(
+        owner,
+        a.tenantId,
+        async () =>
+          (
+            await owner.query<{
+              code: string;
+              label: string;
+              status: string;
+              separation: boolean;
+              qualifications: number;
+            }>(
+              `SELECT t.code, t.title->>'fr' AS label, v.status,
+                      (v.definition->'approvals'->>'separationOfDuties')::boolean AS separation,
+                      jsonb_array_length(v.definition->'qualificationTypeIds') AS qualifications
+                 FROM permit_types t JOIN permit_type_versions v ON v.type_id = t.id
+                WHERE t.site_id IS NULL
+                ORDER BY t.code`,
+            )
+          ).rows,
+      );
+      expect(rows.map((row) => [row.code, row.status, row.separation, row.qualifications])).toEqual(
+        [
+          ['CONFINED_SPACE', 'PUBLISHED', true, 1],
+          ['ELECTRICAL', 'PUBLISHED', true, 1],
+          ['HOT_WORK', 'PUBLISHED', true, 1],
+          ['WORK_AT_HEIGHT', 'PUBLISHED', true, 1],
+        ],
+      );
+      expect(
+        rows.every((row) => row.label.startsWith(DEMO_LABEL) && row.label.endsWith('(à valider)')),
+      ).toBe(true);
+    });
+
     it('refuses to run when NODE_ENV=production, before sending any query', async () => {
       const sent: string[] = [];
       const recorder = {

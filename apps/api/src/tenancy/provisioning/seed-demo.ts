@@ -31,6 +31,9 @@ import {
   TRAINING_SESSION_NUMBER_DEFAULTS,
   TASK_ANALYSIS_NUMBER_DEFAULTS,
   PPE_ISSUE_NUMBER_DEFAULTS,
+  type PermitTypeDefinition,
+  permitTypeDefinitionSchema,
+  permitTypeGaps,
   ppeDueOn,
   type TaskAnalysisContent,
   taskAnalysisBlockers,
@@ -96,6 +99,7 @@ export interface DemoSeedResult {
     taskAnalyses: number;
     ppeItems: number;
     ppeIssues: number;
+    permitTypes: number;
   };
 }
 
@@ -310,6 +314,69 @@ const PPE_ISSUES: readonly {
   { person: 0, item: 'HELMET', size: 'M', issuedMonthsAgo: 2 },
   { person: 2, item: 'GLOVES', size: '8', issuedMonthsAgo: 1 },
   { person: 1, item: 'COVERALL', size: 'L', issuedMonthsAgo: 13, returnedMonthsAgo: 1 },
+];
+
+/**
+ * Permit types (P3-05, D-15 option A, provisional): four generic types of the tenant,
+ * labelled "(à valider)": a practitioner reviews them before any pilot. Durations, numbers
+ * of approvers and conditions are examples, not requirements. Separation of duties is
+ * strict (D-15). Step identifiers are fixed so a later version keeps them.
+ */
+const PERMIT_TYPES: readonly {
+  code: string;
+  fr: string;
+  en: string;
+  hours: number;
+  extensions: number;
+  approvers: number;
+  qualification: string;
+  checklist: boolean;
+  lockout: boolean;
+}[] = [
+  {
+    code: 'HOT_WORK',
+    fr: 'Travail à chaud',
+    en: 'Hot work',
+    hours: 12,
+    extensions: 1,
+    approvers: 2,
+    qualification: 'HOT_WORK',
+    checklist: true,
+    lockout: false,
+  },
+  {
+    code: 'CONFINED_SPACE',
+    fr: 'Entrée en espace confiné',
+    en: 'Confined space entry',
+    hours: 8,
+    extensions: 1,
+    approvers: 2,
+    qualification: 'CONFINED_SPACE',
+    checklist: true,
+    lockout: true,
+  },
+  {
+    code: 'WORK_AT_HEIGHT',
+    fr: 'Travail en hauteur',
+    en: 'Work at height',
+    hours: 12,
+    extensions: 2,
+    approvers: 1,
+    qualification: 'WORK_AT_HEIGHT',
+    checklist: false,
+    lockout: false,
+  },
+  {
+    code: 'ELECTRICAL',
+    fr: 'Travaux électriques',
+    en: 'Electrical work',
+    hours: 8,
+    extensions: 1,
+    approvers: 1,
+    qualification: 'ELECTRICAL',
+    checklist: false,
+    lockout: true,
+  },
 ];
 
 /**
@@ -1663,6 +1730,60 @@ async function insertDemo(
     }
   }
 
+  // Permit types (P3-05), of the tenant, written as a draft and then published.
+  for (const [index, permitType] of PERMIT_TYPES.entries()) {
+    const qualificationTypeId = typeIds.get(permitType.qualification);
+    if (!qualificationTypeId) throw new Error(`Unknown demo type ${permitType.qualification}`);
+    const definition: PermitTypeDefinition = permitTypeDefinitionSchema.parse({
+      maxDurationHours: permitType.hours,
+      extensions: { maxCount: permitType.extensions, maxHours: 4 },
+      approvals: {
+        steps: [
+          {
+            id: `0193d000-0000-7000-8000-0000000003${String(index).padStart(2, '0')}`,
+            permission: PERMISSIONS.PERMIT_APPROVE,
+            count: permitType.approvers,
+          },
+        ],
+        separationOfDuties: true,
+      },
+      qualificationTypeIds: [qualificationTypeId],
+      taskAnalysisRequired: true,
+      checklistTemplateId: permitType.checklist ? checklistId : null,
+      lockoutRequired: permitType.lockout,
+    });
+    if (permitTypeGaps(definition).length > 0) throw new Error(`Demo ${permitType.code} has gaps`);
+    const id = uuidv7();
+    const versionId = uuidv7();
+    await client.query(
+      `INSERT INTO permit_types (id, tenant_id, code, site_id, title, created_by)
+       VALUES ($1, $2, $3, NULL, $4, $5)`,
+      [
+        id,
+        tenantId,
+        permitType.code,
+        JSON.stringify({
+          fr: `${DEMO_LABEL} ${permitType.fr} (à valider)`,
+          en: `DEMO ${permitType.en} (to be validated)`,
+        }),
+        qhseManager.id,
+      ],
+    );
+    await client.query(
+      `INSERT INTO permit_type_versions (id, tenant_id, type_id, number, definition, created_by)
+       VALUES ($1, $2, $3, 1, $4, $5)`,
+      [versionId, tenantId, id, JSON.stringify(definition), qhseManager.id],
+    );
+    await client.query(
+      `UPDATE permit_type_versions
+          SET status = 'PUBLISHED', published_by = $2, published_at = now(), version = version + 1
+        WHERE id = $1`,
+      [versionId, qhseManager.id],
+    );
+    await audit('permit_type.created', 'permit_type', id);
+    await audit('permit_type.version_published', 'permit_type', id, ['DRAFT', 'PUBLISHED']);
+  }
+
   return {
     tenant,
     accounts: [
@@ -1694,6 +1815,7 @@ async function insertDemo(
       taskAnalyses: 1,
       ppeItems: PPE_ITEMS.length,
       ppeIssues: PPE_ISSUES.length,
+      permitTypes: PERMIT_TYPES.length,
     },
   };
 }
