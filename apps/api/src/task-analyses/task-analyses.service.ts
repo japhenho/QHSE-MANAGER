@@ -66,6 +66,16 @@ const SITE = {
     company: { select: { name: true } },
   },
 } as const;
+/** What another module (a work permit) reads of an analysis. */
+export interface TaskAnalysisReference {
+  id: string;
+  number: string;
+  title: string;
+  siteId: string;
+  status: TaskAnalysisStatus;
+}
+const REFERENCE = { id: true, number: true, title: true, siteId: true, status: true } as const;
+
 const INCLUDE = {
   site: SITE,
   creator: USER,
@@ -369,6 +379,28 @@ export class TaskAnalysesService {
       );
       return this.toView(actor, await this.requireVisible(tx, actor, id));
     });
+  }
+
+  /**
+   * An analysis as a work permit refers to it (lot P3-06), whatever the caller sees:
+   * the permit checks its own scope and the site. Null when unknown.
+   */
+  forPermit(id: string): Promise<TaskAnalysisReference | null> {
+    return this.db.run((tx) =>
+      tx.taskAnalysis.findUnique({ where: { id }, select: REFERENCE }),
+    ) as Promise<TaskAnalysisReference | null>;
+  }
+
+  /** The analyses of a site a permit may refer to: not retired, newest first. */
+  ofSiteForPermit(siteId: string): Promise<TaskAnalysisReference[]> {
+    return this.db.run((tx) =>
+      tx.taskAnalysis.findMany({
+        where: { siteId, status: { not: 'RETIRED' } },
+        select: REFERENCE,
+        orderBy: [{ number: 'desc' }],
+        take: COPY_SOURCE_LIMIT,
+      }),
+    ) as Promise<TaskAnalysisReference[]>;
   }
 
   // ---------------------------------------------------------------- internals

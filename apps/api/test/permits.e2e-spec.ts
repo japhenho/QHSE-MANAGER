@@ -1,0 +1,932 @@
+import {
+  PERMISSIONS,
+  type PermissionKey,
+  type PermitTypeDefinition,
+  type RiskMatrixDefinition,
+  todayIn,
+  utcToZonedLocal,
+} from '@qhse/shared';
+import type pg from 'pg';
+import request from 'supertest';
+import { RateLimiter } from '../src/auth/rate-limiter.service.js';
+import { uuidv7 } from '../src/tenancy/index.js';
+import { createTestApp, type TestApp } from './create-test-app.js';
+import { type Account, addUser, FakeClock, openSession, seedAccount } from './support/auth.js';
+import { createOwnerClient, resetDatabase } from './support/db.js';
+import {
+  type EndpointCase,
+  expectInvisibleAcrossTenants,
+  expectInvisibleOutsideScope,
+  expectListExcludes,
+  expectPermissionRequired,
+} from './support/endpoint-contract.js';
+import { pdfText } from './support/pdf-text.js';
+import { asTenant, sqlState } from './support/tenants.js';
+
+const ZONE = 'Africa/Brazzaville';
+const SITE = { countryCode: 'CG', timeZone: ZONE, currencyCode: 'XAF' };
+const { PERMIT_READ: READ, PERMIT_MANAGE: MANAGE, PERMIT_APPROVE: APPROVE } = PERMISSIONS;
+const BASE = '/api/v1/permits';
+const HOUR = 3_600_000;
+
+const labels = (text: string) => ({ fr: `DÉMO ${text}`, en: `DEMO ${text}` });
+
+interface PermitBody {
+  id: string;
+  number: string;
+  status: string;
+  site: { id: string };
+  type: { id: string; code: string; versionId: string | null; versionNumber: number | null };
+  location: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  endsAtLocal: string | null;
+  workers: { id: string; check: { fit: boolean; missingTypeIds: string[] } | null }[];
+  steps: { number: number; permission: string; count: number; given: number }[];
+  approvals: { stepNumber: number; approver: { id: string } }[];
+  blockers: { kind: string }[];
+  activation: {
+    conditions: { condition: string; met: boolean }[];
+    inspections: { id: string }[];
+  } | null;
+  extensionCount: number;
+  version: number;
+  availableActions: string[];
+  canEdit: boolean;
+}
+
+/** A 3 × 3 matrix where nothing demands measures: an analysis needs no justification. */
+const MATRIX: RiskMatrixDefinition = {
+  likelihood: [1, 2, 3].map((n) => ({ labels: labels(`P${n}`) })),
+  severity: [1, 2, 3].map((n) => ({ labels: labels(`G${n}`) })),
+  levels: [
+    { code: 'LOW', labels: labels('faible'), color: 'green', requiresMeasures: false },
+    { code: 'HIGH', labels: labels('élevé'), color: 'red', requiresMeasures: true },
+  ],
+  grid: [1, 2, 3].map((l) => [1, 2, 3].map((s) => (l * s < 9 ? 'LOW' : 'HIGH'))),
+};
+
+/**
+ * Work permits (lot P3-06). Tenant A: C1 ── S1, S2; tenant B: CB ── SB. Every instant is
+ * read on a fake server clock, which the tests move forward.
+ */
+describe('Work permits (lot P3-06)', () => {
+  let app: TestApp;
+  let owner: pg.Client;
+  let clock: FakeClock;
+  let adminA: Account;
+  let tokenA: string;
+  let tokenB: string;
+  const id = {} as Record<'C1' | 'S1' | 'S2' | 'CB' | 'SB', string>;
+  /** Requests permits on S1. */
+  let requester: string;
+  /** Approves (step 1) and closes on S1. */
+  let approverS1: string;
+  /** Manages permits on S1: approves step 2 of the full type. */
+  let managerS1: string;
+  /** Holds every permit permission on S1. */
+  let allS1: string;
+  let readerS1: string;
+  let managerS2: string;
+  let nobody: string;
+  let validator: string;
+  /** Qualification type required by the full type. */
+  let hotWork: string;
+  let checklistId: string;
+  /** People of S1: fit and qualified; fit, not qualified; of S2. */
+  let qualified: string;
+  let unqualified: string;
+  let personS2: string;
+  /** Types: everything required (two steps); simple (one step); lockout required. */
+  let fullType: string;
+  let simpleType: string;
+  let lockoutType: string;
+
+  const server = () => request(app.getHttpServer());
+  /**
+   * Accounts by their first token. Moving the clock by hours outlives access tokens: the
+   * tests keep the first token as a handle, and requests send the account's latest one.
+   */
+  const accounts = new Map<string, Account>();
+  const latest = new Map<string, string>();
+  async function advance(seconds: number): Promise<void> {
+    clock.advance(seconds);
+    app.get(RateLimiter).reset();
+    for (const [first, account] of accounts) {
+      latest.set(first, (await openSession(app, account)).accessToken);
+    }
+  }
+  const current = (token: string) => latest.get(token) ?? token;
+  const http = (token: string) => {
+    const auth = { Authorization: `Bearer ${current(token)}` };
+    return {
+      get: (url: string) => server().get(`/api/v1${url}`).set(auth),
+      post: (url: string, body: object = {}) => server().post(`/api/v1${url}`).set(auth).send(body),
+      patch: (url: string, body: object) => server().patch(`/api/v1${url}`).set(auth).send(body),
+      put: (url: string, body: object) => server().put(`/api/v1${url}`).set(auth).send(body),
+    };
+  };
+  const reasonOf = (body: unknown) => (body as { details?: { reason?: string } }).details?.reason;
+  const local = (offsetHours: number) =>
+    utcToZonedLocal(new Date(clock.now().getTime() + offsetHours * HOUR), ZONE);
+  const today = () => todayIn(ZONE, clock.now());
+
+  async function tokenOf(account: Account): Promise<string> {
+    app.get(RateLimiter).reset();
+    const token = (await openSession(app, account)).accessToken;
+    accounts.set(token, account);
+    return token;
+  }
+  let counter = 0;
+  async function accountWith(
+    permissions: readonly PermissionKey[],
+    scope?: { type: 'company' | 'site'; id: string },
+  ): Promise<string> {
+    counter += 1;
+    return tokenOf(
+      await addUser(owner, adminA, `permit-user${String(counter)}`, { permissions, scope }),
+    );
+  }
+  const sqlA = <T extends pg.QueryResultRow>(sql: string, values: unknown[] = []) =>
+    asTenant(owner, adminA.tenantId, async () => (await owner.query<T>(sql, values)).rows);
+
+  async function publishedType(code: string, definition: PermitTypeDefinition, siteId?: string) {
+    const type = (
+      await http(tokenA)
+        .post('/permit-types', {
+          code,
+          title: labels(code),
+          definition,
+          ...(siteId ? { siteId } : {}),
+        })
+        .expect(201)
+    ).body as { id: string; draft: { id: string } };
+    await http(tokenA)
+      .post(`/permit-types/${type.id}/versions/${type.draft.id}/transitions`, {
+        action: 'publish',
+        version: 1,
+      })
+      .expect(200);
+    return type.id;
+  }
+  const simple = (overrides: Partial<PermitTypeDefinition> = {}): PermitTypeDefinition => ({
+    maxDurationHours: 8,
+    extensions: { maxCount: 1, maxHours: 4 },
+    approvals: {
+      steps: [{ id: uuidv7(), permission: APPROVE, count: 1 }],
+      separationOfDuties: true,
+    },
+    qualificationTypeIds: [],
+    taskAnalysisRequired: false,
+    checklistTemplateId: null,
+    lockoutRequired: false,
+    ...overrides,
+  });
+
+  const permitOf = async (token: string, permitId: string) =>
+    (await http(token).get(`/permits/${permitId}`).expect(200)).body as PermitBody;
+  const move = (token: string, permit: PermitBody, action: string, extra: object = {}) =>
+    http(token).post(`/permits/${permit.id}/transitions`, {
+      action,
+      version: permit.version,
+      ...extra,
+    });
+  async function moved(token: string, permit: PermitBody, action: string, extra: object = {}) {
+    return (await move(token, permit, action, extra).expect(200)).body as PermitBody;
+  }
+
+  /** A complete draft on S1: starts in an hour, ends in seven. */
+  async function draft(typeId: string, body: object = {}): Promise<PermitBody> {
+    return (
+      await http(requester)
+        .post('/permits', {
+          siteId: id.S1,
+          permitTypeId: typeId,
+          location: 'DÉMO Zone A',
+          description: 'DÉMO Soudure sur la ligne 2',
+          startsAtLocal: local(1),
+          endsAtLocal: local(7),
+          responsiblePersonId: qualified,
+          workerIds: [qualified],
+          ...body,
+        })
+        .expect(201)
+    ).body as PermitBody;
+  }
+  /** A simple permit, approved; the clock is past its start. */
+  async function approvedSimple(typeId = simpleType): Promise<PermitBody> {
+    const submitted = await moved(requester, await draft(typeId), 'submit');
+    const approved = await moved(approverS1, submitted, 'approve');
+    expect(approved.status).toBe('APPROVED');
+    await advance(2 * 3600);
+    return permitOf(requester, approved.id);
+  }
+  async function activeSimple(): Promise<PermitBody> {
+    return moved(requester, await approvedSimple(), 'activate');
+  }
+
+  async function validatedAnalysis(): Promise<string> {
+    const analysis = (
+      await http(tokenA)
+        .post('/task-analyses', { siteId: id.S1, title: 'DÉMO Soudure ligne 2' })
+        .expect(201)
+    ).body as { id: string; version: number };
+    const written = (
+      await http(tokenA)
+        .patch(`/task-analyses/${analysis.id}`, {
+          version: analysis.version,
+          content: {
+            steps: [
+              {
+                id: uuidv7(),
+                description: 'DÉMO Préparer la zone',
+                hazards: [
+                  {
+                    id: uuidv7(),
+                    description: 'DÉMO Projection',
+                    initial: { likelihood: 2, severity: 2 },
+                    measures: [{ description: 'DÉMO Écran de protection' }],
+                    residual: { likelihood: 1, severity: 1 },
+                    justification: null,
+                  },
+                ],
+              },
+            ],
+          },
+        })
+        .expect(200)
+    ).body as { id: string; version: number };
+    const submitted = (
+      await http(tokenA)
+        .post(`/task-analyses/${written.id}/transitions`, {
+          action: 'submit',
+          version: written.version,
+        })
+        .expect(200)
+    ).body as { id: string; version: number };
+    return submitted.id;
+  }
+  async function validate(analysisId: string): Promise<void> {
+    const analysis = (await http(validator).get(`/task-analyses/${analysisId}`).expect(200))
+      .body as { version: number };
+    await http(validator)
+      .post(`/task-analyses/${analysisId}/transitions`, {
+        action: 'validate',
+        version: analysis.version,
+      })
+      .expect(200);
+  }
+
+  /** An inspection of the permit checklist on S1, completed now. */
+  async function completedInspection(): Promise<string> {
+    const planned = (
+      await http(tokenA)
+        .post('/inspections', {
+          siteId: id.S1,
+          templateId: checklistId,
+          inspectorId: adminA.userId,
+          plannedDate: today(),
+        })
+        .expect(201)
+    ).body as { id: string; version: number };
+    const started = (
+      await http(tokenA)
+        .post(`/inspections/${planned.id}/transitions`, {
+          action: 'start',
+          version: planned.version,
+        })
+        .expect(200)
+    ).body as {
+      id: string;
+      checklist: { definition: { sections: { points: { id: string }[] }[] } };
+    };
+    const pointId = started.checklist.definition.sections[0]?.points[0]?.id ?? '';
+    await http(tokenA)
+      .put(`/inspections/${started.id}/answers/${pointId}`, {
+        version: null,
+        answer: { type: 'CONFORMITY', value: 'COMPLIANT' },
+      })
+      .expect(200);
+    const ready = (await http(tokenA).get(`/inspections/${started.id}`).expect(200)).body as {
+      version: number;
+    };
+    await http(tokenA)
+      .post(`/inspections/${started.id}/transitions`, {
+        action: 'complete',
+        version: ready.version,
+      })
+      .expect(200);
+    return started.id;
+  }
+
+  beforeAll(async () => {
+    await resetDatabase();
+    owner = createOwnerClient();
+    await owner.connect();
+    adminA = await seedAccount(owner, 'permit-alpha', { administrator: true });
+    const adminB = await seedAccount(owner, 'permit-bravo', { administrator: true });
+    clock = new FakeClock();
+    app = await createTestApp({}, { clock });
+    tokenA = await tokenOf(adminA);
+    tokenB = await tokenOf(adminB);
+    const company = async (token: string, code: string) =>
+      (
+        await http(token)
+          .post('/companies', { code, name: `Company ${code}` })
+          .expect(201)
+      ).body.id as string;
+    const site = async (token: string, companyId: string, code: string) =>
+      (
+        await http(token)
+          .post('/sites', { companyId, code, name: `Site ${code}`, ...SITE })
+          .expect(201)
+      ).body.id as string;
+    id.C1 = await company(tokenA, 'C1');
+    id.S1 = await site(tokenA, id.C1, 'S1');
+    id.S2 = await site(tokenA, id.C1, 'S2');
+    id.CB = await company(tokenB, 'CB');
+    id.SB = await site(tokenB, id.CB, 'SB');
+
+    hotWork = (
+      await http(tokenA)
+        .post('/qualification-types', {
+          code: 'HOT_WORK',
+          labels: labels('Travail à chaud'),
+          defaultValidityMonths: 12,
+        })
+        .expect(201)
+    ).body.id as string;
+    const person = async (siteId: string, name: string) =>
+      (
+        await http(tokenA)
+          .post('/people', {
+            siteId,
+            employerId: id.C1,
+            lastName: `DÉMO ${name}`,
+            firstName: 'DÉMO',
+          })
+          .expect(201)
+      ).body.id as string;
+    const fit = (personId: string) =>
+      http(tokenA)
+        .post(`/people/${personId}/fitness`, {
+          status: 'FIT',
+          assessedOn: '2025-01-01',
+          validUntil: '2099-12-31',
+        })
+        .expect(201);
+    qualified = await person(id.S1, 'Soudeur');
+    unqualified = await person(id.S1, 'Apprenti');
+    personS2 = await person(id.S2, 'Ailleurs');
+    await fit(qualified);
+    await http(tokenA)
+      .post(`/people/${qualified}/qualifications`, { typeId: hotWork, obtainedOn: today() })
+      .expect(201);
+
+    // A published tenant matrix for the task analyses; a checklist for the activation.
+    const matrix = (await http(tokenA).post('/risk-matrices', { definition: MATRIX }).expect(201))
+      .body as { id: string; versions: { id: string }[] };
+    await http(tokenA)
+      .post(`/risk-matrices/${matrix.id}/versions/${matrix.versions[0]?.id ?? ''}/transitions`, {
+        action: 'publish',
+        version: 1,
+      })
+      .expect(200);
+    const template = (
+      await http(tokenA)
+        .post('/checklists', {
+          title: labels('Avant activation'),
+          definition: {
+            sections: [
+              {
+                id: uuidv7(),
+                labels: labels('Vérifications'),
+                points: [
+                  {
+                    id: uuidv7(),
+                    labels: labels('Zone balisée'),
+                    response: { type: 'CONFORMITY' },
+                    required: true,
+                    photoRequired: false,
+                  },
+                ],
+              },
+            ],
+          },
+        })
+        .expect(201)
+    ).body as { id: string; draft: { id: string } };
+    await http(tokenA)
+      .post(`/checklists/${template.id}/versions/${template.draft.id}/transitions`, {
+        action: 'publish',
+        version: 1,
+      })
+      .expect(200);
+    checklistId = template.id;
+
+    fullType = await publishedType('HOT_WORK', {
+      ...simple(),
+      maxDurationHours: 12,
+      approvals: {
+        steps: [
+          { id: uuidv7(), permission: APPROVE, count: 1 },
+          { id: uuidv7(), permission: MANAGE, count: 1 },
+        ],
+        separationOfDuties: true,
+      },
+      qualificationTypeIds: [hotWork],
+      taskAnalysisRequired: true,
+      checklistTemplateId: checklistId,
+    });
+    simpleType = await publishedType('SIMPLE', simple());
+    lockoutType = await publishedType('ELECTRICAL', simple({ lockoutRequired: true }));
+
+    const s1 = { type: 'site', id: id.S1 } as const;
+    const s2 = { type: 'site', id: id.S2 } as const;
+    requester = await accountWith([READ, MANAGE], s1);
+    approverS1 = await accountWith([READ, APPROVE], s1);
+    managerS1 = await accountWith([READ, MANAGE], s1);
+    allS1 = await accountWith([READ, MANAGE, APPROVE], s1);
+    readerS1 = await accountWith([READ], s1);
+    managerS2 = await accountWith([READ, MANAGE, APPROVE], s2);
+    nobody = await accountWith([]);
+    validator = await accountWith(
+      [PERMISSIONS.TASK_ANALYSIS_READ, PERMISSIONS.TASK_ANALYSIS_VALIDATE],
+      s1,
+    );
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await owner.end();
+  });
+
+  describe('drafts and submission', () => {
+    it('offers the sites, the types of the site and its people', async () => {
+      const sites = (await http(requester).get('/permits/sites').expect(200)).body as {
+        id: string;
+      }[];
+      expect(sites.map((site) => site.id)).toEqual([id.S1]);
+      const options = (await http(requester).get(`/permits/options?siteId=${id.S1}`).expect(200))
+        .body as { types: { code: string }[]; people: { id: string }[] };
+      expect(options.types.map((type) => type.code)).toEqual(['ELECTRICAL', 'HOT_WORK', 'SIMPLE']);
+      expect(options.people.map((item) => item.id).sort()).toEqual([qualified, unqualified].sort());
+      await http(requester).get(`/permits/options?siteId=${id.S2}`).expect(404);
+    });
+
+    it('a draft lists what it lacks; a complete one is submitted and fixes the version', async () => {
+      const empty = (
+        await http(requester)
+          .post('/permits', { siteId: id.S1, permitTypeId: fullType })
+          .expect(201)
+      ).body as PermitBody;
+      expect(empty).toMatchObject({
+        status: 'DRAFT',
+        number: expect.stringMatching(/^PTW-\d{4}$/) as unknown,
+        canEdit: true,
+        availableActions: [],
+        type: { code: 'HOT_WORK', versionNumber: 1 },
+      });
+      expect(empty.blockers.map((blocker) => blocker.kind)).toEqual([
+        'location',
+        'description',
+        'starts_at',
+        'ends_at',
+        'responsible',
+        'no_worker',
+        'task_analysis',
+      ]);
+      const refused = await move(requester, empty, 'submit').expect(409);
+      expect(reasonOf(refused.body)).toBe('blockers');
+
+      const permit = await draft(simpleType);
+      expect(permit.blockers).toEqual([]);
+      expect(permit.availableActions).toEqual(['submit']);
+      const submitted = await moved(requester, permit, 'submit');
+      expect(submitted).toMatchObject({
+        status: 'SUBMITTED',
+        canEdit: false,
+        type: { versionNumber: 1 },
+        steps: [{ number: 1, permission: APPROVE, count: 1, given: 0 }],
+      });
+      const frozen = await http(requester)
+        .patch(`/permits/${submitted.id}`, { version: submitted.version, location: 'DÉMO B' })
+        .expect(409);
+      expect(reasonOf(frozen.body)).toBe('not_editable');
+    });
+
+    it('refuses a permit longer than its type, a person of another site, a period backwards', async () => {
+      const long = await draft(simpleType, { endsAtLocal: local(10) });
+      expect(long.blockers).toEqual([{ kind: 'too_long', maxHours: 8 }]);
+      const elsewhere = await http(requester)
+        .post('/permits', { siteId: id.S1, permitTypeId: simpleType, workerIds: [personS2] })
+        .expect(409);
+      expect(reasonOf(elsewhere.body)).toBe('invalid_reference');
+      const backwards = await http(requester)
+        .post('/permits', {
+          siteId: id.S1,
+          permitTypeId: simpleType,
+          startsAtLocal: local(3),
+          endsAtLocal: local(2),
+        })
+        .expect(400);
+      expect(reasonOf(backwards.body)).toBe('invalid_period');
+      const unknownType = await http(requester)
+        .post('/permits', { siteId: id.S1, permitTypeId: uuidv7() })
+        .expect(409);
+      expect(reasonOf(unknownType.body)).toBe('type_unavailable');
+    });
+
+    it('a retried creation gives the same permit back; another requester gets id_taken', async () => {
+      const clientId = uuidv7();
+      const body = { id: clientId, siteId: id.S1, permitTypeId: simpleType };
+      const first = (await http(requester).post('/permits', body).expect(201)).body as PermitBody;
+      const again = (await http(requester).post('/permits', body).expect(201)).body as PermitBody;
+      expect(again.number).toBe(first.number);
+      const other = await http(managerS1).post('/permits', body).expect(409);
+      expect(reasonOf(other.body)).toBe('id_taken');
+    });
+  });
+
+  describe('approvals', () => {
+    it('steps are approved one at a time, in order, never by the requester nor twice by one person', async () => {
+      const analysis = await validatedAnalysis();
+      const submitted = await moved(
+        requester,
+        await draft(fullType, { taskAnalysisId: analysis }),
+        'submit',
+      );
+      // The requester holds the permission of step 2, not of step 1.
+      const own = await move(requester, submitted, 'approve').expect(403);
+      expect(reasonOf(own.body)).toBe('transition_forbidden');
+      // Step 2's approver cannot approve before step 1.
+      await move(managerS1, submitted, 'approve').expect(403);
+      expect((await permitOf(approverS1, submitted.id)).availableActions).toEqual([
+        'approve',
+        'reject',
+      ]);
+      const first = await moved(allS1, submitted, 'approve');
+      expect(first).toMatchObject({
+        status: 'SUBMITTED',
+        steps: [{ given: 1 }, { given: 0 }],
+        approvals: [{ stepNumber: 1 }],
+      });
+      // Separation of duties: the approver of step 1 does not approve step 2.
+      const twice = await move(allS1, first, 'approve').expect(403);
+      expect(reasonOf(twice.body)).toBe('separation_of_duties');
+      const approved = await moved(managerS1, first, 'approve');
+      expect(approved.status).toBe('APPROVED');
+      const history = (await http(readerS1).get(`/permits/${approved.id}/history`).expect(200))
+        .body as { action: string; stepNumber: number | null; toStatus: string | null }[];
+      expect(history.map((entry) => [entry.action, entry.stepNumber])).toEqual([
+        ['permit.created', null],
+        ['permit.submitted', null],
+        ['permit.approval_recorded', 1],
+        ['permit.approved', 2],
+      ]);
+    });
+
+    it('under separation of duties the requester never approves; rejection needs a reason', async () => {
+      const submitted = await moved(allS1, await draft(simpleType), 'submit');
+      // `allS1` holds `permit:approve` but submitted it.
+      const own = await move(allS1, submitted, 'approve').expect(403);
+      expect(reasonOf(own.body)).toBe('separation_of_duties');
+      expect((await move(approverS1, submitted, 'reject').expect(400)).body).toMatchObject({
+        details: { reason: 'reason_required' },
+      });
+      const rejected = await moved(approverS1, submitted, 'reject', {
+        reason: 'DÉMO Zone occupée',
+      });
+      expect(rejected).toMatchObject({ status: 'REJECTED', availableActions: [] });
+    });
+
+    it('the database keeps approvals in order, with separation, and never changes them', async () => {
+      const submitted = await moved(requester, await draft(simpleType), 'submit');
+      const [permit] = await sqlA<{ created_by: string; type_version_id: string }>(
+        'SELECT created_by, type_version_id FROM permits WHERE id = $1',
+        [submitted.id],
+      );
+      const [version] = await sqlA<{ definition: PermitTypeDefinition }>(
+        'SELECT definition FROM permit_type_versions WHERE id = $1',
+        [permit?.type_version_id],
+      );
+      const stepId = version?.definition.approvals.steps[0]?.id;
+      const insert = (approverId: string, step = stepId) =>
+        sqlA(
+          `INSERT INTO permit_approvals (id, tenant_id, permit_id, step_id, approver_id)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [uuidv7(), adminA.tenantId, submitted.id, step, approverId],
+        );
+      expect(await sqlState(() => insert(permit?.created_by ?? ''))).toBe('23514');
+      expect(await sqlState(() => insert(adminA.userId, uuidv7()))).toBe('23514');
+      await moved(approverS1, submitted, 'approve');
+      expect(await sqlState(() => sqlA('UPDATE permit_approvals SET approved_at = now()'))).toBe(
+        '23514',
+      );
+      expect(await sqlState(() => sqlA('DELETE FROM permit_approvals'))).toBe('23514');
+      expect(await sqlState(() => sqlA('DELETE FROM permits'))).toBe('23514');
+    });
+  });
+
+  describe('activation conditions (exit criterion)', () => {
+    it('each condition missing refuses the activation with its code; all met, it activates', async () => {
+      const analysis = await validatedAnalysis();
+      const submitted = await moved(
+        requester,
+        await draft(fullType, { taskAnalysisId: analysis, workerIds: [unqualified] }),
+        'submit',
+      );
+      let permit = await moved(managerS1, await moved(approverS1, submitted, 'approve'), 'approve');
+      expect(permit.status).toBe('APPROVED');
+      const refusal = async (expected: string) => {
+        const answer = await move(requester, permit, 'activate').expect(409);
+        expect(reasonOf(answer.body)).toBe(expected);
+        return (answer.body as { details: { unmet: string[] } }).details.unmet;
+      };
+
+      // Not started: the planned start is an hour away on the server's clock.
+      expect(await refusal('not_started')).toEqual([
+        'not_started',
+        'workers_eligible',
+        'task_analysis_validated',
+        'checklist_completed',
+      ]);
+      await advance(2 * 3600);
+
+      // A performer without the required qualification, and not fit.
+      permit = await permitOf(requester, permit.id);
+      expect(permit.workers[0]?.check).toEqual({
+        personId: unqualified,
+        fit: false,
+        missingTypeIds: [hotWork],
+      });
+      await refusal('workers_not_eligible');
+      await http(tokenA)
+        .post(`/people/${unqualified}/qualifications`, {
+          typeId: hotWork,
+          obtainedOn: today(),
+        })
+        .expect(201);
+      await refusal('workers_not_eligible');
+      await http(tokenA)
+        .post(`/people/${unqualified}/fitness`, {
+          status: 'FIT_WITH_RESTRICTIONS',
+          assessedOn: '2025-01-01',
+          validUntil: '2099-12-31',
+        })
+        .expect(201);
+
+      // The task analysis is submitted, not validated.
+      expect(await refusal('task_analysis_not_validated')).toEqual([
+        'task_analysis_validated',
+        'checklist_completed',
+      ]);
+      await validate(analysis);
+
+      // No inspection of the checklist, then one completed before the approval.
+      await refusal('checklist_not_completed');
+      const early = await sqlA<{ id: string }>(
+        `SELECT id FROM inspections WHERE status = 'COMPLETED' LIMIT 1`,
+      );
+      if (early[0]) {
+        const old = await move(requester, permit, 'activate', { inspectionId: early[0].id }).expect(
+          409,
+        );
+        expect(reasonOf(old.body)).toBe('checklist_not_completed');
+      }
+      const inspectionId = await completedInspection();
+      permit = await permitOf(requester, permit.id);
+      expect(permit.activation?.conditions.every((condition) => condition.met)).toBe(true);
+      expect(permit.activation?.inspections.map((item) => item.id)).toContain(inspectionId);
+
+      const active = await moved(requester, permit, 'activate', { inspectionId });
+      expect(active).toMatchObject({ status: 'ACTIVE', activation: null });
+    });
+
+    it('a type requiring a lockout is never activated before lockouts exist (lot P3-07)', async () => {
+      const permit = await approvedSimple(lockoutType);
+      const refused = await move(requester, permit, 'activate').expect(409);
+      expect(reasonOf(refused.body)).toBe('lockout_not_verified');
+    });
+
+    it('the database refuses an activation whose conditions do not hold', async () => {
+      const analysis = await validatedAnalysis();
+      const submitted = await moved(
+        requester,
+        await draft(fullType, { taskAnalysisId: analysis }),
+        'submit',
+      );
+      const approved = await moved(
+        managerS1,
+        await moved(approverS1, submitted, 'approve'),
+        'approve',
+      );
+      // Before the start, without validated analysis nor inspection.
+      expect(
+        await sqlState(() =>
+          sqlA(
+            `UPDATE permits SET status = 'ACTIVE', activated_at = now(), activated_by = $2
+             WHERE id = $1`,
+            [approved.id, adminA.userId],
+          ),
+        ),
+      ).toBe('23514');
+      expect(
+        await sqlState(() =>
+          sqlA(`UPDATE permits SET location = 'DÉMO ailleurs' WHERE id = $1`, [approved.id]),
+        ),
+      ).toBe('23514');
+    });
+  });
+
+  describe('active permits', () => {
+    it('suspension and extension need a reason; resumption checks again; extensions stay within the type', async () => {
+      const active = await activeSimple();
+      expect(active.availableActions.sort()).toEqual(['complete', 'extend', 'suspend']);
+      expect((await move(requester, active, 'suspend').expect(400)).body).toMatchObject({
+        details: { reason: 'reason_required' },
+      });
+      const suspended = await moved(requester, active, 'suspend', { reason: 'DÉMO Alarme gaz' });
+      expect(suspended.activation?.conditions.every((condition) => condition.met)).toBe(true);
+      const resumed = await moved(requester, suspended, 'resume');
+      expect(resumed.status).toBe('ACTIVE');
+
+      const end = new Date(resumed.endsAt ?? '').getTime();
+      const tooLong = await move(requester, resumed, 'extend', {
+        reason: 'DÉMO Retard',
+        endsAtLocal: utcToZonedLocal(new Date(end + 5 * HOUR), ZONE),
+      }).expect(409);
+      expect(reasonOf(tooLong.body)).toBe('extension_refused');
+      const extended = await moved(requester, resumed, 'extend', {
+        reason: 'DÉMO Retard',
+        endsAtLocal: utcToZonedLocal(new Date(end + 2 * HOUR), ZONE),
+      });
+      expect(extended).toMatchObject({ status: 'ACTIVE', extensionCount: 1 });
+      expect(new Date(extended.endsAt ?? '').getTime()).toBe(end + 2 * HOUR);
+      expect(extended.availableActions).not.toContain('extend');
+      const again = await move(requester, extended, 'extend', {
+        reason: 'DÉMO Encore',
+        endsAtLocal: utcToZonedLocal(new Date(end + 3 * HOUR), ZONE),
+      }).expect(409);
+      expect(reasonOf(again.body)).toBe('extension_refused');
+
+      const completed = await moved(requester, extended, 'complete');
+      await move(requester, completed, 'close', { reason: 'DÉMO' }).expect(403);
+      const closed = await moved(approverS1, completed, 'close', {
+        reason: 'DÉMO Zone remise en état',
+      });
+      expect(closed).toMatchObject({ status: 'CLOSED', availableActions: [] });
+    });
+
+    it('an expired permit is never active again: it is only closed, with a reason', async () => {
+      const active = await activeSimple();
+      await advance(6 * 3600);
+      const expired = await permitOf(requester, active.id);
+      expect(expired).toMatchObject({ status: 'EXPIRED', availableActions: [] });
+      expect((await permitOf(approverS1, active.id)).availableActions).toEqual(['close']);
+      for (const action of ['suspend', 'extend', 'complete', 'activate', 'resume']) {
+        const refused = await move(requester, expired, action, {
+          reason: 'DÉMO',
+          ...(action === 'extend' ? { endsAtLocal: local(2) } : {}),
+        }).expect(409);
+        expect(reasonOf(refused.body)).toBe('transition_not_allowed');
+      }
+      const listed = (await http(readerS1).get('/permits?status=EXPIRED').expect(200)).body as {
+        items: { id: string }[];
+      };
+      expect(listed.items.map((item) => item.id)).toContain(active.id);
+      const activeList = (await http(readerS1).get('/permits?status=ACTIVE').expect(200)).body as {
+        items: { id: string }[];
+      };
+      expect(activeList.items.map((item) => item.id)).not.toContain(active.id);
+      // The database refuses an extension after the end, whatever the client says.
+      expect(
+        await sqlState(() =>
+          sqlA(
+            `UPDATE permits SET ends_at = ends_at + interval '1 hour',
+               extension_count = extension_count + 1, extended_at = ends_at
+             WHERE id = $1`,
+            [active.id],
+          ),
+        ),
+      ).toBe('23514');
+      const closed = await moved(approverS1, expired, 'close', { reason: 'DÉMO Expiré' });
+      expect(closed.status).toBe('CLOSED');
+      const history = (await http(readerS1).get(`/permits/${active.id}/history`).expect(200))
+        .body as { action: string; fromStatus: string | null }[];
+      expect(history.at(-1)).toMatchObject({ action: 'permit.closed', fromStatus: 'EXPIRED' });
+    });
+  });
+
+  describe('printed permit', () => {
+    it('prints the permit in the language asked, audited; outside the scope it does not exist', async () => {
+      const permit = await approvedSimple();
+      const res = await server()
+        .get(`${BASE}/${permit.id}/pdf?locale=fr`)
+        .set({ Authorization: `Bearer ${current(readerS1)}` })
+        .buffer(true)
+        .parse((response, done) => {
+          const chunks: Buffer[] = [];
+          response.on('data', (chunk: Buffer) => chunks.push(chunk));
+          response.on('end', () => done(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+      expect(res.headers['content-type']).toBe('application/pdf');
+      expect(res.headers['content-disposition']).toBe(
+        `attachment; filename="permis-${permit.number}.pdf"`,
+      );
+      const { text } = await pdfText(res.body as Buffer);
+      expect(text).toContain('Permis de travail');
+      expect(text).toContain(permit.number);
+      expect(text).toContain('Statut : Approuvé');
+      expect(text).not.toMatch(/certifi|garanti|conformité/i);
+      const history = (await http(readerS1).get(`/permits/${permit.id}/history`).expect(200))
+        .body as { action: string }[];
+      expect(history.at(-1)?.action).toBe('permit.pdf_generated');
+      await http(managerS2).get(`/permits/${permit.id}/pdf`).expect(404);
+    });
+  });
+
+  describe('isolation and permissions', () => {
+    let onS1: PermitBody;
+    let onS2: PermitBody;
+
+    beforeAll(async () => {
+      onS1 = await draft(simpleType);
+      const typeS2 = simpleType;
+      onS2 = (
+        await http(managerS2).post('/permits', { siteId: id.S2, permitTypeId: typeS2 }).expect(201)
+      ).body as PermitBody;
+    });
+
+    const routes = (permit: PermitBody): EndpointCase[] => [
+      { method: 'get', url: `${BASE}/${permit.id}` },
+      { method: 'get', url: `${BASE}/${permit.id}/history` },
+      { method: 'get', url: `${BASE}/${permit.id}/pdf` },
+      {
+        method: 'patch',
+        url: `${BASE}/${permit.id}`,
+        body: { version: permit.version, location: 'DÉMO X' },
+      },
+      {
+        method: 'post',
+        url: `${BASE}/${permit.id}/transitions`,
+        body: { action: 'submit', version: permit.version },
+      },
+    ];
+
+    it('CC-2: permit routes need permit:read or permit:manage', async () => {
+      const create = {
+        method: 'post' as const,
+        url: BASE,
+        body: { siteId: id.S1, permitTypeId: simpleType },
+      };
+      const all: EndpointCase[] = [
+        { method: 'get', url: BASE },
+        { method: 'get', url: `${BASE}/sites` },
+        { method: 'get', url: `${BASE}/options?siteId=${id.S1}` },
+        create,
+        ...routes(onS1),
+      ];
+      for (const route of all) await expectPermissionRequired(app, route, current(nobody));
+      for (const route of [
+        { method: 'get' as const, url: `${BASE}/sites` },
+        { method: 'get' as const, url: `${BASE}/options?siteId=${id.S1}` },
+        create,
+        ...routes(onS1).filter((route) => route.method === 'patch'),
+      ]) {
+        await expectPermissionRequired(app, route, current(readerS1));
+      }
+      // A reader reaches the transitions route, but no action is his.
+      const refused = await move(readerS1, onS1, 'submit').expect(403);
+      expect(reasonOf(refused.body)).toBe('transition_forbidden');
+    });
+
+    it('CC-1: a user of another tenant gets the answer of an unknown permit', async () => {
+      for (const route of routes(onS1)) {
+        await expectInvisibleAcrossTenants(
+          app,
+          route,
+          route.url.replace(onS1.id, uuidv7()),
+          current(tokenB),
+        );
+      }
+      await expectListExcludes(app, BASE, current(tokenB), [onS1.id, onS2.id]);
+      await http(tokenB).post('/permits', { siteId: id.S1, permitTypeId: simpleType }).expect(404);
+      await http(tokenB).get(`/permits/options?siteId=${id.S1}`).expect(404);
+    });
+
+    it('scope: a holder of S1 neither sees nor changes a permit of S2', async () => {
+      for (const route of routes(onS2)) {
+        await expectInvisibleOutsideScope(
+          app,
+          route,
+          route.url.replace(onS2.id, uuidv7()),
+          current(allS1),
+        );
+      }
+      await expectListExcludes(app, BASE, current(readerS1), [onS2.id]);
+      await http(allS1).post('/permits', { siteId: id.S2, permitTypeId: simpleType }).expect(404);
+    });
+  });
+});

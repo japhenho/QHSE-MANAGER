@@ -46,6 +46,8 @@ model Inspection {
   findings         InspectionFinding[]
   photos           InspectionPhoto[]
 
+  permits Permit[]
+
   @@unique([tenantId, id])
   @@unique([tenantId, number])
   @@index([tenantId, siteId, plannedDate])

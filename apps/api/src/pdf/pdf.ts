@@ -49,6 +49,7 @@ const DOMAIN: Record<PdfDocumentKind, string> = {
   incident: 'incident',
   investigation: 'investigation',
   capa: 'capa',
+  permit: 'permit',
   trainingAttestation: 'training_session',
 };
 

@@ -145,6 +145,9 @@ erDiagram
   tenants ||--o{ people : "people_tenant_id_fkey"
   sites ||--o{ people : "people_tenant_id_site_id_fkey"
   users ||--o{ people : "people_tenant_id_user_id_fkey"
+  users ||--o{ permit_approvals : "permit_approvals_tenant_id_approver_id_fkey"
+  tenants ||--o{ permit_approvals : "permit_approvals_tenant_id_fkey"
+  permits ||--o{ permit_approvals : "permit_approvals_tenant_id_permit_id_fkey"
   users ||--o{ permit_type_versions : "permit_type_versions_tenant_id_created_by_fkey"
   tenants ||--o{ permit_type_versions : "permit_type_versions_tenant_id_fkey"
   users ||--o{ permit_type_versions : "permit_type_versions_tenant_id_published_by_fkey"
@@ -152,6 +155,17 @@ erDiagram
   users ||--o{ permit_types : "permit_types_tenant_id_created_by_fkey"
   tenants ||--o{ permit_types : "permit_types_tenant_id_fkey"
   sites ||--o{ permit_types : "permit_types_tenant_id_site_id_fkey"
+  users ||--o{ permits : "permits_tenant_id_activated_by_fkey"
+  users ||--o{ permits : "permits_tenant_id_closed_by_fkey"
+  users ||--o{ permits : "permits_tenant_id_created_by_fkey"
+  tenants ||--o{ permits : "permits_tenant_id_fkey"
+  inspections ||--o{ permits : "permits_tenant_id_inspection_id_fkey"
+  people ||--o{ permits : "permits_tenant_id_responsible_person_id_fkey"
+  sites ||--o{ permits : "permits_tenant_id_site_id_fkey"
+  users ||--o{ permits : "permits_tenant_id_submitted_by_fkey"
+  task_analyses ||--o{ permits : "permits_tenant_id_task_analysis_id_fkey"
+  permit_types ||--o{ permits : "permits_tenant_id_type_id_fkey"
+  permit_type_versions ||--o{ permits : "permits_tenant_id_type_version_id_fkey"
   tenants ||--o{ person_fitness : "person_fitness_tenant_id_fkey"
   people ||--o{ person_fitness : "person_fitness_tenant_id_person_id_fkey"
   users ||--o{ person_fitness : "person_fitness_tenant_id_recorded_by_fkey"
@@ -1036,6 +1050,28 @@ Contraintes, index uniques et déclencheurs :
 - `people_tenant_id_user_id_key` : `CREATE UNIQUE INDEX people_tenant_id_user_id_key ON public.people USING btree (tenant_id, user_id)`
 - déclencheur `people_guard` → `people_guard()`
 
+### `permit_approvals`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `permit_id` | uuid | non |  |
+| `step_id` | uuid | non |  |
+| `approver_id` | uuid | non |  |
+| `approved_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `permit_approvals_tenant_id_approver_id_fkey` : `FOREIGN KEY (tenant_id, approver_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_approvals_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_approvals_tenant_id_permit_id_fkey` : `FOREIGN KEY (tenant_id, permit_id) REFERENCES permits(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_approvals_pkey` : `PRIMARY KEY (id)`
+- `permit_approvals_permit_id_step_id_approver_id_key` : `CREATE UNIQUE INDEX permit_approvals_permit_id_step_id_approver_id_key ON public.permit_approvals USING btree (permit_id, step_id, approver_id)`
+- déclencheur `permit_approvals_guard` → `permit_approvals_guard()`
+
 ### `permit_type_versions`
 
 Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
@@ -1069,7 +1105,6 @@ Contraintes, index uniques et déclencheurs :
 - `permit_type_versions_pkey` : `PRIMARY KEY (id)`
 - `permit_type_versions_one_draft_idx` : `CREATE UNIQUE INDEX permit_type_versions_one_draft_idx ON public.permit_type_versions USING btree (type_id) WHERE (status = 'DRAFT'::permit_type_version_status)`
 - `permit_type_versions_one_published_idx` : `CREATE UNIQUE INDEX permit_type_versions_one_published_idx ON public.permit_type_versions USING btree (type_id) WHERE (status = 'PUBLISHED'::permit_type_version_status)`
-- `permit_type_versions_tenant_id_id_key` : `CREATE UNIQUE INDEX permit_type_versions_tenant_id_id_key ON public.permit_type_versions USING btree (tenant_id, id)`
 - `permit_type_versions_type_id_number_key` : `CREATE UNIQUE INDEX permit_type_versions_type_id_number_key ON public.permit_type_versions USING btree (type_id, number)`
 - déclencheur `permit_type_versions_guard` → `permit_type_versions_guard()`
 
@@ -1103,6 +1138,72 @@ Contraintes, index uniques et déclencheurs :
 - `permit_types_site_code_key` : `CREATE UNIQUE INDEX permit_types_site_code_key ON public.permit_types USING btree (tenant_id, site_id, code) WHERE (site_id IS NOT NULL)`
 - `permit_types_tenant_code_key` : `CREATE UNIQUE INDEX permit_types_tenant_code_key ON public.permit_types USING btree (tenant_id, code) WHERE (site_id IS NULL)`
 - déclencheur `permit_types_guard` → `permit_types_guard()`
+
+### `permits`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | text | non |  |
+| `site_id` | uuid | non |  |
+| `type_id` | uuid | non |  |
+| `type_version_id` | uuid | oui |  |
+| `location` | text | non | `''::text` |
+| `description` | text | non | `''::text` |
+| `starts_at` | timestamp(3) with time zone | oui |  |
+| `ends_at` | timestamp(3) with time zone | oui |  |
+| `responsible_person_id` | uuid | oui |  |
+| `worker_ids` | uuid[] | oui | `ARRAY[]::uuid[]` |
+| `task_analysis_id` | uuid | oui |  |
+| `inspection_id` | uuid | oui |  |
+| `status` | text | non | `'DRAFT'::text` |
+| `extension_count` | integer | non | `0` |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `submitted_at` | timestamp(3) with time zone | oui |  |
+| `submitted_by` | uuid | oui |  |
+| `approved_at` | timestamp(3) with time zone | oui |  |
+| `rejected_at` | timestamp(3) with time zone | oui |  |
+| `activated_at` | timestamp(3) with time zone | oui |  |
+| `activated_by` | uuid | oui |  |
+| `suspended_at` | timestamp(3) with time zone | oui |  |
+| `resumed_at` | timestamp(3) with time zone | oui |  |
+| `extended_at` | timestamp(3) with time zone | oui |  |
+| `completed_at` | timestamp(3) with time zone | oui |  |
+| `closed_at` | timestamp(3) with time zone | oui |  |
+| `closed_by` | uuid | oui |  |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `permits_activation_check` : `CHECK (((activated_at IS NULL) = (activated_by IS NULL)))`
+- `permits_closure_check` : `CHECK ((((status = 'CLOSED'::text) = (closed_at IS NOT NULL)) AND ((closed_at IS NULL) = (closed_by IS NULL))))`
+- `permits_description_check` : `CHECK ((char_length(description) <= 4000))`
+- `permits_extension_count_check` : `CHECK ((extension_count >= 0))`
+- `permits_location_check` : `CHECK ((char_length(location) <= 200))`
+- `permits_period_check` : `CHECK (((starts_at IS NULL) OR (ends_at IS NULL) OR (starts_at < ends_at)))`
+- `permits_status_check` : `CHECK ((status = ANY (ARRAY['DRAFT'::text, 'SUBMITTED'::text, 'APPROVED'::text, 'ACTIVE'::text, 'SUSPENDED'::text, 'COMPLETED'::text, 'CLOSED'::text, 'REJECTED'::text])))`
+- `permits_submission_check` : `CHECK ((((status = 'DRAFT'::text) = (submitted_at IS NULL)) AND ((submitted_at IS NULL) = (submitted_by IS NULL))))`
+- `permits_version_check` : `CHECK (((status = 'DRAFT'::text) = (type_version_id IS NULL)))`
+- `permits_workers_check` : `CHECK ((cardinality(worker_ids) <= 30))`
+- `permits_tenant_id_activated_by_fkey` : `FOREIGN KEY (tenant_id, activated_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permits_tenant_id_closed_by_fkey` : `FOREIGN KEY (tenant_id, closed_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permits_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permits_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permits_tenant_id_inspection_id_fkey` : `FOREIGN KEY (tenant_id, inspection_id) REFERENCES inspections(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permits_tenant_id_responsible_person_id_fkey` : `FOREIGN KEY (tenant_id, responsible_person_id) REFERENCES people(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permits_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permits_tenant_id_submitted_by_fkey` : `FOREIGN KEY (tenant_id, submitted_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permits_tenant_id_task_analysis_id_fkey` : `FOREIGN KEY (tenant_id, task_analysis_id) REFERENCES task_analyses(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permits_tenant_id_type_id_fkey` : `FOREIGN KEY (tenant_id, type_id) REFERENCES permit_types(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permits_tenant_id_type_version_id_fkey` : `FOREIGN KEY (tenant_id, type_version_id) REFERENCES permit_type_versions(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permits_pkey` : `PRIMARY KEY (id)`
+- `permits_tenant_id_number_key` : `CREATE UNIQUE INDEX permits_tenant_id_number_key ON public.permits USING btree (tenant_id, number)`
+- déclencheur `permits_guard` → `permits_guard()`
 
 ### `person_fitness`
 

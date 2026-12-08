@@ -37,7 +37,11 @@ export const PERMIT_STORED_STATUSES = PERMIT_STATUSES.filter(
 );
 
 /** Statuses a permit leaves for `EXPIRED` once its planned end has passed. */
-export const PERMIT_EXPIRING_STATUSES: readonly PermitStatus[] = ['APPROVED', 'ACTIVE', 'SUSPENDED'];
+export const PERMIT_EXPIRING_STATUSES: readonly PermitStatus[] = [
+  'APPROVED',
+  'ACTIVE',
+  'SUSPENDED',
+];
 
 export const PERMIT_ACTIONS = [
   'submit',
@@ -483,6 +487,8 @@ export const PERMIT_ERROR_REASONS = [
   'site_archived',
   'type_unavailable',
   'invalid_reference',
+  'invalid_period',
+  'nonexistent_local_time',
   'not_editable',
   'blockers',
   'separation_of_duties',

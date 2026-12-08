@@ -225,6 +225,8 @@ describe('scopeArgs (barrier 1)', () => {
       'KpiDefinitionVersion',
       'LoginThrottle',
       'NumberSequence',
+      'Permit',
+      'PermitApproval',
       'PermitType',
       'PermitTypeVersion',
       'Person',

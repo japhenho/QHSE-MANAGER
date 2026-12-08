@@ -1,18 +1,32 @@
 import { Module } from '@nestjs/common';
 import { ChecklistsModule } from '../checklists/checklists.module.js';
+import { InspectionsModule } from '../inspections/inspections.module.js';
+import { NumberingModule } from '../numbering/numbering.module.js';
+import { PeopleModule } from '../people/people.module.js';
 import { QualificationsModule } from '../qualifications/qualifications.module.js';
+import { TaskAnalysesModule } from '../task-analyses/task-analyses.module.js';
 import { PermitTypesController } from './permit-types.controller.js';
 import { PermitTypesService } from './permit-types.service.js';
+import { PermitsController } from './permits.controller.js';
+import { PermitsService } from './permits.service.js';
 
 /**
  * Permits to work (lots P3-05 to P3-08). P3-05: permit types and the conditions of their
- * activation; qualification types and checklist templates are read through the services
- * of their modules, never their tables.
+ * activation; P3-06: the permits themselves. Qualification types and qualifications,
+ * checklist templates, people, task analyses and inspections are read through the
+ * services of their modules, never their tables.
  */
 @Module({
-  imports: [QualificationsModule, ChecklistsModule],
-  controllers: [PermitTypesController],
-  providers: [PermitTypesService],
+  imports: [
+    QualificationsModule,
+    ChecklistsModule,
+    PeopleModule,
+    TaskAnalysesModule,
+    InspectionsModule,
+    NumberingModule,
+  ],
+  controllers: [PermitTypesController, PermitsController],
+  providers: [PermitTypesService, PermitsService],
   exports: [PermitTypesService],
 })
 export class PermitsModule {}

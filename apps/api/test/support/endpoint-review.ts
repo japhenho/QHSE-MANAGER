@@ -474,6 +474,42 @@ function permitTypeRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const PW = 'permits.e2e-spec.ts';
+const PW_CC1 = ref(PW, 'CC-1: a user of another tenant gets the answer of an unknown permit');
+const PW_CC2 = ref(PW, 'CC-2: permit routes need permit:read or permit:manage');
+const PW_SCOPE = ref(PW, 'scope: a holder of S1 neither sees nor changes a permit of S2');
+const PW_OPTIONS = ref(PW, 'offers the sites, the types of the site and its people');
+const PW_PDF = ref(
+  PW,
+  'prints the permit in the language asked, audited; outside the scope it does not exist',
+);
+
+function permitRoutes(): Record<string, EndpointReview> {
+  const read = scoped(PERMISSIONS.PERMIT_READ);
+  const manage = scoped(PERMISSIONS.PERMIT_MANAGE);
+  const base = '/api/v1/permits';
+  const one = { isolation: [PW_CC1, PW_SCOPE], permission: [PW_CC2] };
+  return {
+    [`GET ${base}`]: { access: read, ...one },
+    [`GET ${base}/sites`]: { access: manage, isolation: [PW_OPTIONS], permission: [PW_CC2] },
+    [`GET ${base}/options`]: {
+      access: manage,
+      isolation: [PW_OPTIONS, PW_CC1],
+      permission: [PW_CC2],
+    },
+    [`POST ${base}`]: { access: manage, ...one },
+    [`GET ${base}/{id}`]: { access: read, ...one },
+    [`PATCH ${base}/{id}`]: { access: manage, ...one },
+    [`POST ${base}/{id}/transitions`]: { access: read, ...one },
+    [`GET ${base}/{id}/history`]: { access: read, ...one },
+    [`GET ${base}/{id}/pdf`]: {
+      access: read,
+      isolation: [PW_CC1, PW_PDF],
+      permission: [PW_CC2],
+    },
+  };
+}
+
 const INS = 'inspections.e2e-spec.ts';
 const INS_CC1 = ref(INS, 'CC-1: a user of another tenant gets the answer of an unknown inspection');
 const INS_CC2 = ref(
@@ -1329,6 +1365,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...taskAnalysisRoutes(),
   ...ppeRoutes(),
   ...permitTypeRoutes(),
+  ...permitRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

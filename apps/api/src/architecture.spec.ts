@@ -124,7 +124,7 @@ const FOREIGN_TABLES: Record<string, RegExp> = {
   // People are read through `PeopleService`, never the `people` table.
   ppe: /\btx\.(person\w*|qualification\w*|training\w*)\b/g,
   // Qualification types and checklist templates are read through their services.
-  permits: /\btx\.(qualification\w*|checklist\w*|taskAnalysis\w*|person\w*)\b/g,
+  permits: /\btx\.(qualification\w*|checklist\w*|taskAnalysis\w*|person\w*|inspection\w*)\b/g,
 };
 
 export function findForeignReads(module: string, source: string): string[] {

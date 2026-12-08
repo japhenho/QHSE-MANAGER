@@ -1,10 +1,11 @@
-import type { CapaSourceType, InvestigationStatus, Locale } from '@qhse/shared';
+import type { CapaSourceType, InvestigationStatus, Locale, PermitStatus } from '@qhse/shared';
 
 /** The documents the API prints (lot P2-16; training attestation, lot P3-03). */
 /** Records with a history, printed the same way. */
 export const PDF_RECORDS = ['incident', 'investigation', 'capa'] as const;
 export type PdfRecordKind = (typeof PDF_RECORDS)[number];
-export const PDF_DOCUMENTS = [...PDF_RECORDS, 'trainingAttestation'] as const;
+/** Also printed: a work permit (lot P3-06, its content and access tested with the permits). */
+export const PDF_DOCUMENTS = [...PDF_RECORDS, 'permit', 'trainingAttestation'] as const;
 export type PdfDocumentKind = (typeof PDF_DOCUMENTS)[number];
 
 /**
@@ -112,6 +113,37 @@ export interface PdfLabels {
     verificationRequired: string;
     history: Record<string, string>;
   };
+  permit: {
+    permit: string;
+    type: string;
+    /** `{{number}}`. */
+    typeVersion: string;
+    company: string;
+    site: string;
+    location: string;
+    description: string;
+    startsAt: string;
+    endsAt: string;
+    responsible: string;
+    workers: string;
+    taskAnalysis: string;
+    inspection: string;
+    extensions: string;
+    requestedBy: string;
+    createdAt: string;
+    approvals: string;
+    /** `{{number}}`. */
+    step: string;
+    noApproval: string;
+    follow: string;
+    submittedAt: string;
+    approvedAt: string;
+    activatedAt: string;
+    completedAt: string;
+    closedAt: string;
+    statuses: Record<PermitStatus, string>;
+    history: Record<string, string>;
+  };
   trainingAttestation: {
     attestation: string;
     /** `{{name}}`, `{{course}}`. */
@@ -144,12 +176,14 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       incident: 'Fiche d’incident',
       investigation: 'Rapport d’enquête',
       capa: 'Fiche d’action',
+      permit: 'Permis de travail',
       trainingAttestation: 'Attestation de formation',
     },
     files: {
       incident: 'incident',
       investigation: 'enquete',
       capa: 'action',
+      permit: 'permis',
       trainingAttestation: 'attestation',
     },
     frame: {
@@ -283,6 +317,59 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         pdf_generated: 'Fiche PDF générée',
       },
     },
+    permit: {
+      permit: 'Permis',
+      type: 'Type de permis',
+      typeVersion: 'version {{number}}',
+      company: 'Entreprise',
+      site: 'Site',
+      location: 'Lieu',
+      description: 'Travaux',
+      startsAt: 'Début prévu',
+      endsAt: 'Fin prévue',
+      responsible: 'Responsable des travaux',
+      workers: 'Exécutants',
+      taskAnalysis: 'Analyse de tâche',
+      inspection: 'Inspection avant activation',
+      extensions: 'Prolongations',
+      requestedBy: 'Demandé par',
+      createdAt: 'Créé le',
+      approvals: 'Approbations',
+      step: 'Étape {{number}}',
+      noApproval: 'Aucune approbation',
+      follow: 'Suivi',
+      submittedAt: 'Soumis le',
+      approvedAt: 'Approuvé le',
+      activatedAt: 'Activé le',
+      completedAt: 'Terminé le',
+      closedAt: 'Clôturé le',
+      statuses: {
+        DRAFT: 'Brouillon',
+        SUBMITTED: 'En revue',
+        APPROVED: 'Approuvé',
+        ACTIVE: 'Actif',
+        SUSPENDED: 'Suspendu',
+        COMPLETED: 'Terminé',
+        CLOSED: 'Clôturé',
+        REJECTED: 'Rejeté',
+        EXPIRED: 'Expiré',
+      },
+      history: {
+        created: 'Permis créé',
+        updated: 'Brouillon modifié',
+        submitted: 'Permis soumis',
+        approval_recorded: 'Approbation enregistrée',
+        approved: 'Permis approuvé',
+        rejected: 'Permis rejeté',
+        activated: 'Permis activé',
+        suspended: 'Permis suspendu',
+        resumed: 'Permis repris',
+        extended: 'Permis prolongé',
+        completed: 'Travaux terminés',
+        closed: 'Permis clôturé',
+        pdf_generated: 'Fiche PDF générée',
+      },
+    },
     trainingAttestation: {
       attestation: 'Attestation',
       statement: '{{name}} a suivi et réussi la formation « {{course}} ».',
@@ -311,12 +398,14 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       incident: 'Incident record',
       investigation: 'Investigation report',
       capa: 'Action record',
+      permit: 'Permit to work',
       trainingAttestation: 'Training attestation',
     },
     files: {
       incident: 'incident',
       investigation: 'investigation',
       capa: 'action',
+      permit: 'permit',
       trainingAttestation: 'training-attestation',
     },
     frame: {
@@ -447,6 +536,59 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         evidence_added: 'Evidence added',
         evidence_removed: 'Evidence removed',
         evidence_download_link_issued: 'Evidence downloaded',
+        pdf_generated: 'PDF record generated',
+      },
+    },
+    permit: {
+      permit: 'Permit',
+      type: 'Permit type',
+      typeVersion: 'version {{number}}',
+      company: 'Company',
+      site: 'Site',
+      location: 'Location',
+      description: 'Work',
+      startsAt: 'Planned start',
+      endsAt: 'Planned end',
+      responsible: 'Person in charge of the work',
+      workers: 'Performers',
+      taskAnalysis: 'Task analysis',
+      inspection: 'Inspection before activation',
+      extensions: 'Extensions',
+      requestedBy: 'Requested by',
+      createdAt: 'Created on',
+      approvals: 'Approvals',
+      step: 'Step {{number}}',
+      noApproval: 'No approval',
+      follow: 'Follow-up',
+      submittedAt: 'Submitted on',
+      approvedAt: 'Approved on',
+      activatedAt: 'Activated on',
+      completedAt: 'Completed on',
+      closedAt: 'Closed on',
+      statuses: {
+        DRAFT: 'Draft',
+        SUBMITTED: 'In review',
+        APPROVED: 'Approved',
+        ACTIVE: 'Active',
+        SUSPENDED: 'Suspended',
+        COMPLETED: 'Completed',
+        CLOSED: 'Closed',
+        REJECTED: 'Rejected',
+        EXPIRED: 'Expired',
+      },
+      history: {
+        created: 'Permit created',
+        updated: 'Draft changed',
+        submitted: 'Permit submitted',
+        approval_recorded: 'Approval recorded',
+        approved: 'Permit approved',
+        rejected: 'Permit rejected',
+        activated: 'Permit activated',
+        suspended: 'Permit suspended',
+        resumed: 'Permit resumed',
+        extended: 'Permit extended',
+        completed: 'Work completed',
+        closed: 'Permit closed',
         pdf_generated: 'PDF record generated',
       },
     },

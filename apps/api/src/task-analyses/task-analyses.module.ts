@@ -9,5 +9,6 @@ import { TaskAnalysesService } from './task-analyses.service.js';
   imports: [RisksModule, NumberingModule],
   controllers: [TaskAnalysesController],
   providers: [TaskAnalysesService],
+  exports: [TaskAnalysesService],
 })
 export class TaskAnalysesModule {}

@@ -40,6 +40,8 @@ model PermitType {
   creator  User                @relation("PermitTypeCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
   versions PermitTypeVersion[]
 
+  permits Permit[]
+
   @@unique([tenantId, id])
   @@map("permit_types")
 }
@@ -70,7 +72,90 @@ model PermitTypeVersion {
   creator   User       @relation("PermitTypeVersionCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
   publisher User?      @relation("PermitTypeVersionPublisher", fields: [tenantId, publishedBy], references: [tenantId, id], onDelete: Restrict)
 
+  permits Permit[]
+
   @@unique([tenantId, id])
   @@unique([typeId, number])
   @@map("permit_type_versions")
+}
+
+/// A work permit (lot P3-06): requested on a site under a permit type offered there; the
+/// version is fixed at submission. Approvals are rows of `permit_approvals`. `EXPIRED` is
+/// never stored: it is derived from `ends_at` and the server's clock. Never deleted.
+model Permit {
+  id                  String    @id @db.Uuid
+  tenantId            String    @map("tenant_id") @db.Uuid
+  /// `PTW-0001`, drawn by the server.
+  number              String
+  siteId              String    @map("site_id") @db.Uuid
+  typeId              String    @map("type_id") @db.Uuid
+  /// Fixed at submission; null while a draft.
+  typeVersionId       String?   @map("type_version_id") @db.Uuid
+  location            String    @default("")
+  description         String    @default("")
+  startsAt            DateTime? @map("starts_at") @db.Timestamptz(3)
+  endsAt              DateTime? @map("ends_at") @db.Timestamptz(3)
+  responsiblePersonId String?   @map("responsible_person_id") @db.Uuid
+  /// The people doing the work (people of the site), checked by the service.
+  workerIds           String[]  @default([]) @map("worker_ids") @db.Uuid
+  taskAnalysisId      String?   @map("task_analysis_id") @db.Uuid
+  /// The completed inspection of the required checklist, given on activation.
+  inspectionId        String?   @map("inspection_id") @db.Uuid
+  /// `DRAFT`, `SUBMITTED`, `APPROVED`, `ACTIVE`, `SUSPENDED`, `COMPLETED`, `CLOSED`, `REJECTED`.
+  status              String    @default("DRAFT")
+  extensionCount      Int       @default(0) @map("extension_count")
+  createdBy           String    @map("created_by") @db.Uuid
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  submittedAt         DateTime? @map("submitted_at") @db.Timestamptz(3)
+  submittedBy         String?   @map("submitted_by") @db.Uuid
+  approvedAt          DateTime? @map("approved_at") @db.Timestamptz(3)
+  rejectedAt          DateTime? @map("rejected_at") @db.Timestamptz(3)
+  activatedAt         DateTime? @map("activated_at") @db.Timestamptz(3)
+  activatedBy         String?   @map("activated_by") @db.Uuid
+  suspendedAt         DateTime? @map("suspended_at") @db.Timestamptz(3)
+  resumedAt           DateTime? @map("resumed_at") @db.Timestamptz(3)
+  extendedAt          DateTime? @map("extended_at") @db.Timestamptz(3)
+  completedAt         DateTime? @map("completed_at") @db.Timestamptz(3)
+  closedAt            DateTime? @map("closed_at") @db.Timestamptz(3)
+  closedBy            String?   @map("closed_by") @db.Uuid
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version             Int       @default(1)
+
+  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site         Site               @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  type         PermitType         @relation(fields: [tenantId, typeId], references: [tenantId, id], onDelete: Restrict)
+  typeVersion  PermitTypeVersion? @relation(fields: [tenantId, typeVersionId], references: [tenantId, id], onDelete: Restrict)
+  responsible  Person?            @relation(fields: [tenantId, responsiblePersonId], references: [tenantId, id], onDelete: Restrict)
+  taskAnalysis TaskAnalysis?      @relation(fields: [tenantId, taskAnalysisId], references: [tenantId, id], onDelete: Restrict)
+  inspection   Inspection?        @relation(fields: [tenantId, inspectionId], references: [tenantId, id], onDelete: Restrict)
+  creator      User               @relation("PermitCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  submitter    User?              @relation("PermitSubmitter", fields: [tenantId, submittedBy], references: [tenantId, id], onDelete: Restrict)
+  activator    User?              @relation("PermitActivator", fields: [tenantId, activatedBy], references: [tenantId, id], onDelete: Restrict)
+  closer       User?              @relation("PermitCloser", fields: [tenantId, closedBy], references: [tenantId, id], onDelete: Restrict)
+  approvals    PermitApproval[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, siteId, status])
+  @@index([tenantId, status, endsAt])
+  @@map("permits")
+}
+
+/// One approval of a step of a permit's version, by one person. Append-only (trigger).
+model PermitApproval {
+  id         String   @id @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  permitId   String   @map("permit_id") @db.Uuid
+  /// `id` of the step in the version's definition.
+  stepId     String   @map("step_id") @db.Uuid
+  approverId String   @map("approver_id") @db.Uuid
+  approvedAt DateTime @default(now()) @map("approved_at") @db.Timestamptz(3)
+
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  permit   Permit @relation(fields: [tenantId, permitId], references: [tenantId, id], onDelete: Restrict)
+  approver User   @relation("PermitApprover", fields: [tenantId, approverId], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([permitId, stepId, approverId])
+  @@index([tenantId, permitId])
+  @@map("permit_approvals")
 }

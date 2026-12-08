@@ -93,9 +93,9 @@ describe('permitBlockers', () => {
     expect(permitBlockers(definition(), { ...draft, endsAt: draft.startsAt })).toEqual([
       { kind: 'ends_before_start' },
     ]);
-    expect(
-      permitBlockers(definition(), { ...draft, endsAt: '2026-12-10T19:00:01.000Z' }),
-    ).toEqual([{ kind: 'too_long', maxHours: 12 }]);
+    expect(permitBlockers(definition(), { ...draft, endsAt: '2026-12-10T19:00:01.000Z' })).toEqual([
+      { kind: 'too_long', maxHours: 12 },
+    ]);
     expect(permitBlockers(definition(), { ...draft, endsAt: '2026-12-10T19:00:00.000Z' })).toEqual(
       [],
     );
@@ -202,8 +202,11 @@ describe('schemas and codes', () => {
       }).success,
     ).toBe(true);
     expect(
-      permitTransitionSchema.safeParse({ ...base, action: 'close', endsAtLocal: '2026-12-10T19:00' })
-        .success,
+      permitTransitionSchema.safeParse({
+        ...base,
+        action: 'close',
+        endsAtLocal: '2026-12-10T19:00',
+      }).success,
     ).toBe(false);
     expect(
       permitTransitionSchema.safeParse({ ...base, action: 'suspend', inspectionId: id(1) }).success,

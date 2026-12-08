@@ -16,7 +16,6 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-08.
 4. Service, routes (liste, options, création, lecture, modification du brouillon, transitions, historique, fiche PDF), lectures par les services publics (`PermitTypesService`, `PeopleService`, `QualificationsService`, `TaskAnalysesService`, `InspectionsService`), tests e2e : CC-1, CC-2, périmètre, et pour chaque condition un refus avec son code puis une activation réussie.
 5. Web FR/EN : liste, création, fiche (brouillon modifiable, approbations, conditions d'activation, actions, historique, PDF) ; seed « DÉMO » ; docs.
 
-
 ## Livré et vérifié
 
 - Dépôt initialement vide → monorepo pnpm (`apps/api`, `apps/web`, `packages/shared`), TypeScript strict, ESLint, Prettier, CI GitHub Actions, Docker Compose (PostgreSQL), `.env.example`.

@@ -114,6 +114,13 @@ const INCLUDE = {
   _count: { select: { findings: true } },
 } as const;
 
+/** A completed inspection as a work permit refers to it. */
+export interface CompletedInspection {
+  id: string;
+  number: string;
+  completedAt: Date;
+}
+
 export interface InspectionRow {
   id: string;
   number: string;
@@ -207,6 +214,45 @@ export class InspectionsService {
     private readonly numbering: NumberingService,
     private readonly checklists: ChecklistsService,
   ) {}
+
+  /**
+   * Completed (or closed) inspections of a checklist template on a site, as a work permit
+   * refers to them before activation (lot P3-06); with `id`, only that one. Newest first.
+   * No visibility check: the permit checks its own scope and the site.
+   */
+  completedForPermit(filter: {
+    siteId: string;
+    templateId: string;
+    id?: string;
+  }): Promise<CompletedInspection[]> {
+    return this.db.run(async (tx) => {
+      const rows = await tx.inspection.findMany({
+        where: {
+          siteId: filter.siteId,
+          templateId: filter.templateId,
+          status: { in: ['COMPLETED', 'CLOSED'] },
+          completedAt: { not: null },
+          ...(filter.id ? { id: filter.id } : {}),
+        },
+        select: { id: true, number: true, completedAt: true },
+        orderBy: [{ completedAt: 'desc' }, { id: 'desc' }],
+        take: 50,
+      });
+      return rows.map((row) => ({
+        id: row.id,
+        number: row.number,
+        completedAt: row.completedAt as Date,
+      }));
+    });
+  }
+
+  /** An inspection's number, as a work permit shows it; null when unknown. */
+  numberOf(id: string): Promise<string | null> {
+    return this.db.run(async (tx) => {
+      const row = await tx.inspection.findUnique({ where: { id }, select: { number: true } });
+      return row?.number ?? null;
+    });
+  }
 
   /**
    * Indicator measure `INSPECTIONS_PLANNED` (P2-13): inspections planned in the months of

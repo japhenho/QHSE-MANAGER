@@ -35,6 +35,8 @@ model Person {
   trainings      TrainingParticipant[]
   ppeIssues      PpeIssue[]
 
+  responsibleOfPermits Permit[]
+
   @@unique([tenantId, id])
   @@unique([tenantId, number])
   @@unique([tenantId, employeeNumber])

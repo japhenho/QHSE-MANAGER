@@ -4,12 +4,15 @@ import {
   type FileDownloadLink,
   type FileMediaType,
   type FileScanStatus,
+  type Eligibility,
   type FitnessEntry,
+  type FitnessStatus,
   fitOn,
   type GrantQualificationRequest,
   type LocalizedLabels,
   type PermissionKey,
   PERMISSIONS,
+  personEligibility,
   type PersonQualifications,
   type QualificationErrorReason,
   type QualificationPerson,
@@ -296,6 +299,73 @@ export class QualificationsService {
         },
       });
       return id;
+    });
+  }
+
+  /**
+   * "Qualified and fit on day D" for several people at once (lot P3-06), as
+   * `personEligibility` says; `day` is a day of the site's calendar, `timeZone` the site's
+   * (a withdrawal counts from its day there). No visibility check: the caller (a work
+   * permit) checked its own scope. Within the caller's unit of work.
+   */
+  eligibilityOn(
+    personIds: readonly string[],
+    requiredTypeIds: readonly string[],
+    day: string,
+    timeZone: string,
+  ): Promise<Map<string, Eligibility>> {
+    if (personIds.length === 0) return Promise.resolve(new Map());
+    return this.db.run(async (tx) => {
+      const ids = [...new Set(personIds)];
+      const [qualifications, fitness] = await Promise.all([
+        requiredTypeIds.length === 0
+          ? Promise.resolve([])
+          : tx.qualification.findMany({
+              where: { personId: { in: ids }, typeId: { in: [...requiredTypeIds] } },
+              select: {
+                personId: true,
+                typeId: true,
+                obtainedOn: true,
+                expiresOn: true,
+                withdrawnAt: true,
+              },
+            }),
+        tx.personFitness.findMany({
+          where: { personId: { in: ids } },
+          select: {
+            personId: true,
+            status: true,
+            assessedOn: true,
+            validUntil: true,
+            recordedAt: true,
+          },
+        }),
+      ]);
+      return new Map(
+        ids.map((personId) => [
+          personId,
+          personEligibility({
+            qualifications: qualifications
+              .filter((row) => row.personId === personId)
+              .map((row) => ({
+                typeId: row.typeId,
+                obtainedOn: toDay(row.obtainedOn),
+                expiresOn: row.expiresOn ? toDay(row.expiresOn) : null,
+                withdrawnOn: row.withdrawnAt ? todayIn(timeZone, row.withdrawnAt) : null,
+              })),
+            fitness: fitness
+              .filter((row) => row.personId === personId)
+              .map((row) => ({
+                status: row.status as FitnessStatus,
+                assessedOn: toDay(row.assessedOn),
+                validUntil: row.validUntil ? toDay(row.validUntil) : null,
+                recordedAt: row.recordedAt.toISOString(),
+              })),
+            requiredTypeIds,
+            day,
+          }),
+        ]),
+      );
     });
   }
 

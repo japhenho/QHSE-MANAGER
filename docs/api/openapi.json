@@ -5445,6 +5445,226 @@
         ]
       }
     },
+    "/api/v1/permits": {
+      "get": {
+        "operationId": "PermitsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Work permits of the sites where the caller reads them",
+        "tags": [
+          "permits"
+        ]
+      },
+      "post": {
+        "operationId": "PermitsController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Request a permit: a draft under a type offered on the site",
+        "tags": [
+          "permits"
+        ]
+      }
+    },
+    "/api/v1/permits/sites": {
+      "get": {
+        "operationId": "PermitsController_sites_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Active sites where the caller requests permits",
+        "tags": [
+          "permits"
+        ]
+      }
+    },
+    "/api/v1/permits/options": {
+      "get": {
+        "operationId": "PermitsController_options_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Types, people and task analyses a permit of a site refers to",
+        "tags": [
+          "permits"
+        ]
+      }
+    },
+    "/api/v1/permits/{id}": {
+      "get": {
+        "operationId": "PermitsController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "permits"
+        ]
+      },
+      "patch": {
+        "operationId": "PermitsController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a draft permit",
+        "tags": [
+          "permits"
+        ]
+      }
+    },
+    "/api/v1/permits/{id}/history": {
+      "get": {
+        "operationId": "PermitsController_history_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "History of a permit, read from the audit log",
+        "tags": [
+          "permits"
+        ]
+      }
+    },
+    "/api/v1/permits/{id}/pdf": {
+      "get": {
+        "operationId": "PermitsController_pdf_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The record of the permit as a PDF, in the language asked (audited)",
+        "tags": [
+          "permits"
+        ]
+      }
+    },
+    "/api/v1/permits/{id}/transitions": {
+      "post": {
+        "operationId": "PermitsController_transition_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Submit, approve one step, reject, activate, suspend, resume, extend, complete or close a permit",
+        "tags": [
+          "permits"
+        ]
+      }
+    },
     "/api/v1/training-courses": {
       "get": {
         "operationId": "TrainingCoursesController_list_v1",
