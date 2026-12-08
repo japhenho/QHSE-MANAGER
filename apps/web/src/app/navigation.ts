@@ -25,6 +25,7 @@ import {
   ShieldCheckIcon,
   StepsIcon,
   HardHatIcon,
+  PermitIcon,
 } from '../components/ui';
 import type { Translation } from '../i18n/locales';
 
@@ -94,6 +95,9 @@ export const ROUTES = {
   ppeItems: '/ppe-items',
   ppeIssues: '/ppe-issues',
   ppeIssue: '/ppe-issues/:id',
+  permitTypes: '/permit-types',
+  permitType: '/permit-types/:id',
+  permitTypeVersion: '/permit-types/:id/versions/:versionId',
   kpi: '/kpi',
   kpiDefinitions: '/kpi/definitions',
   kpiDefinitionNew: '/kpi/definitions/new',
@@ -160,6 +164,16 @@ export function taskAnalysisPath(id: string): string {
 /** Path of a PPE issue's page. */
 export function ppeIssuePath(id: string): string {
   return ROUTES.ppeIssue.replace(':id', id);
+}
+
+/** Path of a permit type's page. */
+export function permitTypePath(id: string): string {
+  return ROUTES.permitType.replace(':id', id);
+}
+
+/** Path of a version of a permit type. */
+export function permitTypeVersionPath(typeId: string, versionId: string): string {
+  return ROUTES.permitTypeVersion.replace(':id', typeId).replace(':versionId', versionId);
 }
 
 /** Path of a risk's page. */
@@ -410,6 +424,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.ppeItems',
     icon: HardHatIcon,
     permission: PERMISSIONS.PPE_ITEM_MANAGE,
+  },
+  {
+    id: 'permit-types',
+    path: ROUTES.permitTypes,
+    labelKey: 'nav.permitTypes',
+    icon: PermitIcon,
+    permission: PERMISSIONS.PERMIT_TYPE_READ,
+    anyScope: true,
   },
   {
     id: 'worked-hours',

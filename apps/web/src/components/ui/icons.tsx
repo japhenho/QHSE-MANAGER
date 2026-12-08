@@ -258,3 +258,12 @@ export const StepsIcon = createIcon(
     <path d="M11 6h9M11 12h9M11 18h9" />
   </>,
 );
+
+/** A signed form with a flame: permits to work and their types. */
+export const PermitIcon = createIcon(
+  <>
+    <path d="M6 3h9l4 4v14H6z" />
+    <path d="M15 3v4h4" />
+    <path d="M12 17c-1.7 0-3-1.1-3-2.6 0-1.4 1.2-2.2 1.7-3.4.9.7 1.3 1.4 1.3 2 .5-.4.8-1 .9-1.6 1.2.9 2.1 2 2.1 3 0 1.5-1.3 2.6-3 2.6z" />
+  </>,
+);

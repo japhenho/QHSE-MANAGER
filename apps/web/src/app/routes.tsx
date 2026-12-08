@@ -312,6 +312,23 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.PERMIT_TYPE_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.permitTypes,
+                    ...lazyPage(() => import('../features/permits/PermitTypesPage')),
+                  },
+                  {
+                    path: ROUTES.permitType,
+                    ...lazyPage(() => import('../features/permits/PermitTypePage')),
+                  },
+                  {
+                    path: ROUTES.permitTypeVersion,
+                    ...lazyPage(() => import('../features/permits/PermitTypeVersionPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.PPE_ITEM_MANAGE} />,
                 children: [
                   {

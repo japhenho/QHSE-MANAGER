@@ -67,6 +67,9 @@ export const PERMISSION_LABELS = {
   'ppe:read': 'access.permissions.ppe_read',
   'ppe:manage': 'access.permissions.ppe_manage',
   'ppe-item:manage': 'access.permissions.ppe_item_manage',
+  'permit-type:read': 'access.permissions.permit_type_read',
+  'permit-type:manage': 'access.permissions.permit_type_manage',
+  'permit:approve': 'access.permissions.permit_approve',
 } as const satisfies Record<PermissionKey, string>;
 
 export const GROUP_LABELS = {
@@ -92,6 +95,7 @@ export const GROUP_LABELS = {
   training: 'access.groups.training',
   'task-analysis': 'access.groups.task_analysis',
   ppe: 'access.groups.ppe',
+  permits: 'access.groups.permits',
 } as const;
 
 const REFERENCE_ROLE_LABELS = {
