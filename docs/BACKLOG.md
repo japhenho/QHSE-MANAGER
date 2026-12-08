@@ -636,7 +636,7 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 | P3-08 | Coactivité / SIMOPS : zones et chevauchements de permis               | P3-07            | D-15       | C   | À faire |
 | P3-09 | Audits : programme, réalisation, constats                             | Phase 2 validée  | —          | D   | À faire |
 | P3-10 | Référentiels et registre de conformité                                | P3-09            | D-16       | D   | À faire |
-| P3-11 | EPI : catalogue, dotations, renouvellements                           | P3-01            | —          | E   | À faire |
+| P3-11 | EPI : catalogue, dotations, renouvellements                           | P3-01            | —          | E   | Livré   |
 | P3-12 | Sous-traitants : registre, préqualification, intervenants, heures     | P3-01            | D-11, D-17 | E   | À faire |
 | P3-13 | Gestion documentaire : circuit de validation et diffusion             | Phase 2 validée  | —          | F   | À faire |
 | P3-14 | Notifications d'affectation et d'échéance (ex-P2-17)                  | P2-07            | **D-03**   | F   | Bloqué  |
@@ -762,8 +762,9 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 - **Dépendances.** P3-01.
 - **Contenu.** Catalogue d'EPI (données du tenant, durée de vie) ; dotations (intervenant, article, taille, date, retour) ; échéances de renouvellement calculées dans le fuseau du site ; liste des renouvellements dus.
 - **Critères d'acceptation.**
-  - [ ] Une dotation ne se supprime pas ; un retour ou une perte se trace.
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Une dotation ne se supprime pas ; un retour ou une perte se trace.
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+- **Hors périmètre livré.** « Ce qui manque pour un poste » suppose une dotation type par poste, qu'aucun lot ne définit : rien n'est construit d'avance ; à préciser avec le client.
 
 ### P3-12 — Sous-traitants
 

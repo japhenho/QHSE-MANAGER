@@ -8,7 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-08.
 
 ## Lot en cours
 
-Aucun : P3-04 est livré. Le prochain lot (ci-dessous) écrira son plan ici en commençant.
+Aucun : P3-11 est livré. Le prochain lot (ci-dessous) écrira son plan ici en commençant.
 
 ## Livré et vérifié
 
@@ -150,6 +150,16 @@ Aucun : P3-04 est livré. Le prochain lot (ci-dessous) écrira son plan ici en c
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P3-11** : EPI :
+  - catalogue `ppe_items` du tenant : code immuable, libellés FR/EN, durée de vie de 1 à 120 mois ou aucune ; géré avec `ppe-item:manage` sur tout le tenant, archivé jamais supprimé (déclencheur) ; lu par tout détenteur d'un droit EPI (liste vide pour les autres) ;
+  - dotations `ppe_issues` : numéro `EPI-00001` tiré par le serveur, intervenant, article, taille, date de remise jamais future au calendrier du site, échéance calculée à la remise (`ppeDueOn`) ; le site est celui de l'intervenant à la remise (vérifié par le déclencheur) et porte le périmètre ;
+  - `ISSUED` → `RETURNED` (date) ou `LOST` (date et motif), une seule fois, date entre la remise et aujourd'hui sur le site ; jamais de suppression, remise immuable, dotation close figée (déclencheur et contraintes, testés en SQL) ;
+  - état de renouvellement au jour du site (`ppeRenewalState` : sans renouvellement, à jour, bientôt sous 30 jours, dû) ; liste des renouvellements dus `renewal=due|soon` calculée fuseau par fuseau (testée avec deux sites à 25 heures d'écart) ;
+  - intervenants lus par `PeopleService`, jamais la table `people` (`architecture.spec.ts`) ;
+  - permissions `ppe:read`, `ppe:manage` (périmètre du site), `ppe-item:manage` (tout le tenant), accordées au Responsable QHSE ; 11 routes, 217 à la revue d'isolation ;
+  - écrans FR/EN « Catalogue des EPI », « Dotations d'EPI » (filtres renouvellement et statut lus dans l'adresse, remise) et fiche (retour, perte motivée, historique) ;
+  - seed « DÉMO » : quatre articles, quatre dotations (échéance atteinte, à jour, sans renouvellement, rendue). Règles : `docs/ROLES-PERMISSIONS.md`, § « EPI » ;
+  - non livré : « ce qui manque pour un poste » (objectif du lot) suppose une dotation type par poste qu'aucun lot ne définit ; à préciser avec le client.
 - **P3-04** : analyses de tâche JSA/JHA (hypothèse provisoire de D-15 : aucun contenu de référence hors du seed « DÉMO ») :
   - table `task_analyses` : numéro `JSA-0001` tiré par le serveur, site, tâche, équipe, contenu JSON (étapes ordonnées, dangers, mesures, cotations probabilité × gravité avant et après mesures, justification) validé par `taskAnalysisContentSchema` ; RLS ;
   - niveaux calculés sur la matrice du site (`taskAnalysisHazardLevels`) ; un niveau résiduel qui « exige des mesures » dans la matrice exige une justification (interprétation du « seuil du site », sans nouveau réglage) ;
@@ -492,4 +502,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P3-11** (EPI, ne dépend que de P3-01) : catalogue d'EPI du tenant, dotations, retours et pertes tracés, échéances de renouvellement au calendrier du site. Ensuite P3-05 (types de permis, après P3-02 et P3-04, désormais livrés).
+**P3-05** (types de permis et conditions d'activation, configuration versionnée ; P3-02 et P3-04 livrés) : premier lot de la chaîne séquentielle du permis (P3-05 → P3-08, module `permits`).
