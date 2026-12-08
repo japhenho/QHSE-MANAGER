@@ -629,7 +629,7 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 | P3-01 | Registre des intervenants                                             | Phase 2 validée  | D-14       | SEQ | Livré   |
 | P3-02 | Habilitations et aptitudes : référentiel, attributions, échéances     | P3-01            | D-14, D-15 | SEQ | Livré   |
 | P3-03 | Formations : sessions, présences, attestations                        | P3-02            | —          | A   | Livré   |
-| P3-04 | Analyses de tâche JSA/JHA                                             | Phase 2 validée  | D-15       | B   | À faire |
+| P3-04 | Analyses de tâche JSA/JHA                                             | Phase 2 validée  | D-15       | B   | Livré   |
 | P3-05 | Types de permis et conditions d'activation (configuration versionnée) | P3-02, P3-04     | D-15       | SEQ | À faire |
 | P3-06 | Permis de travail : workflow, approbations, activation, expiration    | P3-05            | D-05, D-15 | SEQ | À faire |
 | P3-07 | Consignation LOTO liée au permis                                      | P3-06            | D-15       | C   | À faire |
@@ -691,9 +691,9 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 - **Dépendances.** Phase 2 validée (matrices de risques). Décision : D-15.
 - **Contenu.** Analyse (site, tâche, équipe) avec étapes ordonnées, dangers, mesures, risque avant et après mesures (rangs, niveau calculé par le serveur) ; workflow brouillon → soumise → validée → retirée ; une version validée est figée et référence la version de matrice ; copie d'une analyse validée comme point de départ.
 - **Critères d'acceptation.**
-  - [ ] Une analyse validée ne change plus (déclencheur) ; la validation est faite par une autre personne que le rédacteur.
-  - [ ] Une étape sans danger ni mesure, ou un risque résiduel au-dessus du seuil du site sans justification, bloque la soumission (manques calculés par le serveur).
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Une analyse validée ne change plus (déclencheur) ; la validation est faite par une autre personne que le rédacteur.
+  - [x] Une étape sans danger ni mesure, ou un risque résiduel au-dessus du seuil du site sans justification, bloque la soumission (manques calculés par le serveur).
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
 
 ### P3-05 — Types de permis et conditions d'activation
 

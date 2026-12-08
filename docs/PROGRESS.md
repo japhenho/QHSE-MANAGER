@@ -1,6 +1,6 @@
 # État d'avancement — QHSE MANAGER
 
-Mis à jour à chaque itération. Dernière mise à jour : 2026-12-06.
+Mis à jour à chaque itération. Dernière mise à jour : 2026-12-08.
 
 ## Phase en cours
 
@@ -8,16 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-06.
 
 ## Lot en cours
 
-**P3-04 — Analyses de tâche JSA/JHA** (piste B), après P3-03. Hypothèse provisoire de D-15 : aucun contenu de référence livré hors du seed « DÉMO ».
-
-Plan :
-
-1. **Contrat partagé** (`packages/shared/src/task-analyses.ts`) : permissions `task-analysis:read`, `task-analysis:manage`, `task-analysis:validate` (périmètre du site) ; schémas zod (analyse : site, tâche, équipe ; contenu JSON validé : étapes ordonnées, dangers, mesures, rangs probabilité × gravité avant et après mesures, justification) ; statuts `DRAFT` → `SUBMITTED` → `VALIDATED` → `RETIRED` (retour en brouillon et retrait motivés) ; fonction pure `taskAnalysisBlockers` (étape sans danger, danger sans mesure, rang manquant, risque résiduel au-dessus du seuil sans justification) ; niveaux calculés avec la matrice (`riskLevelOf`).
-2. **Base** : `task_analyses` (numéro `JSA-0001` tiré par le serveur, site, tâche, équipe en texte, contenu JSON, version de matrice figée à la soumission, auteur, validation tracée, source de copie facultative) ; RLS ; déclencheurs : validée ou retirée figée, validation par une autre personne que l'auteur, manques refaits en base, rien ne se supprime.
-3. **API** (module `src/task-analyses`) : liste filtrée, options (sites, matrice applicable), création (vierge ou copie d'une analyse validée), détail, modification du brouillon avec `version`, transitions ; matrice lue par la méthode publique du module `risks`, jamais ses tables. Audit `task_analysis.*`.
-4. **Tests e2e** : CC-1, CC-2, périmètre, manques, séparation des tâches, immuabilité (déclencheurs), copie, revue d'isolation.
-5. **Web** : liste, fiche avec éditeur d'étapes, dangers et mesures, niveaux affichés avec leur libellé, manques, transitions, copie ; FR/EN ; tests.
-6. **Seed DÉMO**, docs, contrôles complets, commits, push, rapport.
+Aucun : P3-04 est livré. Le prochain lot (ci-dessous) écrira son plan ici en commençant.
 
 ## Livré et vérifié
 
@@ -159,6 +150,16 @@ Plan :
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P3-04** : analyses de tâche JSA/JHA (hypothèse provisoire de D-15 : aucun contenu de référence hors du seed « DÉMO ») :
+  - table `task_analyses` : numéro `JSA-0001` tiré par le serveur, site, tâche, équipe, contenu JSON (étapes ordonnées, dangers, mesures, cotations probabilité × gravité avant et après mesures, justification) validé par `taskAnalysisContentSchema` ; RLS ;
+  - niveaux calculés sur la matrice du site (`taskAnalysisHazardLevels`) ; un niveau résiduel qui « exige des mesures » dans la matrice exige une justification (interprétation du « seuil du site », sans nouveau réglage) ;
+  - `DRAFT` → `SUBMITTED` (fige la version de matrice) → `VALIDATED` → `RETIRED` (motif) ; renvoi en brouillon motivé ; validation par une autre personne que l'auteur et que celui qui a soumis (`separation_of_duties`) ;
+  - déclencheur : manques refaits en base (`task_analysis_blocker_count`), seul un brouillon se modifie, analyse validée figée sauf retrait, validateur distinct, rien ne se supprime, numéro et site immuables (testés en SQL) ;
+  - copie d'une analyse validée visible comme point de départ d'un brouillon ;
+  - matrice lue par `RisksService.matrixInForce` / `matrixVersion`, jamais par les tables du module des risques (`architecture.spec.ts`) ;
+  - permissions `task-analysis:read`, `task-analysis:manage`, `task-analysis:validate` (périmètre du site), accordées au Responsable QHSE ; 7 routes, 206 à la revue d'isolation ;
+  - écrans FR/EN « Analyses de tâche » (liste, création vierge ou par copie) et fiche (éditeur d'étapes, dangers, mesures et cotations avec niveaux et libellés en direct, manques, soumission, renvoi, validation, retrait, matrice, historique) ;
+  - seed « DÉMO » : une analyse validée sur S1, deux étapes. Règles : `docs/ROLES-PERMISSIONS.md`, § « Analyses de tâche ».
 - **P3-03** : formations :
   - catalogue `training_courses` du tenant : code immuable, libellés FR/EN, type d'habilitation délivré facultatif avec sa validité (sinon celle du type) ; géré avec `training-course:manage` sur tout le tenant, archivé jamais supprimé (déclencheur) ;
   - sessions `training_sessions` : numéro `FOR-0001` tiré par le serveur, site, premier et dernier jour au calendrier du site, formateur ; `PLANNED` → `VALIDATED` (`training:validate`) ou `CANCELLED` (motif) ; figées ensuite avec leurs participants (déclencheur) ;
@@ -480,4 +481,4 @@ Preuves du 2026-11-23, lot P1-13 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P3-04** (JSA/JHA), en cours. Ensuite P3-11 (EPI, ne dépend que de P3-01), puis P3-05 (types de permis, après P3-02 et P3-04).
+**P3-11** (EPI, ne dépend que de P3-01) : catalogue d'EPI du tenant, dotations, retours et pertes tracés, échéances de renouvellement au calendrier du site. Ensuite P3-05 (types de permis, après P3-02 et P3-04, désormais livrés).
