@@ -69,20 +69,14 @@ export class PpeItemsController {
   @Post(':id/archive')
   @HttpCode(200)
   @RequirePermission(MANAGE_ITEMS)
-  archive(
-    @CurrentActor() actor: Actor,
-    @Param('id', uuid) id: string,
-  ): Promise<PpeItemView> {
+  archive(@CurrentActor() actor: Actor, @Param('id', uuid) id: string): Promise<PpeItemView> {
     return this.items.archive(actor, id);
   }
 
   @Post(':id/restore')
   @HttpCode(200)
   @RequirePermission(MANAGE_ITEMS)
-  restore(
-    @CurrentActor() actor: Actor,
-    @Param('id', uuid) id: string,
-  ): Promise<PpeItemView> {
+  restore(@CurrentActor() actor: Actor, @Param('id', uuid) id: string): Promise<PpeItemView> {
     return this.items.restore(actor, id);
   }
 }

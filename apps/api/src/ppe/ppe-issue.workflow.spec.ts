@@ -6,9 +6,7 @@ describe('ppe issue workflow', () => {
   it('lists the actions that need a reason exactly as the shared list says', () => {
     const fromTable = [
       ...new Set(
-        PPE_ISSUE_WORKFLOW.rules
-          .filter((rule) => rule.requiresReason)
-          .map((rule) => rule.action),
+        PPE_ISSUE_WORKFLOW.rules.filter((rule) => rule.requiresReason).map((rule) => rule.action),
       ),
     ].sort();
     expect(fromTable).toEqual([...PPE_ISSUE_ACTIONS_REQUIRING_REASON].sort());

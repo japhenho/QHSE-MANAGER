@@ -36,9 +36,9 @@ describe('ppe issues', () => {
   it('takes a calendar day and an optional size', () => {
     const base = { personId: ID, itemId: ID, issuedOn: '2026-02-29' };
     expect(createPpeIssueSchema.safeParse({ ...base, size: null }).success).toBe(false);
-    expect(
-      createPpeIssueSchema.parse({ ...base, issuedOn: '2026-02-28', size: ' 42 ' }).size,
-    ).toBe('42');
+    expect(createPpeIssueSchema.parse({ ...base, issuedOn: '2026-02-28', size: ' 42 ' }).size).toBe(
+      '42',
+    );
     expect(ppeIssueTransitionSchema.safeParse({ action: 'return', version: 1 }).success).toBe(
       false,
     );
