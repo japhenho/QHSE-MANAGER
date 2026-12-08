@@ -28,3 +28,4 @@ export * from './people';
 export * from './qualifications';
 export * from './trainings';
 export * from './task-analyses';
+export * from './ppe';
