@@ -148,6 +148,14 @@ erDiagram
   tenants ||--o{ person_fitness : "person_fitness_tenant_id_fkey"
   people ||--o{ person_fitness : "person_fitness_tenant_id_person_id_fkey"
   users ||--o{ person_fitness : "person_fitness_tenant_id_recorded_by_fkey"
+  users ||--o{ ppe_issues : "ppe_issues_tenant_id_closed_by_fkey"
+  users ||--o{ ppe_issues : "ppe_issues_tenant_id_created_by_fkey"
+  tenants ||--o{ ppe_issues : "ppe_issues_tenant_id_fkey"
+  ppe_items ||--o{ ppe_issues : "ppe_issues_tenant_id_item_id_fkey"
+  people ||--o{ ppe_issues : "ppe_issues_tenant_id_person_id_fkey"
+  sites ||--o{ ppe_issues : "ppe_issues_tenant_id_site_id_fkey"
+  users ||--o{ ppe_items : "ppe_items_tenant_id_created_by_fkey"
+  tenants ||--o{ ppe_items : "ppe_items_tenant_id_fkey"
   users ||--o{ qualification_proofs : "qualification_proofs_tenant_id_created_by_fkey"
   stored_files ||--o{ qualification_proofs : "qualification_proofs_tenant_id_file_id_fkey"
   tenants ||--o{ qualification_proofs : "qualification_proofs_tenant_id_fkey"
@@ -1045,6 +1053,75 @@ Contraintes, index uniques et déclencheurs :
 - `person_fitness_tenant_id_recorded_by_fkey` : `FOREIGN KEY (tenant_id, recorded_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `person_fitness_pkey` : `PRIMARY KEY (id)`
 - déclencheur `person_fitness_guard` → `person_fitness_guard()`
+
+### `ppe_issues`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | text | non |  |
+| `person_id` | uuid | non |  |
+| `item_id` | uuid | non |  |
+| `site_id` | uuid | non |  |
+| `size` | text | oui |  |
+| `issued_on` | date | non |  |
+| `due_on` | date | oui |  |
+| `status` | text | non | `'ISSUED'::text` |
+| `returned_on` | date | oui |  |
+| `lost_on` | date | oui |  |
+| `loss_reason` | text | oui |  |
+| `closed_at` | timestamp(3) with time zone | oui |  |
+| `closed_by` | uuid | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `ppe_issues_closure_check` : `CHECK ((((status = 'ISSUED'::text) AND (returned_on IS NULL) AND (lost_on IS NULL) AND (loss_reason IS NULL) AND (closed_at IS NULL) AND (closed_by IS NULL)) OR ((status = 'RETURNED'::text) AND (returned_on IS NOT NULL) AND (lost_on IS NULL) AND (loss_reason IS NULL) AND (closed_at IS NOT NULL) AND (closed_by IS NOT NULL)) OR ((status = 'LOST'::text) AND (lost_on IS NOT NULL) AND (returned_on IS NULL) AND (loss_reason IS NOT NULL) AND (length(btrim(loss_reason)) > 0) AND (closed_at IS NOT NULL) AND (closed_by IS NOT NULL))))`
+- `ppe_issues_dates_check` : `CHECK ((((due_on IS NULL) OR (due_on > issued_on)) AND ((returned_on IS NULL) OR (returned_on >= issued_on)) AND ((lost_on IS NULL) OR (lost_on >= issued_on))))`
+- `ppe_issues_status_check` : `CHECK ((status = ANY (ARRAY['ISSUED'::text, 'RETURNED'::text, 'LOST'::text])))`
+- `ppe_issues_tenant_id_closed_by_fkey` : `FOREIGN KEY (tenant_id, closed_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `ppe_issues_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `ppe_issues_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `ppe_issues_tenant_id_item_id_fkey` : `FOREIGN KEY (tenant_id, item_id) REFERENCES ppe_items(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `ppe_issues_tenant_id_person_id_fkey` : `FOREIGN KEY (tenant_id, person_id) REFERENCES people(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `ppe_issues_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `ppe_issues_pkey` : `PRIMARY KEY (id)`
+- `ppe_issues_tenant_id_id_key` : `CREATE UNIQUE INDEX ppe_issues_tenant_id_id_key ON public.ppe_issues USING btree (tenant_id, id)`
+- `ppe_issues_tenant_id_number_key` : `CREATE UNIQUE INDEX ppe_issues_tenant_id_number_key ON public.ppe_issues USING btree (tenant_id, number)`
+- déclencheur `ppe_issues_guard` → `ppe_issues_guard()`
+
+### `ppe_items`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `code` | text | non |  |
+| `labels` | jsonb | non |  |
+| `lifespan_months` | integer | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `ppe_items_lifespan_check` : `CHECK (((lifespan_months IS NULL) OR ((lifespan_months >= 1) AND (lifespan_months <= 120))))`
+- `ppe_items_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `ppe_items_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `ppe_items_pkey` : `PRIMARY KEY (id)`
+- `ppe_items_tenant_id_code_key` : `CREATE UNIQUE INDEX ppe_items_tenant_id_code_key ON public.ppe_items USING btree (tenant_id, code)`
+- déclencheur `ppe_items_guard` → `ppe_items_guard()`
 
 ### `qualification_proofs`
 

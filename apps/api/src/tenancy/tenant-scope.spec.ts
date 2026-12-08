@@ -227,6 +227,8 @@ describe('scopeArgs (barrier 1)', () => {
       'NumberSequence',
       'Person',
       'PersonFitness',
+      'PpeIssue',
+      'PpeItem',
       'Qualification',
       'QualificationProof',
       'QualificationType',

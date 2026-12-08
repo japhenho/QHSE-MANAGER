@@ -72,6 +72,7 @@ model Site {
   people                       Person[]
   trainingSessions             TrainingSession[]
   taskAnalyses                 TaskAnalysis[]
+  ppeIssues                    PpeIssue[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])

@@ -4830,6 +4830,273 @@
         ]
       }
     },
+    "/api/v1/ppe-items": {
+      "get": {
+        "operationId": "PpeItemsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "PPE articles of the tenant",
+        "tags": [
+          "ppe"
+        ]
+      },
+      "post": {
+        "operationId": "PpeItemsController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a PPE article (its code never changes)",
+        "tags": [
+          "ppe"
+        ]
+      }
+    },
+    "/api/v1/ppe-items/{id}": {
+      "patch": {
+        "operationId": "PpeItemsController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the labels or the lifespan of an article",
+        "tags": [
+          "ppe"
+        ]
+      }
+    },
+    "/api/v1/ppe-items/{id}/archive": {
+      "post": {
+        "operationId": "PpeItemsController_archive_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ppe"
+        ]
+      }
+    },
+    "/api/v1/ppe-items/{id}/restore": {
+      "post": {
+        "operationId": "PpeItemsController_restore_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ppe"
+        ]
+      }
+    },
+    "/api/v1/ppe-issues": {
+      "get": {
+        "operationId": "PpeIssuesController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "PPE issues of the sites where the caller reads them",
+        "tags": [
+          "ppe"
+        ]
+      },
+      "post": {
+        "operationId": "PpeIssuesController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Issue an article to a person of the site",
+        "tags": [
+          "ppe"
+        ]
+      }
+    },
+    "/api/v1/ppe-issues/options": {
+      "get": {
+        "operationId": "PpeIssuesController_options_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sites, and for one of them its people and the articles, to issue",
+        "tags": [
+          "ppe"
+        ]
+      }
+    },
+    "/api/v1/ppe-issues/{id}": {
+      "get": {
+        "operationId": "PpeIssuesController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ppe"
+        ]
+      }
+    },
+    "/api/v1/ppe-issues/{id}/history": {
+      "get": {
+        "operationId": "PpeIssuesController_history_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "History of an issue, read from the audit log",
+        "tags": [
+          "ppe"
+        ]
+      }
+    },
+    "/api/v1/ppe-issues/{id}/transitions": {
+      "post": {
+        "operationId": "PpeIssuesController_transition_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record the return or the loss (with a reason) of an article",
+        "tags": [
+          "ppe"
+        ]
+      }
+    },
     "/api/v1/training-courses": {
       "get": {
         "operationId": "TrainingCoursesController_list_v1",

@@ -33,6 +33,7 @@ model Person {
   qualifications Qualification[]
   fitness        PersonFitness[]
   trainings      TrainingParticipant[]
+  ppeIssues      PpeIssue[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, number])

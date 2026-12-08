@@ -1,0 +1,69 @@
+// Personal protective equipment: catalogue and issues (lot P3-11).
+// Row-Level Security and guard triggers are written in SQL inside the migration.
+
+/// An article of the tenant's catalogue. Its code never changes; it is archived, never
+/// deleted.
+model PpeItem {
+  id             String    @id @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  /// Stable identifier, e.g. `HELMET`.
+  code           String
+  /// `{ "fr": "...", "en": "..." }`.
+  labels         Json      @db.JsonB
+  /// Months before an issue is renewed; null: not renewed on a date.
+  lifespanMonths Int?      @map("lifespan_months")
+  createdBy      String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  archivedBy     String?   @map("archived_by") @db.Uuid
+
+  tenant  Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  creator User       @relation("PpeItemCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  issues  PpeIssue[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("ppe_items")
+}
+
+/// An article issued to a person. The site is the person's when issued: the issue stays
+/// with it. Never deleted; what was issued never changes; returned or lost once.
+model PpeIssue {
+  id         String    @id @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  /// `EPI-00001`, drawn by the server.
+  number     String
+  personId   String    @map("person_id") @db.Uuid
+  itemId     String    @map("item_id") @db.Uuid
+  siteId     String    @map("site_id") @db.Uuid
+  size       String?
+  issuedOn   DateTime  @map("issued_on") @db.Date
+  /// Renewal date computed at issue; null: not renewed on a date.
+  dueOn      DateTime? @map("due_on") @db.Date
+  /// `ISSUED`, `RETURNED` or `LOST`.
+  status     String    @default("ISSUED")
+  returnedOn DateTime? @map("returned_on") @db.Date
+  lostOn     DateTime? @map("lost_on") @db.Date
+  lossReason String?   @map("loss_reason")
+  closedAt   DateTime? @map("closed_at") @db.Timestamptz(3)
+  closedBy   String?   @map("closed_by") @db.Uuid
+  createdBy  String    @map("created_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version    Int       @default(1)
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  person  Person  @relation(fields: [tenantId, personId], references: [tenantId, id], onDelete: Restrict)
+  item    PpeItem @relation(fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict)
+  site    Site    @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  creator User    @relation("PpeIssueCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  closer  User?   @relation("PpeIssueCloser", fields: [tenantId, closedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, siteId, status, dueOn])
+  @@index([tenantId, personId])
+  @@map("ppe_issues")
+}

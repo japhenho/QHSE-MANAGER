@@ -922,6 +922,48 @@ function taskAnalysisRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const PPE = 'ppe.e2e-spec.ts';
+const PPE_CC1 = ref(
+  PPE,
+  'CC-1: a user of another tenant gets the answer of an unknown issue or article',
+);
+const PPE_CC2 = ref(PPE, 'CC-2: PPE routes need PPE or catalogue permissions');
+const PPE_SCOPE = ref(PPE, 'scope: a holder of S1 neither sees nor changes the issues of S2');
+const PPE_ITEMS = ref(
+  PPE,
+  'an article code is unique and immutable; an archived article is not issued',
+);
+
+function ppeRoutes(): Record<string, EndpointReview> {
+  const items = '/api/v1/ppe-items';
+  const issues = '/api/v1/ppe-issues';
+  const itemManaged = {
+    access: tenantWide(PERMISSIONS.PPE_ITEM_MANAGE),
+    isolation: [PPE_CC1, PPE_ITEMS],
+    permission: [PPE_CC2],
+  };
+  const review = { isolation: [PPE_CC1, PPE_SCOPE], permission: [PPE_CC2] };
+  const read = { access: scoped(PERMISSIONS.PPE_READ), ...review };
+  const manage = { access: scoped(PERMISSIONS.PPE_MANAGE), ...review };
+  return {
+    [`GET ${items}`]: {
+      access: SESSION,
+      isolation: [PPE_CC1],
+      permission: [PPE_CC2, SESSION_ONLY],
+    },
+    [`POST ${items}`]: itemManaged,
+    [`PATCH ${items}/{id}`]: itemManaged,
+    [`POST ${items}/{id}/archive`]: itemManaged,
+    [`POST ${items}/{id}/restore`]: itemManaged,
+    [`GET ${issues}`]: read,
+    [`GET ${issues}/options`]: manage,
+    [`POST ${issues}`]: manage,
+    [`GET ${issues}/{id}`]: read,
+    [`GET ${issues}/{id}/history`]: read,
+    [`POST ${issues}/{id}/transitions`]: read,
+  };
+}
+
 export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   'GET /api/v1/health/live': {
     access: PUBLIC,
@@ -1233,6 +1275,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...qualificationRoutes(),
   ...trainingRoutes(),
   ...taskAnalysisRoutes(),
+  ...ppeRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {
