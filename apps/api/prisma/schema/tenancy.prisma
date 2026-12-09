@@ -90,6 +90,11 @@ model Tenant {
   auditMembers  AuditMember[]
   auditFindings AuditFinding[]
 
+  complianceFrameworks        ComplianceFramework[]
+  complianceFrameworkVersions ComplianceFrameworkVersion[]
+  complianceSiteFrameworks    ComplianceSiteFramework[]
+  complianceAssessments       ComplianceAssessment[]
+
   @@map("tenants")
 }
 
@@ -200,6 +205,13 @@ model User {
   auditMembersRemoved    AuditMember[]  @relation("AuditMemberRemover")
   auditFindingsCreated   AuditFinding[] @relation("AuditFindingAuthor")
   auditFindingsWithdrawn AuditFinding[] @relation("AuditFindingWithdrawer")
+
+  complianceFrameworksCreated   ComplianceFramework[]        @relation("ComplianceFrameworkCreator")
+  complianceVersionsCreated     ComplianceFrameworkVersion[] @relation("ComplianceVersionCreator")
+  complianceVersionsPublished   ComplianceFrameworkVersion[] @relation("ComplianceVersionPublisher")
+  complianceFrameworksApplied   ComplianceSiteFramework[]    @relation("ComplianceFrameworkApplier")
+  complianceFrameworksWithdrawn ComplianceSiteFramework[]    @relation("ComplianceFrameworkWithdrawer")
+  complianceAssessments         ComplianceAssessment[]       @relation("ComplianceAssessor")
 
   @@unique([tenantId, email])
   /// Target of composite foreign keys (tenant_id, <fk>) from other tenant-scoped tables.

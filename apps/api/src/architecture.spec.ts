@@ -128,6 +128,8 @@ const FOREIGN_TABLES: Record<string, RegExp> = {
   // Checklist templates and people are read through their services; corrective actions
   // through the CAPA module.
   audits: /\btx\.(checklist\w*|person\w*|capa\w*)\b/g,
+  // Audit findings and corrective actions are checked through their modules' services.
+  compliance: /\btx\.(audit(?!Event)\w*|capa\w*)\b/g,
 };
 
 export function findForeignReads(module: string, source: string): string[] {

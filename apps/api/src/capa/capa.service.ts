@@ -629,6 +629,21 @@ export class CapaService {
     });
   }
 
+  /**
+   * An action named by another module (the compliance register, P3-10): its number and
+   * site, if the caller sees it; 404 otherwise.
+   */
+  reference(actor: Actor, id: string): Promise<{ id: string; number: string; siteId: string }> {
+    return this.db.run(async (tx) => {
+      const row = await tx.capaAction.findFirst({
+        where: { AND: [{ id }, capaVisibleTo(actor)] },
+        select: { id: true, number: true, siteId: true },
+      });
+      if (!row) throw new AppException(ERROR_CODES.NOT_FOUND, 'Action not found');
+      return row;
+    });
+  }
+
   // ---------------------------------------------------------------- rules
 
   /** Asks the source's module: each decides what the caller sees of its records. */

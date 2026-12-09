@@ -6699,6 +6699,465 @@
         ]
       }
     },
+    "/api/v1/compliance-frameworks": {
+      "get": {
+        "operationId": "ComplianceFrameworksController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Compliance frameworks of the tenant",
+        "tags": [
+          "compliance"
+        ]
+      },
+      "post": {
+        "operationId": "ComplianceFrameworksController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a framework, with an empty first draft",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance-frameworks/{id}": {
+      "get": {
+        "operationId": "ComplianceFrameworksController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "compliance"
+        ]
+      },
+      "patch": {
+        "operationId": "ComplianceFrameworksController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the title or kind of a framework (never its code)",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance-frameworks/{id}/transitions": {
+      "post": {
+        "operationId": "ComplianceFrameworksController_transition_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive (reason) or restore a framework",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance-frameworks/{id}/history": {
+      "get": {
+        "operationId": "ComplianceFrameworksController_history_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What happened to the framework and its versions",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance-frameworks/{id}/versions": {
+      "post": {
+        "operationId": "ComplianceFrameworksController_createDraft_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start a new draft, copied from the published version",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance-frameworks/{id}/versions/{versionId}": {
+      "get": {
+        "operationId": "ComplianceFrameworksController_getVersion_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "compliance"
+        ]
+      },
+      "patch": {
+        "operationId": "ComplianceFrameworksController_updateDraft_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replace the name and requirements of a draft",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance-frameworks/{id}/versions/{versionId}/transitions": {
+      "post": {
+        "operationId": "ComplianceFrameworksController_transitionVersion_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Publish a draft, retiring the previous version",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/sites": {
+      "get": {
+        "operationId": "ComplianceRegisterController_sites_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Active sites whose compliance register the caller reads",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/sites/{siteId}": {
+      "get": {
+        "operationId": "ComplianceRegisterController_get_v1",
+        "parameters": [
+          {
+            "name": "siteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The compliance register of a site (internal self-assessment)",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/sites/{siteId}/frameworks": {
+      "post": {
+        "operationId": "ComplianceRegisterController_apply_v1",
+        "parameters": [
+          {
+            "name": "siteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Apply a published framework to the site",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/sites/{siteId}/frameworks/{frameworkId}/withdraw": {
+      "post": {
+        "operationId": "ComplianceRegisterController_withdraw_v1",
+        "parameters": [
+          {
+            "name": "siteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "frameworkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Withdraw a framework from the site, with a reason",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/sites/{siteId}/assessments": {
+      "post": {
+        "operationId": "ComplianceRegisterController_assess_v1",
+        "parameters": [
+          {
+            "name": "siteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record the state of a requirement on the site",
+        "tags": [
+          "compliance"
+        ]
+      },
+      "get": {
+        "operationId": "ComplianceRegisterController_assessments_v1",
+        "parameters": [
+          {
+            "name": "siteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The assessments of a requirement on the site, newest first",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
     "/api/v1/dashboard": {
       "get": {
         "operationId": "DashboardController_view_v1",

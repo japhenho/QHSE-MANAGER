@@ -1,0 +1,154 @@
+// Compliance frameworks and the compliance register of sites (lot P3-10). Row-Level
+// Security and integrity triggers are written in SQL inside the migration.
+
+enum ComplianceFrameworkKind {
+  STANDARD
+  INTERNAL
+  REGULATORY
+
+  @@map("compliance_framework_kind")
+}
+
+enum ComplianceFrameworkStatus {
+  ACTIVE
+  ARCHIVED
+
+  @@map("compliance_framework_status")
+}
+
+enum ComplianceVersionStatus {
+  DRAFT
+  PUBLISHED
+  RETIRED
+
+  @@map("compliance_version_status")
+}
+
+enum ComplianceStatus {
+  COMPLIANT
+  PARTIAL
+  NON_COMPLIANT
+  NOT_APPLICABLE
+
+  @@map("compliance_status")
+}
+
+/// A framework of the tenant: a standard, an internal requirement set or a regulation,
+/// titled by the client. Its code never changes; never deleted (trigger).
+model ComplianceFramework {
+  id         String                    @id @db.Uuid
+  tenantId   String                    @map("tenant_id") @db.Uuid
+  code       String                    @db.VarChar(40)
+  kind       ComplianceFrameworkKind
+  title      String                    @db.VarChar(200)
+  status     ComplianceFrameworkStatus @default(ACTIVE)
+  createdBy  String                    @map("created_by") @db.Uuid
+  createdAt  DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt DateTime?                 @map("archived_at") @db.Timestamptz(3)
+  /// Bumped with every change and every new version: numbering versions is serialised here.
+  version    Int                       @default(1)
+
+  tenant      Tenant                       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  creator     User                         @relation("ComplianceFrameworkCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  versions    ComplianceFrameworkVersion[]
+  sites       ComplianceSiteFramework[]
+  assessments ComplianceAssessment[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("compliance_frameworks")
+}
+
+/// A version of a framework: its requirements, each with a stable identifier. A draft
+/// changes; a published or retired version never does (trigger). At most one draft and one
+/// published version per framework (partial unique indexes written in SQL).
+model ComplianceFrameworkVersion {
+  id          String                  @id @db.Uuid
+  tenantId    String                  @map("tenant_id") @db.Uuid
+  frameworkId String                  @map("framework_id") @db.Uuid
+  /// 1, 2, 3… within the framework, drawn by the server.
+  number      Int
+  status      ComplianceVersionStatus @default(DRAFT)
+  /// The version's name chosen by the client ("2026", "rev. B").
+  label       String                  @default("") @db.VarChar(60)
+  /// Requirements, validated by `complianceDefinitionSchema` (packages/shared).
+  definition  Json                    @db.JsonB
+  createdBy   String                  @map("created_by") @db.Uuid
+  createdAt   DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  publishedBy String?                 @map("published_by") @db.Uuid
+  publishedAt DateTime?               @map("published_at") @db.Timestamptz(3)
+  retiredAt   DateTime?               @map("retired_at") @db.Timestamptz(3)
+  version     Int                     @default(1)
+
+  tenant      Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  framework   ComplianceFramework    @relation(fields: [tenantId, frameworkId], references: [tenantId, id], onDelete: Restrict)
+  creator     User                   @relation("ComplianceVersionCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  publisher   User?                  @relation("ComplianceVersionPublisher", fields: [tenantId, publishedBy], references: [tenantId, id], onDelete: Restrict)
+  assessments ComplianceAssessment[]
+
+  @@unique([tenantId, id])
+  @@unique([frameworkId, number])
+  @@map("compliance_framework_versions")
+}
+
+/// A framework applied to a site. Withdrawn once, with a reason, never deleted; applied
+/// again, it is a new row (one row in force per site and framework, partial unique index).
+model ComplianceSiteFramework {
+  id               String    @id @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  siteId           String    @map("site_id") @db.Uuid
+  frameworkId      String    @map("framework_id") @db.Uuid
+  appliedBy        String    @map("applied_by") @db.Uuid
+  appliedAt        DateTime  @map("applied_at") @db.Timestamptz(3)
+  withdrawnBy      String?   @map("withdrawn_by") @db.Uuid
+  withdrawnAt      DateTime? @map("withdrawn_at") @db.Timestamptz(3)
+  withdrawalReason String?   @map("withdrawal_reason") @db.Text
+
+  tenant     Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site       Site                @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  framework  ComplianceFramework @relation(fields: [tenantId, frameworkId], references: [tenantId, id], onDelete: Restrict)
+  applier    User                @relation("ComplianceFrameworkApplier", fields: [tenantId, appliedBy], references: [tenantId, id], onDelete: Restrict)
+  withdrawer User?               @relation("ComplianceFrameworkWithdrawer", fields: [tenantId, withdrawnBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, siteId])
+  @@map("compliance_site_frameworks")
+}
+
+/// The state of a requirement on a site, on a day of the site's calendar. Append-only
+/// (trigger): the latest one is the current state. The version and the clause assessed are
+/// frozen; the audit finding and corrective action named keep their reference as written.
+model ComplianceAssessment {
+  id                    String           @id @db.Uuid
+  tenantId              String           @map("tenant_id") @db.Uuid
+  siteId                String           @map("site_id") @db.Uuid
+  frameworkId           String           @map("framework_id") @db.Uuid
+  versionId             String           @map("version_id") @db.Uuid
+  /// The `id` of the requirement in the version's definition.
+  requirementId         String           @map("requirement_id") @db.Uuid
+  clause                String           @db.VarChar(40)
+  status                ComplianceStatus
+  /// A day of the site's calendar.
+  assessedOn            DateTime         @map("assessed_on") @db.Date
+  evidence              String           @db.Text
+  /// A finding of an audit of the site (module `audits`), checked by its service.
+  auditFindingId        String?          @map("audit_finding_id") @db.Uuid
+  auditFindingReference String?          @map("audit_finding_reference") @db.VarChar(40)
+  /// A corrective action of the site (module `capa`), checked by its service.
+  capaActionId          String?          @map("capa_action_id") @db.Uuid
+  capaActionNumber      String?          @map("capa_action_number") @db.VarChar(32)
+  createdBy             String           @map("created_by") @db.Uuid
+  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant           Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site             Site                       @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  framework        ComplianceFramework        @relation(fields: [tenantId, frameworkId], references: [tenantId, id], onDelete: Restrict)
+  frameworkVersion ComplianceFrameworkVersion @relation(fields: [tenantId, versionId], references: [tenantId, id], onDelete: Restrict)
+  creator          User                       @relation("ComplianceAssessor", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, siteId, frameworkId, requirementId, createdAt])
+  @@map("compliance_assessments")
+}

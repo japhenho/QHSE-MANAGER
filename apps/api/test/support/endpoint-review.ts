@@ -646,6 +646,47 @@ function auditRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const CO = 'compliance.e2e-spec.ts';
+const CO_CC1 = ref(
+  CO,
+  'CC-1: a user of another tenant gets the answer of an unknown framework or site',
+);
+const CO_CC2 = ref(
+  CO,
+  'CC-2: compliance routes need compliance:read, compliance:assess or compliance-framework:manage',
+);
+const CO_SCOPE = ref(CO, 'scope: a holder of S2 neither sees nor changes the register of S1');
+const CO_TENANT = ref(CO, 'frameworks need compliance-framework:manage on the whole tenant');
+
+// Frameworks are configuration of the whole tenant; the register is located on a site.
+function complianceRoutes(): Record<string, EndpointReview> {
+  const manage = tenantWide(PERMISSIONS.COMPLIANCE_FRAMEWORK_MANAGE);
+  const read = scoped(PERMISSIONS.COMPLIANCE_READ);
+  const assess = scoped(PERMISSIONS.COMPLIANCE_ASSESS);
+  const fw = '/api/v1/compliance-frameworks';
+  const reg = '/api/v1/compliance/sites';
+  const framework = { access: manage, isolation: [CO_CC1, CO_TENANT], permission: [CO_CC2] };
+  const site = { isolation: [CO_CC1, CO_SCOPE], permission: [CO_CC2] };
+  return {
+    [`GET ${fw}`]: framework,
+    [`POST ${fw}`]: framework,
+    [`GET ${fw}/{id}`]: framework,
+    [`PATCH ${fw}/{id}`]: framework,
+    [`POST ${fw}/{id}/transitions`]: framework,
+    [`GET ${fw}/{id}/history`]: framework,
+    [`POST ${fw}/{id}/versions`]: framework,
+    [`GET ${fw}/{id}/versions/{versionId}`]: framework,
+    [`PATCH ${fw}/{id}/versions/{versionId}`]: framework,
+    [`POST ${fw}/{id}/versions/{versionId}/transitions`]: framework,
+    [`GET ${reg}`]: { access: read, ...site },
+    [`GET ${reg}/{siteId}`]: { access: read, ...site },
+    [`POST ${reg}/{siteId}/frameworks`]: { access: assess, ...site },
+    [`POST ${reg}/{siteId}/frameworks/{frameworkId}/withdraw`]: { access: assess, ...site },
+    [`POST ${reg}/{siteId}/assessments`]: { access: assess, ...site },
+    [`GET ${reg}/{siteId}/assessments`]: { access: read, ...site },
+  };
+}
+
 const EX = 'exports.e2e-spec.ts';
 const EX_CC1 = ref(EX, 'CC-1: the export of another tenant holds none of the rows of tenant A');
 const EX_CC2 = ref(
@@ -1457,6 +1498,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...permitRoutes(),
   ...permitZoneRoutes(),
   ...auditRoutes(),
+  ...complianceRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

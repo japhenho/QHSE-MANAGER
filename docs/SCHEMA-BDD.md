@@ -93,6 +93,22 @@ erDiagram
   tenants ||--o{ checklist_templates : "checklist_templates_tenant_id_fkey"
   sites ||--o{ checklist_templates : "checklist_templates_tenant_id_site_id_fkey"
   tenants ||--o{ companies : "companies_tenant_id_fkey"
+  users ||--o{ compliance_assessments : "compliance_assessments_tenant_id_created_by_fkey"
+  tenants ||--o{ compliance_assessments : "compliance_assessments_tenant_id_fkey"
+  compliance_frameworks ||--o{ compliance_assessments : "compliance_assessments_tenant_id_framework_id_fkey"
+  sites ||--o{ compliance_assessments : "compliance_assessments_tenant_id_site_id_fkey"
+  compliance_framework_versions ||--o{ compliance_assessments : "compliance_assessments_tenant_id_version_id_fkey"
+  users ||--o{ compliance_framework_versions : "compliance_framework_versions_tenant_id_created_by_fkey"
+  tenants ||--o{ compliance_framework_versions : "compliance_framework_versions_tenant_id_fkey"
+  compliance_frameworks ||--o{ compliance_framework_versions : "compliance_framework_versions_tenant_id_framework_id_fkey"
+  users ||--o{ compliance_framework_versions : "compliance_framework_versions_tenant_id_published_by_fkey"
+  users ||--o{ compliance_frameworks : "compliance_frameworks_tenant_id_created_by_fkey"
+  tenants ||--o{ compliance_frameworks : "compliance_frameworks_tenant_id_fkey"
+  users ||--o{ compliance_site_frameworks : "compliance_site_frameworks_tenant_id_applied_by_fkey"
+  tenants ||--o{ compliance_site_frameworks : "compliance_site_frameworks_tenant_id_fkey"
+  compliance_frameworks ||--o{ compliance_site_frameworks : "compliance_site_frameworks_tenant_id_framework_id_fkey"
+  sites ||--o{ compliance_site_frameworks : "compliance_site_frameworks_tenant_id_site_id_fkey"
+  users ||--o{ compliance_site_frameworks : "compliance_site_frameworks_tenant_id_withdrawn_by_fkey"
   tenants ||--o{ departments : "departments_tenant_id_fkey"
   sites ||--o{ departments : "departments_tenant_id_site_id_fkey"
   users ||--o{ document_versions : "document_versions_tenant_id_created_by_fkey"
@@ -637,6 +653,138 @@ Contraintes, index uniques et déclencheurs :
 - `companies_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `companies_pkey` : `PRIMARY KEY (id)`
 - `companies_tenant_id_code_key` : `CREATE UNIQUE INDEX companies_tenant_id_code_key ON public.companies USING btree (tenant_id, code)`
+
+### `compliance_assessments`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `site_id` | uuid | non |  |
+| `framework_id` | uuid | non |  |
+| `version_id` | uuid | non |  |
+| `requirement_id` | uuid | non |  |
+| `clause` | character varying(40) | non |  |
+| `status` | compliance_status | non |  |
+| `assessed_on` | date | non |  |
+| `evidence` | text | non |  |
+| `audit_finding_id` | uuid | oui |  |
+| `audit_finding_reference` | character varying(40) | oui |  |
+| `capa_action_id` | uuid | oui |  |
+| `capa_action_number` | character varying(32) | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `compliance_assessments_capa_check` : `CHECK (((capa_action_id IS NULL) = (capa_action_number IS NULL)))`
+- `compliance_assessments_evidence_check` : `CHECK (((evidence IS NOT NULL) AND (length(btrim(evidence)) > 0)))`
+- `compliance_assessments_finding_check` : `CHECK (((audit_finding_id IS NULL) = (audit_finding_reference IS NULL)))`
+- `compliance_assessments_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `compliance_assessments_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `compliance_assessments_tenant_id_framework_id_fkey` : `FOREIGN KEY (tenant_id, framework_id) REFERENCES compliance_frameworks(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `compliance_assessments_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `compliance_assessments_tenant_id_version_id_fkey` : `FOREIGN KEY (tenant_id, version_id) REFERENCES compliance_framework_versions(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `compliance_assessments_pkey` : `PRIMARY KEY (id)`
+- `compliance_assessments_tenant_id_id_key` : `CREATE UNIQUE INDEX compliance_assessments_tenant_id_id_key ON public.compliance_assessments USING btree (tenant_id, id)`
+- déclencheur `compliance_assessments_guard` → `compliance_assessments_guard()`
+
+### `compliance_framework_versions`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `framework_id` | uuid | non |  |
+| `number` | integer | non |  |
+| `status` | compliance_version_status | non | `'DRAFT'::compliance_version_status` |
+| `label` | character varying(60) | non | `''::character varying` |
+| `definition` | jsonb | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `published_by` | uuid | oui |  |
+| `published_at` | timestamp(3) with time zone | oui |  |
+| `retired_at` | timestamp(3) with time zone | oui |  |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `compliance_framework_versions_definition_check` : `CHECK (((jsonb_typeof(definition) = 'object'::text) AND (jsonb_typeof((definition -> 'requirements'::text)) = 'array'::text)))`
+- `compliance_framework_versions_number_check` : `CHECK ((number >= 1))`
+- `compliance_framework_versions_published_check` : `CHECK ((((status = 'DRAFT'::compliance_version_status) = (published_at IS NULL)) AND ((published_at IS NULL) = (published_by IS NULL))))`
+- `compliance_framework_versions_retired_check` : `CHECK (((status = 'RETIRED'::compliance_version_status) = (retired_at IS NOT NULL)))`
+- `compliance_framework_versions_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `compliance_framework_versions_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `compliance_framework_versions_tenant_id_framework_id_fkey` : `FOREIGN KEY (tenant_id, framework_id) REFERENCES compliance_frameworks(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `compliance_framework_versions_tenant_id_published_by_fkey` : `FOREIGN KEY (tenant_id, published_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `compliance_framework_versions_pkey` : `PRIMARY KEY (id)`
+- `compliance_framework_versions_framework_id_number_key` : `CREATE UNIQUE INDEX compliance_framework_versions_framework_id_number_key ON public.compliance_framework_versions USING btree (framework_id, number)`
+- `compliance_framework_versions_one_draft_idx` : `CREATE UNIQUE INDEX compliance_framework_versions_one_draft_idx ON public.compliance_framework_versions USING btree (framework_id) WHERE (status = 'DRAFT'::compliance_version_status)`
+- `compliance_framework_versions_one_published_idx` : `CREATE UNIQUE INDEX compliance_framework_versions_one_published_idx ON public.compliance_framework_versions USING btree (framework_id) WHERE (status = 'PUBLISHED'::compliance_version_status)`
+- déclencheur `compliance_framework_versions_guard` → `compliance_framework_versions_guard()`
+
+### `compliance_frameworks`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `code` | character varying(40) | non |  |
+| `kind` | compliance_framework_kind | non |  |
+| `title` | character varying(200) | non |  |
+| `status` | compliance_framework_status | non | `'ACTIVE'::compliance_framework_status` |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `compliance_frameworks_archived_check` : `CHECK (((status = 'ARCHIVED'::compliance_framework_status) = (archived_at IS NOT NULL)))`
+- `compliance_frameworks_code_check` : `CHECK (((code)::text ~ '^[A-Z][A-Z0-9_-]*$'::text))`
+- `compliance_frameworks_title_check` : `CHECK (((title IS NOT NULL) AND (length(btrim((title)::text)) > 0)))`
+- `compliance_frameworks_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `compliance_frameworks_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `compliance_frameworks_pkey` : `PRIMARY KEY (id)`
+- `compliance_frameworks_tenant_id_code_key` : `CREATE UNIQUE INDEX compliance_frameworks_tenant_id_code_key ON public.compliance_frameworks USING btree (tenant_id, code)`
+- déclencheur `compliance_frameworks_guard` → `compliance_frameworks_guard()`
+
+### `compliance_site_frameworks`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `site_id` | uuid | non |  |
+| `framework_id` | uuid | non |  |
+| `applied_by` | uuid | non |  |
+| `applied_at` | timestamp(3) with time zone | non |  |
+| `withdrawn_by` | uuid | oui |  |
+| `withdrawn_at` | timestamp(3) with time zone | oui |  |
+| `withdrawal_reason` | text | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `compliance_site_frameworks_withdrawn_check` : `CHECK ((((withdrawn_at IS NULL) = (withdrawn_by IS NULL)) AND ((withdrawn_at IS NULL) = (withdrawal_reason IS NULL)) AND ((withdrawal_reason IS NULL) OR (length(btrim(withdrawal_reason)) > 0))))`
+- `compliance_site_frameworks_tenant_id_applied_by_fkey` : `FOREIGN KEY (tenant_id, applied_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `compliance_site_frameworks_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `compliance_site_frameworks_tenant_id_framework_id_fkey` : `FOREIGN KEY (tenant_id, framework_id) REFERENCES compliance_frameworks(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `compliance_site_frameworks_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `compliance_site_frameworks_tenant_id_withdrawn_by_fkey` : `FOREIGN KEY (tenant_id, withdrawn_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `compliance_site_frameworks_pkey` : `PRIMARY KEY (id)`
+- `compliance_site_frameworks_in_force_idx` : `CREATE UNIQUE INDEX compliance_site_frameworks_in_force_idx ON public.compliance_site_frameworks USING btree (site_id, framework_id) WHERE (withdrawn_at IS NULL)`
+- `compliance_site_frameworks_tenant_id_id_key` : `CREATE UNIQUE INDEX compliance_site_frameworks_tenant_id_id_key ON public.compliance_site_frameworks USING btree (tenant_id, id)`
+- déclencheur `compliance_site_frameworks_guard` → `compliance_site_frameworks_guard()`
 
 ### `departments`
 
