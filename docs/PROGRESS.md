@@ -8,13 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
 
 ## Lot en cours
 
-**P3-10 — Référentiels et registre de conformité** (nouveau module `compliance`, hypothèse provisoire de D-16 : option A). Plan :
-
-1. `packages/shared` : référentiel du tenant (code immuable, nature : norme, exigence interne, réglementaire ; titre écrit par le client) et ses versions (brouillon → publiée → retirée à la publication suivante ; contenu = exigences ordonnées avec identifiant stable, référence de clause et formulation propre au client, jamais de texte normatif) ; manques avant publication ; évaluation d'une exigence sur un site (conforme, partiel, non conforme, sans objet ; date du calendrier du site ; justification ; lien facultatif vers un constat d'audit et une action CAPA) ; permissions `compliance-framework:manage` (tout le tenant), `compliance:read`, `compliance:assess` (périmètre du site).
-2. Migration : `compliance_frameworks`, `compliance_framework_versions`, `compliance_site_frameworks` (application à un site, retrait logique motivé), `compliance_assessments` (ajout seul, la plus récente fait foi, version et clause figées) ; RLS ; déclencheurs : rien ne se supprime, version publiée immuable, évaluation seulement sur une version publiée d'un référentiel appliqué au site et une exigence de cette version.
-3. API : référentiels (liste, création, fiche, modification, archivage, versions, publication, historique) ; registre d'un site (référentiels appliqués, exigences de la version publiée, dernière évaluation, évaluation faite sur une version antérieure signalée, synthèse), application et retrait, évaluations et leur historique ; liens vérifiés par `AuditsService` et `CapaService` (même site, visibles) ; audit `compliance.*`.
-4. Tests e2e : une nouvelle version ne change pas les évaluations passées, la base refait chaque règle, liens hors site refusés ; CC-1, CC-2, périmètre.
-5. Web FR/EN : référentiels (liste, fiche, éditeur de version), registre par site avec mention permanente « auto-évaluation interne, ni certification ni garantie » ; seed « DÉMO » (exigences internes inventées) ; docs.
+**P3-12 — Sous-traitants** (piste E ; hypothèses provisoires : D-17 option A, aucun compte sous-traitant, le donneur d'ordre saisit tout ; D-11 tranchée, option A : la population « sous-traitants » de P2-12 reçoit son détail). Plan à préciser au démarrage du lot : registre des entreprises sous-traitantes, préqualification (workflow, documents exigés avec échéance), intervenants rattachés, condition de type de permis, heures par sous-traitant.
 
 ## Livré et vérifié
 
@@ -268,6 +262,17 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
 
+Preuves du 2026-12-09, lot P3-10 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                 |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                       |
+| `pnpm test`                                                      | OK — shared 319 (dont conformité 7), API 526 (dont machines de conformité), web 487 (dont conformité 10) |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 741 (dont conformité 15, seed « DÉMO » 28)                                                          |
+| Migrations                                                       | 35, dont `20261209180000_compliance` appliquée sur les bases de développement et de test                 |
+| Revue d'isolation                                                | 278 routes, dont 16 nouvelles                                                                            |
+| Parcours réel dans un navigateur                                 | Non fait pour ce lot                                                                                     |
+
 Preuves du 2026-12-09, lot P3-09 (commandes lancées à la racine) :
 
 | Commande                                                         | Résultat                                                                                   |
@@ -343,4 +348,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P3-10** (référentiels et registre de conformité : référentiels versionnés en données, exigences applicables à un site, évaluations avec preuve, liens vers constats d'audit et CAPA), piste D, après P3-09. D-16 est sans réponse : hypothèse provisoire — aucun contenu normatif, exigences « DÉMO » inventées, jamais présenté comme une certification.
+**P3-12** (sous-traitants : registre, préqualification, intervenants, heures), puis P3-13 (circuit documentaire). P3-14 reste bloqué par D-03 ; P3-15 clôt la phase.
