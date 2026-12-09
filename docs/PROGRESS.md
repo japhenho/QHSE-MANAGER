@@ -235,6 +235,17 @@ Aucun : P3-07 est livré (voir ci-dessous). Prochain lot : P3-08.
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
 
+Preuves du 2026-12-09, lot P3-07 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                  |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                        |
+| `pnpm test`                                                      | OK — shared 291 (dont consignation 9), API 500 (dont machine des points 4), web 460 (dont consignation 3) |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 699 (dont permis et consignation 19, seed « DÉMO » 26)                                               |
+| Migrations                                                       | 32, dont `20261209120000_permit_lockout` appliquée sur les bases de développement et de test              |
+| Revue d'isolation                                                | 242 routes, dont 3 nouvelles                                                                              |
+| Parcours réel dans un navigateur                                 | Non fait pour ce lot                                                                                      |
+
 Preuves du 2026-12-08, lot P3-06 (commandes lancées à la racine) :
 
 | Commande                                                         | Résultat                                                                                      |
