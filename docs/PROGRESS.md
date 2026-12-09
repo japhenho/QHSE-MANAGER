@@ -156,6 +156,16 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P3-10** : référentiels et registre de conformité (nouveau module `compliance`, hypothèse provisoire de D-16 : option A) :
+  - tables `compliance_frameworks`, `compliance_framework_versions`, `compliance_site_frameworks` (retrait logique motivé), `compliance_assessments` (ajout seul) avec RLS ;
+  - référentiel du tenant (code immuable, nature : norme, exigence interne, réglementaire ; titre), archivage motivé et restauration ; versions brouillon → publiée → retirée à la publication suivante, contenu = exigences ordonnées (identifiant stable, référence de clause, formulation du client) ; manques avant publication (`complianceGaps`) ;
+  - **critère de sortie** : aucun contenu normatif protégé dans le code, le seed ou les tests ; seul un référentiel interne « DÉMO » inventé est écrit ;
+  - registre d'un site : référentiels appliqués, exigences de la version publiée, dernière évaluation (conforme, partiel, non conforme, sans objet ; date du calendrier du site, jamais future ; justification), synthèse ; liens facultatifs vers un constat d'audit et une action CAPA du même site, vérifiés par `AuditsService.actionSource` et `CapaService.reference` ;
+  - **critère de sortie** : une nouvelle version ne modifie pas les évaluations passées (version et clause figées par le déclencheur) ; l'exigence évaluée sur une version antérieure est signalée ;
+  - **critère de sortie** : mention permanente « auto-évaluation interne, ni certification ni garantie » sur le registre ;
+  - permissions `compliance:read`, `compliance:assess` (périmètre du site) et `compliance-framework:manage` (tout le tenant) au Responsable QHSE ; 16 routes, 278 à la revue d'isolation ; audit `compliance.*` ;
+  - écrans FR/EN « Référentiels » (liste, fiche, éditeur de version) et « Registre de conformité » (site, application, retrait, évaluation, historique) ;
+  - seed « DÉMO » : référentiel `DEMO-HSE` à quatre exigences inventées, appliqué à S1, trois évaluations dont une liée au constat majeur de l'audit terminé. Règles : `docs/ROLES-PERMISSIONS.md`, § « Registre de conformité ».
 - **P3-09** : audits internes (nouveau module `audits`) :
   - tables `audits`, `audit_members` (retrait logique), `audit_findings` (retrait logique) avec RLS ; numéro `AUD-0001` ; programme annuel par mois (`GET /audits?year=`) ;
   - audit d'un site : titre, périmètre, jour prévu, grille issue d'un modèle de checklist publié (version figée au démarrage), responsable et membres ; planifié → en cours → terminé → clôturé, annulation motivée ;

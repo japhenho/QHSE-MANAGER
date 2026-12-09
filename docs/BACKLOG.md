@@ -635,7 +635,7 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 | P3-07 | Consignation LOTO liée au permis                                      | P3-06            | D-15       | C   | Livré   |
 | P3-08 | Coactivité / SIMOPS : zones et chevauchements de permis               | P3-07            | D-15       | C   | Livré   |
 | P3-09 | Audits : programme, réalisation, constats                             | Phase 2 validée  | —          | D   | Livré   |
-| P3-10 | Référentiels et registre de conformité                                | P3-09            | D-16       | D   | À faire |
+| P3-10 | Référentiels et registre de conformité                                | P3-09            | D-16       | D   | Livré   |
 | P3-11 | EPI : catalogue, dotations, renouvellements                           | P3-01            | —          | E   | Livré   |
 | P3-12 | Sous-traitants : registre, préqualification, intervenants, heures     | P3-01            | D-11, D-17 | E   | À faire |
 | P3-13 | Gestion documentaire : circuit de validation et diffusion             | Phase 2 validée  | —          | F   | À faire |
@@ -751,10 +751,10 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 - **Dépendances.** P3-09. Décision : D-16.
 - **Contenu.** Référentiels et leurs versions en données (référence, numéro de clause, formulation propre au client — **aucun texte normatif reproduit**) ; exigences applicables à un site ; évaluation (conforme, partiel, non conforme, sans objet) avec preuve et date ; liens vers constats d'audit et CAPA.
 - **Critères d'acceptation.**
-  - [ ] Aucun contenu normatif protégé dans le code, le seed ou les tests ; le seed n'utilise que des exigences « DÉMO » inventées.
-  - [ ] Une nouvelle version de référentiel ne modifie pas les évaluations passées.
-  - [ ] L'écran ne présente jamais le registre comme une certification ou une garantie de conformité.
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Aucun contenu normatif protégé dans le code, le seed ou les tests ; le seed n'utilise que des exigences « DÉMO » inventées.
+  - [x] Une nouvelle version de référentiel ne modifie pas les évaluations passées.
+  - [x] L'écran ne présente jamais le registre comme une certification ou une garantie de conformité.
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
 
 ### P3-11 — EPI
 
