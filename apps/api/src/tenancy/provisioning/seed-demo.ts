@@ -33,6 +33,7 @@ import {
   TRAINING_SESSION_NUMBER_DEFAULTS,
   TASK_ANALYSIS_NUMBER_DEFAULTS,
   PPE_ISSUE_NUMBER_DEFAULTS,
+  CONTRACTOR_NUMBER_DEFAULTS,
   PERMIT_NUMBER_DEFAULTS,
   zonedLocalToUtc,
   type PermitTypeDefinition,
@@ -107,6 +108,7 @@ export interface DemoSeedResult {
     taskAnalyses: number;
     ppeItems: number;
     ppeIssues: number;
+    contractors: number;
     permitTypes: number;
     permits: number;
     isolationPoints: number;
@@ -326,6 +328,43 @@ const PPE_ISSUES: readonly {
   { person: 2, item: 'GLOVES', size: '8', issuedMonthsAgo: 1 },
   { person: 1, item: 'COVERALL', size: 'L', issuedMonthsAgo: 13, returnedMonthsAgo: 1 },
 ];
+
+/**
+ * Contractors (P3-12, D-17 provisional: the client enters everything), fictitious: one
+ * qualified, one pending with a required document still missing, one suspended. The
+ * person of S3 works for the first; the contractors hours of S3, last month, are detailed
+ * per contractor and sum to the month's total (D-11).
+ */
+const CONTRACTORS: readonly {
+  name: string;
+  activity: string;
+  documents: readonly { title: string; required: boolean }[];
+  status: 'PENDING' | 'QUALIFIED' | 'SUSPENDED';
+  hours?: number;
+}[] = [
+  {
+    name: `${DEMO_LABEL} Levage Atlantique`,
+    activity: `${DEMO_LABEL} Levage et manutention`,
+    documents: [{ title: `${DEMO_LABEL} Plan de prévention signé`, required: false }],
+    status: 'QUALIFIED',
+    hours: 600,
+  },
+  {
+    name: `${DEMO_LABEL} Nettoyage Industriel du Littoral`,
+    activity: `${DEMO_LABEL} Nettoyage de cuves`,
+    documents: [{ title: `${DEMO_LABEL} Attestation d’assurance`, required: true }],
+    status: 'PENDING',
+  },
+  {
+    name: `${DEMO_LABEL} Transports Côtiers`,
+    activity: `${DEMO_LABEL} Transport de personnel`,
+    documents: [],
+    status: 'SUSPENDED',
+    hours: 360,
+  },
+];
+const CONTRACTOR_WORKER = 4;
+const CONTRACTOR_HOURS = { site: 'S3', monthsBack: 1 } as const;
 
 /**
  * Permit types (P3-05, D-15 option A, provisional): four generic types of the tenant,
@@ -2110,6 +2149,73 @@ async function insertDemo(
     }
   }
 
+  // Contractors (P3-12), created pending and then qualified, traced like the API does.
+  const contractorIds: string[] = [];
+  for (const contractor of CONTRACTORS) {
+    const id = uuidv7();
+    contractorIds.push(id);
+    const number = await drawNumber('contractor', CONTRACTOR_NUMBER_DEFAULTS);
+    await client.query(
+      `INSERT INTO contractors (id, tenant_id, number, name, activity, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [id, tenantId, number, contractor.name, contractor.activity, qhseManager.id],
+    );
+    await audit('contractor.created', 'contractor', id);
+    for (const document of contractor.documents) {
+      await client.query(
+        `INSERT INTO contractor_documents (id, tenant_id, contractor_id, title, required, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [uuidv7(), tenantId, id, document.title, document.required, qhseManager.id],
+      );
+      await audit('contractor.document_added', 'contractor', id);
+    }
+    if (contractor.status === 'PENDING') continue;
+    await client.query(
+      `UPDATE contractors
+          SET status = 'QUALIFIED', qualified_on = $2, status_changed_at = now(),
+              version = version + 1
+        WHERE id = $1`,
+      [id, todayIn('Africa/Brazzaville', new Date())],
+    );
+    await audit('contractor.qualified', 'contractor', id, ['PENDING', 'QUALIFIED']);
+    if (contractor.status === 'SUSPENDED') {
+      await client.query(
+        `UPDATE contractors
+            SET status = 'SUSPENDED', status_changed_at = now(), version = version + 1,
+                status_reason = $2
+          WHERE id = $1`,
+        [id, `${DEMO_LABEL} Visite médicale des chauffeurs à renouveler`],
+      );
+      await audit('contractor.suspended', 'contractor', id, ['QUALIFIED', 'SUSPENDED']);
+    }
+  }
+  const workerId = personIds[CONTRACTOR_WORKER];
+  await client.query(`UPDATE people SET contractor_id = $2, version = version + 1 WHERE id = $1`, [
+    workerId,
+    contractorIds[0],
+  ]);
+  if (workerId) await audit('person.updated', 'person', workerId);
+  {
+    const site = SITES.find((candidate) => candidate.key === CONTRACTOR_HOURS.site);
+    const siteId = siteIds[CONTRACTOR_HOURS.site];
+    if (!site || !siteId) throw new Error('The contractors hours have no site');
+    const period = periodBefore(
+      currentPeriod(site.timeZone, new Date()),
+      CONTRACTOR_HOURS.monthsBack,
+    );
+    for (const [index, contractor] of CONTRACTORS.entries()) {
+      if (contractor.hours === undefined) continue;
+      const id = uuidv7();
+      await client.query(
+        `INSERT INTO contractor_worked_hours
+           (id, tenant_id, site_id, period, contractor_id, hours, created_by, updated_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $7)`,
+        [id, tenantId, siteId, period, contractorIds[index], contractor.hours, qhseManager.id],
+      );
+      await audit('worked_hours.contractor_recorded', 'contractor_worked_hours', id);
+    }
+  }
+
   // Permit types (P3-05), of the tenant, written as a draft and then published.
   const permitTypeIds = new Map<string, { id: string; versionId: string }>();
   for (const [index, permitType] of PERMIT_TYPES.entries()) {
@@ -2304,6 +2410,7 @@ async function insertDemo(
       taskAnalyses: 1,
       ppeItems: PPE_ITEMS.length,
       ppeIssues: PPE_ISSUES.length,
+      contractors: CONTRACTORS.length,
       permitTypes: PERMIT_TYPES.length,
       permits: 2,
       isolationPoints: PERMIT_ISOLATION_POINTS.length,
