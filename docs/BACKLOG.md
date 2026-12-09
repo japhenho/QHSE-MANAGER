@@ -633,7 +633,7 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 | P3-05 | Types de permis et conditions d'activation (configuration versionnée) | P3-02, P3-04     | D-15       | SEQ | Livré   |
 | P3-06 | Permis de travail : workflow, approbations, activation, expiration    | P3-05            | D-05, D-15 | SEQ | Livré   |
 | P3-07 | Consignation LOTO liée au permis                                      | P3-06            | D-15       | C   | Livré   |
-| P3-08 | Coactivité / SIMOPS : zones et chevauchements de permis               | P3-07            | D-15       | C   | À faire |
+| P3-08 | Coactivité / SIMOPS : zones et chevauchements de permis               | P3-07            | D-15       | C   | Livré   |
 | P3-09 | Audits : programme, réalisation, constats                             | Phase 2 validée  | —          | D   | À faire |
 | P3-10 | Référentiels et registre de conformité                                | P3-09            | D-16       | D   | À faire |
 | P3-11 | EPI : catalogue, dotations, renouvellements                           | P3-01            | —          | E   | Livré   |
@@ -732,8 +732,8 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 - **Dépendances.** P3-07. Décision : D-15.
 - **Contenu.** Zones d'un site (données du tenant) ; zone d'un permis ; détection des chevauchements par le serveur ; acceptation motivée par une permission dédiée, ou refus.
 - **Critères d'acceptation.**
-  - [ ] Un chevauchement non accepté bloque l'activation ; l'acceptation est auditée avec son motif.
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Un chevauchement non accepté bloque l'activation ; l'acceptation est auditée avec son motif (`permits.e2e-spec.ts`, « coactivity (exit criterion) » ; règles refaites par la base).
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
 
 ### P3-09 — Audits
 

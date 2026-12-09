@@ -1,6 +1,6 @@
 # État d'avancement — QHSE MANAGER
 
-Mis à jour à chaque itération. Dernière mise à jour : 2026-12-08.
+Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
 
 ## Phase en cours
 
@@ -8,7 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-08.
 
 ## Lot en cours
 
-Aucun : P3-07 est livré (voir ci-dessous). Prochain lot : P3-08.
+Aucun : P3-08 est livré. Prochain lot ci-dessous.
 
 ## Livré et vérifié
 
@@ -150,6 +150,14 @@ Aucun : P3-07 est livré (voir ci-dessous). Prochain lot : P3-08.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P3-08** : coactivité / SIMOPS des permis (hypothèse provisoire de D-15) :
+  - table `permit_zones` (RLS) : zones de travail d'un site, code immuable unique sur le site, nom modifiable, archivage et restauration, rien ne se supprime ; permission `permit-zone:manage` (périmètre du site), 6 routes et écran FR/EN « Zones de travail » ;
+  - zone d'un permis choisie dans le brouillon parmi les zones actives du site ; dès qu'un site a une zone active, la soumission l'exige (manque `zone`) ; elle ne change plus après la soumission ;
+  - chevauchement calculé par le serveur (`permitsOverlap`) : même zone, périodes qui se croisent, l'autre permis soumis, approuvé, actif ou suspendu et non expiré à l'horloge du serveur ;
+  - **critère de sortie** : un chevauchement sans décision, ou refusé, bloque l'activation et la reprise (`simops_not_accepted`) ; l'acceptation motivée par `permit:simops` la permet et s'inscrit, avec son motif, dans l'historique des deux permis ; table `permit_simops_decisions` en ajout seul (la plus récente de la paire fait foi) ;
+  - la base refait chaque règle (`permits_simops_guard`, `permit_unaccepted_overlap`, garde des décisions) ; tests SQL directs ;
+  - carte FR/EN « Coactivité » de la fiche du permis (chevauchements, décision, accepter ou refuser avec motif) ; zone et section « Coactivité » de la fiche PDF ; 7 routes, 249 à la revue d'isolation ;
+  - seed « DÉMO » : deux zones sur le site des permis, les deux permis de démonstration placés chacun dans une zone. Règles : `docs/ROLES-PERMISSIONS.md`, § « Coactivité / SIMOPS ».
 - **P3-07** : consignation LOTO des permis (hypothèses provisoires de D-05 et D-15) :
   - table `permit_isolation_points` (RLS) : équipement, énergie (liste fermée), moyen, cadenas facultatif ; prévu → posé → vérifié → retiré, annulation motivée d'un point prévu ; 50 points au plus, rien ne se supprime ;
   - **critère de sortie** : un permis dont le type exige une consignation ne s'active pas tant qu'un point retenu n'est pas vérifié, et jamais par celui qui l'a posé (`separation_of_duties`) ; vérifié par un autre, il s'active ; il ne se clôt pas tant qu'un point reste posé ou vérifié (`isolation_not_removed`) ; un point n'est jamais retiré pendant que le permis est actif avant sa fin ;
@@ -162,7 +170,7 @@ Aucun : P3-07 est livré (voir ci-dessous). Prochain lot : P3-08.
   - tables `permits` et `permit_approvals` (ajout seul), RLS ; numéro `PTW-0001` attribué par le serveur ; le brouillon suit la version publiée du type résolu pour le site, la soumission la fige ; rien ne se supprime, un permis clôturé ou refusé est figé (déclencheurs) ;
   - machine à états : soumettre, approuver (une approbation par appel, étapes dans l'ordre, séparation des tâches ; la dernière fait passer à « approuvé »), refuser, activer, suspendre, reprendre, prolonger (bornes du type), terminer, clôturer ; motif exigé pour refuser, suspendre, prolonger et clôturer ; chaque transition auditée ;
   - **expiration déduite** de l'horloge du serveur, jamais enregistrée : un permis expiré ne se fait plus que clôturer et ne redevient jamais actif ;
-  - **critère de sortie** : pour chaque condition d'activation (début atteint, exécutants habilités et aptes au jour du site, analyse validée, inspection terminée de la checklist après l'approbation), un test prouve que son absence refuse l'activation avec son code stable et que sa présence la permet ; la base refait chaque condition (`permit_assert_activable`) ; la consignation exigée reste refusée jusqu'à P3-07 ;
+  - **critère de sortie** : pour chaque condition d'activation (début atteint, exécutants habilités et aptes au jour du site, analyse validée, inspection terminée de la checklist après l'approbation), un test prouve que son absence refuse l'activation avec son code stable et que sa présence la permet ; la base refait chaque condition (`permit_assert_activable`) (la consignation exigée a été livrée par P3-07) ;
   - lectures étrangères par les services publics (`QualificationsService.eligibilityOn`, `TaskAnalysesService.forPermit`, `InspectionsService.completedForPermit`, `PeopleService`) ; fiche PDF « Permis de travail » FR/EN auditée ;
   - permissions `permit:read` et `permit:manage` (périmètre du site) ; `permit:approve` sert aux approbations et à la clôture ; 9 routes ;
   - écrans FR/EN « Permis de travail » (liste, recherche, création) et fiche (brouillon en heure locale du site, manques, exigences du type, approbations par étape, conditions d'activation, actions avec motif, nouvelle fin ou inspection, historique, PDF) ;
@@ -288,4 +296,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P3-08** (coactivité / SIMOPS : zones d'un site, zone d'un permis, détection par le serveur des permis qui se chevauchent dans une même zone et sur la même période, acceptation motivée par une permission dédiée avant d'activer le second), dernier lot de la chaîne séquentielle du permis, dans le module `permits`. Décision D-15 à relire avant de commencer.
+**P3-09** (audits : programme annuel, audit d'un site avec équipe et grille issue d'une checklist versionnée, constats classés, rapport PDF, source CAPA `AUDIT` ; séparation des tâches réglable par site), piste D du backlog. La chaîne du permis (P3-05 à P3-08) est complète ; P3-10 suivra P3-09.
