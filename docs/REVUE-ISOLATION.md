@@ -1,4 +1,4 @@
-# Revue d'isolation des endpoints (Phases 1 et 2, lots P1-15 et P2-18)
+# Revue d'isolation des endpoints (Phases 1 à 3, lots P1-15, P2-18 et P3-15)
 
 Cette revue recense **chaque route de l'API** avec sa règle d'accès et les tests qui
 prouvent :
