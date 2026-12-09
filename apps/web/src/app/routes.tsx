@@ -429,6 +429,32 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.COMPLIANCE_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.compliance,
+                    ...lazyPage(() => import('../features/compliance/RegisterPage')),
+                  },
+                ],
+              },
+              {
+                element: <RequirePermission permission={PERMISSIONS.COMPLIANCE_FRAMEWORK_MANAGE} />,
+                children: [
+                  {
+                    path: ROUTES.complianceFrameworks,
+                    ...lazyPage(() => import('../features/compliance/FrameworksPage')),
+                  },
+                  {
+                    path: ROUTES.complianceFramework,
+                    ...lazyPage(() => import('../features/compliance/FrameworkPage')),
+                  },
+                  {
+                    path: ROUTES.complianceVersion,
+                    ...lazyPage(() => import('../features/compliance/FrameworkVersionPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.KPI_READ} anyScope />,
                 children: [
                   {

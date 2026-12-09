@@ -84,6 +84,10 @@ export const ROUTES = {
   inspection: '/inspections/:id',
   audits: '/audits',
   audit: '/audits/:id',
+  compliance: '/compliance',
+  complianceFrameworks: '/compliance-frameworks',
+  complianceFramework: '/compliance-frameworks/:id',
+  complianceVersion: '/compliance-frameworks/:id/versions/:versionId',
   workedHours: '/worked-hours',
   people: '/people',
   personNew: '/people/new',
@@ -249,6 +253,16 @@ export function inspectionPath(id: string): string {
   return ROUTES.inspection.replace(':id', id);
 }
 
+/** Path of a compliance framework's page. */
+export function complianceFrameworkPath(id: string): string {
+  return ROUTES.complianceFramework.replace(':id', id);
+}
+
+/** Path of a version of a compliance framework. */
+export function complianceVersionPath(frameworkId: string, versionId: string): string {
+  return ROUTES.complianceVersion.replace(':id', frameworkId).replace(':versionId', versionId);
+}
+
 /** Path of one audit's page. */
 export function auditPath(id: string): string {
   return ROUTES.audit.replace(':id', id);
@@ -399,6 +413,21 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: ClipboardCheckIcon,
     permission: PERMISSIONS.AUDIT_READ,
     anyScope: true,
+  },
+  {
+    id: 'compliance',
+    path: ROUTES.compliance,
+    labelKey: 'nav.compliance',
+    icon: ScrollIcon,
+    permission: PERMISSIONS.COMPLIANCE_READ,
+    anyScope: true,
+  },
+  {
+    id: 'compliance-frameworks',
+    path: ROUTES.complianceFrameworks,
+    labelKey: 'nav.complianceFrameworks',
+    icon: BookIcon,
+    permission: PERMISSIONS.COMPLIANCE_FRAMEWORK_MANAGE,
   },
   {
     id: 'people',
