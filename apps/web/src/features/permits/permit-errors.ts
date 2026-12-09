@@ -21,6 +21,7 @@ const REASON_LABELS = {
   checklist_not_completed: 'permits.errors.checklist_not_completed',
   lockout_not_verified: 'permits.errors.lockout_not_verified',
   simops_not_accepted: 'permits.errors.simops_not_accepted',
+  contractor_not_cleared: 'permits.errors.contractor_not_cleared',
   not_overlapping: 'permits.errors.not_overlapping',
   simops_not_allowed: 'permits.errors.simops_not_allowed',
   zone_code_taken: 'permits.errors.zone_code_taken',

@@ -38,6 +38,7 @@ import { describePeopleError, peopleErrorReason } from './errors';
 interface FormValues {
   siteId: string;
   employerId: string;
+  contractorId: string;
   lastName: string;
   firstName: string;
   employeeNumber: string;
@@ -48,6 +49,7 @@ type FieldName = keyof FormValues;
 const EMPTY: FormValues = {
   siteId: '',
   employerId: '',
+  contractorId: '',
   lastName: '',
   firstName: '',
   employeeNumber: '',
@@ -57,6 +59,7 @@ const EMPTY: FormValues = {
 const valuesOf = (person: PersonView): FormValues => ({
   siteId: person.site.id,
   employerId: person.employer.id,
+  contractorId: person.contractor?.id ?? '',
   lastName: person.lastName,
   firstName: person.firstName,
   employeeNumber: person.employeeNumber ?? '',
@@ -219,6 +222,7 @@ function PersonForm({ person, onReloaded }: { person?: PersonView; onReloaded?: 
     const candidate = {
       siteId: values.siteId,
       employerId: values.employerId,
+      contractorId: values.contractorId === '' ? null : values.contractorId,
       lastName: values.lastName,
       firstName: values.firstName,
       employeeNumber: values.employeeNumber.trim() === '' ? null : values.employeeNumber,
@@ -233,6 +237,7 @@ function PersonForm({ person, onReloaded }: { person?: PersonView; onReloaded?: 
     save.mutate({
       siteId: parsed.data.siteId,
       employerId: parsed.data.employerId,
+      contractorId: parsed.data.contractorId ?? null,
       lastName: parsed.data.lastName,
       firstName: parsed.data.firstName,
       employeeNumber: parsed.data.employeeNumber ?? null,
@@ -262,6 +267,13 @@ function PersonForm({ person, onReloaded }: { person?: PersonView; onReloaded?: 
       ? [person.employer]
       : []),
     ...(options.data?.employers ?? []),
+  ];
+  const contractorChoices = [
+    ...(person?.contractor &&
+    !options.data?.contractors.some((contractor) => contractor.id === person.contractor?.id)
+      ? [person.contractor]
+      : []),
+    ...(options.data?.contractors ?? []),
   ];
   const accountChoices = [
     ...(person?.account && !accounts.data?.items.some((user) => user.id === person.account?.id)
@@ -366,6 +378,20 @@ function PersonForm({ person, onReloaded }: { person?: PersonView; onReloaded?: 
                       </option>
                     ))}
                   </SelectField>
+                  <SelectField
+                    label={t('people.fields.contractor')}
+                    hint={t('people.fields.contractorHint')}
+                    {...common('contractorId')}
+                    disabled={!editable || busy || !options.isSuccess}
+                    onChange={(event) => set('contractorId', event.target.value)}
+                  >
+                    <option value="">{t('people.noContractor')}</option>
+                    {contractorChoices.map((contractor) => (
+                      <option key={contractor.id} value={contractor.id}>
+                        {`${contractor.number} — ${contractor.name}`}
+                      </option>
+                    ))}
+                  </SelectField>
                 </>
               ) : person ? (
                 <>
@@ -373,6 +399,15 @@ function PersonForm({ person, onReloaded }: { person?: PersonView; onReloaded?: 
                   <TextField
                     label={t('people.fields.employer')}
                     value={person.employer.name}
+                    readOnly
+                  />
+                  <TextField
+                    label={t('people.fields.contractor')}
+                    value={
+                      person.contractor
+                        ? `${person.contractor.number} — ${person.contractor.name}`
+                        : t('people.noContractor')
+                    }
                     readOnly
                   />
                 </>

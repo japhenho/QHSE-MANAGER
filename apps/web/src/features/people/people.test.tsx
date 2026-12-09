@@ -20,6 +20,7 @@ function person(overrides: Partial<PersonView> = {}): PersonView {
     employeeNumber: 'MAT-0001',
     site: { id: SITE, name: 'DÉMO Terminal' },
     employer: { id: COMPANY, name: 'DÉMO Société' },
+    contractor: null,
     hasAccount: false,
     account: null,
     version: 1,
@@ -33,6 +34,7 @@ function person(overrides: Partial<PersonView> = {}): PersonView {
 const OPTIONS: PersonFormOptions = {
   sites: [{ id: SITE, name: 'DÉMO Terminal', companyId: COMPANY }],
   employers: [{ id: COMPANY, name: 'DÉMO Société' }],
+  contractors: [],
   canLinkAccount: false,
 };
 
@@ -148,6 +150,7 @@ describe('register of people', () => {
       id: expect.any(String),
       siteId: SITE,
       employerId: COMPANY,
+      contractorId: null,
       lastName: 'DÉMO MOUSSAVOU',
       firstName: 'Jean',
       employeeNumber: 'MAT-0001',

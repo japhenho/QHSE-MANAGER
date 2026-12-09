@@ -10,6 +10,7 @@ const REASON_LABELS = {
   archived: 'people.errors.archived',
   site_archived: 'people.errors.site_archived',
   employer_archived: 'people.errors.employer_archived',
+  contractor_unavailable: 'people.errors.contractor_unavailable',
   id_taken: 'people.errors.id_taken',
   outside_scope: 'people.errors.outside_scope',
 } as const satisfies Record<PeopleErrorReason, string>;

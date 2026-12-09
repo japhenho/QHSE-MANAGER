@@ -365,6 +365,9 @@ function ReadOnly({ version }: { version: PermitTypeVersionView }) {
           <Item label={t('permitTypes.editor.lockout')}>
             {yesNo(definition.lockoutRequired, t)}
           </Item>
+          <Item label={t('permitTypes.editor.contractors')}>
+            {yesNo(definition.contractorsClearedRequired, t)}
+          </Item>
         </dl>
       </Card>
     </>
@@ -705,6 +708,13 @@ function DraftEditor({ version }: { version: PermitTypeVersionView }) {
               checked={definition.lockoutRequired}
               disabled={busy}
               onChange={(event) => change({ lockoutRequired: event.target.checked })}
+            />
+            <Checkbox
+              label={t('permitTypes.editor.contractors')}
+              description={t('permitTypes.editor.contractorsHint')}
+              checked={definition.contractorsClearedRequired}
+              disabled={busy}
+              onChange={(event) => change({ contractorsClearedRequired: event.target.checked })}
             />
           </div>
         </ListStates>

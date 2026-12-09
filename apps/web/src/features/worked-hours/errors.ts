@@ -14,6 +14,8 @@ const REASON_LABELS = {
   reason_required: 'workedHours.errors.reason_required',
   already_validated: 'workedHours.errors.already_validated',
   period_incomplete: 'workedHours.errors.period_incomplete',
+  contractor_unavailable: 'workedHours.errors.contractor_unavailable',
+  contractor_detail_entered: 'workedHours.errors.contractor_detail_entered',
   import_invalid: 'workedHours.errors.import_invalid',
 } as const satisfies Record<WorkedHoursErrorReason, string>;
 
@@ -28,6 +30,7 @@ export const IMPORT_ERROR_LABELS = {
   duplicate: 'workedHours.import.errors.duplicate',
   validated_period: 'workedHours.import.errors.validated_period',
   too_many_lines: 'workedHours.import.errors.too_many_lines',
+  contractor_detail: 'workedHours.import.errors.contractor_detail',
   empty: 'workedHours.import.errors.empty',
 } as const satisfies Record<WorkedHoursImportError, string>;
 

@@ -71,6 +71,7 @@ export type ContractorTransitionRequest = z.infer<typeof contractorTransitionSch
 
 /** What the register shows first. `flagged`: not qualified or a required document lacking. */
 export const CONTRACTOR_STANDING_FILTERS = ['all', 'flagged', 'cleared'] as const;
+export type ContractorStandingFilter = (typeof CONTRACTOR_STANDING_FILTERS)[number];
 
 /** `GET /contractors`. */
 export const contractorListQuerySchema = paginationQuerySchema.extend({

@@ -312,6 +312,19 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.CONTRACTOR_READ} />,
+                children: [
+                  {
+                    path: ROUTES.contractors,
+                    ...lazyPage(() => import('../features/contractors/ContractorsPage')),
+                  },
+                  {
+                    path: ROUTES.contractor,
+                    ...lazyPage(() => import('../features/contractors/ContractorPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.PERMIT_READ} anyScope />,
                 children: [
                   {

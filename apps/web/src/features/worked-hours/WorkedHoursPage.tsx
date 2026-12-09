@@ -3,7 +3,6 @@ import {
   formatNumber,
   WORKED_HOURS_CATEGORIES,
   WORKED_HOURS_IMPORT_MAX_LENGTH,
-  WORKED_HOURS_MAX,
   type WorkedHoursCategory,
   type WorkedHoursEntryRequest,
   type WorkedHoursImportLineError,
@@ -34,6 +33,8 @@ import { monthLabel } from '../../lib/period';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { useUnsavedChangesWarning } from '../../lib/hooks/useUnsavedChangesWarning';
 import { ListStates } from '../access/ListStates';
+import { ContractorHoursCard } from '../contractors/ContractorHoursCard';
+import { parseHours } from './parse-hours';
 import {
   getWorkedHours,
   importWorkedHours,
@@ -73,17 +74,7 @@ function statusOf(month: WorkedHoursPeriodView): MonthStatus {
   return month.entries.length > 0 ? 'partial' : 'empty';
 }
 
-/**
- * Whole hours typed by a person: spaces between thousands accepted, nothing else.
- * `undefined` for a blank field, `null` for a value that is not a whole number in range.
- */
-export function parseHours(text: string): number | null | undefined {
-  const compact = text.replace(/[\s\u00a0\u202f]/g, '');
-  if (compact === '') return undefined;
-  if (!/^\d+$/.test(compact)) return null;
-  const value = Number(compact);
-  return Number.isSafeInteger(value) && value <= WORKED_HOURS_MAX ? value : null;
-}
+export { parseHours };
 
 /** `/worked-hours`: the monthly hours of the sites of the caller's scope, the denominator of rates. */
 export default function WorkedHoursPage() {
@@ -154,6 +145,7 @@ export default function WorkedHoursPage() {
         {site ? (
           <div className="flex flex-col gap-6">
             <SiteYear site={site} markDirty={markDirty} />
+            <ContractorHoursCard siteId={site.siteId} year={year} />
             {sites.some((candidate) => candidate.canManage) ? <ImportCard /> : null}
           </div>
         ) : null}

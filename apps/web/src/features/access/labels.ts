@@ -73,6 +73,9 @@ export const PERMISSION_LABELS = {
   'ppe:read': 'access.permissions.ppe_read',
   'ppe:manage': 'access.permissions.ppe_manage',
   'ppe-item:manage': 'access.permissions.ppe_item_manage',
+  'contractor:read': 'access.permissions.contractor_read',
+  'contractor:manage': 'access.permissions.contractor_manage',
+  'contractor:qualify': 'access.permissions.contractor_qualify',
   'permit-type:read': 'access.permissions.permit_type_read',
   'permit-type:manage': 'access.permissions.permit_type_manage',
   'permit:approve': 'access.permissions.permit_approve',
@@ -108,6 +111,7 @@ export const GROUP_LABELS = {
   training: 'access.groups.training',
   'task-analysis': 'access.groups.task_analysis',
   ppe: 'access.groups.ppe',
+  contractors: 'access.groups.contractors',
   permits: 'access.groups.permits',
 } as const;
 

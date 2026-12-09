@@ -101,6 +101,8 @@ export const ROUTES = {
   ppeItems: '/ppe-items',
   ppeIssues: '/ppe-issues',
   ppeIssue: '/ppe-issues/:id',
+  contractors: '/contractors',
+  contractor: '/contractors/:id',
   permitTypes: '/permit-types',
   permitZones: '/permit-zones',
   permitType: '/permit-types/:id',
@@ -173,6 +175,11 @@ export function taskAnalysisPath(id: string): string {
 /** Path of a PPE issue's page. */
 export function ppeIssuePath(id: string): string {
   return ROUTES.ppeIssue.replace(':id', id);
+}
+
+/** Path of a contractor's page. */
+export function contractorPath(id: string): string {
+  return ROUTES.contractor.replace(':id', id);
 }
 
 /** Path of a permit type's page. */
@@ -481,6 +488,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.ppeItems',
     icon: HardHatIcon,
     permission: PERMISSIONS.PPE_ITEM_MANAGE,
+  },
+  {
+    id: 'contractors',
+    path: ROUTES.contractors,
+    labelKey: 'nav.contractors',
+    icon: BuildingIcon,
+    permission: PERMISSIONS.CONTRACTOR_READ,
   },
   {
     id: 'permits',

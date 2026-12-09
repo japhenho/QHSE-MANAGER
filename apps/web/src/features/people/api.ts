@@ -81,6 +81,7 @@ export function searchAccounts(search: string, signal?: AbortSignal) {
 export interface PersonFields {
   siteId: string;
   employerId: string;
+  contractorId?: string | null;
   lastName: string;
   firstName: string;
   employeeNumber: string | null;

@@ -29,6 +29,7 @@ const PERSON_VIEW: PersonView = {
   employeeNumber: null,
   site: { id: SITE, name: 'DÉMO Terminal' },
   employer: { id: COMPANY, name: 'DÉMO Société' },
+  contractor: null,
   hasAccount: false,
   account: null,
   version: 1,

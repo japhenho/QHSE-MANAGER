@@ -1,4 +1,5 @@
 import {
+  type ContractorHoursView,
   PERMISSIONS,
   periodsOfYear,
   type WorkedHoursEntryView,
@@ -79,6 +80,30 @@ function site(overrides: Partial<WorkedHoursSiteView> = {}): WorkedHoursSiteView
   };
 }
 
+const ALPHA = {
+  id: '0193a000-0000-7000-8000-0000000000f1',
+  number: 'SST-0001',
+  name: 'DÉMO Levage',
+};
+
+/** The hours by contractor of S1: no detail unless given. */
+function contractorHours(overrides: Partial<ContractorHoursView> = {}): ContractorHoursView {
+  const periods = periodsOfYear(YEAR);
+  return {
+    siteId: S1,
+    year: YEAR,
+    rows: [],
+    aggregate: periods.map((period) => ({ period, hours: null, version: null })),
+    detailedPeriods: [],
+    validatedPeriods: [JAN],
+    futurePeriods: periods.filter((period) => period > MAR),
+    canManage: true,
+    canValidate: true,
+    available: [{ ...ALPHA, status: 'QUALIFIED' }],
+    ...overrides,
+  };
+}
+
 const view = (sites: WorkedHoursSiteView[]): WorkedHoursYearView => ({ year: YEAR, sites });
 const apiError = (status: number, code: string, reason: string, details: object = {}) =>
   jsonResponse({ code, message: 'developer message', details: { reason, ...details } }, status);
@@ -87,6 +112,7 @@ function stubApi(overrides: Record<string, Handler> = {}) {
   const calls: Call[] = [];
   const handlers: Record<string, Handler> = {
     'GET /worked-hours': () => jsonResponse(view([site()])),
+    'GET /worked-hours/contractors': () => jsonResponse(contractorHours()),
     'PUT /worked-hours/entries': ({ body }) => {
       const sent = body as { category: WorkedHoursEntryView['category']; hours: number };
       return jsonResponse(entry(sent.category, sent.hours, 2));
@@ -120,7 +146,7 @@ const MANAGER = identityWith([
 const READER = scopedIdentity([PERMISSIONS.WORKED_HOURS_READ]);
 const month = (name: string) => screen.getByRole('group', { name });
 const reads = (calls: Call[]) => calls.filter((call) => call.call === 'GET /worked-hours');
-const writes = (calls: Call[]) => calls.filter((call) => call.call !== 'GET /worked-hours');
+const writes = (calls: Call[]) => calls.filter((call) => !call.call.startsWith('GET '));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -413,5 +439,74 @@ describe('worked hours import', () => {
     ]);
     // Nothing was applied: the hours are not read again.
     expect(reads(calls)).toHaveLength(1);
+  });
+});
+
+describe('hours by contractor', () => {
+  it('shows "not entered" apart from zero, and enters the hours of a contractor', async () => {
+    const detailed = contractorHours({
+      rows: [
+        {
+          contractor: ALPHA,
+          periods: periodsOfYear(YEAR).map((period) => ({
+            period,
+            hours: period === FEB ? 0 : null,
+            version: period === FEB ? 1 : null,
+          })),
+          total: 0,
+        },
+      ],
+      detailedPeriods: [FEB],
+    });
+    const calls = stubApi({
+      'GET /worked-hours/contractors': () => jsonResponse(detailed),
+      'PUT /worked-hours/contractor-entries': () => jsonResponse(detailed),
+    });
+    const { user } = renderApp('/worked-hours', { status: 'authenticated', identity: MANAGER });
+    const card = (await screen.findByText(wh.contractors.title, { selector: 'h2' })).closest(
+      'section',
+    ) as HTMLElement;
+    const row = (await within(card).findByRole('cell', { name: 'SST-0001 — DÉMO Levage' })).closest(
+      'tr',
+    ) as HTMLElement;
+    // February entered as zero; the other months never entered.
+    expect(within(row).getAllByText('0').length).toBeGreaterThan(0);
+    expect(within(row).getAllByText('—').length).toBeGreaterThan(0);
+
+    await user.selectOptions(within(card).getByLabelText(wh.contractors.contractor), ALPHA.id);
+    await user.selectOptions(within(card).getByLabelText(wh.contractors.month), FEB);
+    await user.type(within(card).getByLabelText(wh.contractors.hours), '1 200');
+    await user.click(within(card).getByRole('button', { name: wh.contractors.save }));
+
+    expect(await within(card).findByText(wh.contractors.saved)).toBeInTheDocument();
+    const put = calls.find((call) => call.call === 'PUT /worked-hours/contractor-entries');
+    expect(put?.body).toEqual({
+      siteId: S1,
+      period: FEB,
+      contractorId: ALPHA.id,
+      hours: 1200,
+      version: 1,
+    });
+    expect(put?.idempotencyKey).toBeTruthy();
+  });
+
+  it('asks a reason for a validated month, and explains a refusal', async () => {
+    stubApi({
+      'PUT /worked-hours/contractor-entries': () =>
+        apiError(409, 'CONFLICT', 'contractor_unavailable'),
+    });
+    const { user } = renderApp('/worked-hours', { status: 'authenticated', identity: MANAGER });
+    const card = (await screen.findByText(wh.contractors.title, { selector: 'h2' })).closest(
+      'section',
+    ) as HTMLElement;
+    await within(card).findByText(wh.contractors.empty);
+    await user.selectOptions(within(card).getByLabelText(wh.contractors.contractor), ALPHA.id);
+    await user.selectOptions(within(card).getByLabelText(wh.contractors.month), JAN);
+    await user.type(within(card).getByLabelText(wh.contractors.hours), '10');
+    await user.click(within(card).getByRole('button', { name: wh.contractors.save }));
+    expect(await within(card).findByText(wh.errors.reason_required)).toBeInTheDocument();
+    await user.type(within(card).getByLabelText(wh.contractors.reason), 'DÉMO Oubli');
+    await user.click(within(card).getByRole('button', { name: wh.contractors.save }));
+    expect(await within(card).findByText(wh.errors.contractor_unavailable)).toBeInTheDocument();
   });
 });

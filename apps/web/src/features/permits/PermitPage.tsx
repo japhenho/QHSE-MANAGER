@@ -438,6 +438,7 @@ function Requirements({ permit }: { permit: PermitView }) {
     ...(definition.taskAnalysisRequired ? [t('permits.requirements.taskAnalysis')] : []),
     ...(definition.checklistTemplateId ? [t('permits.requirements.checklist')] : []),
     ...(definition.lockoutRequired ? [t('permits.requirements.lockout')] : []),
+    ...(definition.contractorsClearedRequired ? [t('permits.requirements.contractors')] : []),
   ];
   if (items.length === 0) return null;
   return (
