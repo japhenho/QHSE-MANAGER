@@ -638,7 +638,7 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 | P3-10 | Référentiels et registre de conformité                                | P3-09            | D-16       | D   | Livré   |
 | P3-11 | EPI : catalogue, dotations, renouvellements                           | P3-01            | —          | E   | Livré   |
 | P3-12 | Sous-traitants : registre, préqualification, intervenants, heures     | P3-01            | D-11, D-17 | E   | Livré   |
-| P3-13 | Gestion documentaire : circuit de validation et diffusion             | Phase 2 validée  | —          | F   | À faire |
+| P3-13 | Gestion documentaire : circuit de validation et diffusion             | Phase 2 validée  | —          | F   | Livré   |
 | P3-14 | Notifications d'affectation et d'échéance (ex-P2-17)                  | P2-07            | **D-03**   | F   | Bloqué  |
 | P3-15 | Clôture de la Phase 3 : E2E du permis, rapport                        | Tous les lots P3 | —          | SEQ | À faire |
 
@@ -782,8 +782,8 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 - **Dépendances.** Phase 2 validée (documents de P1-14).
 - **Contenu.** Workflow de version (brouillon → en vérification → en approbation → publiée, ou renvoyée) avec vérificateur et approbateur distincts du rédacteur ; date de révision périodique ; diffusion à des destinataires et accusés de lecture.
 - **Critères d'acceptation.**
-  - [ ] Seule une version approuvée devient courante (règle actuelle conservée) ; chaque étape est motivée si renvoyée, et auditée.
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Seule une version approuvée devient courante (règle actuelle conservée) ; chaque étape est motivée si renvoyée, et auditée.
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
 
 ### P3-14 — Notifications d'affectation et d'échéance
 

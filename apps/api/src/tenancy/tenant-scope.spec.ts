@@ -221,6 +221,8 @@ describe('scopeArgs (barrier 1)', () => {
       'ContractorWorkedHours',
       'Department',
       'Document',
+      'DocumentAcknowledgement',
+      'DocumentRecipient',
       'DocumentVersion',
       'IdempotencyKey',
       'Incident',

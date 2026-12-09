@@ -86,6 +86,7 @@ export interface DemoSeedResult {
     sites: number;
     departments: number;
     documents: number;
+    documentRecipients: number;
     classificationValues: number;
     incidents: number;
     capaActions: number;
@@ -167,6 +168,8 @@ const DOCUMENTS: readonly {
   title: string;
   company: keyof typeof COMPANIES;
   site?: DemoSite['key'];
+  /** Accounts the document is distributed to (P3-13); each one can read it. */
+  recipients?: readonly ('siteManager' | 'qhseManager')[];
 }[] = [
   { type: 'POLICY', title: `${DEMO_LABEL} Politique QHSE`, company: 'energy' },
   {
@@ -174,6 +177,7 @@ const DOCUMENTS: readonly {
     title: `${DEMO_LABEL} Consignation électrique`,
     company: 'energy',
     site: 'S1',
+    recipients: ['siteManager', 'qhseManager'],
   },
   {
     type: 'WORK_INSTRUCTION',
@@ -1190,6 +1194,22 @@ async function insertDemo(
       ],
     );
     await audit('document.created', 'document', id);
+    // Distribution only: without a version (no file in the seed), nobody has anything to
+    // read yet; the reading is asked once a version is published.
+    for (const key of document.recipients ?? []) {
+      const userId = { siteManager, qhseManager }[key].id;
+      await client.query(
+        `INSERT INTO document_recipients (id, tenant_id, document_id, user_id, added_by)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [uuidv7(), tenantId, id, userId, administrator.id],
+      );
+      await client.query(
+        `INSERT INTO audit_events
+           (id, tenant_id, actor_type, action, resource_type, resource_id, metadata)
+         VALUES ($1, $2, 'SYSTEM', 'document.recipient_added', 'document', $3, $4)`,
+        [uuidv7(), tenantId, id, JSON.stringify({ via: 'demo-seed', userId })],
+      );
+    }
   }
 
   const classificationIds = new Map<string, string>();
@@ -2388,6 +2408,10 @@ async function insertDemo(
       sites: SITES.length,
       departments,
       documents: DOCUMENTS.length,
+      documentRecipients: DOCUMENTS.reduce(
+        (total, document) => total + (document.recipients?.length ?? 0),
+        0,
+      ),
       classificationValues: CLASSIFICATION.length,
       incidents: INCIDENTS.length,
       capaActions: 1,

@@ -8,13 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
 
 ## Lot en cours
 
-**P3-13 — Gestion documentaire : circuit de validation et diffusion** (module `documents` de P1-14, piste F). Plan :
-
-1. `packages/shared` : états d'une version (`DRAFT` → `IN_REVIEW` → `IN_APPROVAL` → `PUBLISHED`, renvoi motivé vers `DRAFT`, abandon motivé `ABANDONED`) ; vérificateur et approbateur désignés à la soumission, distincts du rédacteur et entre eux ; périodicité de révision (mois) et échéance de révision fixée à la publication au jour du site ; destinataires d'un document et accusés de lecture par version ; permission `document:approve` (périmètre du document).
-2. Migration : colonnes du circuit sur `document_versions` (versions existantes = publiées), une seule version en cours par document (index partiel), `document_recipients` (retrait logique), `document_acknowledgements` (ajout seul) ; déclencheurs : contenu immuable, transitions permises seulement, séparation des tâches, seule une version publiée devient courante.
-3. API : dépôt = brouillon ; transitions de version ; historique ; candidats (vérificateurs, approbateurs, destinataires) ; destinataires (liste, ajout, retrait) ; accusé de lecture ; « à lire » de l'appelant ; filtres « en cours » et « révision due ».
-4. Tests e2e : circuit complet, renvois motivés et audités, séparation des tâches (service et base), seule la version approuvée devient courante, accusés ; CC-1, CC-2, périmètre ; mise à jour des tests de P1-14.
-5. Web FR/EN : fiche (circuit, versions, diffusion, accusé), page « À lire » ; seed « DÉMO » ; docs.
+Aucun : P3-13 est livré. Prochain lot : **P3-15** (clôture de la Phase 3).
 
 ## Livré et vérifié
 
@@ -156,6 +150,15 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P3-13** : circuit de validation et diffusion des documents (module `documents` de P1-14) :
+  - colonnes du circuit sur `document_versions` (statut, vérificateur, approbateur, périodicité, publication, échéance de révision ; versions antérieures = publiées), tables `document_recipients` (retrait logique) et `document_acknowledgements` (ajout seul) avec RLS ;
+  - une version déposée est un brouillon ; brouillon → en vérification → en approbation → publiée, renvoi motivé en brouillon par le vérificateur ou l'approbateur, abandon motivé ; une seule version en cours par document ;
+  - **critère** : seule une version approuvée devient courante (service, déclencheur, contrainte) ; chaque étape est auditée avec états avant et après, motif des renvois et abandons ;
+  - séparation des tâches : vérificateur et approbateur distincts de l'auteur et entre eux, détenteurs de `document:approve` sur l'emplacement ; seule la personne désignée franchit son étape ;
+  - échéance de révision au calendrier du site, filtres `review=due` et `workflow=in_progress` ; diffusion à des destinataires et accusé de lecture par version publiée ; liste « À lire » ;
+  - permission `document:approve` (périmètre du document) au Responsable QHSE ; 8 routes, 300 à la revue d'isolation ; audit `document.version_*`, `document.recipient_*`, `document.acknowledged` ; aucune notification (P3-14, D-03) ;
+  - écrans FR/EN : fiche du document (version en cours et ses étapes, statuts des versions, prochaine révision, diffusion et lectures, confirmation de lecture, historique), page « À lire », filtres de la liste ;
+  - seed « DÉMO » : la procédure « Consignation électrique » diffusée au responsable de S1 et au Responsable QHSE (sans version : le seed n'écrit aucun fichier). Règles : `docs/ROLES-PERMISSIONS.md`, § « Circuit documentaire ».
 - **P3-12** : sous-traitants (nouveau module `contractors`, hypothèses provisoires : D-17 option A, aucun compte sous-traitant ; D-11 option A, détail par sous-traitant de la population « sous-traitants ») :
   - tables `contractors`, `contractor_documents` (retrait motivé), `contractor_document_files` (ajout seul), `contractor_worked_hours`, colonne `people.contractor_id`, avec RLS ; numéro `SST-0001` ;
   - préqualification en attente → qualifié → suspendu / rejeté, réouverture ; qualifier exige chaque document exigé valide ce jour-là (service et déclencheur) ;
@@ -276,6 +279,17 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
 
+Preuves du 2026-12-09, lot P3-13 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                        |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                              |
+| `pnpm test`                                                      | OK — shared 339 (dont circuit documentaire 7), API 534 (dont machine du circuit 3), web 507 (dont documents 20) |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 760 (dont circuit documentaire 8, documents P1-14 adaptés 30)                                              |
+| Migrations                                                       | 37, dont `20261209220000_document_circuit` appliquée sur les bases de développement et de test                  |
+| Revue d'isolation                                                | 300 routes, dont 8 nouvelles                                                                                    |
+| Parcours réel dans un navigateur                                 | Non fait pour ce lot                                                                                            |
+
 Preuves du 2026-12-09, lot P3-12 (commandes lancées à la racine) :
 
 | Commande                                                         | Résultat                                                                                                       |
@@ -373,4 +387,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P3-13** (gestion documentaire : circuit de validation et diffusion). P3-14 reste bloqué par D-03 ; P3-15 clôt la phase.
+**P3-15** (clôture de la Phase 3 : scénario de sortie, revue d'isolation, rapport, puis arrêt et attente de validation). P3-14 reste bloqué par D-03.
