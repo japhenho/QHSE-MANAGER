@@ -12,18 +12,20 @@ type Rule =
   | 'incidentSelfClosureAllowed'
   | 'investigationSelfApprovalAllowed'
   | 'capaClosureWithoutEvidenceAllowed'
-  | 'capaClosureWithoutVerificationAllowed';
+  | 'capaClosureWithoutVerificationAllowed'
+  | 'auditOwnSiteAllowed';
 
 const RULES = [
   { rule: 'incidentSelfClosureAllowed', label: 'selfClosure' },
   { rule: 'investigationSelfApprovalAllowed', label: 'selfApproval' },
   { rule: 'capaClosureWithoutEvidenceAllowed', label: 'capaEvidence' },
   { rule: 'capaClosureWithoutVerificationAllowed', label: 'capaVerification' },
+  { rule: 'auditOwnSiteAllowed', label: 'auditOwnSite' },
 ] as const satisfies readonly { rule: Rule; label: string }[];
 
 /**
  * Workflow rules of a site (separation of duties, D-05; closure of critical actions, master
- * prompt 5.3). Strict by default; only a
+ * prompt 5.3; independence of auditors, P3-09). Strict by default; only a
  * manager of the whole tenant relaxes them, the server checks it too. Saved at once.
  */
 export function SiteRules({ site }: { site: SiteView }) {

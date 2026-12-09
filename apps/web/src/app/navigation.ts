@@ -82,6 +82,8 @@ export const ROUTES = {
   checklistVersion: '/checklists/:id/versions/:versionId',
   inspections: '/inspections',
   inspection: '/inspections/:id',
+  audits: '/audits',
+  audit: '/audits/:id',
   workedHours: '/worked-hours',
   people: '/people',
   personNew: '/people/new',
@@ -247,6 +249,16 @@ export function inspectionPath(id: string): string {
   return ROUTES.inspection.replace(':id', id);
 }
 
+/** Path of one audit's page. */
+export function auditPath(id: string): string {
+  return ROUTES.audit.replace(':id', id);
+}
+
+/** Path of the creation of an action from a finding of an audit. */
+export function capaFromAuditFindingPath(auditId: string, findingId: string): string {
+  return `${ROUTES.capaNew}?${new URLSearchParams({ auditId, auditFindingId: findingId }).toString()}`;
+}
+
 /** Path of the creation of an action from a finding of an inspection. */
 export function capaFromFindingPath(inspectionId: string, findingId: string): string {
   return `${ROUTES.capaNew}?${new URLSearchParams({ inspectionId, findingId }).toString()}`;
@@ -378,6 +390,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.inspections',
     icon: ScanCheckIcon,
     permission: PERMISSIONS.INSPECTION_READ,
+    anyScope: true,
+  },
+  {
+    id: 'audits',
+    path: ROUTES.audits,
+    labelKey: 'nav.audits',
+    icon: ClipboardCheckIcon,
+    permission: PERMISSIONS.AUDIT_READ,
     anyScope: true,
   },
   {

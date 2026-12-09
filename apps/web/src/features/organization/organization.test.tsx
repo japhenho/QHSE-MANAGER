@@ -29,6 +29,7 @@ const SITE: SiteView = {
   investigationSelfApprovalAllowed: false,
   capaClosureWithoutEvidenceAllowed: false,
   capaClosureWithoutVerificationAllowed: false,
+  auditOwnSiteAllowed: false,
   version: 4,
   createdAt: '2026-11-13T10:00:00.000Z',
   archivedAt: null,
@@ -477,8 +478,27 @@ describe('workflow rules of a site', () => {
     expect(screen.getByRole('checkbox', { name: fr.sites.rules.selfApproval })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: fr.sites.rules.capaEvidence })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: fr.sites.rules.capaVerification })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: fr.sites.rules.auditOwnSite })).toBeDisabled();
     // Said once per rule.
-    expect(screen.getAllByText(fr.sites.rules.tenantWideOnly)).toHaveLength(4);
+    expect(screen.getAllByText(fr.sites.rules.tenantWideOnly)).toHaveLength(5);
+  });
+
+  it('a manager of the whole tenant lets the people of a site audit it (lot P3-09)', async () => {
+    const calls = stubApi({
+      [`GET /sites/${SITE.id}`]: () => jsonResponse(SITE),
+      [`PATCH /sites/${SITE.id}`]: (call) =>
+        jsonResponse({ ...SITE, ...(call.body as object), version: SITE.version + 1 }),
+    });
+    const { user } = renderApp(`/organization/sites/${SITE.id}`);
+
+    const box = await screen.findByRole('checkbox', { name: fr.sites.rules.auditOwnSite });
+    expect(box).not.toBeChecked();
+    expect(screen.getByText(fr.sites.rules.auditOwnSiteHint)).toBeInTheDocument();
+    await user.click(box);
+
+    await waitFor(() => expect(box).toBeChecked());
+    const patch = calls.find((call) => call.method === 'PATCH');
+    expect(patch?.body).toEqual({ version: SITE.version, auditOwnSiteAllowed: true });
   });
 
   it('a manager of the whole tenant lifts the evidence and verification requirements of critical actions (lot P2-07)', async () => {

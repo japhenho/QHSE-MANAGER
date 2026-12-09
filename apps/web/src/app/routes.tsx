@@ -416,6 +416,19 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.AUDIT_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.audits,
+                    ...lazyPage(() => import('../features/audits/AuditsPage')),
+                  },
+                  {
+                    path: ROUTES.audit,
+                    ...lazyPage(() => import('../features/audits/AuditPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.KPI_READ} anyScope />,
                 children: [
                   {
