@@ -5,6 +5,7 @@ import type {
   IsolationPointStatus,
   Locale,
   PermitStatus,
+  SimopsDecision,
 } from '@qhse/shared';
 
 /** The documents the API prints (lot P2-16; training attestation, lot P3-03). */
@@ -163,6 +164,15 @@ export interface PdfLabels {
     removedBy: string;
     energies: Record<IsolationEnergy, string>;
     pointStatuses: Record<IsolationPointStatus, string>;
+    zone: string;
+    simops: string;
+    noOverlap: string;
+    /** `{{location}}`, `{{start}}`, `{{end}}`. */
+    overlapPeriod: string;
+    undecided: string;
+    decisions: Record<SimopsDecision, string>;
+    /** `{{email}}`, `{{date}}`, `{{reason}}`. */
+    decidedBy: string;
     history: Record<string, string>;
   };
   trainingAttestation: {
@@ -401,6 +411,13 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         REMOVED: 'Retiré',
         CANCELLED: 'Annulé',
       },
+      zone: 'Zone de travail',
+      simops: 'Coactivité',
+      noOverlap: 'Aucun autre permis de la zone sur cette période',
+      overlapPeriod: '{{location}}, du {{start}} au {{end}}',
+      undecided: 'sans décision',
+      decisions: { ACCEPTED: 'acceptée', REFUSED: 'refusée' },
+      decidedBy: 'par {{email}} le {{date}} : {{reason}}',
       history: {
         created: 'Permis créé',
         updated: 'Brouillon modifié',
@@ -421,6 +438,8 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         isolation_verified: 'Consignation vérifiée',
         isolation_removed: 'Consignation retirée',
         isolation_cancelled: 'Point de consignation annulé',
+        simops_accepted: 'Coactivité acceptée',
+        simops_refused: 'Coactivité refusée',
       },
     },
     trainingAttestation: {
@@ -655,6 +674,13 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         REMOVED: 'Removed',
         CANCELLED: 'Cancelled',
       },
+      zone: 'Work zone',
+      simops: 'Simultaneous operations',
+      noOverlap: 'No other permit of the zone over this period',
+      overlapPeriod: '{{location}}, from {{start}} to {{end}}',
+      undecided: 'not decided',
+      decisions: { ACCEPTED: 'accepted', REFUSED: 'refused' },
+      decidedBy: 'by {{email}} on {{date}}: {{reason}}',
       history: {
         created: 'Permit created',
         updated: 'Draft changed',
@@ -675,6 +701,8 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         isolation_verified: 'Lockout verified',
         isolation_removed: 'Lockout removed',
         isolation_cancelled: 'Isolation point cancelled',
+        simops_accepted: 'Simultaneous operations accepted',
+        simops_refused: 'Simultaneous operations refused',
       },
     },
     trainingAttestation: {

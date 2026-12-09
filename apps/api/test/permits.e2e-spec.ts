@@ -1422,6 +1422,24 @@ describe('Work permits (lot P3-06)', () => {
           }),
         ]);
       }
+      // The printed permit names its zone and the decision about each overlap.
+      const pdf = await server()
+        .get(`${BASE}/${a.id}/pdf?locale=fr`)
+        .set({ Authorization: `Bearer ${current(requesterS3)}` })
+        .buffer(true)
+        .parse((response, done) => {
+          const chunks: Buffer[] = [];
+          response.on('data', (chunk: Buffer) => chunks.push(chunk));
+          response.on('end', () => done(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+      const { text } = await pdfText(pdf.body as Buffer);
+      expect(text).toContain('UNIT_A — DÉMO Unité A (nord)');
+      expect(text).toContain('Coactivité');
+      expect(text).toContain(b.number);
+      expect(text).toContain('; Actif ; acceptée par');
+      expect(text).toContain(': DÉMO Balisage séparé');
+      expect(text).toContain('Coactivité refusée');
     });
 
     it('the database repeats each coactivity rule', async () => {

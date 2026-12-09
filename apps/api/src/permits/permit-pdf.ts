@@ -4,8 +4,8 @@ import { historySection, type PdfAuthorship, type PdfContext, pdfFrame } from '.
 import type { RecordPdf } from '../pdf/record-pdf.js';
 
 /**
- * The permit record (lots P3-06, P3-07): the permit, its people, its approvals, its
- * lockout, its history.
+ * The permit record (lots P3-06 to P3-08): the permit, its people, its approvals, its
+ * lockout, its simultaneous operations, its history.
  */
 export function permitPdf(
   view: PermitView,
@@ -52,6 +52,10 @@ export function permitPdf(
               { label: words.company, value: view.site.companyName },
               { label: words.site, value: view.site.name },
               { label: words.location, value: view.location },
+              {
+                label: words.zone,
+                value: view.zone ? `${view.zone.code} — ${view.zone.name}` : null,
+              },
               { label: words.startsAt, value: context.instant(view.startsAt, zone) },
               { label: words.endsAt, value: context.instant(view.endsAt, zone) },
               { label: words.extensions, value: String(view.extensionCount) },
@@ -131,6 +135,39 @@ export function permitPdf(
           },
         ],
       },
+      ...(view.zone || view.overlaps.length > 0
+        ? [
+            {
+              heading: words.simops,
+              blocks: [
+                {
+                  kind: 'fields' as const,
+                  fields:
+                    view.overlaps.length === 0
+                      ? [{ label: words.simops, value: words.noOverlap }]
+                      : view.overlaps.map(({ permit, decision }) => ({
+                          label: permit.number,
+                          value: [
+                            fill(words.overlapPeriod, {
+                              location: permit.location || '-',
+                              start: context.instant(permit.startsAt, zone) ?? '',
+                              end: context.instant(permit.endsAt, zone) ?? '',
+                            }),
+                            words.statuses[permit.status],
+                            decision
+                              ? `${words.decisions[decision.decision]} ${fill(words.decidedBy, {
+                                  email: decision.decidedBy.email,
+                                  date: context.instant(decision.decidedAt, zone) ?? '',
+                                  reason: decision.reason,
+                                })}`
+                              : words.undecided,
+                          ].join(' ; '),
+                        })),
+                },
+              ],
+            },
+          ]
+        : []),
       historySection(
         context,
         words.history,
