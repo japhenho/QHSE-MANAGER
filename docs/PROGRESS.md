@@ -4,11 +4,11 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
 
 ## Phase en cours
 
-**Phase 3 — Opérations industrielles**, ouverte le 2026-12-06 après validation de la Phase 2 (`docs/rapports/RAPPORT-PHASE-2.md`, § 8). Lots P3-01 à P3-15 dans `docs/BACKLOG.md`. La relecture des workflows par un praticien QHSE est reportée avant le premier pilote. D-04, D-10 et les nouvelles D-14 à D-17 sont sans réponse : leurs hypothèses provisoires s'appliquent. P1-09 (MFA) attend D-09 ; P3-14 (notifications, ex-P2-17) attend D-03.
+**Phase 3 — Opérations industrielles**, ouverte le 2026-12-06, **livrée le 2026-12-09 et en attente de validation humaine** (`docs/rapports/RAPPORT-PHASE-3.md`). P3-14 (notifications, ex-P2-17) reste bloqué par D-03. La relecture des workflows par un praticien QHSE est reportée avant le premier pilote. D-04, D-10 et D-14 à D-17 sont sans réponse : leurs hypothèses provisoires s'appliquent. P1-09 (MFA) attend D-09. Aucun lot de la Phase 4 n'est ouvert.
 
 ## Lot en cours
 
-Aucun : P3-13 est livré. Prochain lot : **P3-15** (clôture de la Phase 3).
+Aucun : P3-15 (clôture de la Phase 3) est livré. **Arrêt et attente de validation** du rapport de Phase 3.
 
 ## Livré et vérifié
 
@@ -150,6 +150,11 @@ Aucun : P3-13 est livré. Prochain lot : **P3-15** (clôture de la Phase 3).
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P3-15** : clôture de la Phase 3 :
+  - scénario de sortie `phase3-exit.e2e-spec.ts` (4 tests) : un permis dont le type exige toutes les conditions est refusé à l'activation tant qu'il n'est pas approuvé, puis avec le code de chaque condition manquante tour à tour (habilitation et aptitude, sous-traitant, analyse de tâche, checklist, consignation, coactivité), chaque geste fait par le rôle qui en a le droit et refusé aux autres ; complet, il s'active ; échu, il expire et aucune action ne le relance (service et déclencheur) ;
+  - le même permis, rejoué par un utilisateur d'un autre tenant puis d'un autre site détenant toutes les permissions : 10 routes répondent `404`, aucune liste ne le mentionne, et la base est inchangée ;
+  - revue d'isolation : 300 routes, scénario cité sur les 9 routes de permis qu'il exerce, constats de la Phase 3 ;
+  - rapport `docs/rapports/RAPPORT-PHASE-3.md`.
 - **P3-13** : circuit de validation et diffusion des documents (module `documents` de P1-14) :
   - colonnes du circuit sur `document_versions` (statut, vérificateur, approbateur, périodicité, publication, échéance de révision ; versions antérieures = publiées), tables `document_recipients` (retrait logique) et `document_acknowledgements` (ajout seul) avec RLS ;
   - une version déposée est un brouillon ; brouillon → en vérification → en approbation → publiée, renvoi motivé en brouillon par le vérificateur ou l'approbateur, abandon motivé ; une seule version en cours par document ;
@@ -279,6 +284,17 @@ Aucun : P3-13 est livré. Prochain lot : **P3-15** (clôture de la Phase 3).
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
 
+Preuves du 2026-12-09, lot P3-15 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                     |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                           |
+| `pnpm test`                                                      | OK — shared 339, API 534, web 507                                            |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 764, 46 suites (dont sortie de Phase 3 : 4)                             |
+| Migrations                                                       | 37, aucune nouvelle                                                          |
+| Revue d'isolation                                                | 300 routes, aucune nouvelle ; scénario de sortie cité sur 9 routes de permis |
+| Parcours réel dans un navigateur                                 | Non fait (lot sans écran)                                                    |
+
 Preuves du 2026-12-09, lot P3-13 (commandes lancées à la racine) :
 
 | Commande                                                         | Résultat                                                                                                        |
@@ -387,4 +403,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P3-15** (clôture de la Phase 3 : scénario de sortie, revue d'isolation, rapport, puis arrêt et attente de validation). P3-14 reste bloqué par D-03.
+Aucun avant la validation du rapport de Phase 3 (`docs/rapports/RAPPORT-PHASE-3.md`, § 7). Ensuite : découpage de la Phase 4 dans `docs/BACKLOG.md`. P3-14 reste bloqué par D-03.

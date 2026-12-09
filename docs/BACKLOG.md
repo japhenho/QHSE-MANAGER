@@ -624,23 +624,23 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 
 ## Synthèse et ordonnancement
 
-| ID    | Titre                                                                 | Dépend de        | Décisions  | //  | Statut  |
-| ----- | --------------------------------------------------------------------- | ---------------- | ---------- | --- | ------- |
-| P3-01 | Registre des intervenants                                             | Phase 2 validée  | D-14       | SEQ | Livré   |
-| P3-02 | Habilitations et aptitudes : référentiel, attributions, échéances     | P3-01            | D-14, D-15 | SEQ | Livré   |
-| P3-03 | Formations : sessions, présences, attestations                        | P3-02            | —          | A   | Livré   |
-| P3-04 | Analyses de tâche JSA/JHA                                             | Phase 2 validée  | D-15       | B   | Livré   |
-| P3-05 | Types de permis et conditions d'activation (configuration versionnée) | P3-02, P3-04     | D-15       | SEQ | Livré   |
-| P3-06 | Permis de travail : workflow, approbations, activation, expiration    | P3-05            | D-05, D-15 | SEQ | Livré   |
-| P3-07 | Consignation LOTO liée au permis                                      | P3-06            | D-15       | C   | Livré   |
-| P3-08 | Coactivité / SIMOPS : zones et chevauchements de permis               | P3-07            | D-15       | C   | Livré   |
-| P3-09 | Audits : programme, réalisation, constats                             | Phase 2 validée  | —          | D   | Livré   |
-| P3-10 | Référentiels et registre de conformité                                | P3-09            | D-16       | D   | Livré   |
-| P3-11 | EPI : catalogue, dotations, renouvellements                           | P3-01            | —          | E   | Livré   |
-| P3-12 | Sous-traitants : registre, préqualification, intervenants, heures     | P3-01            | D-11, D-17 | E   | Livré   |
-| P3-13 | Gestion documentaire : circuit de validation et diffusion             | Phase 2 validée  | —          | F   | Livré   |
-| P3-14 | Notifications d'affectation et d'échéance (ex-P2-17)                  | P2-07            | **D-03**   | F   | Bloqué  |
-| P3-15 | Clôture de la Phase 3 : E2E du permis, rapport                        | Tous les lots P3 | —          | SEQ | À faire |
+| ID    | Titre                                                                 | Dépend de        | Décisions  | //  | Statut |
+| ----- | --------------------------------------------------------------------- | ---------------- | ---------- | --- | ------ |
+| P3-01 | Registre des intervenants                                             | Phase 2 validée  | D-14       | SEQ | Livré  |
+| P3-02 | Habilitations et aptitudes : référentiel, attributions, échéances     | P3-01            | D-14, D-15 | SEQ | Livré  |
+| P3-03 | Formations : sessions, présences, attestations                        | P3-02            | —          | A   | Livré  |
+| P3-04 | Analyses de tâche JSA/JHA                                             | Phase 2 validée  | D-15       | B   | Livré  |
+| P3-05 | Types de permis et conditions d'activation (configuration versionnée) | P3-02, P3-04     | D-15       | SEQ | Livré  |
+| P3-06 | Permis de travail : workflow, approbations, activation, expiration    | P3-05            | D-05, D-15 | SEQ | Livré  |
+| P3-07 | Consignation LOTO liée au permis                                      | P3-06            | D-15       | C   | Livré  |
+| P3-08 | Coactivité / SIMOPS : zones et chevauchements de permis               | P3-07            | D-15       | C   | Livré  |
+| P3-09 | Audits : programme, réalisation, constats                             | Phase 2 validée  | —          | D   | Livré  |
+| P3-10 | Référentiels et registre de conformité                                | P3-09            | D-16       | D   | Livré  |
+| P3-11 | EPI : catalogue, dotations, renouvellements                           | P3-01            | —          | E   | Livré  |
+| P3-12 | Sous-traitants : registre, préqualification, intervenants, heures     | P3-01            | D-11, D-17 | E   | Livré  |
+| P3-13 | Gestion documentaire : circuit de validation et diffusion             | Phase 2 validée  | —          | F   | Livré  |
+| P3-14 | Notifications d'affectation et d'échéance (ex-P2-17)                  | P2-07            | **D-03**   | F   | Bloqué |
+| P3-15 | Clôture de la Phase 3 : E2E du permis, rapport                        | Tous les lots P3 | —          | SEQ | Livré  |
 
 ### Parallélisation de la Phase 3
 
@@ -794,9 +794,9 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 - **Objectif.** Démontrer le critère de sortie et obtenir la validation humaine.
 - **Dépendances.** Tous les lots P3 (hors P3-14 s'il reste bloqué).
 - **Critères d'acceptation.**
-  - [ ] Test E2E : un permis dont il manque, tour à tour, chaque condition configurée (approbation, habilitation, aptitude, analyse, checklist, consignation, coactivité) est refusé à l'activation ; complet, il s'active ; échu, il expire et ne se réactive pas.
-  - [ ] Le même scénario, rejoué par un autre tenant et un autre site, n'atteint rien.
-  - [ ] Revue d'isolation à jour ; rapport de phase ; **arrêt et attente de validation**.
+  - [x] Test E2E : un permis dont il manque, tour à tour, chaque condition configurée (approbation, habilitation, aptitude, analyse, checklist, consignation, coactivité) est refusé à l'activation ; complet, il s'active ; échu, il expire et ne se réactive pas.
+  - [x] Le même scénario, rejoué par un autre tenant et un autre site, n'atteint rien (`phase3-exit.e2e-spec.ts`).
+  - [x] Revue d'isolation à jour ; rapport de phase (`docs/rapports/RAPPORT-PHASE-3.md`) ; **arrêt et attente de validation** (en cours).
 
 ---
 

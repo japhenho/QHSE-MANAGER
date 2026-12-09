@@ -40,6 +40,10 @@ pnpm --filter @qhse/api docs:generate
 - Les tests de `phase2-exit` déroulent la chaîne incident → enquête → action critique →
   preuve → vérification → clôtures, avec un refus à chaque étape, puis la rejouent
   depuis un autre tenant et depuis un autre site, avec toutes les permissions.
+- Les tests de `phase3-exit` refusent l'activation d'un permis tant qu'il manque une
+  condition (approbation, habilitation, aptitude, sous-traitant, analyse de tâche,
+  checklist, consignation, coactivité), l'activent complet, le laissent expirer sans
+  retour possible, puis le rejouent depuis un autre tenant et un autre site.
 
 ## Constats de la revue
 
@@ -72,6 +76,25 @@ pnpm --filter @qhse/api docs:generate
   domaine ; les autres sont comptés sans être montrés (`GET /kpi/records`).
 - Les fichiers portés par un enregistrement (pièces jointes, preuves, photos) ne passent
   jamais par `/files` : seulement par la route de leur enregistrement.
+
+### Phase 3 (lot P3-15, 2026-12-09)
+
+- **300 routes** : 9 publiques, 14 de session, 55 exigeant une permission sur tout le
+  tenant, 222 limitées au périmètre ; 135 ajoutées par la Phase 3. Toutes ont un test de
+  permission ; 297 ont un test d'isolation, les 3 mêmes exceptions qu'en Phase 2.
+- Les nouvelles routes de session (types d'habilitation, formations, catalogue EPI,
+  sous-traitants proposés) contrôlent la permission dans le service : un référentiel est
+  lu comme une liste vide par qui n'a aucun droit, plutôt qu'un `403` ; une session de
+  formation suit le périmètre de son site comme les autres enregistrements.
+- Un permis échu n'est jamais écrit `EXPIRED` : le statut se déduit à l'horloge du
+  serveur. Le scénario de sortie vérifie qu'après les refus et les rejeux la ligne en
+  base est restée active, sans point ni décision de coactivité en plus.
+- Les modules de la Phase 3 se lisent entre eux par leurs services publics, jamais par
+  leurs tables (`FOREIGN_TABLES` de `src/architecture.spec.ts`) : une lecture étrangère
+  ne peut donc pas contourner le périmètre du module qui possède la donnée.
+- L'aptitude médicale n'apparaît ni dans le journal d'audit ni pour un lecteur
+  d'habilitations (seulement « apte ce jour ») ; les preuves d'habilitation, fichiers de
+  sous-traitants et versions de documents ne passent jamais par `/files`.
 
 ## Table
 
