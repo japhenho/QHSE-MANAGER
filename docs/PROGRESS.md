@@ -8,7 +8,13 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
 
 ## Lot en cours
 
-Aucun : P3-12 est livré. Prochain lot : P3-13 (circuit documentaire).
+**P3-13 — Gestion documentaire : circuit de validation et diffusion** (module `documents` de P1-14, piste F). Plan :
+
+1. `packages/shared` : états d'une version (`DRAFT` → `IN_REVIEW` → `IN_APPROVAL` → `PUBLISHED`, renvoi motivé vers `DRAFT`, abandon motivé `ABANDONED`) ; vérificateur et approbateur désignés à la soumission, distincts du rédacteur et entre eux ; périodicité de révision (mois) et échéance de révision fixée à la publication au jour du site ; destinataires d'un document et accusés de lecture par version ; permission `document:approve` (périmètre du document).
+2. Migration : colonnes du circuit sur `document_versions` (versions existantes = publiées), une seule version en cours par document (index partiel), `document_recipients` (retrait logique), `document_acknowledgements` (ajout seul) ; déclencheurs : contenu immuable, transitions permises seulement, séparation des tâches, seule une version publiée devient courante.
+3. API : dépôt = brouillon ; transitions de version ; historique ; candidats (vérificateurs, approbateurs, destinataires) ; destinataires (liste, ajout, retrait) ; accusé de lecture ; « à lire » de l'appelant ; filtres « en cours » et « révision due ».
+4. Tests e2e : circuit complet, renvois motivés et audités, séparation des tâches (service et base), seule la version approuvée devient courante, accusés ; CC-1, CC-2, périmètre ; mise à jour des tests de P1-14.
+5. Web FR/EN : fiche (circuit, versions, diffusion, accusé), page « À lire » ; seed « DÉMO » ; docs.
 
 ## Livré et vérifié
 

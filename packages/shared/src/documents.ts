@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { FileMediaType, FileScanStatus } from './files';
 import { ARCHIVE_FILTERS, clientIdSchema } from './organization';
 import { paginationQuerySchema } from './pagination';
+import { addMonths } from './qualifications';
 
 /**
  * Kinds of controlled document. Each kind has its own number sequence per tenant; the
@@ -52,7 +53,13 @@ export type AddDocumentVersionFields = z.infer<typeof addDocumentVersionFieldsSc
 
 export const DOCUMENT_SORT_FIELDS = ['number', 'title', 'createdAt', 'updatedAt'] as const;
 
+/** `workflow=in_progress`: a version is in its circuit; `review=due`: its review is due. */
+export const DOCUMENT_WORKFLOW_FILTERS = ['all', 'in_progress'] as const;
+export const DOCUMENT_REVIEW_FILTERS = ['all', 'due'] as const;
+
 export const documentListQuerySchema = paginationQuerySchema.extend({
+  workflow: z.enum(DOCUMENT_WORKFLOW_FILTERS).default('all'),
+  review: z.enum(DOCUMENT_REVIEW_FILTERS).default('all'),
   /** Searches the number and the title. */
   search: z.string().trim().max(100).optional(),
   type: z.enum(DOCUMENT_TYPES).optional(),
@@ -71,6 +78,19 @@ export interface DocumentVersionView {
   id: string;
   /** 1 for the first version, then 2, 3... Attributed by the server. */
   versionNumber: number;
+  /** Where the version stands in its validation circuit (lot P3-13). */
+  status: DocumentVersionStatus;
+  /** Named at submission; null before. */
+  reviewer: DocumentPerson | null;
+  approver: DocumentPerson | null;
+  /** Months between two reviews, chosen at submission; null: no periodic review. */
+  reviewIntervalMonths: number | null;
+  /** ISO 8601 UTC, when the approval published it. */
+  publishedAt: string | null;
+  /** Day of the site's calendar (UTC without site) when the next review is due. */
+  reviewDueOn: string | null;
+  /** What the caller may do with this version now. */
+  availableActions: DocumentVersionAction[];
   /** Exactly one version of a document is current once it has any. */
   isCurrent: boolean;
   changeNote: string | null;
@@ -101,6 +121,16 @@ export interface DocumentView {
   siteTimeZone: string | null;
   version: number;
   currentVersion: DocumentVersionView | null;
+  /** The version in its circuit (draft, in review, in approval), for whoever may see it. */
+  workingVersion: DocumentVersionView | null;
+  /** The current version's review is due (its day reached on the site's calendar). */
+  reviewDue: boolean;
+  /** The caller is a recipient of the document. */
+  isRecipient: boolean;
+  /** When the caller acknowledged the current version; null if not (yet). */
+  acknowledgedAt: string | null;
+  /** The caller may manage the document (new version, recipients, archiving). */
+  canManage: boolean;
   createdBy: { id: string; email: string };
   createdAt: string;
   updatedAt: string;
@@ -115,5 +145,190 @@ export const DOCUMENT_ERROR_REASONS = [
   'site_not_in_company',
   'outside_scope',
   'id_taken',
+  'version_in_progress',
+  'invalid_assignee',
+  'not_assignee',
+  'invalid_recipient',
+  'not_recipient',
+  'not_current',
+  'transition_not_allowed',
+  'transition_forbidden',
+  'reason_required',
 ] as const;
 export type DocumentErrorReason = (typeof DOCUMENT_ERROR_REASONS)[number];
+
+// ------------------------------------------------------------------ circuit (lot P3-13)
+
+/**
+ * A version is written as a draft, checked by a reviewer, then published by an approver;
+ * either of them may send it back to its author with a reason. Only a published version
+ * becomes current. A draft may be abandoned, with a reason; it keeps its number.
+ */
+export const DOCUMENT_VERSION_STATUSES = [
+  'DRAFT',
+  'IN_REVIEW',
+  'IN_APPROVAL',
+  'PUBLISHED',
+  'ABANDONED',
+] as const;
+export type DocumentVersionStatus = (typeof DOCUMENT_VERSION_STATUSES)[number];
+
+/** The statuses of a version still in its circuit: one at most per document. */
+export const DOCUMENT_WORKING_STATUSES: readonly DocumentVersionStatus[] = [
+  'DRAFT',
+  'IN_REVIEW',
+  'IN_APPROVAL',
+];
+
+export const DOCUMENT_VERSION_ACTIONS = [
+  'submit',
+  'review',
+  'approve',
+  'return',
+  'abandon',
+] as const;
+export type DocumentVersionAction = (typeof DOCUMENT_VERSION_ACTIONS)[number];
+
+/** Actions that require a reason (compared with the server's table by a test). */
+export const DOCUMENT_ACTIONS_REQUIRING_REASON: readonly DocumentVersionAction[] = [
+  'return',
+  'abandon',
+];
+
+export const DOCUMENT_REVIEW_INTERVAL_MAX_MONTHS = 60;
+
+export interface DocumentPerson {
+  id: string;
+  email: string;
+}
+
+const reason = z.string().trim().min(3).max(1000);
+
+/**
+ * `POST /documents/:id/versions/:versionId/transitions`. `version` is the document's.
+ * Submitting names the reviewer and the approver: two people, neither the author.
+ */
+export const documentVersionTransitionSchema = z
+  .strictObject({
+    action: z.enum(DOCUMENT_VERSION_ACTIONS),
+    version: z.number().int().min(1),
+    reason: reason.optional(),
+    reviewerId: z.uuid().optional(),
+    approverId: z.uuid().optional(),
+    reviewIntervalMonths: z
+      .number()
+      .int()
+      .min(1)
+      .max(DOCUMENT_REVIEW_INTERVAL_MAX_MONTHS)
+      .nullable()
+      .optional(),
+  })
+  .superRefine((body, context) => {
+    if (body.action === 'submit') {
+      if (!body.reviewerId) {
+        context.addIssue({ code: 'custom', path: ['reviewerId'], message: 'Required' });
+      }
+      if (!body.approverId) {
+        context.addIssue({ code: 'custom', path: ['approverId'], message: 'Required' });
+      }
+      if (body.reviewerId && body.reviewerId === body.approverId) {
+        context.addIssue({
+          code: 'custom',
+          path: ['approverId'],
+          message: 'The approver is not the reviewer',
+        });
+      }
+    } else if (
+      body.reviewerId !== undefined ||
+      body.approverId !== undefined ||
+      body.reviewIntervalMonths !== undefined
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['action'],
+        message: 'Only a submission names its reviewer and approver',
+      });
+    }
+  });
+export type DocumentVersionTransitionRequest = z.infer<typeof documentVersionTransitionSchema>;
+
+/**
+ * The day the next review is due: the day of publication on the site's calendar plus the
+ * interval (end of month when needed); null without periodic review.
+ */
+export function documentReviewDueOn(
+  publishedOn: string,
+  reviewIntervalMonths: number | null,
+): string | null {
+  return reviewIntervalMonths === null ? null : addMonths(publishedOn, reviewIntervalMonths);
+}
+
+/** The review is due once its day is reached on the site's calendar. */
+export function isDocumentReviewDue(reviewDueOn: string | null, today: string): boolean {
+  return reviewDueOn !== null && reviewDueOn <= today;
+}
+
+/** `GET /documents/:id/candidates?role=`: who may review or approve, or receive it. */
+export const DOCUMENT_CANDIDATE_ROLES = ['approver', 'recipient'] as const;
+export type DocumentCandidateRole = (typeof DOCUMENT_CANDIDATE_ROLES)[number];
+export const documentCandidateQuerySchema = z.strictObject({
+  role: z.enum(DOCUMENT_CANDIDATE_ROLES),
+});
+export type DocumentCandidateQuery = z.infer<typeof documentCandidateQuerySchema>;
+
+// ------------------------------------------------------------------ distribution
+
+export const DOCUMENT_RECIPIENTS_MAX_PER_REQUEST = 100;
+
+/** `POST /documents/:id/recipients`: accounts the document is distributed to. */
+export const addDocumentRecipientsSchema = z.strictObject({
+  userIds: z.array(z.uuid()).min(1).max(DOCUMENT_RECIPIENTS_MAX_PER_REQUEST),
+});
+export type AddDocumentRecipientsRequest = z.infer<typeof addDocumentRecipientsSchema>;
+
+/** `POST /documents/:id/acknowledgements`: the caller has read this (current) version. */
+export const acknowledgeDocumentSchema = z.strictObject({
+  versionId: z.uuid(),
+});
+export type AcknowledgeDocumentRequest = z.infer<typeof acknowledgeDocumentSchema>;
+
+export interface DocumentRecipientView {
+  user: DocumentPerson;
+  addedAt: string;
+  addedBy: DocumentPerson;
+  /** When they acknowledged the current version; null if not (yet) or no current version. */
+  acknowledgedAt: string | null;
+}
+
+export interface DocumentRecipientsView {
+  /** The version the acknowledgements are about; null before any publication. */
+  currentVersionId: string | null;
+  currentVersionNumber: number | null;
+  recipients: DocumentRecipientView[];
+  acknowledged: number;
+}
+
+/** `GET /documents/reading-list`: current versions the caller has still to acknowledge. */
+export interface DocumentReadingItem {
+  documentId: string;
+  number: string;
+  title: string;
+  versionId: string;
+  versionNumber: number;
+  publishedAt: string;
+}
+
+/** An event of the document's history, read from the audit log. */
+export interface DocumentHistoryEntry {
+  id: string;
+  occurredAt: string;
+  action: string;
+  actorEmail: string | null;
+  fromStatus: string | null;
+  toStatus: string | null;
+  reason: string | null;
+  /** The version concerned, for a version event. */
+  versionNumber: number | null;
+  /** The account concerned, for a distribution event. */
+  userEmail: string | null;
+}

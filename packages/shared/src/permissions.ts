@@ -19,6 +19,7 @@ export const PERMISSIONS = {
   FILE_UPLOAD: 'file:upload',
   DOCUMENT_READ: 'document:read',
   DOCUMENT_MANAGE: 'document:manage',
+  DOCUMENT_APPROVE: 'document:approve',
   INCIDENT_CLASSIFICATION_READ: 'incident-classification:read',
   INCIDENT_CLASSIFICATION_MANAGE: 'incident-classification:manage',
   INCIDENT_READ: 'incident:read',
@@ -118,7 +119,14 @@ export const PERMISSION_GROUPS: readonly {
     permissions: [PERMISSIONS.ORGANIZATION_READ, PERMISSIONS.ORGANIZATION_MANAGE],
   },
   { resource: 'file', permissions: [PERMISSIONS.FILE_READ, PERMISSIONS.FILE_UPLOAD] },
-  { resource: 'document', permissions: [PERMISSIONS.DOCUMENT_READ, PERMISSIONS.DOCUMENT_MANAGE] },
+  {
+    resource: 'document',
+    permissions: [
+      PERMISSIONS.DOCUMENT_READ,
+      PERMISSIONS.DOCUMENT_MANAGE,
+      PERMISSIONS.DOCUMENT_APPROVE,
+    ],
+  },
   {
     resource: 'incident-classification',
     permissions: [
@@ -287,7 +295,7 @@ export const REFERENCE_ROLES: readonly {
     key: 'qhse-manager',
     name: 'Responsable QHSE',
     description:
-      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists ; planifie, réalise et clôture les inspections ; exporte les listes d’incidents, d’actions, de risques et d’inspections ; saisit, importe et valide les heures travaillées ; configure les indicateurs et consulte leurs résultats ; tient le registre des intervenants ; configure les types d’habilitation, attribue et retire les habilitations (sans accès au statut d’aptitude) ; tient le catalogue des formations, planifie et valide les sessions ; rédige et valide les analyses de tâche ; tient le catalogue des EPI, enregistre les dotations, les retours et les pertes ; configure les types de permis de travail ; demande, approuve, active, suspend, prolonge et clôture les permis de travail ; pose, vérifie et retire les points de consignation ; tient les zones de travail et décide de la coactivité des permis ; programme, réalise et clôture les audits internes ; configure les référentiels de conformité et tient le registre de conformité des sites.',
+      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; vérifie et approuve les versions de documents qui lui sont soumises ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists ; planifie, réalise et clôture les inspections ; exporte les listes d’incidents, d’actions, de risques et d’inspections ; saisit, importe et valide les heures travaillées ; configure les indicateurs et consulte leurs résultats ; tient le registre des intervenants ; configure les types d’habilitation, attribue et retire les habilitations (sans accès au statut d’aptitude) ; tient le catalogue des formations, planifie et valide les sessions ; rédige et valide les analyses de tâche ; tient le catalogue des EPI, enregistre les dotations, les retours et les pertes ; configure les types de permis de travail ; demande, approuve, active, suspend, prolonge et clôture les permis de travail ; pose, vérifie et retire les points de consignation ; tient les zones de travail et décide de la coactivité des permis ; programme, réalise et clôture les audits internes ; configure les référentiels de conformité et tient le registre de conformité des sites.',
     isSystem: false,
     permissions: [
       PERMISSIONS.ROLE_READ,
@@ -295,6 +303,7 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.AUDIT_LOG_READ,
       PERMISSIONS.ORGANIZATION_READ,
       PERMISSIONS.DOCUMENT_READ,
+      PERMISSIONS.DOCUMENT_APPROVE,
       PERMISSIONS.INCIDENT_CLASSIFICATION_READ,
       PERMISSIONS.INCIDENT_CLASSIFICATION_MANAGE,
       PERMISSIONS.INCIDENT_READ,
