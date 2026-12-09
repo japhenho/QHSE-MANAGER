@@ -88,6 +88,9 @@ function permit(overrides: Partial<PermitView> = {}): PermitView {
     activation: null,
     isolationPoints: [],
     canAddIsolationPoint: false,
+    zone: null,
+    overlaps: [],
+    canDecideSimops: false,
     extensionCount: 0,
     createdAt: '2026-12-08T08:00:00.000Z',
     createdBy: { id: '0193a000-0000-7000-8000-000000000771', email: 'demo.user@example.test' },
@@ -168,6 +171,7 @@ const OPTIONS = {
     PERSON(WORKER, 'PER-0002', 'DÉMO Soudeur'),
   ],
   taskAnalyses: [{ id: ANALYSIS, number: 'JSA-0001', title: 'DÉMO Soudure', status: 'SUBMITTED' }],
+  zones: [] as { id: string; code: string; name: string }[],
 };
 
 const apiError = (status: number, code: string, reason?: string) =>
@@ -204,6 +208,7 @@ function stubApi(overrides: Record<string, Handler> = {}) {
           reason: null,
           stepNumber: 1,
           equipment: null,
+          otherNumber: null,
         },
       ]),
     ...overrides,
@@ -637,5 +642,251 @@ describe('permit lockout', () => {
     });
     expect(screen.getByText(fr.permits.lockout.statuses.CANCELLED)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: fr.permits.lockout.edit })).toBeNull();
+  });
+});
+
+const ZONE = { id: '0193a000-0000-7000-8000-000000000a01', code: 'UNIT_A', name: 'DÉMO Unité A' };
+const OTHER = '0193a000-0000-7000-8000-000000000902';
+const DECIDER = identityWith([PERMISSIONS.PERMIT_READ, PERMISSIONS.PERMIT_SIMOPS]);
+const OVERLAP = {
+  permit: {
+    id: OTHER,
+    number: 'PTW-0008',
+    status: 'APPROVED' as const,
+    location: 'DÉMO Pomperie',
+    startsAt: '2026-12-08T09:00:00.000Z',
+    endsAt: '2026-12-08T17:00:00.000Z',
+  },
+  decision: null,
+};
+/** An approved permit of zone UNIT_A that overlaps PTW-0008. */
+const SIMOPS_PERMIT = permit({
+  ...APPROVED,
+  zone: ZONE,
+  overlaps: [OVERLAP],
+  activation: {
+    conditions: [
+      { condition: 'not_started', met: true },
+      { condition: 'simops_accepted', met: false },
+    ],
+    inspections: [],
+  },
+  availableActions: [],
+});
+
+describe('permit coactivity', () => {
+  it('places a draft in a zone of its site, which the site requires before submission', async () => {
+    const calls = stubApi({
+      'GET /permits/options': () => jsonResponse({ ...OPTIONS, zones: [ZONE] }),
+      [`GET /permits/${PERMIT}`]: () => jsonResponse(permit({ blockers: [{ kind: 'zone' }] })),
+      [`PATCH /permits/${PERMIT}`]: () =>
+        jsonResponse(permit({ zone: ZONE, blockers: [], version: 2 })),
+    });
+    const { user } = renderApp(`/permits/${PERMIT}`, {
+      status: 'authenticated',
+      identity: MANAGER,
+    });
+
+    expect(await screen.findByText(fr.permits.blockers.zone)).toBeInTheDocument();
+    const select = await screen.findByLabelText(fr.permits.fields.zone);
+    await waitFor(() => expect(within(select).getByText('UNIT_A — DÉMO Unité A')).toBeTruthy());
+    await user.selectOptions(select, ZONE.id);
+    await user.click(screen.getByRole('button', { name: fr.permits.editor.save }));
+    await waitFor(() =>
+      expect(calls.find((call) => call.call === `PATCH /permits/${PERMIT}`)?.body).toMatchObject({
+        version: 1,
+        zoneId: ZONE.id,
+      }),
+    );
+    expect(await screen.findByText(fr.permits.simops.empty)).toBeInTheDocument();
+  });
+
+  it('lists an overlap without decision; a decider accepts it only with a reason', async () => {
+    const decided = {
+      ...OVERLAP,
+      decision: {
+        decision: 'ACCEPTED' as const,
+        reason: 'DÉMO Balisage séparé',
+        decidedBy: { id: '0193a000-0000-7000-8000-000000000775', email: 'demo.hse@example.test' },
+        decidedAt: '2026-12-08T08:30:00.000Z',
+      },
+    };
+    let decisions = 0;
+    const calls = stubApi({
+      [`GET /permits/${PERMIT}`]: () => jsonResponse({ ...SIMOPS_PERMIT, canDecideSimops: true }),
+      [`GET /permits/${OTHER}`]: () => jsonResponse(permit({ id: OTHER, number: 'PTW-0008' })),
+      [`GET /permits/${OTHER}/history`]: () => jsonResponse([]),
+      [`POST /permits/${PERMIT}/simops-decisions`]: () => {
+        decisions += 1;
+        if (decisions === 1) return apiError(409, 'CONFLICT', 'not_overlapping');
+        return jsonResponse({
+          ...SIMOPS_PERMIT,
+          overlaps: [decided],
+          canDecideSimops: true,
+          activation: {
+            conditions: [
+              { condition: 'not_started', met: true },
+              { condition: 'simops_accepted', met: true },
+            ],
+            inspections: [],
+          },
+        });
+      },
+    });
+    const { user } = renderApp(`/permits/${PERMIT}`, {
+      status: 'authenticated',
+      identity: DECIDER,
+    });
+
+    expect(await screen.findByText(fr.permits.simops.undecided)).toBeInTheDocument();
+    expect(screen.getByText('Zone UNIT_A — DÉMO Unité A.')).toBeInTheDocument();
+    expect(screen.getByText(fr.permits.conditions.simops_accepted)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Accepter la coactivité avec PTW-0008' }));
+    const dialog = await screen.findByRole('dialog');
+    const confirm = within(dialog).getByRole('button', {
+      name: fr.permits.simops.dialog.accept.confirm,
+    });
+    await user.click(confirm);
+    expect(within(dialog).getByText(fr.permits.actions.reasonMissing)).toBeInTheDocument();
+    expect(calls.some((call) => call.call.endsWith('/simops-decisions'))).toBe(false);
+    await user.type(
+      within(dialog).getByLabelText(fr.permits.actions.reason),
+      'DÉMO Balisage séparé',
+    );
+    await user.click(confirm);
+    expect(await within(dialog).findByText(fr.permits.errors.not_overlapping)).toBeInTheDocument();
+    await user.click(confirm);
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(
+      calls.filter((call) => call.call.endsWith('/simops-decisions')).map((c) => c.body),
+    ).toEqual([
+      { otherPermitId: OTHER, decision: 'ACCEPTED', reason: 'DÉMO Balisage séparé' },
+      { otherPermitId: OTHER, decision: 'ACCEPTED', reason: 'DÉMO Balisage séparé' },
+    ]);
+    expect(screen.getByText(fr.permits.simops.decisions.ACCEPTED)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Par demo.hse@example.test, le .* : DÉMO Balisage séparé/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows a reader the overlaps and the decisions in the history, without any decision button', async () => {
+    stubApi({
+      [`GET /permits/${PERMIT}`]: () => jsonResponse(SIMOPS_PERMIT),
+      [`GET /permits/${PERMIT}/history`]: () =>
+        jsonResponse([
+          {
+            id: '0193a000-0000-7000-8000-000000000802',
+            occurredAt: '2026-12-08T08:30:00.000Z',
+            action: 'permit.simops_refused',
+            actorEmail: 'demo.hse@example.test',
+            fromStatus: 'APPROVED',
+            toStatus: 'APPROVED',
+            reason: 'DÉMO Même tuyauterie',
+            stepNumber: null,
+            equipment: null,
+            otherNumber: 'PTW-0008',
+          },
+        ]),
+    });
+    renderApp(`/permits/${PERMIT}`, { status: 'authenticated', identity: READER });
+
+    expect(await screen.findByText('Coactivité refusée avec PTW-0008')).toBeInTheDocument();
+    expect(screen.getByText('Motif : DÉMO Même tuyauterie')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'PTW-0008' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Accepter la coactivité/ })).toBeNull();
+  });
+});
+
+describe('work zones', () => {
+  const ZONES_MANAGER = scopedIdentity([PERMISSIONS.PERMIT_ZONE_MANAGE]);
+  const view = (overrides: object = {}) => ({
+    ...ZONE,
+    site: { id: SITE, name: DJENO.name },
+    version: 1,
+    createdAt: '2026-12-08T08:00:00.000Z',
+    archivedAt: null,
+    ...overrides,
+  });
+
+  it('adds a zone to a site with its code in capitals, renames and archives one', async () => {
+    let listed = [view()];
+    const calls = stubApi({
+      'GET /permit-zones': () => jsonResponse(listed),
+      'GET /permit-zones/sites': () => jsonResponse([DJENO]),
+      'POST /permit-zones': (call) => {
+        const created = view({
+          id: (call.body as { id: string }).id,
+          code: 'UNIT_B',
+          name: 'DÉMO Unité B',
+        });
+        listed = [...listed, created];
+        return jsonResponse(created, 201);
+      },
+      [`PATCH /permit-zones/${ZONE.id}`]: () =>
+        jsonResponse(view({ name: 'DÉMO Unité A (nord)', version: 2 })),
+      [`POST /permit-zones/${ZONE.id}/archive`]: () =>
+        jsonResponse(view({ archivedAt: '2026-12-08T09:00:00.000Z', version: 2 })),
+    });
+    const { user } = renderApp('/permit-zones', {
+      status: 'authenticated',
+      identity: ZONES_MANAGER,
+    });
+
+    expect(await screen.findByText('DÉMO Unité A')).toBeInTheDocument();
+    await user.selectOptions(
+      await screen.findByLabelText(fr.permits.zones.fields.site),
+      await screen.findByRole('option', { name: `${DJENO.name} (${DJENO.companyName})` }),
+    );
+    await user.type(screen.getByLabelText(fr.permits.zones.fields.code), 'unit_b');
+    await user.type(screen.getByLabelText(fr.permits.zones.fields.name), 'DÉMO Unité B');
+    await user.click(screen.getByRole('button', { name: fr.permits.zones.create }));
+    await waitFor(() =>
+      expect(calls.find((call) => call.call === 'POST /permit-zones')?.body).toMatchObject({
+        siteId: SITE,
+        code: 'UNIT_B',
+        name: 'DÉMO Unité B',
+      }),
+    );
+    expect(calls.find((call) => call.call === 'POST /permit-zones')?.idempotencyKey).toBeTruthy();
+    expect(await screen.findByText('Zone UNIT_B ajoutée.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Renommer UNIT_A' }));
+    expect(screen.getByLabelText(fr.permits.zones.fields.code)).toBeDisabled();
+    const name = screen.getByLabelText(fr.permits.zones.fields.name);
+    await user.clear(name);
+    await user.type(name, 'DÉMO Unité A (nord)');
+    await user.click(screen.getByRole('button', { name: fr.permits.zones.save }));
+    await waitFor(() =>
+      expect(calls.find((call) => call.call === `PATCH /permit-zones/${ZONE.id}`)?.body).toEqual({
+        version: 1,
+        name: 'DÉMO Unité A (nord)',
+      }),
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Archiver UNIT_A' }));
+    expect(await screen.findByText('Zone UNIT_A archivée.')).toBeInTheDocument();
+  });
+
+  it('explains a code already used on the site', async () => {
+    stubApi({
+      'GET /permit-zones': () => jsonResponse([]),
+      'GET /permit-zones/sites': () => jsonResponse([DJENO]),
+      'POST /permit-zones': () => apiError(409, 'CONFLICT', 'zone_code_taken'),
+    });
+    const { user } = renderApp('/permit-zones', {
+      status: 'authenticated',
+      identity: ZONES_MANAGER,
+    });
+
+    expect(await screen.findByText(fr.permits.zones.emptyTitle)).toBeInTheDocument();
+    await user.selectOptions(
+      await screen.findByLabelText(fr.permits.zones.fields.site),
+      await screen.findByRole('option', { name: `${DJENO.name} (${DJENO.companyName})` }),
+    );
+    await user.type(screen.getByLabelText(fr.permits.zones.fields.code), 'UNIT_A');
+    await user.type(screen.getByLabelText(fr.permits.zones.fields.name), 'DÉMO Doublon');
+    await user.click(screen.getByRole('button', { name: fr.permits.zones.create }));
+    expect(await screen.findByText(fr.permits.errors.zone_code_taken)).toBeInTheDocument();
   });
 });

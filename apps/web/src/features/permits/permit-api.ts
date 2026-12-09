@@ -1,4 +1,5 @@
 import type {
+  ArchiveFilter,
   IsolationEnergy,
   IsolationPointAction,
   Paginated,
@@ -9,6 +10,8 @@ import type {
   PermitStatus,
   PermitSummary,
   PermitView,
+  PermitZoneView,
+  SimopsDecision,
 } from '@qhse/shared';
 import { apiFetch } from '../../lib/api';
 
@@ -29,6 +32,9 @@ export const permitKeys = {
   options: (siteId: string) => ['permits', 'options', siteId] as const,
   detail: (id: string) => ['permits', 'detail', id] as const,
   history: (id: string) => ['permits', 'history', id] as const,
+  allZones: ['permit-zones'] as const,
+  zones: (status: ArchiveFilter) => ['permit-zones', 'list', status] as const,
+  zoneSites: ['permit-zones', 'sites'] as const,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -113,6 +119,7 @@ export interface PermitDraftBody {
   responsiblePersonId?: string | null;
   workerIds?: string[];
   taskAnalysisId?: string | null;
+  zoneId?: string | null;
 }
 
 export function updatePermit(id: string, body: PermitDraftBody, idempotencyKey: string) {
@@ -181,5 +188,75 @@ export function transitionIsolationPoint(
     body,
     idempotencyKey,
     parse: parsePermit,
+  });
+}
+
+export function decideSimops(
+  permitId: string,
+  body: { otherPermitId: string; decision: SimopsDecision; reason: string },
+  idempotencyKey: string,
+) {
+  return apiFetch(`/permits/${permitId}/simops-decisions`, {
+    method: 'POST',
+    body,
+    idempotencyKey,
+    parse: parsePermit,
+  });
+}
+
+// ------------------------------------------------------------------ work zones
+
+function parseZone(data: unknown): PermitZoneView {
+  if (!isRecord(data) || typeof data['id'] !== 'string' || typeof data['code'] !== 'string') {
+    throw new TypeError('permit zone');
+  }
+  return data as unknown as PermitZoneView;
+}
+
+export function listPermitZones(status: ArchiveFilter, signal?: AbortSignal) {
+  return apiFetch(`/permit-zones?${new URLSearchParams({ status }).toString()}`, {
+    signal,
+    parse: (data): PermitZoneView[] => {
+      if (!Array.isArray(data)) throw new TypeError('permit zones');
+      return data as PermitZoneView[];
+    },
+  });
+}
+
+export function getPermitZoneSites(signal?: AbortSignal) {
+  return apiFetch('/permit-zones/sites', {
+    signal,
+    parse: (data): PermitSiteOption[] => {
+      if (!Array.isArray(data)) throw new TypeError('permit zone sites');
+      return data as PermitSiteOption[];
+    },
+  });
+}
+
+export function createPermitZone(
+  body: { id: string; siteId: string; code: string; name: string },
+  idempotencyKey: string,
+) {
+  return apiFetch('/permit-zones', { method: 'POST', body, idempotencyKey, parse: parseZone });
+}
+
+export function renamePermitZone(
+  id: string,
+  body: { version: number; name: string },
+  idempotencyKey: string,
+) {
+  return apiFetch(`/permit-zones/${id}`, {
+    method: 'PATCH',
+    body,
+    idempotencyKey,
+    parse: parseZone,
+  });
+}
+
+export function setPermitZoneArchived(id: string, archived: boolean, idempotencyKey: string) {
+  return apiFetch(`/permit-zones/${id}/${archived ? 'archive' : 'restore'}`, {
+    method: 'POST',
+    idempotencyKey,
+    parse: parseZone,
   });
 }

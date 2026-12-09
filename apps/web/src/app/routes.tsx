@@ -342,6 +342,15 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.PERMIT_ZONE_MANAGE} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.permitZones,
+                    ...lazyPage(() => import('../features/permits/PermitZonesPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.PPE_ITEM_MANAGE} />,
                 children: [
                   {

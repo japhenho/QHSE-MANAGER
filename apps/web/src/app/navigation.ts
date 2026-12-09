@@ -96,6 +96,7 @@ export const ROUTES = {
   ppeIssues: '/ppe-issues',
   ppeIssue: '/ppe-issues/:id',
   permitTypes: '/permit-types',
+  permitZones: '/permit-zones',
   permitType: '/permit-types/:id',
   permitTypeVersion: '/permit-types/:id/versions/:versionId',
   permits: '/permits',
@@ -446,6 +447,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.permitTypes',
     icon: PermitIcon,
     permission: PERMISSIONS.PERMIT_TYPE_READ,
+    anyScope: true,
+  },
+  {
+    id: 'permit-zones',
+    path: ROUTES.permitZones,
+    labelKey: 'nav.permitZones',
+    icon: PermitIcon,
+    permission: PERMISSIONS.PERMIT_ZONE_MANAGE,
     anyScope: true,
   },
   {

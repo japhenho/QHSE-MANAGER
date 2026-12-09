@@ -47,6 +47,7 @@ import {
 } from './permit-api';
 import { describeCondition, describePermitBlocker, describePermitError } from './permit-errors';
 import { LockoutCard } from './LockoutCard';
+import { SimopsCard } from './SimopsCard';
 import { PermitStatusBadge } from './PermitBadges';
 
 /**
@@ -119,6 +120,7 @@ function PermitBody({ permit }: { permit: PermitView }) {
       )}
       <ApprovalsCard permit={permit} />
       <LockoutCard permit={permit} onUpdated={updated} />
+      <SimopsCard permit={permit} onUpdated={updated} />
       <ActivationCard permit={permit} />
       <ActionsCard permit={permit} onChoose={setTransition} />
       <HistoryCard permit={permit} />
@@ -209,6 +211,7 @@ interface Draft {
   responsiblePersonId: string;
   workerIds: string[];
   taskAnalysisId: string;
+  zoneId: string;
 }
 
 const draftOf = (permit: PermitView): Draft => ({
@@ -219,6 +222,7 @@ const draftOf = (permit: PermitView): Draft => ({
   responsiblePersonId: permit.responsible?.id ?? '',
   workerIds: permit.workers.map((worker) => worker.id),
   taskAnalysisId: permit.taskAnalysis?.id ?? '',
+  zoneId: permit.zone?.id ?? '',
 });
 
 const orNull = (value: string) => (value === '' ? null : value);
@@ -245,6 +249,7 @@ function Editor({ permit, onSubmit }: { permit: PermitView; onSubmit: () => void
         responsiblePersonId: orNull(values.responsiblePersonId),
         workerIds: values.workerIds,
         taskAnalysisId: orNull(values.taskAnalysisId),
+        zoneId: orNull(values.zoneId),
       };
       return updatePermit(permit.id, body, keys.keyFor(['save', body]));
     },
@@ -282,6 +287,27 @@ function Editor({ permit, onSubmit }: { permit: PermitView; onSubmit: () => void
             disabled={busy}
             onChange={(event) => set('location', event.target.value)}
           />
+          {(options.data?.zones.length ?? 0) > 0 || permit.zone ? (
+            <SelectField
+              label={t('permits.fields.zone')}
+              hint={t('permits.fields.zoneHint')}
+              value={values.zoneId}
+              disabled={busy || !options.isSuccess}
+              onChange={(event) => set('zoneId', event.target.value)}
+            >
+              <option value="">{t('permits.fields.noZone')}</option>
+              {permit.zone && !options.data?.zones.some((zone) => zone.id === permit.zone?.id) ? (
+                <option
+                  value={permit.zone.id}
+                >{`${permit.zone.code} — ${permit.zone.name}`}</option>
+              ) : null}
+              {options.data?.zones.map((zone) => (
+                <option key={zone.id} value={zone.id}>
+                  {`${zone.code} — ${zone.name}`}
+                </option>
+              ))}
+            </SelectField>
+          ) : null}
           <TextAreaField
             label={t('permits.fields.description')}
             hint={t('permits.fields.descriptionHint')}
@@ -470,6 +496,11 @@ function ReadContent({ permit }: { permit: PermitView }) {
         <Item label={t('permits.fields.responsible')}>
           {permit.responsible ? `${permit.responsible.name} (${permit.responsible.number})` : '—'}
         </Item>
+        {permit.zone ? (
+          <Item label={t('permits.fields.zone')}>
+            {`${permit.zone.code} — ${permit.zone.name}`}
+          </Item>
+        ) : null}
         <Item label={t('permits.fields.taskAnalysis')}>
           {permit.taskAnalysis ? (
             <Link
@@ -764,6 +795,8 @@ const KNOWN_EVENTS = new Set([
   'isolation_verified',
   'isolation_removed',
   'isolation_cancelled',
+  'simops_accepted',
+  'simops_refused',
 ]);
 
 function HistoryCard({ permit }: { permit: PermitView }) {
@@ -792,6 +825,7 @@ function HistoryCard({ permit }: { permit: PermitView }) {
                     ? t(`permits.history.${event as 'created'}`, {
                         step: entry.stepNumber ?? '',
                         equipment: entry.equipment ?? '',
+                        other: entry.otherNumber ?? '',
                       })
                     : entry.action}
                 </p>

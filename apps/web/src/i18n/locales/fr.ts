@@ -42,6 +42,7 @@ export const fr = {
     ppeItems: 'Catalogue des EPI',
     permits: 'Permis de travail',
     permitTypes: 'Types de permis',
+    permitZones: 'Zones de travail',
   },
   language: {
     label: 'Langue',
@@ -235,6 +236,8 @@ export const fr = {
       permit_read: 'Consulter les permis de travail',
       permit_manage: 'Demander, activer, suspendre, prolonger et terminer les permis de travail',
       permit_lockout: 'Poser, vérifier et retirer les points de consignation des permis',
+      permit_simops: 'Décider de la coactivité des permis',
+      permit_zone_manage: 'Gérer les zones de travail',
       incident_classification_manage:
         'Configurer la classification des incidents (types d’événement, niveaux de gravité)',
     },
@@ -3221,6 +3224,9 @@ export const fr = {
       taskAnalysis: 'Analyse de tâche',
       taskAnalysisRequired: 'Le type exige une analyse de tâche validée avant l’activation.',
       noTaskAnalysis: 'Aucune',
+      zone: 'Zone de travail',
+      zoneHint: 'Une zone active du site ; elle sert à repérer les permis simultanés.',
+      noZone: 'Aucune',
       inspection: 'Inspection de la checklist',
       createdBy: 'Demandé par',
       byOn: '{{email}}, le {{date}}',
@@ -3247,6 +3253,7 @@ export const fr = {
     blockers: {
       type_unavailable: 'Aucune version du type n’est en vigueur sur ce site.',
       location: 'Indiquez le lieu des travaux.',
+      zone: 'Choisissez la zone de travail : ce site en a.',
       description: 'Décrivez les travaux.',
       starts_at: 'Indiquez le début prévu.',
       ends_at: 'Indiquez la fin prévue.',
@@ -3280,6 +3287,7 @@ export const fr = {
       task_analysis_validated: 'L’analyse de tâche est validée',
       checklist_completed: 'Une inspection de la checklist est terminée depuis l’approbation',
       lockout_verified: 'La consignation est vérifiée : chaque point retenu est posé puis vérifié',
+      simops_accepted: 'Chaque chevauchement dans la zone est accepté',
     },
     lockout: {
       title: 'Consignation',
@@ -3420,6 +3428,62 @@ export const fr = {
         confirm: 'Clôturer',
       },
     },
+    simops: {
+      title: 'Coactivité',
+      zone: 'Zone {{code}} — {{name}}.',
+      noZone: 'Aucune zone de travail.',
+      empty: 'Aucun autre permis de la zone sur cette période.',
+      rule: 'Un chevauchement non accepté empêche l’activation des deux permis. La décision, toujours motivée, vaut pour la paire ; la plus récente fait foi.',
+      undecided: 'Sans décision',
+      decisions: { ACCEPTED: 'Acceptée', REFUSED: 'Refusée' },
+      period: '{{location}} — du {{start}} au {{end}}',
+      decided: 'Par {{email}}, le {{date}} : {{reason}}',
+      accept: 'Accepter la coactivité avec {{number}}',
+      refuse: 'Refuser la coactivité avec {{number}}',
+      dialog: {
+        accept: {
+          title: 'Accepter la coactivité avec {{number}}',
+          description:
+            'Les deux permis pourront être actifs en même temps dans la zone. Indiquez les mesures qui le permettent.',
+          confirm: 'Accepter',
+        },
+        refuse: {
+          title: 'Refuser la coactivité avec {{number}}',
+          description: 'Aucun des deux permis ne sera activé tant que la coactivité est refusée.',
+          confirm: 'Refuser',
+        },
+      },
+    },
+    zones: {
+      title: 'Zones de travail',
+      description:
+        'Les zones de chaque site servent à repérer les permis qui se chevauchent. Une zone archivée n’est plus proposée ; les permis déjà placés la gardent.',
+      createTitle: 'Nouvelle zone',
+      editTitle: 'Renommer la zone {{code}}',
+      fields: {
+        site: 'Site',
+        code: 'Code',
+        codeHint: 'Lettres majuscules, chiffres et _ ; ne change plus.',
+        name: 'Nom',
+      },
+      create: 'Ajouter',
+      save: 'Enregistrer',
+      created: 'Zone {{code}} ajoutée.',
+      saved: 'Zone {{code}} renommée.',
+      archivedDone: 'Zone {{code}} archivée.',
+      restored: 'Zone {{code}} restaurée.',
+      invalid: 'Vérifiez le site, le code et le nom.',
+      noSite: 'Aucun site actif dans votre périmètre.',
+      filter: 'Afficher',
+      statuses: { active: 'Actives', archived: 'Archivées', all: 'Toutes' },
+      columns: { site: 'Site', code: 'Code', name: 'Nom', actions: 'Actions' },
+      archivedBadge: 'Archivée',
+      edit: 'Renommer {{code}}',
+      archive: 'Archiver {{code}}',
+      restore: 'Restaurer {{code}}',
+      emptyTitle: 'Aucune zone',
+      emptyBody: 'Ajoutez les zones de travail de vos sites.',
+    },
     history: {
       title: 'Historique',
       empty: 'Aucun événement.',
@@ -3444,6 +3508,8 @@ export const fr = {
       isolation_verified: 'Consignation vérifiée : {{equipment}}',
       isolation_removed: 'Consignation retirée : {{equipment}}',
       isolation_cancelled: 'Point de consignation annulé : {{equipment}}',
+      simops_accepted: 'Coactivité acceptée avec {{other}}',
+      simops_refused: 'Coactivité refusée avec {{other}}',
     },
     errors: {
       id_taken: 'Cet identifiant est déjà utilisé.',
@@ -3464,6 +3530,12 @@ export const fr = {
       checklist_not_completed: 'Aucune inspection terminée de la checklist depuis l’approbation.',
       lockout_not_verified:
         'La consignation n’est pas vérifiée : chaque point retenu doit être posé puis vérifié.',
+      simops_not_accepted:
+        'Un permis de la même zone chevauche cette période sans coactivité acceptée.',
+      not_overlapping: 'Ce permis ne chevauche plus celui-ci.',
+      simops_not_allowed: 'Aucune décision de coactivité n’est possible au statut actuel.',
+      zone_code_taken: 'Une autre zone de ce site porte ce code.',
+      archived: 'Une zone archivée ne se modifie pas.',
       isolation_not_allowed:
         'Cette action sur la consignation n’est pas possible au statut actuel du permis.',
       isolation_not_removed:
