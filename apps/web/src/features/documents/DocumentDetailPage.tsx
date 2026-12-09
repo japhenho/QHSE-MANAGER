@@ -1,10 +1,11 @@
 import {
+  type DocumentVersionAction,
   type DocumentVersionView,
   type DocumentView,
   FILE_MEDIA_TYPES,
+  formatCalendarDate,
   formatDateTime,
   formatFileSize,
-  PERMISSIONS,
 } from '@qhse/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
@@ -15,7 +16,6 @@ import { DownloadIcon } from '../../components/ui/icons';
 import { ROUTES } from '../../app/navigation';
 import { deviceTimeZone, getCurrentLocale } from '../../i18n';
 import { IdempotencyKeys } from '../../lib/api';
-import { usePermissions } from '../../lib/auth';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { ListStates } from '../access/ListStates';
 import {
@@ -30,6 +30,8 @@ import { describeDocumentError } from './errors';
 import { browser } from '../../lib/browser';
 import { PlaceLabel } from './PlaceLabel';
 import { VersionUploader } from './VersionUploader';
+import { AcknowledgePanel, VersionStatusBadge, WorkingVersionCard } from './DocumentCircuit';
+import { DocumentHistoryCard, RecipientsCard } from './DocumentDistribution';
 
 export default function DocumentDetailPage() {
   const { t } = useTranslation();
@@ -59,19 +61,18 @@ export default function DocumentDetailPage() {
 
 function DocumentDetail({ document, onReload }: { document: DocumentView; onReload: () => void }) {
   const { t } = useTranslation();
-  const can = usePermissions();
   const queryClient = useQueryClient();
   const locale = getCurrentLocale();
   const [page, setPage] = useState(1);
-  const [published, setPublished] = useState<number | null>(null);
+  const [done, setDone] = useState<{ key: string; number: number } | null>(null);
   const [confirmingArchive, setConfirmingArchive] = useState(false);
   const keys = useRef(new IdempotencyKeys()).current;
 
   // Dates are shown where the document applies: the site's zone, else the device's.
   const timeZone = document.siteTimeZone ?? deviceTimeZone();
   const archived = document.archivedAt !== null;
-  // The server decides whether this very document is within the user's scope.
-  const canManage = can(PERMISSIONS.DOCUMENT_MANAGE, { anywhere: true });
+  // The server says whether this very document is within the user's scope.
+  const canManage = document.canManage;
   const date = (iso: string) => formatDateTime(iso, { locale, timeZone });
 
   const versions = useQuery({
@@ -100,13 +101,19 @@ function DocumentDetail({ document, onReload }: { document: DocumentView; onRelo
     },
   });
 
-  async function onPublished(version: DocumentVersionView) {
-    setPublished(version.versionNumber);
+  async function onDeposited(version: DocumentVersionView) {
+    setDone({ key: 'documents.upload.done', number: version.versionNumber });
     setPage(1);
     await queryClient.invalidateQueries({ queryKey: documentKeys.all });
   }
 
+  function onStep(action: DocumentVersionAction, number: number) {
+    setDone({ key: `documents.circuit.done.${action}`, number });
+    setPage(1);
+  }
+
   const current = document.currentVersion;
+  const working = document.workingVersion;
 
   return (
     <>
@@ -150,7 +157,26 @@ function DocumentDetail({ document, onReload }: { document: DocumentView; onRelo
                 : t('documents.detail.noVersionYet')}
             </dd>
           </div>
+          {current ? (
+            <div>
+              <dt className="text-sm font-semibold text-fg-muted">
+                {t('documents.detail.nextReview')}
+              </dt>
+              <dd className="flex flex-wrap items-center gap-2 text-fg">
+                {current.reviewDueOn
+                  ? formatCalendarDate(current.reviewDueOn, locale)
+                  : t('documents.detail.noPeriodicReview')}
+                {document.reviewDue ? (
+                  <Badge tone="warning">{t('documents.reviewDue')}</Badge>
+                ) : null}
+              </dd>
+            </div>
+          ) : null}
         </dl>
+        {document.reviewDue && canManage && !archived ? (
+          <Notice tone="warning">{t('documents.detail.reviewDueNotice')}</Notice>
+        ) : null}
+        <AcknowledgePanel document={document} timeZone={timeZone} />
         <p className="text-sm text-fg-muted">
           {t('documents.detail.createdBy', {
             email: document.createdBy.email,
@@ -220,19 +246,31 @@ function DocumentDetail({ document, onReload }: { document: DocumentView; onRelo
       </section>
 
       <div role="status">
-        {published !== null ? (
+        {done !== null ? (
           <div className="mb-4">
-            <Notice tone="success">{t('documents.upload.done', { number: published })}</Notice>
+            <Notice tone="success">
+              {t(done.key as 'documents.upload.done', { number: done.number })}
+            </Notice>
           </div>
         ) : null}
       </div>
 
+      {working ? (
+        <WorkingVersionCard document={document} version={working} onDone={onStep} />
+      ) : null}
+
       {canManage && !archived ? (
-        <VersionUploader
-          document={document}
-          onPublished={(version) => void onPublished(version)}
-          onReload={onReload}
-        />
+        working ? (
+          <div className="mb-6">
+            <Notice tone="info">{t('documents.upload.busy')}</Notice>
+          </div>
+        ) : (
+          <VersionUploader
+            document={document}
+            onPublished={(version) => void onDeposited(version)}
+            onReload={onReload}
+          />
+        )
       ) : null}
 
       <h2 className="mb-3 text-lg font-semibold text-fg">{t('documents.versions.title')}</h2>
@@ -245,14 +283,16 @@ function DocumentDetail({ document, onReload }: { document: DocumentView; onRelo
         onRetry={() => void versions.refetch()}
       >
         <div className="overflow-x-auto rounded-card border border-line bg-surface">
-          <table className="w-full min-w-[48rem] text-left text-sm">
+          <table className="w-full min-w-[60rem] text-left text-sm">
             <thead className="border-b border-line tracking-wide text-fg-muted uppercase">
               <tr>
                 {(
                   [
                     'documents.versions.columns.version',
+                    'documents.versions.columns.status',
+                    'documents.versions.columns.depositedAt',
+                    'documents.versions.columns.depositedBy',
                     'documents.versions.columns.publishedAt',
-                    'documents.versions.columns.publishedBy',
                     'documents.versions.columns.note',
                     'documents.versions.columns.file',
                     'documents.versions.columns.actions',
@@ -275,10 +315,20 @@ function DocumentDetail({ document, onReload }: { document: DocumentView; onRelo
                       <Badge tone="success">{t('documents.versions.current')}</Badge>
                     ) : null}
                   </td>
+                  <td className="px-3 py-2.5 whitespace-nowrap">
+                    <VersionStatusBadge status={version.status} />
+                  </td>
                   <td className="px-3 py-2.5 font-mono whitespace-nowrap text-fg">
                     <time dateTime={version.createdAt}>{date(version.createdAt)}</time>
                   </td>
                   <td className="px-3 py-2.5 break-all text-fg">{version.createdBy.email}</td>
+                  <td className="px-3 py-2.5 font-mono whitespace-nowrap text-fg">
+                    {version.publishedAt ? (
+                      <time dateTime={version.publishedAt}>{date(version.publishedAt)}</time>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
                   <td className="px-3 py-2.5 break-words text-fg">{version.changeNote ?? '—'}</td>
                   <td className="px-3 py-2.5 text-fg">
                     <p className="break-all">{version.file.originalName}</p>
@@ -313,6 +363,11 @@ function DocumentDetail({ document, onReload }: { document: DocumentView; onRelo
           onChange={setPage}
         />
       </ListStates>
+
+      <div className="mt-6">
+        {canManage ? <RecipientsCard document={document} timeZone={timeZone} /> : null}
+        <DocumentHistoryCard document={document} timeZone={timeZone} />
+      </div>
     </>
   );
 }

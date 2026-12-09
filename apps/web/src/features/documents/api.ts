@@ -1,6 +1,12 @@
 import type {
   CompanyView,
+  DocumentCandidateRole,
+  DocumentHistoryEntry,
+  DocumentPerson,
+  DocumentReadingItem,
+  DocumentRecipientsView,
   DocumentType,
+  DocumentVersionTransitionRequest,
   DocumentVersionView,
   DocumentView,
   FileDownloadLink,
@@ -17,6 +23,8 @@ export interface DocumentListParams {
   search: string;
   type: DocumentType | '';
   status: 'active' | 'archived' | 'all';
+  workflow: 'all' | 'in_progress';
+  review: 'all' | 'due';
 }
 
 export const documentKeys = {
@@ -25,6 +33,11 @@ export const documentKeys = {
   detail: (id: string) => ['documents', 'detail', id] as const,
   versions: (id: string, page: number) => ['documents', 'versions', id, page] as const,
   places: ['documents', 'places'] as const,
+  history: (id: string) => ['documents', 'history', id] as const,
+  recipients: (id: string) => ['documents', 'recipients', id] as const,
+  candidates: (id: string, role: DocumentCandidateRole) =>
+    ['documents', 'candidates', id, role] as const,
+  readingList: ['documents', 'reading-list'] as const,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -62,6 +75,8 @@ export function listDocuments(params: DocumentListParams, signal?: AbortSignal) 
   });
   if (params.search) search.set('search', params.search);
   if (params.type) search.set('type', params.type);
+  if (params.workflow !== 'all') search.set('workflow', params.workflow);
+  if (params.review !== 'all') search.set('review', params.review);
   return apiFetch(`/documents?${search.toString()}`, {
     signal,
     parse: (data) => parsePage<DocumentView>(data),
@@ -162,4 +177,82 @@ export async function listPlaces(signal?: AbortSignal): Promise<PlaceOption[]> {
       siteName: site.name,
     })),
   ];
+}
+
+function parseArray<T>(label: string) {
+  return (data: unknown): T[] => {
+    if (!Array.isArray(data)) throw new TypeError(label);
+    return data as T[];
+  };
+}
+
+export function transitionVersion(
+  documentId: string,
+  versionId: string,
+  body: DocumentVersionTransitionRequest,
+  idempotencyKey: string,
+) {
+  return apiFetch(`/documents/${documentId}/versions/${versionId}/transitions`, {
+    method: 'POST',
+    body,
+    idempotencyKey,
+    parse: parseDocument,
+  });
+}
+
+export function getDocumentHistory(id: string, signal?: AbortSignal) {
+  return apiFetch(`/documents/${id}/history`, {
+    signal,
+    parse: parseArray<DocumentHistoryEntry>('history'),
+  });
+}
+
+export function listCandidates(id: string, role: DocumentCandidateRole, signal?: AbortSignal) {
+  return apiFetch(`/documents/${id}/candidates?role=${role}`, {
+    signal,
+    parse: parseArray<DocumentPerson>('candidates'),
+  });
+}
+
+export function getRecipients(id: string, signal?: AbortSignal) {
+  return apiFetch(`/documents/${id}/recipients`, {
+    signal,
+    parse: (data) => {
+      if (!isRecord(data) || !Array.isArray(data['recipients'])) throw new TypeError('recipients');
+      return data as unknown as DocumentRecipientsView;
+    },
+  });
+}
+
+export function addRecipients(id: string, userIds: string[], idempotencyKey: string) {
+  return apiFetch(`/documents/${id}/recipients`, {
+    method: 'POST',
+    body: { userIds },
+    idempotencyKey,
+    parse: (data) => data as DocumentRecipientsView,
+  });
+}
+
+export function removeRecipient(id: string, userId: string, idempotencyKey: string) {
+  return apiFetch(`/documents/${id}/recipients/${userId}/remove`, {
+    method: 'POST',
+    idempotencyKey,
+    parse: (data) => data as DocumentRecipientsView,
+  });
+}
+
+export function acknowledgeDocument(id: string, versionId: string, idempotencyKey: string) {
+  return apiFetch(`/documents/${id}/acknowledgements`, {
+    method: 'POST',
+    body: { versionId },
+    idempotencyKey,
+    parse: parseDocument,
+  });
+}
+
+export function getReadingList(signal?: AbortSignal) {
+  return apiFetch('/documents/reading-list', {
+    signal,
+    parse: parseArray<DocumentReadingItem>('reading list'),
+  });
 }

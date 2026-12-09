@@ -17,6 +17,7 @@ export const PERMISSION_LABELS = {
   'file:upload': 'access.permissions.file_upload',
   'document:read': 'access.permissions.document_read',
   'document:manage': 'access.permissions.document_manage',
+  'document:approve': 'access.permissions.document_approve',
   'incident-classification:read': 'access.permissions.incident_classification_read',
   'incident-classification:manage': 'access.permissions.incident_classification_manage',
   'incident:read': 'access.permissions.incident_read',

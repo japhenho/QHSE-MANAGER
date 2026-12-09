@@ -29,7 +29,13 @@ export default function DocumentsPage() {
     search: '',
     type: '',
     status: 'active',
+    workflow: 'all',
+    review: 'all',
   });
+  // The server narrows "in progress" to the documents whose circuit the user may follow.
+  const followsCircuits =
+    can(PERMISSIONS.DOCUMENT_MANAGE, { anywhere: true }) ||
+    can(PERMISSIONS.DOCUMENT_APPROVE, { anywhere: true });
 
   const list = useQuery({
     queryKey: documentKeys.list(params),
@@ -79,12 +85,21 @@ export default function DocumentsPage() {
     {
       key: 'status',
       header: t('documents.columns.status'),
-      cell: (document) =>
-        document.archivedAt ? (
-          <Badge tone="neutral">{t('documents.statusArchived')}</Badge>
-        ) : (
-          <Badge tone="success">{t('documents.statusActive')}</Badge>
-        ),
+      cell: (document) => (
+        <div className="flex flex-wrap gap-1">
+          {document.archivedAt ? (
+            <Badge tone="neutral">{t('documents.statusArchived')}</Badge>
+          ) : (
+            <Badge tone="success">{t('documents.statusActive')}</Badge>
+          )}
+          {document.workingVersion ? (
+            <Badge tone="info">
+              {t('documents.inProgress', { number: document.workingVersion.versionNumber })}
+            </Badge>
+          ) : null}
+          {document.reviewDue ? <Badge tone="warning">{t('documents.reviewDue')}</Badge> : null}
+        </div>
+      ),
     },
   ];
 
@@ -142,6 +157,38 @@ export default function DocumentsPage() {
           <option value="active">{t('documents.filters.active')}</option>
           <option value="archived">{t('documents.filters.archived')}</option>
           <option value="all">{t('documents.filters.all')}</option>
+        </SelectField>
+        {followsCircuits ? (
+          <SelectField
+            size="md"
+            label={t('documents.filters.workflow')}
+            value={params.workflow}
+            onChange={(event) =>
+              setParams({
+                ...params,
+                page: 1,
+                workflow: event.target.value as DocumentListParams['workflow'],
+              })
+            }
+          >
+            <option value="all">{t('documents.filters.workflowAll')}</option>
+            <option value="in_progress">{t('documents.filters.workflowInProgress')}</option>
+          </SelectField>
+        ) : null}
+        <SelectField
+          size="md"
+          label={t('documents.filters.review')}
+          value={params.review}
+          onChange={(event) =>
+            setParams({
+              ...params,
+              page: 1,
+              review: event.target.value as DocumentListParams['review'],
+            })
+          }
+        >
+          <option value="all">{t('documents.filters.reviewAll')}</option>
+          <option value="due">{t('documents.filters.reviewDue')}</option>
         </SelectField>
       </SearchBar>
 

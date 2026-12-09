@@ -166,6 +166,10 @@ export const routes: RouteObject[] = [
                     ...lazyPage(() => import('../features/documents/DocumentsPage')),
                   },
                   {
+                    path: ROUTES.documentReading,
+                    ...lazyPage(() => import('../features/documents/DocumentReadingPage')),
+                  },
+                  {
                     path: ROUTES.document,
                     ...lazyPage(() => import('../features/documents/DocumentDetailPage')),
                   },

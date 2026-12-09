@@ -11,6 +11,15 @@ const REASON_LABELS = {
   site_not_in_company: 'documents.errors.site_not_in_company',
   outside_scope: 'access.errors.outside_scope',
   id_taken: 'documents.errors.id_taken',
+  version_in_progress: 'documents.errors.version_in_progress',
+  invalid_assignee: 'documents.errors.invalid_assignee',
+  not_assignee: 'documents.errors.not_assignee',
+  invalid_recipient: 'documents.errors.invalid_recipient',
+  not_recipient: 'documents.errors.not_recipient',
+  not_current: 'documents.errors.not_current',
+  transition_not_allowed: 'documents.errors.transition_not_allowed',
+  transition_forbidden: 'documents.errors.transition_forbidden',
+  reason_required: 'documents.errors.reason_required',
 } as const satisfies Record<DocumentErrorReason, string>;
 
 export function documentErrorReason(error: unknown): DocumentErrorReason | undefined {
