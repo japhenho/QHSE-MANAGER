@@ -270,6 +270,17 @@ Aucun : P3-12 est livré. Prochain lot : P3-13 (circuit documentaire).
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
 
+Preuves du 2026-12-09, lot P3-12 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                       |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                             |
+| `pnpm test`                                                      | OK — shared 332 (dont sous-traitants 13), API 531, web 497 (dont sous-traitants 8, heures par sous-traitant 2) |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 752 (dont sous-traitants 10, permis et sous-traitants 1)                                                  |
+| Migrations                                                       | 36, dont `20261209200000_contractors` appliquée sur les bases de développement et de test                      |
+| Revue d'isolation                                                | 292 routes, dont 14 nouvelles                                                                                  |
+| Parcours réel dans un navigateur                                 | Non fait pour ce lot                                                                                           |
+
 Preuves du 2026-12-09, lot P3-10 (commandes lancées à la racine) :
 
 | Commande                                                         | Résultat                                                                                                 |
