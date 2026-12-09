@@ -8,7 +8,13 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
 
 ## Lot en cours
 
-Aucun : P3-09 livré. Prochain lot ci-dessous.
+**P3-10 — Référentiels et registre de conformité** (nouveau module `compliance`, hypothèse provisoire de D-16 : option A). Plan :
+
+1. `packages/shared` : référentiel du tenant (code immuable, nature : norme, exigence interne, réglementaire ; titre écrit par le client) et ses versions (brouillon → publiée → retirée à la publication suivante ; contenu = exigences ordonnées avec identifiant stable, référence de clause et formulation propre au client, jamais de texte normatif) ; manques avant publication ; évaluation d'une exigence sur un site (conforme, partiel, non conforme, sans objet ; date du calendrier du site ; justification ; lien facultatif vers un constat d'audit et une action CAPA) ; permissions `compliance-framework:manage` (tout le tenant), `compliance:read`, `compliance:assess` (périmètre du site).
+2. Migration : `compliance_frameworks`, `compliance_framework_versions`, `compliance_site_frameworks` (application à un site, retrait logique motivé), `compliance_assessments` (ajout seul, la plus récente fait foi, version et clause figées) ; RLS ; déclencheurs : rien ne se supprime, version publiée immuable, évaluation seulement sur une version publiée d'un référentiel appliqué au site et une exigence de cette version.
+3. API : référentiels (liste, création, fiche, modification, archivage, versions, publication, historique) ; registre d'un site (référentiels appliqués, exigences de la version publiée, dernière évaluation, évaluation faite sur une version antérieure signalée, synthèse), application et retrait, évaluations et leur historique ; liens vérifiés par `AuditsService` et `CapaService` (même site, visibles) ; audit `compliance.*`.
+4. Tests e2e : une nouvelle version ne change pas les évaluations passées, la base refait chaque règle, liens hors site refusés ; CC-1, CC-2, périmètre.
+5. Web FR/EN : référentiels (liste, fiche, éditeur de version), registre par site avec mention permanente « auto-évaluation interne, ni certification ni garantie » ; seed « DÉMO » (exigences internes inventées) ; docs.
 
 ## Livré et vérifié
 
