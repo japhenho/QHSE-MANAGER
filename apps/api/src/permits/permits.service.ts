@@ -43,6 +43,13 @@ import {
   permitBlockers,
   permitExtensionAllowed,
   permitStatusAt,
+  permitsOverlap,
+  SIMOPS_CONCURRENT_STATUSES,
+  SIMOPS_DECIDING_STATUSES,
+  simopsAccepted,
+  type SimopsDecision,
+  type SimopsDecisionRequest,
+  type SimopsOverlapView,
   todayIn,
   utcToZonedLocal,
   zonedLocalToUtc,
@@ -64,10 +71,12 @@ import { PERMIT_WORKFLOW } from './permit.workflow.js';
 import { ISOLATION_POINT_WORKFLOW } from './permit-isolation.workflow.js';
 import { permitPdf } from './permit-pdf.js';
 import { PermitTypesService } from './permit-types.service.js';
+import { PermitZonesService } from './permit-zones.service.js';
 
 const READ = PERMISSIONS.PERMIT_READ;
 const MANAGE = PERMISSIONS.PERMIT_MANAGE;
 const APPROVE = PERMISSIONS.PERMIT_APPROVE;
+const SIMOPS = PERMISSIONS.PERMIT_SIMOPS;
 const RESOURCE = 'permit';
 const UNIQUE_VIOLATION = 'P2002';
 const SITE_LIMIT = 500;
@@ -121,7 +130,16 @@ const INCLUDE = {
     include: { applier: USER, verifier: USER, remover: USER },
     orderBy: POINT_ORDER,
   },
+  zone: { select: { id: true, code: true, name: true } },
 } as const;
+/** Latest decisions first; several may share an instant (identifiers are time-ordered). */
+const DECISION_ORDER: { decidedAt?: 'desc'; id?: 'desc' }[] = [
+  { decidedAt: 'desc' },
+  { id: 'desc' },
+];
+/** A pair of permits as decisions store it: identifiers in order. */
+const pairOf = (a: string, b: string) =>
+  a < b ? { firstPermitId: a, secondPermitId: b } : { firstPermitId: b, secondPermitId: a };
 
 interface SiteRow {
   id: string;
@@ -175,6 +193,7 @@ interface DraftValues {
   responsiblePersonId?: string | null;
   workerIds?: string[];
   taskAnalysisId?: string | null;
+  zoneId?: string | null;
 }
 
 interface ActivationChecks {
@@ -207,6 +226,7 @@ export class PermitsService {
     private readonly qualificationTypes: QualificationTypesService,
     private readonly analyses: TaskAnalysesService,
     private readonly inspections: InspectionsService,
+    private readonly zones: PermitZonesService,
   ) {}
 
   list(actor: Actor, query: PermitListQuery): Promise<Paginated<PermitSummary>> {
@@ -267,10 +287,11 @@ export class PermitsService {
   options(actor: Actor, siteId: string): Promise<PermitOptions> {
     return this.db.run(async (tx) => {
       const site = await this.requireManagedSite(tx, actor, siteId);
-      const [types, people, analyses] = await Promise.all([
+      const [types, people, analyses, zones] = await Promise.all([
         this.types.resolvedForSite(site.id),
         this.people.activeOnSite(site.id, PEOPLE_LIMIT),
         this.analyses.ofSiteForPermit(site.id),
+        this.zones.activeOnSite(site.id),
       ]);
       return {
         types: types.map((type) => ({
@@ -286,6 +307,7 @@ export class PermitsService {
           title,
           status,
         })),
+        zones,
       };
     });
   }
@@ -315,6 +337,7 @@ export class PermitsService {
           reason: event.reason,
           stepNumber: typeof metadata.stepNumber === 'number' ? metadata.stepNumber : null,
           equipment: typeof metadata.equipment === 'string' ? metadata.equipment : null,
+          otherNumber: typeof metadata.otherNumber === 'string' ? metadata.otherNumber : null,
         };
       });
     });
@@ -359,6 +382,7 @@ export class PermitsService {
             responsiblePersonId: values.responsiblePersonId ?? null,
             workerIds: values.workerIds ?? [],
             taskAnalysisId: values.taskAnalysisId ?? null,
+            zoneId: values.zoneId ?? null,
             createdBy: actor.userId,
           },
         });
@@ -437,7 +461,8 @@ export class PermitsService {
         case 'submit': {
           const types = await this.types.resolvedForSite(row.siteId);
           const type = types.find((item) => item.id === row.typeId) ?? null;
-          const blockers = permitBlockers(type?.definition ?? null, row);
+          const zoneRequired = (await this.zones.activeOnSite(row.siteId)).length > 0;
+          const blockers = permitBlockers(type?.definition ?? null, row, zoneRequired);
           if (!type || blockers.length > 0) {
             throw failure('blockers', 'The permit is not complete', HttpStatus.CONFLICT, {
               blockers: blockers.map((blocker) => blocker.kind),
@@ -691,6 +716,53 @@ export class PermitsService {
   }
 
   /**
+   * Decides about the overlap with another permit of the zone (`permit:simops`), with a
+   * reason: the decision holds for the pair and is recorded in the history of both.
+   */
+  decideSimops(actor: Actor, id: string, input: SimopsDecisionRequest): Promise<PermitView> {
+    return this.db.run(async (tx) => {
+      const row = await this.requireVisible(tx, actor, id);
+      if (!this.holds(actor, row, SIMOPS)) throw forbidden('outside_scope', 'Outside your scope');
+      const now = this.clock.now();
+      const status = this.statusOf(row, now);
+      if (!SIMOPS_DECIDING_STATUSES.includes(status)) {
+        throw failure('simops_not_allowed', 'No coactivity decision at the permit status');
+      }
+      const overlap = (await this.overlapsOf(tx, row, now)).find(
+        (item) => item.permit.id === input.otherPermitId,
+      );
+      if (!overlap) {
+        throw failure('not_overlapping', 'The other permit does not overlap this one');
+      }
+      await tx.permitSimopsDecision.create({
+        data: {
+          id: uuidv7(),
+          tenantId: actor.tenantId,
+          ...pairOf(id, overlap.permit.id),
+          decision: input.decision,
+          reason: input.reason,
+          decidedBy: actor.userId,
+          decidedAt: now,
+        },
+      });
+      const action =
+        input.decision === 'ACCEPTED' ? 'permit.simops_accepted' : 'permit.simops_refused';
+      for (const [permit, other] of [
+        [{ id, number: row.number, status }, overlap.permit],
+        [overlap.permit, { id, number: row.number }],
+      ] as const) {
+        await this.audit.record(tx, {
+          action,
+          resource: { type: RESOURCE, id: permit.id },
+          transition: { from: permit.status, to: permit.status, reason: input.reason },
+          metadata: { number: permit.number, otherPermitId: other.id, otherNumber: other.number },
+        });
+      }
+      return this.toView(actor, await this.requireVisible(tx, actor, id));
+    });
+  }
+
+  /**
    * The printed permit: what the caller may read of it at this instant, with its history;
    * the generation is audited in the same unit of work, laid out after it.
    */
@@ -736,6 +808,79 @@ export class PermitsService {
       throw failure('site_archived', 'No permit is requested on an archived site');
     }
     return site;
+  }
+
+  /**
+   * Other permits of the zone whose period crosses this one at `now`, with the latest
+   * decision about each pair. The zone belongs to the permit's site: whoever sees the
+   * permit sees them.
+   */
+  private async overlapsOf(
+    tx: TenantTransaction,
+    row: PermitRow,
+    now: Date,
+  ): Promise<(SimopsOverlapView & { permit: { status: PermitStatus } })[]> {
+    if (!row.zoneId || !row.startsAt || !row.endsAt) return [];
+    const candidates = await tx.permit.findMany({
+      where: {
+        zoneId: row.zoneId,
+        id: { not: row.id },
+        status: { in: SIMOPS_CONCURRENT_STATUSES.filter((item) => item !== 'EXPIRED') },
+        startsAt: { lt: row.endsAt },
+        endsAt: { gt: row.startsAt },
+      },
+      select: {
+        id: true,
+        number: true,
+        status: true,
+        location: true,
+        startsAt: true,
+        endsAt: true,
+        zoneId: true,
+      },
+      orderBy: [{ startsAt: 'asc' }, { number: 'asc' }],
+    });
+    const self = { ...row, status: this.statusOf(row, now) };
+    const overlapping = candidates.flatMap((other) => {
+      const facts = {
+        ...other,
+        status: permitStatusAt(other.status as StoredStatus, other.endsAt, now),
+      };
+      return other.startsAt && other.endsAt && permitsOverlap(self, facts, now)
+        ? [{ ...facts, startsAt: other.startsAt, endsAt: other.endsAt }]
+        : [];
+    });
+    if (overlapping.length === 0) return [];
+    const decisions = await tx.permitSimopsDecision.findMany({
+      where: { OR: overlapping.map((other) => pairOf(row.id, other.id)) },
+      include: { decider: USER },
+      orderBy: DECISION_ORDER,
+    });
+    return overlapping.map((other) => {
+      const pair = pairOf(row.id, other.id);
+      const latest = decisions.find(
+        (item) =>
+          item.firstPermitId === pair.firstPermitId && item.secondPermitId === pair.secondPermitId,
+      );
+      return {
+        permit: {
+          id: other.id,
+          number: other.number,
+          status: other.status,
+          location: other.location,
+          startsAt: other.startsAt.toISOString(),
+          endsAt: other.endsAt.toISOString(),
+        },
+        decision: latest
+          ? {
+              decision: latest.decision as SimopsDecision,
+              reason: latest.reason,
+              decidedBy: latest.decider,
+              decidedAt: latest.decidedAt.toISOString(),
+            }
+          : null,
+      };
+    });
   }
 
   private statusOf(row: PermitRow, now: Date): PermitStatus {
@@ -810,19 +955,34 @@ export class PermitsService {
     }
     if (fields.workerIds !== undefined) values.workerIds = fields.workerIds;
     if (fields.taskAnalysisId !== undefined) values.taskAnalysisId = fields.taskAnalysisId;
+    if (fields.zoneId !== undefined) values.zoneId = fields.zoneId;
     await this.assertReferences(site, values);
     return values;
   }
 
-  /** People active on the site; a task analysis of the site, not retired. */
+  /** People active on the site; a task analysis of the site, not retired; an active zone. */
   private async assertReferences(
     site: { id: string },
     values: {
       responsiblePersonId?: string | null;
       workerIds?: readonly string[];
       taskAnalysisId?: string | null;
+      zoneId?: string | null;
     },
   ): Promise<void> {
+    if (values.zoneId) {
+      const zones = await this.zones.activeOnSite(site.id);
+      if (!zones.some((zone) => zone.id === values.zoneId)) {
+        throw failure(
+          'invalid_reference',
+          'The zone is not an active zone of the site',
+          HttpStatus.CONFLICT,
+          {
+            field: 'zoneId',
+          },
+        );
+      }
+    }
     const personIds = [
       ...(values.responsiblePersonId ? [values.responsiblePersonId] : []),
       ...(values.workerIds ?? []),
@@ -905,6 +1065,15 @@ export class PermitsService {
       );
     }
     if (definition?.lockoutRequired) check('lockout_verified', lockoutVerified(this.pointsOf(row)));
+    if (row.zoneId) {
+      const overlaps = await this.db.run((tx) => this.overlapsOf(tx, row, at));
+      check(
+        'simops_accepted',
+        simopsAccepted(
+          overlaps.map((overlap) => ({ decision: overlap.decision?.decision ?? null })),
+        ),
+      );
+    }
     return { conditions, workers };
   }
 
@@ -951,12 +1120,18 @@ export class PermitsService {
       ...(row.responsiblePersonId ? [row.responsiblePersonId] : []),
       ...row.workerIds,
     ];
-    const [people, analysis, inspectionNumber, required] = await Promise.all([
-      this.people.placesOf(personIds),
-      row.taskAnalysisId ? this.analyses.forPermit(row.taskAnalysisId) : Promise.resolve(null),
-      row.inspectionId ? this.inspections.numberOf(row.inspectionId) : Promise.resolve(null),
-      this.qualificationTypes.describe(definition?.qualificationTypeIds ?? []),
-    ]);
+    const live = !['COMPLETED', 'CLOSED', 'REJECTED', 'EXPIRED'].includes(status);
+    const [people, analysis, inspectionNumber, required, overlaps, zoneRequired] =
+      await Promise.all([
+        this.people.placesOf(personIds),
+        row.taskAnalysisId ? this.analyses.forPermit(row.taskAnalysisId) : Promise.resolve(null),
+        row.inspectionId ? this.inspections.numberOf(row.inspectionId) : Promise.resolve(null),
+        this.qualificationTypes.describe(definition?.qualificationTypeIds ?? []),
+        live ? this.db.run((tx) => this.overlapsOf(tx, row, now)) : Promise.resolve([]),
+        status === 'DRAFT'
+          ? this.zones.activeOnSite(row.siteId).then((zones) => zones.length > 0)
+          : Promise.resolve(false),
+      ]);
     const activating = status === 'APPROVED' || status === 'SUSPENDED';
     let activation: PermitView['activation'] = null;
     let workerChecks = new Map<string, Eligibility>();
@@ -999,7 +1174,7 @@ export class PermitsService {
       status === 'SUBMITTED' && definition
         ? pendingApprovalStep(definition.approvals.steps, row.approvals)
         : null;
-    const blockers = status === 'DRAFT' ? permitBlockers(definition, row) : [];
+    const blockers = status === 'DRAFT' ? permitBlockers(definition, row, zoneRequired) : [];
     const steps = definition?.approvals.steps ?? [];
     const actions = PERMIT_WORKFLOW.available(
       status,
@@ -1092,6 +1267,10 @@ export class PermitsService {
         holds(MANAGE) &&
         isolationAllowedOnPermit('edit', status) &&
         row.isolationPoints.length < ISOLATION_POINTS_MAX,
+      zone: row.zone,
+      overlaps: overlaps.map(({ permit, decision }) => ({ permit, decision })),
+      canDecideSimops:
+        overlaps.length > 0 && holds(SIMOPS) && SIMOPS_DECIDING_STATUSES.includes(status),
       extensionCount: row.extensionCount,
       createdAt: row.createdAt.toISOString(),
       createdBy: row.creator,

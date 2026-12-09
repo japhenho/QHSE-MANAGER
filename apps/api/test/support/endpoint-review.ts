@@ -510,6 +510,35 @@ function permitRoutes(): Record<string, EndpointReview> {
       isolation: [PW_CC1, PW_PDF],
       permission: [PW_CC2],
     },
+    [`POST ${base}/{id}/simops-decisions`]: {
+      access: scoped(PERMISSIONS.PERMIT_SIMOPS),
+      isolation: [PZ_CC1, PZ_SCOPE],
+      permission: [PZ_CC2],
+    },
+  };
+}
+
+const PZ_CC1 = ref(
+  PW,
+  'CC-1: a user of another tenant gets the answer of an unknown zone or permit',
+);
+const PZ_CC2 = ref(PW, 'CC-2: zone routes need permit-zone:manage, decisions permit:simops');
+const PZ_SCOPE = ref(
+  PW,
+  'scope: a manager of the zones of S1 neither sees nor changes those of S3',
+);
+
+function permitZoneRoutes(): Record<string, EndpointReview> {
+  const manage = scoped(PERMISSIONS.PERMIT_ZONE_MANAGE);
+  const base = '/api/v1/permit-zones';
+  const one = { access: manage, isolation: [PZ_CC1, PZ_SCOPE], permission: [PZ_CC2] };
+  return {
+    [`GET ${base}`]: one,
+    [`GET ${base}/sites`]: { ...one, isolation: [PZ_SCOPE] },
+    [`POST ${base}`]: one,
+    [`PATCH ${base}/{id}`]: one,
+    [`POST ${base}/{id}/archive`]: one,
+    [`POST ${base}/{id}/restore`]: one,
   };
 }
 
@@ -1369,6 +1398,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...ppeRoutes(),
   ...permitTypeRoutes(),
   ...permitRoutes(),
+  ...permitZoneRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

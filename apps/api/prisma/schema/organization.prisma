@@ -75,7 +75,8 @@ model Site {
   taskAnalyses                 TaskAnalysis[]
   ppeIssues                    PpeIssue[]
 
-  permits Permit[]
+  permits     Permit[]
+  permitZones PermitZone[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])

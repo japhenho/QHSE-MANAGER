@@ -89,6 +89,8 @@ export const TENANT_SCOPE: Readonly<Record<Prisma.ModelName, ScopeRule>> = {
   Permit: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   PermitApproval: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   PermitIsolationPoint: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
+  PermitZone: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
+  PermitSimopsDecision: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   TrainingCourse: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   TrainingSession: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   TrainingParticipant: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },

@@ -99,6 +99,8 @@ model Permit {
   /// The people doing the work (people of the site), checked by the service.
   workerIds           String[]  @default([]) @map("worker_ids") @db.Uuid
   taskAnalysisId      String?   @map("task_analysis_id") @db.Uuid
+  /// An active work zone of the site (lot P3-08), chosen while a draft.
+  zoneId              String?   @map("zone_id") @db.Uuid
   /// The completed inspection of the required checklist, given on activation.
   inspectionId        String?   @map("inspection_id") @db.Uuid
   /// `DRAFT`, `SUBMITTED`, `APPROVED`, `ACTIVE`, `SUSPENDED`, `COMPLETED`, `CLOSED`, `REJECTED`.
@@ -132,13 +134,17 @@ model Permit {
   submitter       User?                  @relation("PermitSubmitter", fields: [tenantId, submittedBy], references: [tenantId, id], onDelete: Restrict)
   activator       User?                  @relation("PermitActivator", fields: [tenantId, activatedBy], references: [tenantId, id], onDelete: Restrict)
   closer          User?                  @relation("PermitCloser", fields: [tenantId, closedBy], references: [tenantId, id], onDelete: Restrict)
+  zone            PermitZone?            @relation(fields: [tenantId, zoneId], references: [tenantId, id], onDelete: Restrict)
   approvals       PermitApproval[]
   isolationPoints PermitIsolationPoint[]
+  simopsAsFirst   PermitSimopsDecision[] @relation("SimopsFirstPermit")
+  simopsAsSecond  PermitSimopsDecision[] @relation("SimopsSecondPermit")
 
   @@unique([tenantId, id])
   @@unique([tenantId, number])
   @@index([tenantId, siteId, status])
   @@index([tenantId, status, endsAt])
+  @@index([tenantId, zoneId, status])
   @@map("permits")
 }
 
@@ -199,4 +205,52 @@ model PermitIsolationPoint {
   @@unique([tenantId, id])
   @@index([tenantId, permitId])
   @@map("permit_isolation_points")
+}
+
+/// A work zone of a site (lot P3-08): its code never changes; archived, never deleted.
+model PermitZone {
+  id         String    @id @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  siteId     String    @map("site_id") @db.Uuid
+  code       String
+  name       String
+  createdBy  String    @map("created_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
+  archivedBy String?   @map("archived_by") @db.Uuid
+  version    Int       @default(1)
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site     Site     @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  creator  User     @relation("PermitZoneCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  archiver User?    @relation("PermitZoneArchiver", fields: [tenantId, archivedBy], references: [tenantId, id], onDelete: Restrict)
+  permits  Permit[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, siteId, code])
+  @@map("permit_zones")
+}
+
+/// A decision about the overlap of two permits of a zone (lot P3-08), appended, never
+/// changed: the pair is stored in identifier order; the latest decision counts.
+model PermitSimopsDecision {
+  id             String   @id @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  firstPermitId  String   @map("first_permit_id") @db.Uuid
+  secondPermitId String   @map("second_permit_id") @db.Uuid
+  /// `ACCEPTED` or `REFUSED`.
+  decision       String
+  reason         String
+  decidedBy      String   @map("decided_by") @db.Uuid
+  /// Written by the server's clock.
+  decidedAt      DateTime @map("decided_at") @db.Timestamptz(3)
+
+  tenant  Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  first   Permit @relation("SimopsFirstPermit", fields: [tenantId, firstPermitId], references: [tenantId, id], onDelete: Restrict)
+  second  Permit @relation("SimopsSecondPermit", fields: [tenantId, secondPermitId], references: [tenantId, id], onDelete: Restrict)
+  decider User   @relation("SimopsDecider", fields: [tenantId, decidedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, firstPermitId, secondPermitId, decidedAt])
+  @@map("permit_simops_decisions")
 }

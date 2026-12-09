@@ -5445,6 +5445,151 @@
         ]
       }
     },
+    "/api/v1/permit-zones": {
+      "get": {
+        "operationId": "PermitZonesController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Work zones of the sites where the caller manages them",
+        "tags": [
+          "permits"
+        ]
+      },
+      "post": {
+        "operationId": "PermitZonesController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a work zone to a site (its code never changes)",
+        "tags": [
+          "permits"
+        ]
+      }
+    },
+    "/api/v1/permit-zones/sites": {
+      "get": {
+        "operationId": "PermitZonesController_sites_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Active sites where the caller manages work zones",
+        "tags": [
+          "permits"
+        ]
+      }
+    },
+    "/api/v1/permit-zones/{id}": {
+      "patch": {
+        "operationId": "PermitZonesController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rename a work zone",
+        "tags": [
+          "permits"
+        ]
+      }
+    },
+    "/api/v1/permit-zones/{id}/archive": {
+      "post": {
+        "operationId": "PermitZonesController_archive_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive a work zone; permits placed in it keep it",
+        "tags": [
+          "permits"
+        ]
+      }
+    },
+    "/api/v1/permit-zones/{id}/restore": {
+      "post": {
+        "operationId": "PermitZonesController_restore_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Restore an archived work zone",
+        "tags": [
+          "permits"
+        ]
+      }
+    },
     "/api/v1/permits": {
       "get": {
         "operationId": "PermitsController_list_v1",
@@ -5763,6 +5908,35 @@
           }
         ],
         "summary": "Apply, verify, remove or cancel an isolation point",
+        "tags": [
+          "permits"
+        ]
+      }
+    },
+    "/api/v1/permits/{id}/simops-decisions": {
+      "post": {
+        "operationId": "PermitsController_decideSimops_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept or refuse, with a reason, the overlap with another permit",
         "tags": [
           "permits"
         ]

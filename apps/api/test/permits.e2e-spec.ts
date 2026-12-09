@@ -30,6 +30,8 @@ const {
   PERMIT_MANAGE: MANAGE,
   PERMIT_APPROVE: APPROVE,
   PERMIT_LOCKOUT: LOCKOUT,
+  PERMIT_SIMOPS: SIMOPS,
+  PERMIT_ZONE_MANAGE: ZONE_MANAGE,
 } = PERMISSIONS;
 const BASE = '/api/v1/permits';
 const HOUR = 3_600_000;
@@ -1116,6 +1118,455 @@ describe('Work permits (lot P3-06)', () => {
         .body as { action: string }[];
       expect(history.at(-1)?.action).toBe('permit.pdf_generated');
       await http(managerS2).get(`/permits/${permit.id}/pdf`).expect(404);
+    });
+  });
+
+  describe('simultaneous operations (lot P3-08)', () => {
+    /** A site of its own: its zones do not reach the drafts of the other tests. */
+    let S3: string;
+    let worker: string;
+    let requesterS3: string;
+    let approverS3: string;
+    let deciderS3: string;
+    let zonesS3: string;
+    let zonesS1: string;
+    let z1: { id: string; version: number };
+    let z2: { id: string; version: number };
+
+    interface ZoneBody {
+      id: string;
+      code: string;
+      name: string;
+      site: { id: string };
+      version: number;
+      archivedAt: string | null;
+    }
+    interface SimopsBody extends PermitBody {
+      zone: { id: string; code: string } | null;
+      overlaps: {
+        permit: { id: string; number: string };
+        decision: { decision: string; reason: string; decidedBy: { id: string } } | null;
+      }[];
+      canDecideSimops: boolean;
+    }
+    const zoneList = async (token: string, query = '') =>
+      (await http(token).get(`/permit-zones${query}`).expect(200)).body as ZoneBody[];
+    const simopsOf = async (token: string, permitId: string) =>
+      (await http(token).get(`/permits/${permitId}`).expect(200)).body as SimopsBody;
+    /** A complete draft on S3 in a zone, starting in an hour for six hours. */
+    const draftS3 = async (zoneId: string | null, body: object = {}) =>
+      (
+        await http(requesterS3)
+          .post('/permits', {
+            siteId: S3,
+            permitTypeId: simpleType,
+            location: 'DÉMO Unité de pompage',
+            description: 'DÉMO Remplacement de vanne',
+            startsAtLocal: local(1),
+            endsAtLocal: local(7),
+            responsiblePersonId: worker,
+            workerIds: [worker],
+            zoneId,
+            ...body,
+          })
+          .expect(201)
+      ).body as SimopsBody;
+    const approve = async (permit: PermitBody) =>
+      moved(approverS3, await moved(requesterS3, permit, 'submit'), 'approve');
+    const decide = (token: string, permit: PermitBody, otherPermitId: string, decision: string) =>
+      http(token).post(`/permits/${permit.id}/simops-decisions`, {
+        otherPermitId,
+        decision,
+        reason: `DÉMO ${decision === 'ACCEPTED' ? 'Balisage séparé' : 'Même tuyauterie'}`,
+      });
+
+    beforeAll(async () => {
+      S3 = (
+        await http(tokenA)
+          .post('/sites', { companyId: id.C1, code: 'S3', name: 'Site S3', ...SITE })
+          .expect(201)
+      ).body.id as string;
+      worker = (
+        await http(tokenA)
+          .post('/people', {
+            siteId: S3,
+            employerId: id.C1,
+            lastName: 'DÉMO Mécanicien',
+            firstName: 'DÉMO',
+          })
+          .expect(201)
+      ).body.id as string;
+      await http(tokenA)
+        .post(`/people/${worker}/fitness`, {
+          status: 'FIT',
+          assessedOn: '2025-01-01',
+          validUntil: '2099-12-31',
+        })
+        .expect(201);
+      const s3 = { type: 'site', id: S3 } as const;
+      requesterS3 = await accountWith([READ, MANAGE], s3);
+      approverS3 = await accountWith([READ, APPROVE], s3);
+      deciderS3 = await accountWith([READ, SIMOPS], s3);
+      zonesS3 = await accountWith([ZONE_MANAGE], s3);
+      zonesS1 = await accountWith([ZONE_MANAGE], { type: 'site', id: id.S1 });
+    });
+
+    it('zones of a site: a code unique on the site that never changes, renamed, archived and restored', async () => {
+      const created = (
+        await http(zonesS3)
+          .post('/permit-zones', { siteId: S3, code: 'unit_a', name: 'DÉMO Unité A' })
+          .expect(201)
+      ).body as ZoneBody;
+      expect(created).toMatchObject({ code: 'UNIT_A', name: 'DÉMO Unité A', site: { id: S3 } });
+      z1 = created;
+      z2 = (
+        await http(zonesS3)
+          .post('/permit-zones', { siteId: S3, code: 'UNIT_B', name: 'DÉMO Unité B' })
+          .expect(201)
+      ).body as ZoneBody;
+      const taken = await http(zonesS3)
+        .post('/permit-zones', { siteId: S3, code: 'UNIT_A', name: 'DÉMO Doublon' })
+        .expect(409);
+      expect(reasonOf(taken.body)).toBe('zone_code_taken');
+      // Another tenant has its own codes.
+      await http(tokenB)
+        .post('/permit-zones', { siteId: id.SB, code: 'UNIT_A', name: 'DEMO B' })
+        .expect(201);
+
+      const renamed = (
+        await http(zonesS3)
+          .patch(`/permit-zones/${z1.id}`, { version: z1.version, name: 'DÉMO Unité A (nord)' })
+          .expect(200)
+      ).body as ZoneBody;
+      expect(renamed).toMatchObject({ code: 'UNIT_A', name: 'DÉMO Unité A (nord)', version: 2 });
+      await http(zonesS3)
+        .patch(`/permit-zones/${z1.id}`, { version: 1, name: 'DÉMO Ancienne' })
+        .expect(409);
+      await http(zonesS3)
+        .patch(`/permit-zones/${z1.id}`, { version: 2, name: 'x', code: 'OTHER' })
+        .expect(400);
+      z1 = renamed;
+
+      const extra = (
+        await http(zonesS3)
+          .post('/permit-zones', { siteId: S3, code: 'YARD', name: 'DÉMO Parc' })
+          .expect(201)
+      ).body as ZoneBody;
+      const archived = (await http(zonesS3).post(`/permit-zones/${extra.id}/archive`).expect(200))
+        .body as ZoneBody;
+      expect(archived.archivedAt).not.toBeNull();
+      const notChanged = await http(zonesS3)
+        .patch(`/permit-zones/${extra.id}`, { version: archived.version, name: 'DÉMO Non' })
+        .expect(409);
+      expect(reasonOf(notChanged.body)).toBe('archived');
+      expect((await zoneList(zonesS3)).map((zone) => zone.code)).toEqual(['UNIT_A', 'UNIT_B']);
+      expect((await zoneList(zonesS3, '?status=archived')).map((zone) => zone.code)).toEqual([
+        'YARD',
+      ]);
+      const options = (await http(requesterS3).get(`/permits/options?siteId=${S3}`).expect(200))
+        .body as { zones: { code: string }[] };
+      expect(options.zones.map((zone) => zone.code)).toEqual(['UNIT_A', 'UNIT_B']);
+      await http(zonesS3).post(`/permit-zones/${extra.id}/restore`).expect(200);
+      expect((await zoneList(zonesS3)).map((zone) => zone.code)).toEqual([
+        'UNIT_A',
+        'UNIT_B',
+        'YARD',
+      ]);
+      await http(zonesS3).post(`/permit-zones/${extra.id}/archive`).expect(200);
+
+      const history = await sqlA<{ action: string }>(
+        `SELECT action FROM audit_events WHERE resource_id = $1 ORDER BY occurred_at, id`,
+        [extra.id],
+      );
+      expect(history.map((event) => event.action)).toEqual([
+        'permit_zone.created',
+        'permit_zone.archived',
+        'permit_zone.restored',
+        'permit_zone.archived',
+      ]);
+      // The database: the code never changes, a zone is never deleted.
+      for (const sql of [
+        `UPDATE permit_zones SET code = 'OTHER' WHERE id = $1`,
+        `DELETE FROM permit_zones WHERE id = $1`,
+      ]) {
+        expect(await sqlState(() => sqlA(sql, [z1.id]))).toBe('23514');
+      }
+    });
+
+    it('a draft of a site with zones is submitted in one of its active zones', async () => {
+      const without = await draftS3(null);
+      expect(without.blockers).toEqual([{ kind: 'zone' }]);
+      const refused = await move(requesterS3, without, 'submit').expect(409);
+      expect((refused.body as { details: { blockers: string[] } }).details.blockers).toEqual([
+        'zone',
+      ]);
+      // A zone archived, or of another site, is refused.
+      const [yard] = await zoneList(zonesS3, '?status=archived');
+      for (const zoneId of [yard?.id, uuidv7()]) {
+        const answer = await http(requesterS3)
+          .patch(`/permits/${without.id}`, { version: without.version, zoneId })
+          .expect(409);
+        expect(reasonOf(answer.body)).toBe('invalid_reference');
+      }
+      // The database refuses the submission without a zone, and a zone of another site.
+      expect(
+        await sqlState(() =>
+          sqlA(
+            `UPDATE permits SET status = 'SUBMITTED', submitted_at = now(), submitted_by = $2,
+               type_version_id = (SELECT id FROM permit_type_versions WHERE type_id = type_id
+                 AND status = 'PUBLISHED' AND type_id = $3 LIMIT 1)
+             WHERE id = $1`,
+            [without.id, adminA.userId, simpleType],
+          ),
+        ),
+      ).toBe('23514');
+      expect(
+        await sqlState(() =>
+          sqlA(`UPDATE permits SET zone_id = $2 WHERE id = $1`, [without.id, yard?.id]),
+        ),
+      ).toBe('23514');
+
+      const placed = (
+        await http(requesterS3)
+          .patch(`/permits/${without.id}`, { version: without.version, zoneId: z1.id })
+          .expect(200)
+      ).body as SimopsBody;
+      expect(placed).toMatchObject({ zone: { id: z1.id, code: 'UNIT_A' }, blockers: [] });
+      const submitted = await moved(requesterS3, placed, 'submit');
+      // Once submitted, the zone stays.
+      expect(
+        await sqlState(() =>
+          sqlA(`UPDATE permits SET zone_id = $2 WHERE id = $1`, [submitted.id, z2.id]),
+        ),
+      ).toBe('23514');
+      await moved(approverS3, submitted, 'reject', { reason: 'DÉMO Hors test' });
+    });
+
+    it('coactivity (exit criterion): an overlap not accepted blocks the activation; the acceptance is audited with its reason', async () => {
+      const first = await draftS3(z1.id);
+      const second = await draftS3(z1.id, { startsAtLocal: local(3), endsAtLocal: local(8) });
+      const elsewhere = await draftS3(z2.id);
+      // Drafts do not count as concurrent operations, but already see the others planned.
+      expect((await simopsOf(requesterS3, first.id)).overlaps).toEqual([]);
+      let a = await approve(first);
+      let b = await approve(second);
+      const c = await approve(elsewhere);
+      await advance(2 * 3600);
+
+      a = await simopsOf(requesterS3, a.id);
+      const view = a as SimopsBody;
+      expect(view.overlaps).toEqual([
+        { permit: expect.objectContaining({ id: b.id, number: b.number }), decision: null },
+      ]);
+      expect(view.canDecideSimops).toBe(false);
+      expect((await simopsOf(deciderS3, a.id)).canDecideSimops).toBe(true);
+      expect(a.activation?.conditions).toContainEqual({
+        condition: 'simops_accepted',
+        met: false,
+      });
+      const blocked = await move(requesterS3, a, 'activate').expect(409);
+      expect(reasonOf(blocked.body)).toBe('simops_not_accepted');
+      expect((blocked.body as { details: { unmet: string[] } }).details.unmet).toEqual([
+        'simops_accepted',
+      ]);
+
+      // Only a holder of permit:simops decides, always with a reason, about an overlap.
+      await decide(requesterS3, a, b.id, 'ACCEPTED').expect(403);
+      await http(deciderS3)
+        .post(`/permits/${a.id}/simops-decisions`, { otherPermitId: b.id, decision: 'ACCEPTED' })
+        .expect(400);
+      const unrelated = await decide(deciderS3, a, c.id, 'ACCEPTED').expect(409);
+      expect(reasonOf(unrelated.body)).toBe('not_overlapping');
+
+      // Refused: still blocked.
+      await decide(deciderS3, a, b.id, 'REFUSED').expect(200);
+      a = await permitOf(requesterS3, a.id);
+      expect(reasonOf((await move(requesterS3, a, 'activate').expect(409)).body)).toBe(
+        'simops_not_accepted',
+      );
+
+      // Accepted, from the other permit: the decision holds for the pair.
+      const accepted = (await decide(deciderS3, b, a.id, 'ACCEPTED').expect(200))
+        .body as SimopsBody;
+      expect(accepted.overlaps[0]?.decision).toMatchObject({
+        decision: 'ACCEPTED',
+        reason: 'DÉMO Balisage séparé',
+      });
+      a = await permitOf(requesterS3, a.id);
+      expect(a.activation?.conditions).toContainEqual({ condition: 'simops_accepted', met: true });
+      a = await moved(requesterS3, a, 'activate');
+      expect(a.status).toBe('ACTIVE');
+      // The second one starts later.
+      await advance(2 * 3600);
+      b = await moved(requesterS3, await permitOf(requesterS3, b.id), 'activate');
+      expect(b.status).toBe('ACTIVE');
+      // Another zone: no overlap, no decision needed.
+      expect((await moved(requesterS3, c, 'activate')).status).toBe('ACTIVE');
+
+      for (const [permit, other] of [
+        [a, b],
+        [b, a],
+      ] as const) {
+        const history = (await http(requesterS3).get(`/permits/${permit.id}/history`).expect(200))
+          .body as { action: string; reason: string | null; otherNumber: string | null }[];
+        expect(history.filter((entry) => entry.action.startsWith('permit.simops_'))).toEqual([
+          expect.objectContaining({
+            action: 'permit.simops_refused',
+            reason: 'DÉMO Même tuyauterie',
+            otherNumber: other.number,
+          }),
+          expect.objectContaining({
+            action: 'permit.simops_accepted',
+            reason: 'DÉMO Balisage séparé',
+            otherNumber: other.number,
+          }),
+        ]);
+      }
+    });
+
+    it('the database repeats each coactivity rule', async () => {
+      const z3 = (
+        await http(zonesS3)
+          .post('/permit-zones', { siteId: S3, code: 'UNIT_C', name: 'DÉMO Unité C' })
+          .expect(201)
+      ).body as ZoneBody;
+      const first = await draftS3(z3.id, { startsAtLocal: local(1), endsAtLocal: local(4) });
+      const second = await draftS3(z3.id, { startsAtLocal: local(1), endsAtLocal: local(5) });
+      const a = await approve(first);
+      const b = await approve(second);
+      await advance(2 * 3600);
+      // The activation of a permit whose overlap is not accepted, written directly.
+      const activate = `UPDATE permits SET status = 'ACTIVE', activated_at = $2, activated_by = $3
+        WHERE id = $1`;
+      const at = clock.now();
+      expect(await sqlState(() => sqlA(activate, [a.id, at, adminA.userId]))).toBe('23514');
+      // A refusal, then a decision changed or deleted, a pair out of order, another zone.
+      await decide(deciderS3, a, b.id, 'REFUSED').expect(200);
+      expect(await sqlState(() => sqlA(activate, [a.id, at, adminA.userId]))).toBe('23514');
+      const pair = [a.id, b.id].sort();
+      for (const sql of [
+        `UPDATE permit_simops_decisions SET decision = 'ACCEPTED' WHERE first_permit_id = $1`,
+        `DELETE FROM permit_simops_decisions WHERE first_permit_id = $1`,
+      ]) {
+        expect(await sqlState(() => sqlA(sql, [pair[0]]))).toBe('23514');
+      }
+      const insert = `INSERT INTO permit_simops_decisions
+        (id, tenant_id, first_permit_id, second_permit_id, decision, reason, decided_by, decided_at)
+        VALUES ($1, $2, $3, $4, 'ACCEPTED', $5, $6, now())`;
+      const others = await sqlA<{ id: string }>(
+        `SELECT id FROM permits WHERE zone_id = $1 AND id <> ALL($2::uuid[]) LIMIT 1`,
+        [z1.id, pair],
+      );
+      for (const [one, two, reason] of [
+        [pair[1], pair[0], 'DÉMO'],
+        [pair[0], pair[1], '  '],
+        ...[[pair[0], others[0]?.id ?? '']].map(([x, y]) => {
+          const sorted = [x ?? '', y ?? ''].sort();
+          return [sorted[0], sorted[1], 'DÉMO'];
+        }),
+      ]) {
+        expect(
+          await sqlState(() =>
+            sqlA(insert, [uuidv7(), adminA.tenantId, one, two, reason, adminA.userId]),
+          ),
+        ).toBe('23514');
+      }
+      // Accepted: the same activation is now admitted.
+      await decide(deciderS3, b, a.id, 'ACCEPTED').expect(200);
+      await sqlA(activate, [a.id, at, adminA.userId]);
+      expect((await permitOf(requesterS3, a.id)).status).toBe('ACTIVE');
+    });
+
+    it('CC-2: zone routes need permit-zone:manage, decisions permit:simops', async () => {
+      const routes: EndpointCase[] = [
+        { method: 'get', url: '/api/v1/permit-zones' },
+        { method: 'get', url: '/api/v1/permit-zones/sites' },
+        {
+          method: 'post',
+          url: '/api/v1/permit-zones',
+          body: { siteId: S3, code: 'NEW_ZONE', name: 'DÉMO' },
+        },
+        { method: 'patch', url: `/api/v1/permit-zones/${z1.id}`, body: { version: 2, name: 'X' } },
+        { method: 'post', url: `/api/v1/permit-zones/${z1.id}/archive` },
+        { method: 'post', url: `/api/v1/permit-zones/${z1.id}/restore` },
+      ];
+      for (const route of routes) {
+        await expectPermissionRequired(app, route, current(requesterS3));
+      }
+      const permit = await draftS3(z1.id);
+      await expectPermissionRequired(
+        app,
+        {
+          method: 'post',
+          url: `${BASE}/${permit.id}/simops-decisions`,
+          body: { otherPermitId: uuidv7(), decision: 'ACCEPTED', reason: 'DÉMO' },
+        },
+        current(requesterS3),
+      );
+      // permit:simops does not give the reading: without permit:read the permit is unknown.
+      const simopsOnly = await accountWith([SIMOPS], { type: 'site', id: S3 });
+      await http(simopsOnly).get(`/permits/${permit.id}`).expect(403);
+      await decide(simopsOnly, permit, uuidv7(), 'ACCEPTED').expect(404);
+    });
+
+    it('CC-1: a user of another tenant gets the answer of an unknown zone or permit', async () => {
+      const permit = await draftS3(z1.id);
+      const routes: EndpointCase[] = [
+        { method: 'patch', url: `/api/v1/permit-zones/${z1.id}`, body: { version: 2, name: 'X' } },
+        { method: 'post', url: `/api/v1/permit-zones/${z1.id}/archive` },
+        { method: 'post', url: `/api/v1/permit-zones/${z1.id}/restore` },
+        {
+          method: 'post',
+          url: `${BASE}/${permit.id}/simops-decisions`,
+          body: { otherPermitId: uuidv7(), decision: 'ACCEPTED', reason: 'DÉMO' },
+        },
+      ];
+      const ids = [z1.id, permit.id];
+      for (const route of routes) {
+        const target = ids.find((item) => route.url.includes(item)) ?? '';
+        await expectInvisibleAcrossTenants(
+          app,
+          route,
+          route.url.replace(target, uuidv7()),
+          current(tokenB),
+        );
+      }
+      const listed = JSON.stringify(await zoneList(tokenB, '?status=all'));
+      expect(listed).not.toContain(z1.id);
+      await http(tokenB)
+        .post('/permit-zones', { siteId: S3, code: 'INTRUDER', name: 'DEMO' })
+        .expect(404);
+    });
+
+    it('scope: a manager of the zones of S1 neither sees nor changes those of S3', async () => {
+      for (const route of [
+        {
+          method: 'patch' as const,
+          url: `/api/v1/permit-zones/${z1.id}`,
+          body: { version: 2, name: 'X' },
+        },
+        { method: 'post' as const, url: `/api/v1/permit-zones/${z1.id}/archive` },
+        { method: 'post' as const, url: `/api/v1/permit-zones/${z1.id}/restore` },
+      ]) {
+        await expectInvisibleOutsideScope(
+          app,
+          route,
+          route.url.replace(z1.id, uuidv7()),
+          current(zonesS1),
+        );
+      }
+      expect(await zoneList(zonesS1, '?status=all')).toEqual([]);
+      expect(
+        ((await http(zonesS1).get('/permit-zones/sites').expect(200)).body as { id: string }[]).map(
+          (site) => site.id,
+        ),
+      ).toEqual([id.S1]);
+      await http(zonesS1)
+        .post('/permit-zones', { siteId: S3, code: 'INTRUDER', name: 'DÉMO' })
+        .expect(404);
+      // A decider of S3 is unknown on S1.
+      const permitS1 = await draft(simpleType);
+      await decide(deciderS3, permitS1, uuidv7(), 'ACCEPTED').expect(404);
     });
   });
 

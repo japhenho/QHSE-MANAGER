@@ -155,6 +155,10 @@ erDiagram
   permits ||--o{ permit_isolation_points : "permit_isolation_points_tenant_id_permit_id_fkey"
   users ||--o{ permit_isolation_points : "permit_isolation_points_tenant_id_removed_by_fkey"
   users ||--o{ permit_isolation_points : "permit_isolation_points_tenant_id_verified_by_fkey"
+  users ||--o{ permit_simops_decisions : "permit_simops_decisions_tenant_id_decided_by_fkey"
+  permits ||--o{ permit_simops_decisions : "permit_simops_decisions_tenant_id_first_permit_id_fkey"
+  tenants ||--o{ permit_simops_decisions : "permit_simops_decisions_tenant_id_fkey"
+  permits ||--o{ permit_simops_decisions : "permit_simops_decisions_tenant_id_second_permit_id_fkey"
   users ||--o{ permit_type_versions : "permit_type_versions_tenant_id_created_by_fkey"
   tenants ||--o{ permit_type_versions : "permit_type_versions_tenant_id_fkey"
   users ||--o{ permit_type_versions : "permit_type_versions_tenant_id_published_by_fkey"
@@ -162,6 +166,10 @@ erDiagram
   users ||--o{ permit_types : "permit_types_tenant_id_created_by_fkey"
   tenants ||--o{ permit_types : "permit_types_tenant_id_fkey"
   sites ||--o{ permit_types : "permit_types_tenant_id_site_id_fkey"
+  users ||--o{ permit_zones : "permit_zones_tenant_id_archived_by_fkey"
+  users ||--o{ permit_zones : "permit_zones_tenant_id_created_by_fkey"
+  tenants ||--o{ permit_zones : "permit_zones_tenant_id_fkey"
+  sites ||--o{ permit_zones : "permit_zones_tenant_id_site_id_fkey"
   users ||--o{ permits : "permits_tenant_id_activated_by_fkey"
   users ||--o{ permits : "permits_tenant_id_closed_by_fkey"
   users ||--o{ permits : "permits_tenant_id_created_by_fkey"
@@ -173,6 +181,7 @@ erDiagram
   task_analyses ||--o{ permits : "permits_tenant_id_task_analysis_id_fkey"
   permit_types ||--o{ permits : "permits_tenant_id_type_id_fkey"
   permit_type_versions ||--o{ permits : "permits_tenant_id_type_version_id_fkey"
+  permit_zones ||--o{ permits : "permits_tenant_id_zone_id_fkey"
   tenants ||--o{ person_fitness : "person_fitness_tenant_id_fkey"
   people ||--o{ person_fitness : "person_fitness_tenant_id_person_id_fkey"
   users ||--o{ person_fitness : "person_fitness_tenant_id_recorded_by_fkey"
@@ -1126,6 +1135,34 @@ Contraintes, index uniques et déclencheurs :
 - `permit_isolation_points_tenant_id_id_key` : `CREATE UNIQUE INDEX permit_isolation_points_tenant_id_id_key ON public.permit_isolation_points USING btree (tenant_id, id)`
 - déclencheur `permit_isolation_points_guard` → `permit_isolation_points_guard()`
 
+### `permit_simops_decisions`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `first_permit_id` | uuid | non |  |
+| `second_permit_id` | uuid | non |  |
+| `decision` | text | non |  |
+| `reason` | text | non |  |
+| `decided_by` | uuid | non |  |
+| `decided_at` | timestamp(3) with time zone | non |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `permit_simops_decisions_decision_check` : `CHECK ((decision = ANY (ARRAY['ACCEPTED'::text, 'REFUSED'::text])))`
+- `permit_simops_decisions_pair_check` : `CHECK ((first_permit_id < second_permit_id))`
+- `permit_simops_decisions_reason_check` : `CHECK (((reason IS NOT NULL) AND (length(btrim(reason)) > 0) AND (char_length(reason) <= 2000)))`
+- `permit_simops_decisions_tenant_id_decided_by_fkey` : `FOREIGN KEY (tenant_id, decided_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_simops_decisions_tenant_id_first_permit_id_fkey` : `FOREIGN KEY (tenant_id, first_permit_id) REFERENCES permits(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_simops_decisions_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_simops_decisions_tenant_id_second_permit_id_fkey` : `FOREIGN KEY (tenant_id, second_permit_id) REFERENCES permits(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_simops_decisions_pkey` : `PRIMARY KEY (id)`
+- `permit_simops_decisions_tenant_id_id_key` : `CREATE UNIQUE INDEX permit_simops_decisions_tenant_id_id_key ON public.permit_simops_decisions USING btree (tenant_id, id)`
+- déclencheur `permit_simops_decisions_guard` → `permit_simops_decisions_guard()`
+
 ### `permit_type_versions`
 
 Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
@@ -1193,6 +1230,36 @@ Contraintes, index uniques et déclencheurs :
 - `permit_types_tenant_code_key` : `CREATE UNIQUE INDEX permit_types_tenant_code_key ON public.permit_types USING btree (tenant_id, code) WHERE (site_id IS NULL)`
 - déclencheur `permit_types_guard` → `permit_types_guard()`
 
+### `permit_zones`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `site_id` | uuid | non |  |
+| `code` | text | non |  |
+| `name` | text | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `permit_zones_archive_check` : `CHECK (((archived_at IS NULL) = (archived_by IS NULL)))`
+- `permit_zones_code_check` : `CHECK ((code ~ '^[A-Z][A-Z0-9_]{1,31}$'::text))`
+- `permit_zones_name_check` : `CHECK (((name IS NOT NULL) AND (length(btrim(name)) > 0) AND (char_length(name) <= 120)))`
+- `permit_zones_tenant_id_archived_by_fkey` : `FOREIGN KEY (tenant_id, archived_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_zones_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_zones_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_zones_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_zones_pkey` : `PRIMARY KEY (id)`
+- `permit_zones_tenant_id_site_id_code_key` : `CREATE UNIQUE INDEX permit_zones_tenant_id_site_id_code_key ON public.permit_zones USING btree (tenant_id, site_id, code)`
+- déclencheur `permit_zones_guard` → `permit_zones_guard()`
+
 ### `permits`
 
 Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
@@ -1231,6 +1298,7 @@ Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_i
 | `closed_by` | uuid | oui |  |
 | `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
 | `version` | integer | non | `1` |
+| `zone_id` | uuid | oui |  |
 
 Contraintes, index uniques et déclencheurs :
 
@@ -1255,10 +1323,12 @@ Contraintes, index uniques et déclencheurs :
 - `permits_tenant_id_task_analysis_id_fkey` : `FOREIGN KEY (tenant_id, task_analysis_id) REFERENCES task_analyses(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `permits_tenant_id_type_id_fkey` : `FOREIGN KEY (tenant_id, type_id) REFERENCES permit_types(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `permits_tenant_id_type_version_id_fkey` : `FOREIGN KEY (tenant_id, type_version_id) REFERENCES permit_type_versions(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permits_tenant_id_zone_id_fkey` : `FOREIGN KEY (tenant_id, zone_id) REFERENCES permit_zones(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `permits_pkey` : `PRIMARY KEY (id)`
 - `permits_tenant_id_number_key` : `CREATE UNIQUE INDEX permits_tenant_id_number_key ON public.permits USING btree (tenant_id, number)`
 - déclencheur `permits_guard` → `permits_guard()`
 - déclencheur `permits_lockout_guard` → `permits_lockout_guard()`
+- déclencheur `permits_simops_guard` → `permits_simops_guard()`
 
 ### `person_fitness`
 

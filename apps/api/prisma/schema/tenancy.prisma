@@ -83,6 +83,8 @@ model Tenant {
   permits               Permit[]
   permitApprovals       PermitApproval[]
   permitIsolationPoints PermitIsolationPoint[]
+  permitZones           PermitZone[]
+  permitSimopsDecisions PermitSimopsDecision[]
 
   @@map("tenants")
 }
@@ -183,6 +185,9 @@ model User {
   isolationPointsVerified  PermitIsolationPoint[] @relation("IsolationPointVerifier")
   isolationPointsRemoved   PermitIsolationPoint[] @relation("IsolationPointRemover")
   isolationPointsCancelled PermitIsolationPoint[] @relation("IsolationPointCanceller")
+  permitZonesCreated       PermitZone[]           @relation("PermitZoneCreator")
+  permitZonesArchived      PermitZone[]           @relation("PermitZoneArchiver")
+  simopsDecisions          PermitSimopsDecision[] @relation("SimopsDecider")
 
   @@unique([tenantId, email])
   /// Target of composite foreign keys (tenant_id, <fk>) from other tenant-scoped tables.

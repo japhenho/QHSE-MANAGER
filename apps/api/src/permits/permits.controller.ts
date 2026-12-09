@@ -23,6 +23,8 @@ import {
   type PermitTransitionRequest,
   permitTransitionSchema,
   type PermitView,
+  type SimopsDecisionRequest,
+  simopsDecisionSchema,
   type UpdateIsolationPointRequest,
   updateIsolationPointSchema,
   type UpdatePermitRequest,
@@ -37,6 +39,7 @@ import { PermitsService } from './permits.service.js';
 const uuid = new ZodValidationPipe(uuidParamSchema);
 const READ = PERMISSIONS.PERMIT_READ;
 const MANAGE = PERMISSIONS.PERMIT_MANAGE;
+const SIMOPS = PERMISSIONS.PERMIT_SIMOPS;
 
 // Every route is scoped: the service checks the permission on the permit's site (404
 // outside it). No DELETE: a permit is rejected or closed. The status changes only by
@@ -173,5 +176,17 @@ export class PermitsController {
     body: IsolationPointTransitionRequest,
   ): Promise<PermitView> {
     return this.permits.transitionIsolationPoint(actor, id, pointId, body);
+  }
+
+  @Post(':id/simops-decisions')
+  @HttpCode(200)
+  @RequirePermission(SIMOPS, { scoped: true })
+  @ApiOperation({ summary: 'Accept or refuse, with a reason, the overlap with another permit' })
+  decideSimops(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+    @Body(new ZodValidationPipe(simopsDecisionSchema)) body: SimopsDecisionRequest,
+  ): Promise<PermitView> {
+    return this.permits.decideSimops(actor, id, body);
   }
 }
