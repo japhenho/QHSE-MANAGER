@@ -3862,6 +3862,527 @@
         ]
       }
     },
+    "/api/v1/audits": {
+      "get": {
+        "operationId": "AuditsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Audits of the caller’s scope; with `year`, the annual programme",
+        "tags": [
+          "audits"
+        ]
+      },
+      "post": {
+        "operationId": "AuditsController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Plan an audit of a site from a published grid, with its team",
+        "tags": [
+          "audits"
+        ]
+      }
+    },
+    "/api/v1/audits/planning-sites": {
+      "get": {
+        "operationId": "AuditsController_planningSites_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Active sites where the caller may plan audits",
+        "tags": [
+          "audits"
+        ]
+      }
+    },
+    "/api/v1/audits/planning-options": {
+      "get": {
+        "operationId": "AuditsController_planningOptions_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Grids with a published version and auditors of a site",
+        "tags": [
+          "audits"
+        ]
+      }
+    },
+    "/api/v1/audits/{id}": {
+      "get": {
+        "operationId": "AuditsController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "audits"
+        ]
+      },
+      "patch": {
+        "operationId": "AuditsController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the plan of a planned audit: title, scope, day, team",
+        "tags": [
+          "audits"
+        ]
+      }
+    },
+    "/api/v1/audits/{id}/history": {
+      "get": {
+        "operationId": "AuditsController_history_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What happened to the audit, read from the audit log",
+        "tags": [
+          "audits"
+        ]
+      }
+    },
+    "/api/v1/audits/{id}/pdf": {
+      "get": {
+        "operationId": "AuditsController_pdf_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The audit report as a PDF, in the language asked (audited)",
+        "tags": [
+          "audits"
+        ]
+      }
+    },
+    "/api/v1/audits/{id}/transitions": {
+      "post": {
+        "operationId": "AuditsController_transition_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Apply an action of the audit state machine",
+        "tags": [
+          "audits"
+        ]
+      }
+    },
+    "/api/v1/audits/{id}/conclusion": {
+      "put": {
+        "operationId": "AuditsController_conclude_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The lead’s conclusion, while the audit is in progress",
+        "tags": [
+          "audits"
+        ]
+      }
+    },
+    "/api/v1/audits/{id}/findings": {
+      "post": {
+        "operationId": "AuditsController_addFinding_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record a classified finding, while the audit is in progress",
+        "tags": [
+          "audits"
+        ]
+      }
+    },
+    "/api/v1/audits/{id}/findings/{findingId}": {
+      "patch": {
+        "operationId": "AuditsController_updateFinding_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "findingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a finding, while the audit is in progress",
+        "tags": [
+          "audits"
+        ]
+      }
+    },
+    "/api/v1/audits/{id}/findings/{findingId}/withdraw": {
+      "post": {
+        "operationId": "AuditsController_withdrawFinding_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "findingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Withdraw a finding (it stays, marked), while in progress",
+        "tags": [
+          "audits"
+        ]
+      }
+    },
+    "/api/v1/people": {
+      "get": {
+        "operationId": "PeopleController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "People assigned to the sites of the caller’s scope",
+        "tags": [
+          "people"
+        ]
+      },
+      "post": {
+        "operationId": "PeopleController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register a person on a site (number given by the server)",
+        "tags": [
+          "people"
+        ]
+      }
+    },
+    "/api/v1/people/options": {
+      "get": {
+        "operationId": "PeopleController_options_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sites and employers the caller may register people with",
+        "tags": [
+          "people"
+        ]
+      }
+    },
+    "/api/v1/people/{id}": {
+      "get": {
+        "operationId": "PeopleController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "people"
+        ]
+      },
+      "patch": {
+        "operationId": "PeopleController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a person, with the version that was read",
+        "tags": [
+          "people"
+        ]
+      }
+    },
+    "/api/v1/people/{id}/archive": {
+      "post": {
+        "operationId": "PeopleController_archive_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "people"
+        ]
+      }
+    },
+    "/api/v1/people/{id}/restore": {
+      "post": {
+        "operationId": "PeopleController_restore_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "people"
+        ]
+      }
+    },
     "/api/v1/worked-hours": {
       "get": {
         "operationId": "WorkedHoursController_year_v1",
@@ -4133,175 +4654,6 @@
         "summary": "The records counted by a measure of an indicator, listed where the caller reads their domain",
         "tags": [
           "kpi"
-        ]
-      }
-    },
-    "/api/v1/people": {
-      "get": {
-        "operationId": "PeopleController_list_v1",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "People assigned to the sites of the caller’s scope",
-        "tags": [
-          "people"
-        ]
-      },
-      "post": {
-        "operationId": "PeopleController_create_v1",
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Register a person on a site (number given by the server)",
-        "tags": [
-          "people"
-        ]
-      }
-    },
-    "/api/v1/people/options": {
-      "get": {
-        "operationId": "PeopleController_options_v1",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Sites and employers the caller may register people with",
-        "tags": [
-          "people"
-        ]
-      }
-    },
-    "/api/v1/people/{id}": {
-      "get": {
-        "operationId": "PeopleController_get_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "people"
-        ]
-      },
-      "patch": {
-        "operationId": "PeopleController_update_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Change a person, with the version that was read",
-        "tags": [
-          "people"
-        ]
-      }
-    },
-    "/api/v1/people/{id}/archive": {
-      "post": {
-        "operationId": "PeopleController_archive_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "people"
-        ]
-      }
-    },
-    "/api/v1/people/{id}/restore": {
-      "post": {
-        "operationId": "PeopleController_restore_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "people"
         ]
       }
     },

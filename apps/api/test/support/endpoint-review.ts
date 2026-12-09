@@ -597,6 +597,55 @@ function inspectionRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const AUD = 'audits.e2e-spec.ts';
+const AUD_CC1 = ref(AUD, 'CC-1: a user of another tenant gets the answer of an unknown audit');
+const AUD_CC2 = ref(AUD, 'CC-2: audit routes need audit:read, audit:manage or audit:perform');
+const AUD_SCOPE = ref(AUD, 'scope: a holder of S2 neither sees nor changes an audit of S1');
+const AUD_PLANNING = ref(
+  AUD,
+  'offers the published grids and the auditors of the site, independent or not',
+);
+const AUD_CREATE = ref(
+  AUD,
+  'refuses a past day, a grid of another site and an auditor who does not audit here',
+);
+const AUD_SOURCE = ref(AUD, 'a finding still being audited, or withdrawn, takes no action');
+
+function auditRoutes(): Record<string, EndpointReview> {
+  const read = scoped(PERMISSIONS.AUDIT_READ);
+  const manage = scoped(PERMISSIONS.AUDIT_MANAGE);
+  const perform = scoped(PERMISSIONS.AUDIT_PERFORM);
+  const base = '/api/v1/audits';
+  const one = { isolation: [AUD_CC1, AUD_SCOPE], permission: [AUD_CC2] };
+  return {
+    [`GET ${base}`]: { access: read, ...one },
+    [`GET ${base}/planning-sites`]: {
+      access: manage,
+      isolation: [AUD_PLANNING],
+      permission: [AUD_CC2],
+    },
+    [`GET ${base}/planning-options`]: {
+      access: manage,
+      isolation: [AUD_CC1, AUD_PLANNING, AUD_SCOPE],
+      permission: [AUD_CC2],
+    },
+    [`POST ${base}`]: {
+      access: manage,
+      isolation: [AUD_CC1, AUD_CREATE],
+      permission: [AUD_CC2],
+    },
+    [`GET ${base}/{id}`]: { access: read, ...one },
+    [`GET ${base}/{id}/history`]: { access: read, ...one },
+    [`GET ${base}/{id}/pdf`]: { access: read, ...one },
+    [`PATCH ${base}/{id}`]: { access: manage, ...one },
+    [`POST ${base}/{id}/transitions`]: { access: read, ...one },
+    [`PUT ${base}/{id}/conclusion`]: { access: perform, ...one },
+    [`POST ${base}/{id}/findings`]: { access: perform, ...one },
+    [`PATCH ${base}/{id}/findings/{findingId}`]: { access: perform, ...one },
+    [`POST ${base}/{id}/findings/{findingId}/withdraw`]: { access: perform, ...one },
+  };
+}
+
 const EX = 'exports.e2e-spec.ts';
 const EX_CC1 = ref(EX, 'CC-1: the export of another tenant holds none of the rows of tenant A');
 const EX_CC2 = ref(
@@ -765,7 +814,15 @@ function capaRoutes(): Record<string, EndpointReview> {
     [`GET ${base}/{id}/history`]: { access: read, ...replayed },
     [`POST ${base}`]: {
       access: manage,
-      isolation: [CAPA_CC1, CAPA_SCOPE, CAPA_SOURCE, CAPA_RISK_SOURCE, INS_SOURCE, ...EXIT2_REPLAY],
+      isolation: [
+        CAPA_CC1,
+        CAPA_SCOPE,
+        CAPA_SOURCE,
+        CAPA_RISK_SOURCE,
+        INS_SOURCE,
+        AUD_SOURCE,
+        ...EXIT2_REPLAY,
+      ],
       permission: [CAPA_CC2, EXIT2_CHAIN],
     },
     [`PATCH ${base}/{id}`]: { access: manage, ...one },
@@ -1399,6 +1456,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...permitTypeRoutes(),
   ...permitRoutes(),
   ...permitZoneRoutes(),
+  ...auditRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

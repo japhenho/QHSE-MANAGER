@@ -58,6 +58,21 @@ erDiagram
   users ||--o{ account_tokens : "account_tokens_tenant_id_user_id_fkey"
   users ||--o{ audit_events : "audit_events_tenant_id_actor_user_id_fkey"
   tenants ||--o{ audit_events : "audit_events_tenant_id_fkey"
+  audits ||--o{ audit_findings : "audit_findings_tenant_id_audit_id_fkey"
+  users ||--o{ audit_findings : "audit_findings_tenant_id_created_by_fkey"
+  tenants ||--o{ audit_findings : "audit_findings_tenant_id_fkey"
+  users ||--o{ audit_findings : "audit_findings_tenant_id_withdrawn_by_fkey"
+  users ||--o{ audit_members : "audit_members_tenant_id_added_by_fkey"
+  audits ||--o{ audit_members : "audit_members_tenant_id_audit_id_fkey"
+  tenants ||--o{ audit_members : "audit_members_tenant_id_fkey"
+  users ||--o{ audit_members : "audit_members_tenant_id_removed_by_fkey"
+  users ||--o{ audit_members : "audit_members_tenant_id_user_id_fkey"
+  checklist_template_versions ||--o{ audits : "audits_tenant_id_checklist_version_id_fkey"
+  users ||--o{ audits : "audits_tenant_id_created_by_fkey"
+  tenants ||--o{ audits : "audits_tenant_id_fkey"
+  users ||--o{ audits : "audits_tenant_id_lead_auditor_id_fkey"
+  sites ||--o{ audits : "audits_tenant_id_site_id_fkey"
+  checklist_templates ||--o{ audits : "audits_tenant_id_template_id_fkey"
   tenants ||--o{ auth_sessions : "auth_sessions_tenant_id_fkey"
   users ||--o{ auth_sessions : "auth_sessions_tenant_id_user_id_fkey"
   users ||--o{ capa_actions : "capa_actions_tenant_id_created_by_fkey"
@@ -330,6 +345,110 @@ Contraintes, index uniques et déclencheurs :
 - déclencheur `audit_events_no_truncate` → `audit_events_refuse_change()`
 - déclencheur `audit_events_no_update_delete` → `audit_events_refuse_change()`
 - déclencheur `audit_events_server_time` → `audit_events_set_occurred_at()`
+
+### `audit_findings`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `audit_id` | uuid | non |  |
+| `rank` | integer | non |  |
+| `classification` | audit_finding_class | non |  |
+| `point_id` | uuid | oui |  |
+| `description` | character varying(2000) | non |  |
+| `requirement` | character varying(300) | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+| `withdrawn_at` | timestamp(3) with time zone | oui |  |
+| `withdrawn_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `audit_findings_check` : `CHECK (((rank >= 1) AND (description IS NOT NULL) AND (length(btrim((description)::text)) > 0) AND ((requirement IS NULL) OR (length(btrim((requirement)::text)) > 0)) AND ((withdrawn_at IS NULL) = (withdrawn_by IS NULL))))`
+- `audit_findings_tenant_id_audit_id_fkey` : `FOREIGN KEY (tenant_id, audit_id) REFERENCES audits(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `audit_findings_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `audit_findings_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `audit_findings_tenant_id_withdrawn_by_fkey` : `FOREIGN KEY (tenant_id, withdrawn_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `audit_findings_pkey` : `PRIMARY KEY (id)`
+- `audit_findings_audit_id_rank_key` : `CREATE UNIQUE INDEX audit_findings_audit_id_rank_key ON public.audit_findings USING btree (audit_id, rank)`
+- `audit_findings_tenant_id_id_key` : `CREATE UNIQUE INDEX audit_findings_tenant_id_id_key ON public.audit_findings USING btree (tenant_id, id)`
+- déclencheur `audit_findings_guard` → `audit_findings_guard()`
+
+### `audit_members`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `audit_id` | uuid | non |  |
+| `user_id` | uuid | non |  |
+| `added_by` | uuid | non |  |
+| `added_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `removed_at` | timestamp(3) with time zone | oui |  |
+| `removed_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `audit_members_removed_check` : `CHECK (((removed_at IS NULL) = (removed_by IS NULL)))`
+- `audit_members_tenant_id_added_by_fkey` : `FOREIGN KEY (tenant_id, added_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `audit_members_tenant_id_audit_id_fkey` : `FOREIGN KEY (tenant_id, audit_id) REFERENCES audits(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `audit_members_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `audit_members_tenant_id_removed_by_fkey` : `FOREIGN KEY (tenant_id, removed_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `audit_members_tenant_id_user_id_fkey` : `FOREIGN KEY (tenant_id, user_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `audit_members_pkey` : `PRIMARY KEY (id)`
+- `audit_members_active_key` : `CREATE UNIQUE INDEX audit_members_active_key ON public.audit_members USING btree (audit_id, user_id) WHERE (removed_at IS NULL)`
+- déclencheur `audit_members_guard` → `audit_members_guard()`
+
+### `audits`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | character varying(32) | non |  |
+| `status` | audit_status | non | `'PLANNED'::audit_status` |
+| `site_id` | uuid | non |  |
+| `template_id` | uuid | non |  |
+| `checklist_version_id` | uuid | oui |  |
+| `title` | character varying(200) | non |  |
+| `scope` | character varying(2000) | non |  |
+| `planned_date` | date | non |  |
+| `lead_auditor_id` | uuid | non |  |
+| `conclusion` | character varying(4000) | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `started_at` | timestamp(3) with time zone | oui |  |
+| `completed_at` | timestamp(3) with time zone | oui |  |
+| `closed_at` | timestamp(3) with time zone | oui |  |
+| `cancelled_at` | timestamp(3) with time zone | oui |  |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `audits_cancelled_check` : `CHECK (((status = 'CANCELLED'::audit_status) = (cancelled_at IS NOT NULL)))`
+- `audits_closed_check` : `CHECK (((status = 'CLOSED'::audit_status) = (closed_at IS NOT NULL)))`
+- `audits_completed_check` : `CHECK ((((status = ANY (ARRAY['COMPLETED'::audit_status, 'CLOSED'::audit_status])) = (completed_at IS NOT NULL)) AND ((status <> ALL (ARRAY['COMPLETED'::audit_status, 'CLOSED'::audit_status])) OR (conclusion IS NOT NULL))))`
+- `audits_started_check` : `CHECK ((((started_at IS NULL) = (checklist_version_id IS NULL)) AND ((status <> 'PLANNED'::audit_status) OR (started_at IS NULL)) AND ((status <> ALL (ARRAY['IN_PROGRESS'::audit_status, 'COMPLETED'::audit_status, 'CLOSED'::audit_status])) OR (started_at IS NOT NULL))))`
+- `audits_text_check` : `CHECK (((title IS NOT NULL) AND (length(btrim((title)::text)) > 0) AND (scope IS NOT NULL) AND (length(btrim((scope)::text)) > 0) AND ((conclusion IS NULL) OR (length(btrim((conclusion)::text)) > 0))))`
+- `audits_tenant_id_checklist_version_id_fkey` : `FOREIGN KEY (tenant_id, checklist_version_id) REFERENCES checklist_template_versions(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `audits_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `audits_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `audits_tenant_id_lead_auditor_id_fkey` : `FOREIGN KEY (tenant_id, lead_auditor_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `audits_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `audits_tenant_id_template_id_fkey` : `FOREIGN KEY (tenant_id, template_id) REFERENCES checklist_templates(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `audits_pkey` : `PRIMARY KEY (id)`
+- `audits_tenant_id_number_key` : `CREATE UNIQUE INDEX audits_tenant_id_number_key ON public.audits USING btree (tenant_id, number)`
+- déclencheur `audits_guard` → `audits_guard()`
 
 ### `auth_sessions`
 
@@ -1763,6 +1882,7 @@ Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_i
 | `investigation_self_approval_allowed` | boolean | non | `false` |
 | `capa_closure_without_evidence_allowed` | boolean | non | `false` |
 | `capa_closure_without_verification_allowed` | boolean | non | `false` |
+| `audit_own_site_allowed` | boolean | non | `false` |
 
 Contraintes, index uniques et déclencheurs :
 

@@ -109,7 +109,7 @@ describe('architecture: database access', () => {
  * module never reads the checklist tables (it asks `ChecklistsService`).
  */
 const FOREIGN_TABLES: Record<string, RegExp> = {
-  capa: /\btx\.(incident\w*|investigation\w*|risk\w*|inspection\w*)\b/g,
+  capa: /\btx\.(incident\w*|investigation\w*|risk\w*|inspection\w*|auditFinding\w*)\b/g,
   inspections: /\btx\.(checklist\w*|capa\w*)\b/g,
   kpi: /\btx\.(incident\w*|capa\w*|inspection\w*|workedHours\w*)\b/g,
   dashboard: /\btx\.(incident\w*|capa\w*|inspection\w*|kpi\w*|workedHours\w*)\b/g,
@@ -125,6 +125,9 @@ const FOREIGN_TABLES: Record<string, RegExp> = {
   ppe: /\btx\.(person\w*|qualification\w*|training\w*)\b/g,
   // Qualification types and checklist templates are read through their services.
   permits: /\btx\.(qualification\w*|checklist\w*|taskAnalysis\w*|person\w*|inspection\w*)\b/g,
+  // Checklist templates and people are read through their services; corrective actions
+  // through the CAPA module.
+  audits: /\btx\.(checklist\w*|person\w*|capa\w*)\b/g,
 };
 
 export function findForeignReads(module: string, source: string): string[] {
@@ -174,6 +177,8 @@ describe('architecture: module boundaries', () => {
     ]);
     expect(findForeignReads('permits', 'await tx.permitType.findMany()')).toEqual([]);
     expect(findForeignReads('capa', 'await tx.capaAction.findMany()')).toEqual([]);
+    expect(findForeignReads('audits', 'await tx.person.findMany()')).toEqual(['tx.person']);
+    expect(findForeignReads('audits', 'await tx.auditFinding.findMany()')).toEqual([]);
     expect(findForeignReads('inspections', 'await tx.inspection.findMany()')).toEqual([]);
   });
 });

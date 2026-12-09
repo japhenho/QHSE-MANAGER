@@ -1,4 +1,6 @@
 import type {
+  AuditFindingClass,
+  AuditStatus,
   CapaSourceType,
   InvestigationStatus,
   IsolationEnergy,
@@ -12,8 +14,11 @@ import type {
 /** Records with a history, printed the same way. */
 export const PDF_RECORDS = ['incident', 'investigation', 'capa'] as const;
 export type PdfRecordKind = (typeof PDF_RECORDS)[number];
-/** Also printed: a work permit (lot P3-06, its content and access tested with the permits). */
-export const PDF_DOCUMENTS = [...PDF_RECORDS, 'permit', 'trainingAttestation'] as const;
+/**
+ * Also printed: a work permit (lot P3-06) and an audit report (lot P3-09), their content
+ * and access tested with their module.
+ */
+export const PDF_DOCUMENTS = [...PDF_RECORDS, 'permit', 'trainingAttestation', 'audit'] as const;
 export type PdfDocumentKind = (typeof PDF_DOCUMENTS)[number];
 
 /**
@@ -199,6 +204,44 @@ export interface PdfLabels {
     validatedBy: string;
     statuses: Record<'PLANNED' | 'VALIDATED' | 'CANCELLED', string>;
   };
+  audit: {
+    audit: string;
+    title: string;
+    company: string;
+    site: string;
+    plannedDate: string;
+    scope: string;
+    grid: string;
+    /** `{{number}}`. */
+    gridVersion: string;
+    team: string;
+    lead: string;
+    members: string;
+    createdBy: string;
+    follow: string;
+    startedAt: string;
+    completedAt: string;
+    closedAt: string;
+    cancelledAt: string;
+    findings: string;
+    noFinding: string;
+    general: string;
+    /** `{{section}}`, `{{point}}`. */
+    onPoint: string;
+    /** `{{requirement}}`. */
+    requirement: string;
+    /** `{{email}}`, `{{date}}`. */
+    recordedBy: string;
+    withdrawn: string;
+    classes: Record<AuditFindingClass, string>;
+    summary: string;
+    /** `{{class}}`, `{{count}}`. */
+    classCount: string;
+    conclusion: string;
+    noConclusion: string;
+    statuses: Record<AuditStatus, string>;
+    history: Record<string, string>;
+  };
 }
 
 export const PDF_LABELS: Record<Locale, PdfLabels> = {
@@ -209,6 +252,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       capa: 'Fiche d’action',
       permit: 'Permis de travail',
       trainingAttestation: 'Attestation de formation',
+      audit: 'Rapport d’audit',
     },
     files: {
       incident: 'incident',
@@ -216,6 +260,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       capa: 'action',
       permit: 'permis',
       trainingAttestation: 'attestation',
+      audit: 'audit',
     },
     frame: {
       status: 'Statut : {{status}}',
@@ -315,6 +360,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         INCIDENT: 'Incident',
         RISK: 'Risque',
         INSPECTION_FINDING: 'Constat d’inspection',
+        AUDIT_FINDING: 'Constat d’audit',
       },
       standalone: 'Action autonome',
       owner: 'Responsable',
@@ -464,6 +510,62 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       validatedBy: 'Validée par',
       statuses: { PLANNED: 'Planifiée', VALIDATED: 'Validée', CANCELLED: 'Annulée' },
     },
+    audit: {
+      audit: 'Audit',
+      title: 'Titre',
+      company: 'Entreprise',
+      site: 'Site audité',
+      plannedDate: 'Date prévue',
+      scope: 'Périmètre',
+      grid: 'Grille',
+      gridVersion: 'version {{number}}',
+      team: 'Équipe d’audit',
+      lead: 'Responsable d’audit',
+      members: 'Membres',
+      createdBy: 'Planifié par',
+      follow: 'Suivi',
+      startedAt: 'Démarré le',
+      completedAt: 'Terminé le',
+      closedAt: 'Clôturé le',
+      cancelledAt: 'Annulé le',
+      findings: 'Constats',
+      noFinding: 'Aucun constat',
+      general: 'Constat général',
+      onPoint: 'Section {{section}}, point {{point}}',
+      requirement: 'Exigence : {{requirement}}',
+      recordedBy: 'Relevé par {{email}} le {{date}}',
+      withdrawn: 'Retiré',
+      classes: {
+        MAJOR_NONCONFORMITY: 'Écart majeur',
+        MINOR_NONCONFORMITY: 'Écart mineur',
+        OBSERVATION: 'Observation',
+        STRENGTH: 'Point fort',
+      },
+      summary: 'Synthèse',
+      classCount: '{{class}} : {{count}}',
+      conclusion: 'Conclusion',
+      noConclusion: 'Pas encore de conclusion',
+      statuses: {
+        PLANNED: 'Planifié',
+        IN_PROGRESS: 'En cours',
+        COMPLETED: 'Terminé',
+        CLOSED: 'Clôturé',
+        CANCELLED: 'Annulé',
+      },
+      history: {
+        created: 'Audit planifié',
+        updated: 'Plan modifié',
+        started: 'Audit démarré',
+        completed: 'Audit terminé',
+        closed: 'Audit clôturé',
+        cancelled: 'Audit annulé',
+        conclusion_saved: 'Conclusion enregistrée',
+        finding_recorded: 'Constat relevé',
+        finding_updated: 'Constat modifié',
+        finding_withdrawn: 'Constat retiré',
+        pdf_generated: 'Rapport PDF généré',
+      },
+    },
   },
   en: {
     titles: {
@@ -472,6 +574,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       capa: 'Action record',
       permit: 'Permit to work',
       trainingAttestation: 'Training attestation',
+      audit: 'Audit report',
     },
     files: {
       incident: 'incident',
@@ -479,6 +582,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       capa: 'action',
       permit: 'permit',
       trainingAttestation: 'training-attestation',
+      audit: 'audit',
     },
     frame: {
       status: 'Status: {{status}}',
@@ -578,6 +682,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         INCIDENT: 'Incident',
         RISK: 'Risk',
         INSPECTION_FINDING: 'Inspection finding',
+        AUDIT_FINDING: 'Audit finding',
       },
       standalone: 'Standalone action',
       owner: 'Owner',
@@ -726,6 +831,62 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       validatedAt: 'Session validated on',
       validatedBy: 'Validated by',
       statuses: { PLANNED: 'Planned', VALIDATED: 'Validated', CANCELLED: 'Cancelled' },
+    },
+    audit: {
+      audit: 'Audit',
+      title: 'Title',
+      company: 'Company',
+      site: 'Audited site',
+      plannedDate: 'Planned date',
+      scope: 'Scope',
+      grid: 'Grid',
+      gridVersion: 'version {{number}}',
+      team: 'Audit team',
+      lead: 'Lead auditor',
+      members: 'Members',
+      createdBy: 'Planned by',
+      follow: 'Follow-up',
+      startedAt: 'Started on',
+      completedAt: 'Completed on',
+      closedAt: 'Closed on',
+      cancelledAt: 'Cancelled on',
+      findings: 'Findings',
+      noFinding: 'No finding',
+      general: 'General finding',
+      onPoint: 'Section {{section}}, point {{point}}',
+      requirement: 'Requirement: {{requirement}}',
+      recordedBy: 'Recorded by {{email}} on {{date}}',
+      withdrawn: 'Withdrawn',
+      classes: {
+        MAJOR_NONCONFORMITY: 'Major nonconformity',
+        MINOR_NONCONFORMITY: 'Minor nonconformity',
+        OBSERVATION: 'Observation',
+        STRENGTH: 'Strength',
+      },
+      summary: 'Summary',
+      classCount: '{{class}}: {{count}}',
+      conclusion: 'Conclusion',
+      noConclusion: 'No conclusion yet',
+      statuses: {
+        PLANNED: 'Planned',
+        IN_PROGRESS: 'In progress',
+        COMPLETED: 'Completed',
+        CLOSED: 'Closed',
+        CANCELLED: 'Cancelled',
+      },
+      history: {
+        created: 'Audit planned',
+        updated: 'Plan changed',
+        started: 'Audit started',
+        completed: 'Audit completed',
+        closed: 'Audit closed',
+        cancelled: 'Audit cancelled',
+        conclusion_saved: 'Conclusion saved',
+        finding_recorded: 'Finding recorded',
+        finding_updated: 'Finding changed',
+        finding_withdrawn: 'Finding withdrawn',
+        pdf_generated: 'PDF report generated',
+      },
     },
   },
 };

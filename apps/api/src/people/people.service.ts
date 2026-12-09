@@ -384,6 +384,24 @@ export class PeopleService {
     });
   }
 
+  /**
+   * The site of the active person record of each account that has one (lot P3-09: an
+   * auditor does not audit their own site). No visibility check; joins the caller's unit
+   * of work when called inside one.
+   */
+  sitesOfAccounts(userIds: readonly string[]): Promise<Map<string, string>> {
+    if (userIds.length === 0) return Promise.resolve(new Map());
+    return this.db.run(async (tx) => {
+      const rows = await tx.person.findMany({
+        where: { userId: { in: [...new Set(userIds)] }, archivedAt: null },
+        select: { userId: true, siteId: true },
+      });
+      return new Map(
+        rows.flatMap((row) => (row.userId === null ? [] : [[row.userId, row.siteId] as const])),
+      );
+    });
+  }
+
   /** Active people of a site, by name, at most `limit` (lot P3-03). */
   activeOnSite(siteId: string, limit: number): Promise<PersonPlacement[]> {
     return this.db.run(async (tx) => {

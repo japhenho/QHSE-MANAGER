@@ -33,6 +33,7 @@ enum CapaSourceType {
   INCIDENT
   RISK
   INSPECTION_FINDING
+  AUDIT_FINDING
 
   @@map("capa_source_type")
 }

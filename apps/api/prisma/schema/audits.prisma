@@ -1,0 +1,120 @@
+// Internal audits (lot P3-09). Row-Level Security and integrity triggers are written in
+// SQL inside the migration.
+
+enum AuditStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CLOSED
+  CANCELLED
+
+  @@map("audit_status")
+}
+
+enum AuditFindingClass {
+  MAJOR_NONCONFORMITY
+  MINOR_NONCONFORMITY
+  OBSERVATION
+  STRENGTH
+
+  @@map("audit_finding_class")
+}
+
+/// An internal audit of a site, planned for a day of the site's calendar from a checklist
+/// template (its grid), with a lead auditor and members. Starting it freezes the
+/// template's published version. Never deleted; completed, closed or cancelled, it no
+/// longer changes but to be closed (trigger).
+model Audit {
+  id                 String      @id @db.Uuid
+  tenantId           String      @map("tenant_id") @db.Uuid
+  /// `AUD-0001`, drawn by the server.
+  number             String      @db.VarChar(32)
+  status             AuditStatus @default(PLANNED)
+  siteId             String      @map("site_id") @db.Uuid
+  templateId         String      @map("template_id") @db.Uuid
+  /// The grid used: set when the audit starts, then immutable.
+  checklistVersionId String?     @map("checklist_version_id") @db.Uuid
+  title              String      @db.VarChar(200)
+  scope              String      @db.VarChar(2000)
+  /// A day of the site's calendar; its year places the audit in the annual programme.
+  plannedDate        DateTime    @map("planned_date") @db.Date
+  leadAuditorId      String      @map("lead_auditor_id") @db.Uuid
+  conclusion         String?     @db.VarChar(4000)
+  createdBy          String      @map("created_by") @db.Uuid
+  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  startedAt          DateTime?   @map("started_at") @db.Timestamptz(3)
+  completedAt        DateTime?   @map("completed_at") @db.Timestamptz(3)
+  closedAt           DateTime?   @map("closed_at") @db.Timestamptz(3)
+  cancelledAt        DateTime?   @map("cancelled_at") @db.Timestamptz(3)
+  version            Int         @default(1)
+
+  tenant           Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site             Site                      @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  template         ChecklistTemplate         @relation(fields: [tenantId, templateId], references: [tenantId, id], onDelete: Restrict)
+  checklistVersion ChecklistTemplateVersion? @relation(fields: [tenantId, checklistVersionId], references: [tenantId, id], onDelete: Restrict)
+  lead             User                      @relation("AuditLead", fields: [tenantId, leadAuditorId], references: [tenantId, id], onDelete: Restrict)
+  creator          User                      @relation("AuditCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  members          AuditMember[]
+  findings         AuditFinding[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, siteId, plannedDate])
+  @@index([tenantId, leadAuditorId])
+  @@map("audits")
+}
+
+/// A member of an audit team besides the lead. Removal is logical, while the audit is
+/// planned: the row stays (trigger).
+model AuditMember {
+  id        String    @id @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  auditId   String    @map("audit_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  addedBy   String    @map("added_by") @db.Uuid
+  addedAt   DateTime  @default(now()) @map("added_at") @db.Timestamptz(3)
+  removedAt DateTime? @map("removed_at") @db.Timestamptz(3)
+  removedBy String?   @map("removed_by") @db.Uuid
+
+  tenant  Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  audit   Audit  @relation(fields: [tenantId, auditId], references: [tenantId, id], onDelete: Restrict)
+  user    User   @relation("AuditMembership", fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict)
+  adder   User   @relation("AuditMemberAdder", fields: [tenantId, addedBy], references: [tenantId, id], onDelete: Restrict)
+  remover User?  @relation("AuditMemberRemover", fields: [tenantId, removedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@index([tenantId, auditId])
+  @@index([tenantId, userId])
+  @@map("audit_members")
+}
+
+/// A finding of an audit, classified, on a point of the frozen grid or on the audit as a
+/// whole. Recorded, changed or withdrawn (logically) only while the audit is in progress
+/// (trigger): a corrective action may refer to it afterwards.
+model AuditFinding {
+  id             String            @id @db.Uuid
+  tenantId       String            @map("tenant_id") @db.Uuid
+  auditId        String            @map("audit_id") @db.Uuid
+  /// 1, 2, 3… within the audit: the reference is `<number>-<rank>`.
+  rank           Int
+  classification AuditFindingClass
+  /// Identifier of a point of the frozen version's definition, or null.
+  pointId        String?           @map("point_id") @db.Uuid
+  description    String            @db.VarChar(2000)
+  requirement    String?           @db.VarChar(300)
+  createdBy      String            @map("created_by") @db.Uuid
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version        Int               @default(1)
+  withdrawnAt    DateTime?         @map("withdrawn_at") @db.Timestamptz(3)
+  withdrawnBy    String?           @map("withdrawn_by") @db.Uuid
+
+  tenant     Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  audit      Audit  @relation(fields: [tenantId, auditId], references: [tenantId, id], onDelete: Restrict)
+  author     User   @relation("AuditFindingAuthor", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  withdrawer User?  @relation("AuditFindingWithdrawer", fields: [tenantId, withdrawnBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([auditId, rank])
+  @@map("audit_findings")
+}

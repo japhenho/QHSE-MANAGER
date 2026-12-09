@@ -48,6 +48,9 @@ model Site {
   capaClosureWithoutEvidenceAllowed     Boolean   @default(false) @map("capa_closure_without_evidence_allowed")
   /// A critical action of the site may be closed without a verification of effectiveness.
   capaClosureWithoutVerificationAllowed Boolean   @default(false) @map("capa_closure_without_verification_allowed")
+  /// Separation of duties (lot P3-09): someone whose person record works on the site may
+  /// be on the team of an audit of the site. Off by default.
+  auditOwnSiteAllowed                   Boolean   @default(false) @map("audit_own_site_allowed")
   createdAt                             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                             DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   version                               Int       @default(1)
@@ -77,6 +80,7 @@ model Site {
 
   permits     Permit[]
   permitZones PermitZone[]
+  audits      Audit[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])

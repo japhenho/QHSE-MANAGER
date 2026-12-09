@@ -28,6 +28,7 @@ import { PermitsModule } from './permits/permits.module.js';
 import { PpeModule } from './ppe/ppe.module.js';
 import { TrainingsModule } from './trainings/trainings.module.js';
 import { InvestigationsModule } from './investigations/investigations.module.js';
+import { AuditsModule } from './audits/audits.module.js';
 import { UsersModule } from './users/users.module.js';
 import { OrganizationModule } from './organization/organization.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -63,6 +64,7 @@ import { TenancyModule } from './tenancy/tenancy.module.js';
     PpeModule,
     PermitsModule,
     TrainingsModule,
+    AuditsModule,
     DashboardModule,
     HealthModule,
   ],

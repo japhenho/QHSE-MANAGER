@@ -86,6 +86,10 @@ model Tenant {
   permitZones           PermitZone[]
   permitSimopsDecisions PermitSimopsDecision[]
 
+  audits        Audit[]
+  auditMembers  AuditMember[]
+  auditFindings AuditFinding[]
+
   @@map("tenants")
 }
 
@@ -188,6 +192,14 @@ model User {
   permitZonesCreated       PermitZone[]           @relation("PermitZoneCreator")
   permitZonesArchived      PermitZone[]           @relation("PermitZoneArchiver")
   simopsDecisions          PermitSimopsDecision[] @relation("SimopsDecider")
+
+  auditsLed              Audit[]        @relation("AuditLead")
+  auditsCreated          Audit[]        @relation("AuditCreator")
+  auditMemberships       AuditMember[]  @relation("AuditMembership")
+  auditMembersAdded      AuditMember[]  @relation("AuditMemberAdder")
+  auditMembersRemoved    AuditMember[]  @relation("AuditMemberRemover")
+  auditFindingsCreated   AuditFinding[] @relation("AuditFindingAuthor")
+  auditFindingsWithdrawn AuditFinding[] @relation("AuditFindingWithdrawer")
 
   @@unique([tenantId, email])
   /// Target of composite foreign keys (tenant_id, <fk>) from other tenant-scoped tables.

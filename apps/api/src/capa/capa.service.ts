@@ -42,6 +42,7 @@ import {
   type ExportTable,
 } from '../exports/exports.js';
 import { IncidentsService } from '../incidents/incidents.service.js';
+import { AuditsService } from '../audits/audits.service.js';
 import { InspectionsService } from '../inspections/inspections.service.js';
 import { RisksService } from '../risks/risks.service.js';
 import { NumberingService } from '../numbering/numbering.service.js';
@@ -207,6 +208,7 @@ export class CapaService {
     private readonly incidents: IncidentsService,
     private readonly risks: RisksService,
     private readonly inspections: InspectionsService,
+    private readonly audits: AuditsService,
   ) {}
 
   /**
@@ -642,6 +644,8 @@ export class CapaService {
         return this.risks.actionSource(actor, id);
       case 'INSPECTION_FINDING':
         return this.inspections.actionSource(actor, id);
+      case 'AUDIT_FINDING':
+        return this.audits.actionSource(actor, id);
     }
   }
 

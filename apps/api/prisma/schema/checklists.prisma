@@ -39,6 +39,7 @@ model ChecklistTemplate {
   creator     User                       @relation("ChecklistTemplateCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
   versions    ChecklistTemplateVersion[]
   inspections Inspection[]
+  audits      Audit[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, number])
@@ -70,6 +71,7 @@ model ChecklistTemplateVersion {
   creator     User              @relation("ChecklistVersionCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
   publisher   User?             @relation("ChecklistVersionPublisher", fields: [tenantId, publishedBy], references: [tenantId, id], onDelete: Restrict)
   inspections Inspection[]
+  audits      Audit[]
 
   @@unique([tenantId, id])
   @@unique([templateId, number])

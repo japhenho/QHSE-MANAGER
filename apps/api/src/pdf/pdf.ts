@@ -51,6 +51,7 @@ const DOMAIN: Record<PdfDocumentKind, string> = {
   capa: 'capa',
   permit: 'permit',
   trainingAttestation: 'training_session',
+  audit: 'audit',
 };
 
 /** `<domain>.pdf_generated` on the file: it appears in the file's history. */
