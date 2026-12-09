@@ -30,6 +30,8 @@ export const CONTRACTOR_ACTIONS_REQUIRING_REASON: readonly ContractorAction[] = 
   'reinstate',
 ];
 
+/** `SST-0001`: numbered by the server, in a sequence of the tenant. */
+export const CONTRACTOR_NUMBER_DEFAULTS = { prefix: 'SST', padding: 4 } as const;
 export const CONTRACTOR_NAME_MAX_LENGTH = 200;
 export const CONTRACTOR_ACTIVITY_MAX_LENGTH = 500;
 export const CONTRACTOR_DOCUMENT_TITLE_MAX_LENGTH = 200;
@@ -211,8 +213,6 @@ export interface ContractorSummary extends ContractorRef {
   /** Computed on the latest day in force on the tenant's sites. */
   cleared: boolean;
   flags: ContractorFlag[];
-  /** Active people of the contractor visible to the caller, `null` without `people:read`. */
-  peopleCount: number | null;
   updatedAt: string;
 }
 
@@ -251,6 +251,19 @@ export interface ContractorView extends ContractorSummary {
   availableActions: ContractorAction[];
   /** `contractor:manage` on the whole tenant. */
   canManage: boolean;
+}
+
+/** An event of the contractor's history, read from the audit log. */
+export interface ContractorHistoryEntry {
+  id: string;
+  occurredAt: string;
+  action: string;
+  actorEmail: string | null;
+  fromStatus: string | null;
+  toStatus: string | null;
+  reason: string | null;
+  /** The document concerned, for a document event. */
+  documentTitle: string | null;
 }
 
 /** `GET /contractors/options`: contractors a person or hours may be attached to. */

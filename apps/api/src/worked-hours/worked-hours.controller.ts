@@ -1,6 +1,11 @@
 import { Body, Controller, Get, HttpCode, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  type ContractorHoursEntryRequest,
+  contractorHoursEntrySchema,
+  type ContractorHoursQuery,
+  contractorHoursQuerySchema,
+  type ContractorHoursView,
   PERMISSIONS,
   type WorkedHoursEntryRequest,
   workedHoursEntrySchema,
@@ -68,5 +73,27 @@ export class WorkedHoursController {
     @Body(new ZodValidationPipe(workedHoursValidationSchema)) body: WorkedHoursValidationRequest,
   ): Promise<void> {
     return this.hours.validate(actor, body);
+  }
+
+  @Get('contractors')
+  @RequirePermission(PERMISSIONS.WORKED_HOURS_READ, { scoped: true })
+  @ApiOperation({ summary: 'Hours of each contractor on a site during a year (P3-12)' })
+  contractorYear(
+    @CurrentActor() actor: Actor,
+    @Query(new ZodValidationPipe(contractorHoursQuerySchema)) query: ContractorHoursQuery,
+  ): Promise<ContractorHoursView> {
+    return this.hours.contractorYear(actor, query);
+  }
+
+  @Put('contractor-entries')
+  @RequirePermission(PERMISSIONS.WORKED_HOURS_MANAGE, { scoped: true })
+  @ApiOperation({
+    summary: 'Enter the hours of a contractor: the month total of contractors becomes their sum',
+  })
+  recordContractor(
+    @CurrentActor() actor: Actor,
+    @Body(new ZodValidationPipe(contractorHoursEntrySchema)) body: ContractorHoursEntryRequest,
+  ): Promise<ContractorHoursView> {
+    return this.hours.recordContractor(actor, body);
   }
 }

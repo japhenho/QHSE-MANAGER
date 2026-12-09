@@ -58,6 +58,7 @@ import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
+import { ContractorsService } from '../contractors/contractors.service.js';
 import { InspectionsService } from '../inspections/inspections.service.js';
 import { NumberingService } from '../numbering/numbering.service.js';
 import { type PersonPlacement, PeopleService } from '../people/people.service.js';
@@ -227,6 +228,7 @@ export class PermitsService {
     private readonly analyses: TaskAnalysesService,
     private readonly inspections: InspectionsService,
     private readonly zones: PermitZonesService,
+    private readonly contractors: ContractorsService,
   ) {}
 
   list(actor: Actor, query: PermitListQuery): Promise<Paginated<PermitSummary>> {
@@ -1039,6 +1041,18 @@ export class PermitsService {
       'workers_eligible',
       row.workerIds.length > 0 && row.workerIds.every((id) => workers.get(id)?.eligible === true),
     );
+    if (definition?.contractorsClearedRequired) {
+      // Performers employed by a contractor work for one cleared on the site's day (P3-12).
+      const places = await this.people.placesOf(row.workerIds);
+      const employers = [...places.values()].flatMap((person) =>
+        person.contractorId ? [person.contractorId] : [],
+      );
+      const standing = await this.contractors.standingOn(employers, todayIn(zone, at));
+      check(
+        'contractors_cleared',
+        employers.every((id) => standing.get(id)?.cleared === true),
+      );
+    }
     if (definition?.taskAnalysisRequired) {
       const analysis = row.taskAnalysisId
         ? await this.analyses.forPermit(row.taskAnalysisId)

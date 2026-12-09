@@ -211,6 +211,7 @@ describe('Work permits (lot P3-06)', () => {
     taskAnalysisRequired: false,
     checklistTemplateId: null,
     lockoutRequired: false,
+    contractorsClearedRequired: false,
     ...overrides,
   });
 
@@ -1118,6 +1119,93 @@ describe('Work permits (lot P3-06)', () => {
         .body as { action: string }[];
       expect(history.at(-1)?.action).toBe('permit.pdf_generated');
       await http(managerS2).get(`/permits/${permit.id}/pdf`).expect(404);
+    });
+  });
+
+  describe('contractors (lot P3-12)', () => {
+    it('a performer of a contractor not cleared blocks the activation when the type demands it; the database repeats it', async () => {
+      const contractedType = await publishedType(
+        'CONTRACTED',
+        simple({ contractorsClearedRequired: true }),
+      );
+      let contractor = (
+        await http(tokenA)
+          .post('/contractors', { name: 'DÉMO Prestataire Levage', activity: 'DÉMO Levage' })
+          .expect(201)
+      ).body as { id: string; version: number; status: string };
+      expect(contractor.status).toBe('PENDING');
+      const worker = (
+        await http(tokenA)
+          .post('/people', {
+            siteId: id.S1,
+            employerId: id.C1,
+            contractorId: contractor.id,
+            lastName: 'DÉMO Prestataire',
+            firstName: 'DÉMO',
+          })
+          .expect(201)
+      ).body.id as string;
+      await http(tokenA)
+        .post(`/people/${worker}/fitness`, {
+          status: 'FIT',
+          assessedOn: '2025-01-01',
+          validUntil: '2099-12-31',
+        })
+        .expect(201);
+
+      // Another type demands nothing of the contractors: the same performer is accepted.
+      const plain = await draft(simpleType, { workerIds: [worker] });
+      let permit = await moved(
+        approverS1,
+        await moved(
+          requester,
+          await draft(contractedType, { workerIds: [qualified, worker] }),
+          'submit',
+        ),
+        'approve',
+      );
+      const other = await moved(approverS1, await moved(requester, plain, 'submit'), 'approve');
+      await advance(2 * 3600);
+      permit = await permitOf(requester, permit.id);
+      expect(permit.activation?.conditions).toContainEqual({
+        condition: 'contractors_cleared',
+        met: false,
+      });
+      const refused = await move(requester, permit, 'activate').expect(409);
+      expect(reasonOf(refused.body)).toBe('contractor_not_cleared');
+      expect((refused.body as { details: { unmet: string[] } }).details.unmet).toEqual([
+        'contractors_cleared',
+      ]);
+      expect(
+        (await permitOf(requester, other.id)).activation?.conditions.map((c) => c.condition),
+      ).not.toContain('contractors_cleared');
+      expect(
+        await sqlState(() =>
+          sqlA(
+            `UPDATE permits SET status = 'ACTIVE', activated_at = $2, activated_by = $3
+             WHERE id = $1`,
+            [permit.id, clock.now(), adminA.userId],
+          ),
+        ),
+      ).toBe('23514');
+
+      // Qualified (no document is asked of it): the performer is cleared.
+      contractor = (
+        await http(tokenA)
+          .post(`/contractors/${contractor.id}/transitions`, {
+            action: 'qualify',
+            version: contractor.version,
+          })
+          .expect(200)
+      ).body as { id: string; version: number; status: string };
+      expect(contractor.status).toBe('QUALIFIED');
+      permit = await permitOf(requester, permit.id);
+      expect(permit.activation?.conditions).toContainEqual({
+        condition: 'contractors_cleared',
+        met: true,
+      });
+      permit = await moved(requester, permit, 'activate');
+      expect(permit.status).toBe('ACTIVE');
     });
   });
 

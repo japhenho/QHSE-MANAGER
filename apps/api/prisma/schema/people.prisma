@@ -17,6 +17,8 @@ model Person {
   employerId     String    @map("employer_id") @db.Uuid
   /// The account of this person, if any: at most one person per account. Grants no right.
   userId         String?   @map("user_id") @db.Uuid
+  /// The contractor employing the person (P3-12), if any.
+  contractorId   String?   @map("contractor_id") @db.Uuid
   createdBy      String    @map("created_by") @db.Uuid
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -24,11 +26,12 @@ model Person {
   archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
   archivedBy     String?   @map("archived_by") @db.Uuid
 
-  tenant   Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  site     Site    @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
-  employer Company @relation(fields: [tenantId, employerId], references: [tenantId, id], onDelete: Restrict)
-  account  User?   @relation("PersonAccount", fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict)
-  creator  User    @relation("PersonCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site       Site        @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  employer   Company     @relation(fields: [tenantId, employerId], references: [tenantId, id], onDelete: Restrict)
+  account    User?       @relation("PersonAccount", fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict)
+  contractor Contractor? @relation(fields: [tenantId, contractorId], references: [tenantId, id], onDelete: Restrict)
+  creator    User        @relation("PersonCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
 
   qualifications Qualification[]
   fitness        PersonFitness[]
@@ -43,5 +46,6 @@ model Person {
   @@unique([tenantId, userId])
   @@index([tenantId, siteId])
   @@index([tenantId, lastName])
+  @@index([tenantId, contractorId])
   @@map("people")
 }

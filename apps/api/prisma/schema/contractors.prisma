@@ -1,0 +1,116 @@
+// Contractors (lot P3-12, decisions D-11 and D-17 provisional). Row-Level Security and
+// integrity triggers are written in SQL inside the migration.
+
+enum ContractorStatus {
+  PENDING
+  QUALIFIED
+  SUSPENDED
+  REJECTED
+
+  @@map("contractor_status")
+}
+
+/// A company working for the tenant. Starts pending; qualified once every required
+/// document is valid. Never deleted (trigger).
+model Contractor {
+  id              String           @id @db.Uuid
+  tenantId        String           @map("tenant_id") @db.Uuid
+  /// `SST-0001`, attributed by the server.
+  number          String
+  name            String           @db.VarChar(200)
+  activity        String           @default("") @db.VarChar(500)
+  status          ContractorStatus @default(PENDING)
+  /// The day of the last qualification, as the server computed it.
+  qualifiedOn     DateTime?        @map("qualified_on") @db.Date
+  statusChangedAt DateTime?        @map("status_changed_at") @db.Timestamptz(3)
+  statusReason    String?          @map("status_reason")
+  createdBy       String           @map("created_by") @db.Uuid
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version         Int              @default(1)
+
+  tenant    Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  creator   User                    @relation("ContractorCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  documents ContractorDocument[]
+  people    Person[]
+  hours     ContractorWorkedHours[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, name])
+  @@map("contractors")
+}
+
+/// A document asked of a contractor (insurance, registration...), titled by the client.
+/// Withdrawn with a reason, never deleted (trigger).
+model ContractorDocument {
+  id               String    @id @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  contractorId     String    @map("contractor_id") @db.Uuid
+  title            String    @db.VarChar(200)
+  required         Boolean
+  withdrawnAt      DateTime? @map("withdrawn_at") @db.Timestamptz(3)
+  withdrawnBy      String?   @map("withdrawn_by") @db.Uuid
+  withdrawalReason String?   @map("withdrawal_reason")
+  createdBy        String    @map("created_by") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version          Int       @default(1)
+
+  tenant     Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  contractor Contractor               @relation(fields: [tenantId, contractorId], references: [tenantId, id], onDelete: Restrict)
+  creator    User                     @relation("ContractorDocumentCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  files      ContractorDocumentFile[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, contractorId])
+  @@map("contractor_documents")
+}
+
+/// A file received for a document, with its last valid day (none: no end). Appended
+/// only: the last received is the one in force (trigger).
+model ContractorDocumentFile {
+  id         String    @id @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  documentId String    @map("document_id") @db.Uuid
+  fileId     String    @map("file_id") @db.Uuid
+  validUntil DateTime? @map("valid_until") @db.Date
+  createdBy  String    @map("created_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant   Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  document ContractorDocument @relation(fields: [tenantId, documentId], references: [tenantId, id], onDelete: Restrict)
+  file     StoredFile         @relation(fields: [tenantId, fileId], references: [tenantId, id], onDelete: Restrict)
+  author   User               @relation("ContractorDocumentFileAuthor", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, fileId])
+  @@index([tenantId, documentId, createdAt])
+  @@map("contractor_document_files")
+}
+
+/// The hours of one contractor on a site during a month: the detail of the
+/// "contractors" worked hours, whose value is then their sum (deferred trigger).
+model ContractorWorkedHours {
+  id           String   @id @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  siteId       String   @map("site_id") @db.Uuid
+  /// `2026-11`, a month of the site's calendar.
+  period       String   @db.VarChar(7)
+  contractorId String   @map("contractor_id") @db.Uuid
+  hours        Int
+  createdBy    String   @map("created_by") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedBy    String   @map("updated_by") @db.Uuid
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version      Int      @default(1)
+
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site       Site       @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  contractor Contractor @relation(fields: [tenantId, contractorId], references: [tenantId, id], onDelete: Restrict)
+  creator    User       @relation("ContractorWorkedHoursCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  updater    User       @relation("ContractorWorkedHoursUpdater", fields: [tenantId, updatedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, siteId, period, contractorId])
+  @@index([tenantId, contractorId, period])
+  @@map("contractor_worked_hours")
+}

@@ -30,6 +30,7 @@ import { TrainingsModule } from './trainings/trainings.module.js';
 import { InvestigationsModule } from './investigations/investigations.module.js';
 import { AuditsModule } from './audits/audits.module.js';
 import { ComplianceModule } from './compliance/compliance.module.js';
+import { ContractorsModule } from './contractors/contractors.module.js';
 import { UsersModule } from './users/users.module.js';
 import { OrganizationModule } from './organization/organization.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -67,6 +68,7 @@ import { TenancyModule } from './tenancy/tenancy.module.js';
     TrainingsModule,
     AuditsModule,
     ComplianceModule,
+    ContractorsModule,
     DashboardModule,
     HealthModule,
   ],

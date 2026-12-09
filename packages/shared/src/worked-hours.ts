@@ -133,6 +133,9 @@ export const WORKED_HOURS_ERROR_REASONS = [
   'period_incomplete',
   /** An import file holds faulty lines: nothing was applied (`details.errors`). */
   'import_invalid',
+  /** The month has a detail by contractor (P3-12): its contractors hours are their sum. */
+  'contractor_detail_entered',
+  'contractor_unavailable',
 ] as const;
 export type WorkedHoursErrorReason = (typeof WORKED_HOURS_ERROR_REASONS)[number];
 
@@ -151,6 +154,8 @@ export const WORKED_HOURS_IMPORT_ERRORS = [
   'validated_period',
   'too_many_lines',
   'empty',
+  /** Contractors hours of a month detailed by contractor (P3-12). */
+  'contractor_detail',
 ] as const;
 export type WorkedHoursImportError = (typeof WORKED_HOURS_IMPORT_ERRORS)[number];
 

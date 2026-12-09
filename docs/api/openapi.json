@@ -4383,6 +4383,363 @@
         ]
       }
     },
+    "/api/v1/contractors": {
+      "get": {
+        "operationId": "ContractorsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Contractors of the tenant, with their standing",
+        "tags": [
+          "contractors"
+        ]
+      },
+      "post": {
+        "operationId": "ContractorsController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register a contractor, pending its prequalification",
+        "tags": [
+          "contractors"
+        ]
+      }
+    },
+    "/api/v1/contractors/options": {
+      "get": {
+        "operationId": "ContractorsController_options_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Contractors a person or hours may be attached to (empty without any right)",
+        "tags": [
+          "contractors"
+        ]
+      }
+    },
+    "/api/v1/contractors/{id}": {
+      "get": {
+        "operationId": "ContractorsController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A contractor, its documents and its prequalification",
+        "tags": [
+          "contractors"
+        ]
+      },
+      "patch": {
+        "operationId": "ContractorsController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the name or the activity of a contractor",
+        "tags": [
+          "contractors"
+        ]
+      }
+    },
+    "/api/v1/contractors/{id}/transitions": {
+      "post": {
+        "operationId": "ContractorsController_transition_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Qualify, reject, suspend, reinstate or reopen a contractor",
+        "tags": [
+          "contractors"
+        ]
+      }
+    },
+    "/api/v1/contractors/{id}/history": {
+      "get": {
+        "operationId": "ContractorsController_history_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "History of a contractor, from the audit log",
+        "tags": [
+          "contractors"
+        ]
+      }
+    },
+    "/api/v1/contractors/{id}/documents": {
+      "post": {
+        "operationId": "ContractorsController_addDocument_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ask a document of a contractor",
+        "tags": [
+          "contractors"
+        ]
+      }
+    },
+    "/api/v1/contractors/{id}/documents/{documentId}": {
+      "patch": {
+        "operationId": "ContractorsController_updateDocument_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the title of a document, or whether it is required",
+        "tags": [
+          "contractors"
+        ]
+      }
+    },
+    "/api/v1/contractors/{id}/documents/{documentId}/withdraw": {
+      "post": {
+        "operationId": "ContractorsController_withdrawDocument_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "No longer ask a document, with a reason",
+        "tags": [
+          "contractors"
+        ]
+      }
+    },
+    "/api/v1/contractors/{id}/documents/{documentId}/files": {
+      "post": {
+        "operationId": "ContractorsController_addDocumentFile_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Receive a file for a document (multipart: \"file\", \"id\", \"validUntil\")",
+        "tags": [
+          "contractors"
+        ]
+      }
+    },
+    "/api/v1/contractors/{id}/documents/{documentId}/files/{fileId}/download-link": {
+      "post": {
+        "operationId": "ContractorsController_fileLink_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Short-lived link to download a file received for a document",
+        "tags": [
+          "contractors"
+        ]
+      }
+    },
     "/api/v1/worked-hours": {
       "get": {
         "operationId": "WorkedHoursController_year_v1",
@@ -4458,6 +4815,46 @@
           }
         ],
         "summary": "Validate a month of a site: its hours are then locked",
+        "tags": [
+          "worked-hours"
+        ]
+      }
+    },
+    "/api/v1/worked-hours/contractors": {
+      "get": {
+        "operationId": "WorkedHoursController_contractorYear_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hours of each contractor on a site during a year (P3-12)",
+        "tags": [
+          "worked-hours"
+        ]
+      }
+    },
+    "/api/v1/worked-hours/contractor-entries": {
+      "put": {
+        "operationId": "WorkedHoursController_recordContractor_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enter the hours of a contractor: the month total of contractors becomes their sum",
         "tags": [
           "worked-hours"
         ]

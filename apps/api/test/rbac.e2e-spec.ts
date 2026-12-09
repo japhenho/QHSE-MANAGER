@@ -186,6 +186,9 @@ describe('access control (RBAC)', () => {
         // Whoever deals with PPE anywhere, and catalogue managers, read the catalogue
         // (lot P3-11).
         'GET /api/v1/ppe-items',
+        // The names of the contractors, for whoever attaches workers or enters hours
+        // anywhere (lot P3-12).
+        'GET /api/v1/contractors/options',
       ]);
 
       const document = SwaggerModule.createDocument(app, new DocumentBuilder().build());

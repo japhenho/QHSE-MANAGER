@@ -122,6 +122,7 @@ describe('Permit types (lot P3-05)', () => {
       taskAnalysisRequired: true,
       checklistTemplateId: tenantChecklist,
       lockoutRequired: false,
+      contractorsClearedRequired: false,
       ...overrides,
     };
   }

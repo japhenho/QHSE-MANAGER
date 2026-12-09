@@ -14,6 +14,7 @@ import {
 import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
 import { Clock } from '../common/clock.js';
+import { ContractorsService } from '../contractors/contractors.service.js';
 import { AppException } from '../common/errors/app.exception.js';
 import { NumberingService } from '../numbering/numbering.service.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
@@ -61,6 +62,7 @@ interface PersonRow {
   siteId: string;
   employerId: string;
   userId: string | null;
+  contractorId: string | null;
   createdBy: string;
   version: number;
   createdAt: Date;
@@ -82,6 +84,8 @@ export interface PersonPlacement {
   firstName: string;
   archived: boolean;
   site: { id: string; name: string; companyId: string; timeZone: string };
+  /** The contractor employing the person (P3-12), if any. */
+  contractorId: string | null;
 }
 
 const location = (site: SiteRow) => ({ id: site.id, companyId: site.companyId });
@@ -118,6 +122,7 @@ const PLACEMENT = {
   lastName: true,
   firstName: true,
   archivedAt: true,
+  contractorId: true,
   site: { select: { id: true, name: true, companyId: true, timeZone: true } },
 } as const;
 
@@ -128,6 +133,7 @@ export class PeopleService {
     private readonly audit: AuditService,
     private readonly clock: Clock,
     private readonly numbering: NumberingService,
+    private readonly contractors: ContractorsService,
   ) {}
 
   list(actor: Actor, query: PersonListQuery): Promise<Paginated<PersonView>> {
@@ -137,6 +143,7 @@ export class PeopleService {
         archiveFilter(query.status),
         query.siteId ? { siteId: query.siteId } : {},
         query.employerId ? { employerId: query.employerId } : {},
+        query.contractorId ? { contractorId: query.contractorId } : {},
         query.search
           ? {
               OR: ['lastName', 'firstName', 'number', 'employeeNumber'].map((field) => ({
@@ -162,7 +169,7 @@ export class PeopleService {
         tx.person.count({ where }),
       ]);
       return {
-        items: rows.map((row) => this.toView(actor, row)),
+        items: await this.views(actor, rows),
         page: query.page,
         pageSize: query.pageSize,
         total,
@@ -190,12 +197,19 @@ export class PeopleService {
         orderBy: [{ name: 'asc' }, { id: 'asc' }],
         take: OPTIONS_LIMIT,
       });
-      return { sites, employers, canLinkAccount: this.canLinkAccount(actor) };
+      const contractors = scope.isEmpty
+        ? []
+        : (await this.contractors.available()).map(({ id, number, name }) => ({
+            id,
+            number,
+            name,
+          }));
+      return { sites, employers, contractors, canLinkAccount: this.canLinkAccount(actor) };
     });
   }
 
   get(actor: Actor, id: string): Promise<PersonView> {
-    return this.db.run(async (tx) => this.toView(actor, await this.requireVisible(tx, actor, id)));
+    return this.db.run(async (tx) => this.view(actor, await this.requireVisible(tx, actor, id)));
   }
 
   create(actor: Actor, input: CreatePersonRequest): Promise<PersonView> {
@@ -206,7 +220,7 @@ export class PeopleService {
         if (existing) {
           // A retried creation (lost answer) gives the same person back to its author.
           if (existing.createdBy !== actor.userId) throw idTaken();
-          return this.toView(actor, await this.requireVisible(tx, actor, existing.id));
+          return this.view(actor, await this.requireVisible(tx, actor, existing.id));
         }
       }
       const site = await this.requireManagedSite(tx, actor, input.siteId);
@@ -214,6 +228,8 @@ export class PeopleService {
       const employeeNumber = input.employeeNumber ?? null;
       const userId = input.userId ?? null;
       await this.assertAvailable(tx, actor, { employeeNumber, userId });
+      const contractorId = input.contractorId ?? null;
+      if (contractorId !== null) await this.requireContractor(contractorId);
 
       const id = clientId ?? uuidv7();
       const number = await this.numbering.next(tx, 'person', PERSON_NUMBER_DEFAULTS);
@@ -229,6 +245,7 @@ export class PeopleService {
             siteId: site.id,
             employerId: input.employerId,
             userId,
+            contractorId,
             createdBy: actor.userId,
           },
         }),
@@ -241,9 +258,10 @@ export class PeopleService {
           siteId: site.id,
           employerId: input.employerId,
           accountLinked: userId !== null,
+          contractorId,
         },
       });
-      return this.toView(actor, await this.requireVisible(tx, actor, id));
+      return this.view(actor, await this.requireVisible(tx, actor, id));
     });
   }
 
@@ -262,6 +280,7 @@ export class PeopleService {
         firstName: string;
         employeeNumber: string | null;
         userId: string | null;
+        contractorId: string | null;
       }> = {};
       for (const field of [
         'siteId',
@@ -270,17 +289,19 @@ export class PeopleService {
         'firstName',
         'employeeNumber',
         'userId',
+        'contractorId',
       ] as const) {
         const value = input[field];
         if (value !== undefined && value !== person[field])
           Object.assign(changes, { [field]: value });
       }
-      if (Object.keys(changes).length === 0) return this.toView(actor, person);
+      if (Object.keys(changes).length === 0) return this.view(actor, person);
 
       if (changes.siteId !== undefined) await this.requireManagedSite(tx, actor, changes.siteId);
       if (changes.employerId !== undefined) {
         await this.requireEmployer(tx, actor, changes.employerId);
       }
+      if (changes.contractorId) await this.requireContractor(changes.contractorId);
       await this.assertAvailable(tx, actor, {
         employeeNumber: changes.employeeNumber ?? null,
         userId: changes.userId ?? null,
@@ -305,9 +326,10 @@ export class PeopleService {
           ...(changes.siteId !== undefined ? { siteId: changes.siteId } : {}),
           ...(changes.employerId !== undefined ? { employerId: changes.employerId } : {}),
           ...(changes.userId !== undefined ? { accountLinked: changes.userId !== null } : {}),
+          ...(changes.contractorId !== undefined ? { contractorId: changes.contractorId } : {}),
         },
       });
-      return this.toView(actor, await this.requireVisible(tx, actor, id));
+      return this.view(actor, await this.requireVisible(tx, actor, id));
     });
   }
 
@@ -329,7 +351,7 @@ export class PeopleService {
           transition: { from: 'ACTIVE', to: 'ARCHIVED' },
         });
       }
-      return this.toView(actor, await this.requireVisible(tx, actor, id));
+      return this.view(actor, await this.requireVisible(tx, actor, id));
     });
   }
 
@@ -350,7 +372,7 @@ export class PeopleService {
           transition: { from: 'ARCHIVED', to: 'ACTIVE' },
         });
       }
-      return this.toView(actor, await this.requireVisible(tx, actor, id));
+      return this.view(actor, await this.requireVisible(tx, actor, id));
     });
   }
 
@@ -538,7 +560,34 @@ export class PeopleService {
     return conflict('stale_version', 'The person was modified meanwhile; reload it');
   }
 
-  private toView(actor: Actor, row: PersonRow): PersonView {
+  /** A person attached to a contractor only if it exists and is not rejected (P3-12). */
+  private async requireContractor(id: string): Promise<void> {
+    if (!(await this.contractors.attachable(id))) {
+      throw conflict('contractor_unavailable', 'This contractor cannot receive people');
+    }
+  }
+
+  private async view(actor: Actor, row: PersonRow): Promise<PersonView> {
+    const [view] = await this.views(actor, [row]);
+    if (!view) throw notFound('Person');
+    return view;
+  }
+
+  private async views(actor: Actor, rows: readonly PersonRow[]): Promise<PersonView[]> {
+    const contractors = await this.contractors.describe(
+      rows.flatMap((row) => (row.contractorId ? [row.contractorId] : [])),
+    );
+    return rows.map((row) => {
+      const contractor = row.contractorId ? contractors.get(row.contractorId) : undefined;
+      return this.toView(
+        actor,
+        row,
+        contractor ? { id: contractor.id, number: contractor.number, name: contractor.name } : null,
+      );
+    });
+  }
+
+  private toView(actor: Actor, row: PersonRow, contractor: PersonView['contractor']): PersonView {
     return {
       id: row.id,
       number: row.number,
@@ -547,6 +596,7 @@ export class PeopleService {
       employeeNumber: row.employeeNumber,
       site: { id: row.site.id, name: row.site.name },
       employer: { id: row.employer.id, name: row.employer.name },
+      contractor,
       hasAccount: row.userId !== null,
       account: row.account && this.canLinkAccount(actor) ? row.account : null,
       version: row.version,

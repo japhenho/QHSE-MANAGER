@@ -124,12 +124,18 @@ const FOREIGN_TABLES: Record<string, RegExp> = {
   // People are read through `PeopleService`, never the `people` table.
   ppe: /\btx\.(person\w*|qualification\w*|training\w*)\b/g,
   // Qualification types and checklist templates are read through their services.
-  permits: /\btx\.(qualification\w*|checklist\w*|taskAnalysis\w*|person\w*|inspection\w*)\b/g,
+  permits:
+    /\btx\.(qualification\w*|checklist\w*|taskAnalysis\w*|person\w*|inspection\w*|contractor\w*)\b/g,
   // Checklist templates and people are read through their services; corrective actions
   // through the CAPA module.
   audits: /\btx\.(checklist\w*|person\w*|capa\w*)\b/g,
   // Audit findings and corrective actions are checked through their modules' services.
   compliance: /\btx\.(audit(?!Event)\w*|capa\w*)\b/g,
+  // Contractors (P3-12): people, hours and permits are other modules' tables; those
+  // modules read contractors through `ContractorsService`.
+  contractors: /\btx\.(person\w*|workedHours\w*|contractorWorkedHours|permit\w*)\b/g,
+  people: /\btx\.(contractor\w*)\b/g,
+  'worked-hours': /\btx\.(contractor(?!WorkedHours)\w*)\b/g,
 };
 
 export function findForeignReads(module: string, source: string): string[] {

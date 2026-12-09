@@ -1182,6 +1182,70 @@ function ppeRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const CONTRACTORS = 'contractors.e2e-spec.ts';
+const CONTRACTOR_CC1 = ref(
+  CONTRACTORS,
+  'CC-1: a user of another tenant gets the answer of an unknown contractor',
+);
+const CONTRACTOR_CC2 = ref(
+  CONTRACTORS,
+  'CC-2: contractor routes need contractor permissions on the whole tenant',
+);
+const CONTRACTOR_SCOPE = ref(
+  CONTRACTORS,
+  'scope: the register is managed on the whole tenant only; a site role opens nothing',
+);
+const CONTRACTOR_HOURS_SCOPE = ref(
+  CONTRACTORS,
+  'a month still to come, a contractor rejected, and the scope of the site',
+);
+
+function contractorRoutes(): Record<string, EndpointReview> {
+  const base = '/api/v1/contractors';
+  const review = {
+    isolation: [CONTRACTOR_CC1, CONTRACTOR_SCOPE],
+    permission: [CONTRACTOR_CC2],
+  };
+  const read = { access: tenantWide(PERMISSIONS.CONTRACTOR_READ), ...review };
+  const manage = { access: tenantWide(PERMISSIONS.CONTRACTOR_MANAGE), ...review };
+  const hours = {
+    isolation: [CONTRACTOR_CC1, CONTRACTOR_HOURS_SCOPE],
+    permission: [CONTRACTOR_CC2],
+  };
+  return {
+    [`GET ${base}`]: read,
+    [`GET ${base}/options`]: {
+      access: SESSION,
+      isolation: [CONTRACTOR_CC1],
+      permission: [
+        ref(
+          CONTRACTORS,
+          'options: the contractors for whoever attaches workers or enters hours, nothing otherwise',
+        ),
+        SESSION_ONLY,
+      ],
+    },
+    [`POST ${base}`]: manage,
+    [`GET ${base}/{id}`]: read,
+    [`PATCH ${base}/{id}`]: manage,
+    [`POST ${base}/{id}/transitions`]: read,
+    [`GET ${base}/{id}/history`]: read,
+    [`POST ${base}/{id}/documents`]: manage,
+    [`PATCH ${base}/{id}/documents/{documentId}`]: manage,
+    [`POST ${base}/{id}/documents/{documentId}/withdraw`]: manage,
+    [`POST ${base}/{id}/documents/{documentId}/files`]: manage,
+    [`POST ${base}/{id}/documents/{documentId}/files/{fileId}/download-link`]: read,
+    'GET /api/v1/worked-hours/contractors': {
+      access: scoped(PERMISSIONS.WORKED_HOURS_READ),
+      ...hours,
+    },
+    'PUT /api/v1/worked-hours/contractor-entries': {
+      access: scoped(PERMISSIONS.WORKED_HOURS_MANAGE),
+      ...hours,
+    },
+  };
+}
+
 export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   'GET /api/v1/health/live': {
     access: PUBLIC,
@@ -1494,6 +1558,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...trainingRoutes(),
   ...taskAnalysisRoutes(),
   ...ppeRoutes(),
+  ...contractorRoutes(),
   ...permitTypeRoutes(),
   ...permitRoutes(),
   ...permitZoneRoutes(),

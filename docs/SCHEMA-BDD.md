@@ -109,6 +109,20 @@ erDiagram
   compliance_frameworks ||--o{ compliance_site_frameworks : "compliance_site_frameworks_tenant_id_framework_id_fkey"
   sites ||--o{ compliance_site_frameworks : "compliance_site_frameworks_tenant_id_site_id_fkey"
   users ||--o{ compliance_site_frameworks : "compliance_site_frameworks_tenant_id_withdrawn_by_fkey"
+  users ||--o{ contractor_document_files : "contractor_document_files_tenant_id_created_by_fkey"
+  contractor_documents ||--o{ contractor_document_files : "contractor_document_files_tenant_id_document_id_fkey"
+  stored_files ||--o{ contractor_document_files : "contractor_document_files_tenant_id_file_id_fkey"
+  tenants ||--o{ contractor_document_files : "contractor_document_files_tenant_id_fkey"
+  contractors ||--o{ contractor_documents : "contractor_documents_tenant_id_contractor_id_fkey"
+  users ||--o{ contractor_documents : "contractor_documents_tenant_id_created_by_fkey"
+  tenants ||--o{ contractor_documents : "contractor_documents_tenant_id_fkey"
+  contractors ||--o{ contractor_worked_hours : "contractor_worked_hours_tenant_id_contractor_id_fkey"
+  users ||--o{ contractor_worked_hours : "contractor_worked_hours_tenant_id_created_by_fkey"
+  tenants ||--o{ contractor_worked_hours : "contractor_worked_hours_tenant_id_fkey"
+  sites ||--o{ contractor_worked_hours : "contractor_worked_hours_tenant_id_site_id_fkey"
+  users ||--o{ contractor_worked_hours : "contractor_worked_hours_tenant_id_updated_by_fkey"
+  users ||--o{ contractors : "contractors_tenant_id_created_by_fkey"
+  tenants ||--o{ contractors : "contractors_tenant_id_fkey"
   tenants ||--o{ departments : "departments_tenant_id_fkey"
   sites ||--o{ departments : "departments_tenant_id_site_id_fkey"
   users ||--o{ document_versions : "document_versions_tenant_id_created_by_fkey"
@@ -171,6 +185,7 @@ erDiagram
   tenants ||--o{ kpi_definitions : "kpi_definitions_tenant_id_fkey"
   tenants ||--o{ login_throttles : "login_throttles_tenant_id_fkey"
   tenants ||--o{ number_sequences : "number_sequences_tenant_id_fkey"
+  contractors ||--o{ people : "people_tenant_id_contractor_id_fkey"
   users ||--o{ people : "people_tenant_id_created_by_fkey"
   companies ||--o{ people : "people_tenant_id_employer_id_fkey"
   tenants ||--o{ people : "people_tenant_id_fkey"
@@ -786,6 +801,122 @@ Contraintes, index uniques et déclencheurs :
 - `compliance_site_frameworks_tenant_id_id_key` : `CREATE UNIQUE INDEX compliance_site_frameworks_tenant_id_id_key ON public.compliance_site_frameworks USING btree (tenant_id, id)`
 - déclencheur `compliance_site_frameworks_guard` → `compliance_site_frameworks_guard()`
 
+### `contractor_document_files`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `document_id` | uuid | non |  |
+| `file_id` | uuid | non |  |
+| `valid_until` | date | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `contractor_document_files_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `contractor_document_files_tenant_id_document_id_fkey` : `FOREIGN KEY (tenant_id, document_id) REFERENCES contractor_documents(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `contractor_document_files_tenant_id_file_id_fkey` : `FOREIGN KEY (tenant_id, file_id) REFERENCES stored_files(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `contractor_document_files_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `contractor_document_files_pkey` : `PRIMARY KEY (id)`
+- `contractor_document_files_tenant_id_file_id_key` : `CREATE UNIQUE INDEX contractor_document_files_tenant_id_file_id_key ON public.contractor_document_files USING btree (tenant_id, file_id)`
+- déclencheur `contractor_document_files_guard` → `contractor_document_files_guard()`
+
+### `contractor_documents`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `contractor_id` | uuid | non |  |
+| `title` | character varying(200) | non |  |
+| `required` | boolean | non |  |
+| `withdrawn_at` | timestamp(3) with time zone | oui |  |
+| `withdrawn_by` | uuid | oui |  |
+| `withdrawal_reason` | text | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `contractor_documents_title_check` : `CHECK (((title IS NOT NULL) AND (length(btrim((title)::text)) > 0)))`
+- `contractor_documents_withdrawal_check` : `CHECK ((((withdrawn_at IS NULL) AND (withdrawn_by IS NULL) AND (withdrawal_reason IS NULL)) OR ((withdrawn_at IS NOT NULL) AND (withdrawn_by IS NOT NULL) AND (withdrawal_reason IS NOT NULL) AND (length(btrim(withdrawal_reason)) > 0))))`
+- `contractor_documents_tenant_id_contractor_id_fkey` : `FOREIGN KEY (tenant_id, contractor_id) REFERENCES contractors(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `contractor_documents_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `contractor_documents_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `contractor_documents_pkey` : `PRIMARY KEY (id)`
+- déclencheur `contractor_documents_guard` → `contractor_documents_guard()`
+
+### `contractor_worked_hours`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `site_id` | uuid | non |  |
+| `period` | character varying(7) | non |  |
+| `contractor_id` | uuid | non |  |
+| `hours` | integer | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_by` | uuid | non |  |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `contractor_worked_hours_hours_check` : `CHECK (((hours >= 0) AND (hours <= 5000000)))`
+- `contractor_worked_hours_period_check` : `CHECK (((period)::text ~ '^[0-9]{4}-(0[1-9]\|1[0-2])$'::text))`
+- `contractor_worked_hours_tenant_id_contractor_id_fkey` : `FOREIGN KEY (tenant_id, contractor_id) REFERENCES contractors(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `contractor_worked_hours_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `contractor_worked_hours_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `contractor_worked_hours_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `contractor_worked_hours_tenant_id_updated_by_fkey` : `FOREIGN KEY (tenant_id, updated_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `contractor_worked_hours_pkey` : `PRIMARY KEY (id)`
+- `contractor_worked_hours_tenant_id_site_id_period_contractor_key` : `CREATE UNIQUE INDEX contractor_worked_hours_tenant_id_site_id_period_contractor_key ON public.contractor_worked_hours USING btree (tenant_id, site_id, period, contractor_id)`
+- déclencheur `contractor_worked_hours_guard` → `contractor_worked_hours_guard()`
+- déclencheur `contractor_worked_hours_sum` → `contractor_hours_sum_check()`
+
+### `contractors`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | text | non |  |
+| `name` | character varying(200) | non |  |
+| `activity` | character varying(500) | non | `''::character varying` |
+| `status` | contractor_status | non | `'PENDING'::contractor_status` |
+| `qualified_on` | date | oui |  |
+| `status_changed_at` | timestamp(3) with time zone | oui |  |
+| `status_reason` | text | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `contractors_name_check` : `CHECK (((name IS NOT NULL) AND (length(btrim((name)::text)) > 0)))`
+- `contractors_number_check` : `CHECK ((number ~ '^SST-[0-9]{4,}$'::text))`
+- `contractors_qualified_check` : `CHECK (((status <> 'QUALIFIED'::contractor_status) OR (qualified_on IS NOT NULL)))`
+- `contractors_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `contractors_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `contractors_pkey` : `PRIMARY KEY (id)`
+- `contractors_tenant_id_number_key` : `CREATE UNIQUE INDEX contractors_tenant_id_number_key ON public.contractors USING btree (tenant_id, number)`
+- déclencheur `contractors_guard` → `contractors_guard()`
+
 ### `departments`
 
 Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
@@ -1316,12 +1447,14 @@ Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_i
 | `version` | integer | non | `1` |
 | `archived_at` | timestamp(3) with time zone | oui |  |
 | `archived_by` | uuid | oui |  |
+| `contractor_id` | uuid | oui |  |
 
 Contraintes, index uniques et déclencheurs :
 
 - `people_archive_check` : `CHECK (((archived_at IS NULL) = (archived_by IS NULL)))`
 - `people_employee_number_check` : `CHECK (((employee_number IS NULL) OR (employee_number = upper(btrim(employee_number)))))`
 - `people_names_check` : `CHECK (((btrim(last_name) <> ''::text) AND (btrim(first_name) <> ''::text)))`
+- `people_tenant_id_contractor_id_fkey` : `FOREIGN KEY (tenant_id, contractor_id) REFERENCES contractors(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `people_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `people_tenant_id_employer_id_fkey` : `FOREIGN KEY (tenant_id, employer_id) REFERENCES companies(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `people_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
@@ -1331,6 +1464,7 @@ Contraintes, index uniques et déclencheurs :
 - `people_tenant_id_employee_number_key` : `CREATE UNIQUE INDEX people_tenant_id_employee_number_key ON public.people USING btree (tenant_id, employee_number)`
 - `people_tenant_id_number_key` : `CREATE UNIQUE INDEX people_tenant_id_number_key ON public.people USING btree (tenant_id, number)`
 - `people_tenant_id_user_id_key` : `CREATE UNIQUE INDEX people_tenant_id_user_id_key ON public.people USING btree (tenant_id, user_id)`
+- déclencheur `people_contractor_guard` → `people_contractor_guard()`
 - déclencheur `people_guard` → `people_guard()`
 
 ### `permit_approvals`
@@ -2306,6 +2440,7 @@ Contraintes, index uniques et déclencheurs :
 - `worked_hours_tenant_id_updated_by_fkey` : `FOREIGN KEY (tenant_id, updated_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `worked_hours_pkey` : `PRIMARY KEY (id)`
 - `worked_hours_tenant_id_site_id_period_category_key` : `CREATE UNIQUE INDEX worked_hours_tenant_id_site_id_period_category_key ON public.worked_hours USING btree (tenant_id, site_id, period, category)`
+- déclencheur `worked_hours_contractors_sum` → `contractor_hours_sum_check()`
 - déclencheur `worked_hours_guard` → `worked_hours_guard()`
 
 ### `worked_hours_periods`

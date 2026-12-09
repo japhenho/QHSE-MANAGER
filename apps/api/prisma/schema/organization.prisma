@@ -84,6 +84,7 @@ model Site {
 
   complianceFrameworks  ComplianceSiteFramework[]
   complianceAssessments ComplianceAssessment[]
+  contractorHours       ContractorWorkedHours[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, id])
