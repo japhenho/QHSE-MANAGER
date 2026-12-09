@@ -526,22 +526,25 @@ describe('Phase 1 exit (lot P1-15)', () => {
               fixed: boolean;
               workers: number;
               approvals: number;
+              points: number;
             }>(
               `SELECT p.number, p.status, t.code, p.location,
                       p.type_version_id IS NOT NULL AS fixed,
                       cardinality(p.worker_ids) AS workers,
                       (SELECT count(*)::int FROM permit_approvals a WHERE a.permit_id = p.id)
-                        AS approvals
+                        AS approvals,
+                      (SELECT count(*)::int FROM permit_isolation_points i
+                        WHERE i.permit_id = p.id AND i.status = 'PLANNED') AS points
                  FROM permits p JOIN permit_types t ON t.id = p.type_id
                 ORDER BY p.number`,
             )
           ).rows,
       );
       expect(
-        rows.map((row) => [row.number, row.status, row.code, row.fixed, row.approvals]),
+        rows.map((row) => [row.number, row.status, row.code, row.fixed, row.approvals, row.points]),
       ).toEqual([
-        ['PTW-0001', 'DRAFT', 'HOT_WORK', false, 0],
-        ['PTW-0002', 'SUBMITTED', 'HOT_WORK', true, 0],
+        ['PTW-0001', 'DRAFT', 'HOT_WORK', false, 0, 0],
+        ['PTW-0002', 'SUBMITTED', 'HOT_WORK', true, 0, 3],
       ]);
       expect(rows[1]?.workers).toBeGreaterThan(0);
       expect(rows.every((row) => row.location.startsWith(DEMO_LABEL))).toBe(true);

@@ -9,6 +9,7 @@ import {
   INSPECTION_NUMBER_DEFAULTS,
   type DocumentType,
   type IncidentClassificationKind,
+  type IsolationEnergy,
   type LocalizedLabels,
   organizationCodeSchema,
   PERMISSIONS,
@@ -103,6 +104,7 @@ export interface DemoSeedResult {
     ppeIssues: number;
     permitTypes: number;
     permits: number;
+    isolationPoints: number;
   };
 }
 
@@ -381,6 +383,33 @@ const PERMIT_TYPES: readonly {
     lockout: true,
   },
 ];
+
+/** Isolation points of the submitted hot work permit (P3-07): the line around the valve. */
+const PERMIT_ISOLATION_POINTS = [
+  {
+    equipment: `${DEMO_LABEL} Vanne V-11 amont de la ligne produit`,
+    energy: 'CHEMICAL',
+    method: 'Vanne fermée, chaîne et cadenas',
+    lockNumber: 'DEMO-C01',
+  },
+  {
+    equipment: `${DEMO_LABEL} Vanne V-13 aval de la ligne produit`,
+    energy: 'CHEMICAL',
+    method: 'Vanne fermée, chaîne et cadenas',
+    lockNumber: 'DEMO-C02',
+  },
+  {
+    equipment: `${DEMO_LABEL} Disjoncteur de la pompe de transfert P-4`,
+    energy: 'ELECTRICAL',
+    method: 'Disjoncteur ouvert, cadenas et étiquette',
+    lockNumber: 'DEMO-C03',
+  },
+] as const satisfies readonly {
+  equipment: string;
+  energy: IsolationEnergy;
+  method: string;
+  lockNumber: string;
+}[];
 
 /**
  * Qualification types (P3-02, D-15 provisional): fictitious reference values, to be
@@ -1853,6 +1882,28 @@ async function insertDemo(
       [submittedId, hotWork.versionId, siteManager.id],
     );
     await audit('permit.submitted', 'permit', submittedId, ['DRAFT', 'SUBMITTED']);
+
+    // Its lockout (P3-07), planned: applied and verified on site once the permit is approved.
+    for (const point of PERMIT_ISOLATION_POINTS) {
+      const pointId = uuidv7();
+      await client.query(
+        `INSERT INTO permit_isolation_points
+           (id, tenant_id, permit_id, equipment, energy, method, lock_number, created_at,
+            created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8)`,
+        [
+          pointId,
+          tenantId,
+          submittedId,
+          point.equipment,
+          point.energy,
+          point.method,
+          point.lockNumber,
+          siteManager.id,
+        ],
+      );
+      await audit('permit.isolation_added', 'permit', submittedId);
+    }
   }
 
   return {
@@ -1888,6 +1939,7 @@ async function insertDemo(
       ppeIssues: PPE_ISSUES.length,
       permitTypes: PERMIT_TYPES.length,
       permits: 2,
+      isolationPoints: PERMIT_ISOLATION_POINTS.length,
     },
   };
 }
