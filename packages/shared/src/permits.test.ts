@@ -25,6 +25,7 @@ const complete = (overrides: Partial<PermitTypeDefinition> = {}): PermitTypeDefi
   taskAnalysisRequired: true,
   checklistTemplateId: id(20),
   lockoutRequired: false,
+  contractorsClearedRequired: false,
   ...overrides,
 });
 

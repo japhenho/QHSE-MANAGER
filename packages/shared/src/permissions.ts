@@ -83,6 +83,9 @@ export const PERMISSIONS = {
   COMPLIANCE_READ: 'compliance:read',
   COMPLIANCE_ASSESS: 'compliance:assess',
   COMPLIANCE_FRAMEWORK_MANAGE: 'compliance-framework:manage',
+  CONTRACTOR_READ: 'contractor:read',
+  CONTRACTOR_MANAGE: 'contractor:manage',
+  CONTRACTOR_QUALIFY: 'contractor:qualify',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -246,6 +249,14 @@ export const PERMISSION_GROUPS: readonly {
       PERMISSIONS.COMPLIANCE_FRAMEWORK_MANAGE,
     ],
   },
+  {
+    resource: 'contractors',
+    permissions: [
+      PERMISSIONS.CONTRACTOR_READ,
+      PERMISSIONS.CONTRACTOR_MANAGE,
+      PERMISSIONS.CONTRACTOR_QUALIFY,
+    ],
+  },
 ];
 
 /** Stable keys of the roles installed with every tenant. */
@@ -344,6 +355,9 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.COMPLIANCE_READ,
       PERMISSIONS.COMPLIANCE_ASSESS,
       PERMISSIONS.COMPLIANCE_FRAMEWORK_MANAGE,
+      PERMISSIONS.CONTRACTOR_READ,
+      PERMISSIONS.CONTRACTOR_MANAGE,
+      PERMISSIONS.CONTRACTOR_QUALIFY,
     ],
   },
   {

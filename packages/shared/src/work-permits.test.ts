@@ -31,6 +31,7 @@ const definition = (overrides: Partial<PermitTypeDefinition> = {}): PermitTypeDe
   taskAnalysisRequired: false,
   checklistTemplateId: null,
   lockoutRequired: false,
+  contractorsClearedRequired: false,
   ...overrides,
 });
 

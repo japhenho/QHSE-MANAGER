@@ -39,6 +39,7 @@ const COMPLETE: PermitTypeDefinition = {
   taskAnalysisRequired: true,
   checklistTemplateId: CHECKLIST,
   lockoutRequired: false,
+  contractorsClearedRequired: false,
 };
 
 const REFERENCES: PermitTypeVersionView['references'] = {

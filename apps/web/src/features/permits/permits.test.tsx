@@ -45,6 +45,7 @@ const DEFINITION: PermitTypeDefinition = {
   taskAnalysisRequired: true,
   checklistTemplateId: CHECKLIST,
   lockoutRequired: false,
+  contractorsClearedRequired: false,
 };
 
 const TYPE_REF = {

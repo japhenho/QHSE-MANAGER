@@ -85,6 +85,12 @@ export const permitTypeDefinitionSchema = z
     checklistTemplateId: z.uuid().nullable(),
     /** A lockout (P3-07) is verified before activation. */
     lockoutRequired: z.boolean(),
+    /**
+     * Every performer employed by a contractor (P3-12) works for a qualified one whose
+     * required documents are valid on the day. Absent from versions written before P3-12:
+     * read as `false`.
+     */
+    contractorsClearedRequired: z.boolean().default(false),
   })
   .superRefine((value, context) => {
     const steps = new Set<string>();
@@ -125,6 +131,7 @@ export function emptyPermitTypeDefinition(stepId: string): PermitTypeDefinition 
     taskAnalysisRequired: false,
     checklistTemplateId: null,
     lockoutRequired: false,
+    contractorsClearedRequired: false,
   };
 }
 

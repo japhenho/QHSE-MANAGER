@@ -35,3 +35,4 @@ export * from './lockout';
 export * from './simops';
 export * from './audits';
 export * from './compliance';
+export * from './contractors';

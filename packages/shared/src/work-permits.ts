@@ -343,6 +343,8 @@ export const PERMIT_ACTIVATION_CONDITIONS = [
   'lockout_verified',
   /** Every overlap in the zone accepted (P3-08), when the permit has a zone. */
   'simops_accepted',
+  /** Every performer of a contractor works for a cleared one (P3-12), when the type asks. */
+  'contractors_cleared',
 ] as const;
 export type PermitActivationCondition = (typeof PERMIT_ACTIVATION_CONDITIONS)[number];
 
@@ -354,6 +356,7 @@ export const PERMIT_ACTIVATION_REFUSALS: Record<PermitActivationCondition, strin
   checklist_completed: 'checklist_not_completed',
   lockout_verified: 'lockout_not_verified',
   simops_accepted: 'simops_not_accepted',
+  contractors_cleared: 'contractor_not_cleared',
 };
 
 /** One performer as the activation sees them. */
@@ -531,6 +534,7 @@ export const PERMIT_ERROR_REASONS = [
   'checklist_not_completed',
   'lockout_not_verified',
   'simops_not_accepted',
+  'contractor_not_cleared',
   'not_overlapping',
   'simops_not_allowed',
   'zone_code_taken',

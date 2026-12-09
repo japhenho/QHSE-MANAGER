@@ -36,6 +36,8 @@ export const createPersonSchema = z.strictObject({
   employeeNumber: employeeNumber.nullable().optional(),
   /** Linking an account needs `user:read` on the whole tenant. */
   userId: z.uuid().nullable().optional(),
+  /** The contractor employing the person (P3-12), if any; never a rejected one. */
+  contractorId: z.uuid().nullable().optional(),
 });
 export type CreatePersonRequest = z.infer<typeof createPersonSchema>;
 
@@ -49,6 +51,7 @@ export const updatePersonSchema = z
     firstName: name.optional(),
     employeeNumber: employeeNumber.nullable().optional(),
     userId: z.uuid().nullable().optional(),
+    contractorId: z.uuid().nullable().optional(),
   })
   .refine((value) => Object.keys(value).length > 1, { message: 'Nothing to change' });
 export type UpdatePersonRequest = z.infer<typeof updatePersonSchema>;
@@ -62,6 +65,7 @@ export const personListQuerySchema = paginationQuerySchema.extend({
   status: z.enum(ARCHIVE_FILTERS).default('active'),
   siteId: z.uuid().optional(),
   employerId: z.uuid().optional(),
+  contractorId: z.uuid().optional(),
   sort: z.enum(PERSON_SORT_FIELDS).default('lastName'),
   order: z.enum(['asc', 'desc']).default('asc'),
 });
@@ -86,6 +90,8 @@ export interface PersonView {
   employeeNumber: string | null;
   site: PersonPlace;
   employer: PersonPlace;
+  /** The contractor employing the person (P3-12), if any. */
+  contractor: (PersonPlace & { number: string }) | null;
   /** Whether an account is linked, shown to every reader. */
   hasAccount: boolean;
   /** The linked account, null when none or when the caller cannot read users. */
@@ -107,6 +113,8 @@ export interface PersonView {
 export interface PersonFormOptions {
   sites: (PersonPlace & { companyId: string })[];
   employers: PersonPlace[];
+  /** Contractors a person may be attached to (not rejected), P3-12. */
+  contractors: (PersonPlace & { number: string })[];
   /** Whether the caller may link an account (`user:read` on the whole tenant). */
   canLinkAccount: boolean;
 }
@@ -121,5 +129,6 @@ export const PEOPLE_ERROR_REASONS = [
   'employer_archived',
   'id_taken',
   'outside_scope',
+  'contractor_unavailable',
 ] as const;
 export type PeopleErrorReason = (typeof PEOPLE_ERROR_REASONS)[number];
