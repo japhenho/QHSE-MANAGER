@@ -32,3 +32,4 @@ export * from './ppe';
 export * from './permits';
 export * from './work-permits';
 export * from './lockout';
+export * from './simops';

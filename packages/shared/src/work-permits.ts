@@ -5,6 +5,7 @@ import { clientIdSchema } from './organization';
 import { paginationQuerySchema } from './pagination';
 import type { PermissionKey } from './permissions';
 import type { PermitApprovalStep, PermitTypeDefinition } from './permits';
+import type { PermitZoneOption, SimopsOverlapView } from './simops';
 import { localDateTimeSchema } from './zoned-time';
 
 /**
@@ -106,6 +107,8 @@ const draftFields = {
   workerIds: workers,
   /** A task analysis (P3-04) of the site. */
   taskAnalysisId: z.uuid().nullable(),
+  /** An active work zone of the site (P3-08). */
+  zoneId: z.uuid().nullable(),
 };
 
 /** `POST /permits`: a draft on a site, under a type offered there. */
@@ -120,6 +123,7 @@ export const createPermitSchema = z.strictObject({
   responsiblePersonId: draftFields.responsiblePersonId.default(null),
   workerIds: workers.default([]),
   taskAnalysisId: draftFields.taskAnalysisId.default(null),
+  zoneId: draftFields.zoneId.default(null),
 });
 export type CreatePermitRequest = z.input<typeof createPermitSchema>;
 export type CreatePermitValues = z.output<typeof createPermitSchema>;
@@ -135,6 +139,7 @@ export const updatePermitSchema = z
     responsiblePersonId: draftFields.responsiblePersonId.optional(),
     workerIds: draftFields.workerIds.optional(),
     taskAnalysisId: draftFields.taskAnalysisId.optional(),
+    zoneId: draftFields.zoneId.optional(),
   })
   .refine((value) => Object.keys(value).some((key) => key !== 'version'), {
     message: 'Nothing to change',
@@ -186,6 +191,8 @@ export type PermitOptionsQuery = z.infer<typeof permitOptionsQuerySchema>;
 export type PermitBlocker =
   | { kind: 'type_unavailable' }
   | { kind: 'location' }
+  /** The site has active zones and none is chosen (P3-08). */
+  | { kind: 'zone' }
   | { kind: 'description' }
   | { kind: 'starts_at' }
   | { kind: 'ends_at' }
@@ -199,6 +206,7 @@ export type PermitBlocker =
 export const PERMIT_BLOCKER_KINDS = [
   'type_unavailable',
   'location',
+  'zone',
   'description',
   'starts_at',
   'ends_at',
@@ -217,21 +225,25 @@ export interface PermitDraftFacts {
   responsiblePersonId: string | null;
   workerIds: readonly string[];
   taskAnalysisId: string | null;
+  zoneId: string | null;
 }
 
 const HOUR = 3_600_000;
 
 /**
  * Why a draft cannot be submitted under a version (`null`: the type is no longer offered
- * with a published version on the site), in reading order.
+ * with a published version on the site), in reading order. `zoneRequired`: the site has
+ * at least one active zone.
  */
 export function permitBlockers(
   definition: PermitTypeDefinition | null,
   draft: PermitDraftFacts,
+  zoneRequired = false,
 ): PermitBlocker[] {
   const blockers: PermitBlocker[] = [];
   if (!definition) blockers.push({ kind: 'type_unavailable' });
   if (draft.location.trim() === '') blockers.push({ kind: 'location' });
+  if (zoneRequired && draft.zoneId === null) blockers.push({ kind: 'zone' });
   if (draft.description.trim() === '') blockers.push({ kind: 'description' });
   if (draft.startsAt === null) blockers.push({ kind: 'starts_at' });
   if (draft.endsAt === null) blockers.push({ kind: 'ends_at' });
@@ -329,6 +341,8 @@ export const PERMIT_ACTIVATION_CONDITIONS = [
   'checklist_completed',
   /** Every retained isolation point verified (P3-07), when the type requires a lockout. */
   'lockout_verified',
+  /** Every overlap in the zone accepted (P3-08), when the permit has a zone. */
+  'simops_accepted',
 ] as const;
 export type PermitActivationCondition = (typeof PERMIT_ACTIVATION_CONDITIONS)[number];
 
@@ -339,6 +353,7 @@ export const PERMIT_ACTIVATION_REFUSALS: Record<PermitActivationCondition, strin
   task_analysis_validated: 'task_analysis_not_validated',
   checklist_completed: 'checklist_not_completed',
   lockout_verified: 'lockout_not_verified',
+  simops_accepted: 'simops_not_accepted',
 };
 
 /** One performer as the activation sees them. */
@@ -450,6 +465,12 @@ export interface PermitView extends PermitSummary {
   isolationPoints: IsolationPointView[];
   /** Whether the caller may add an isolation point now. */
   canAddIsolationPoint: boolean;
+  /** The work zone (P3-08). */
+  zone: PermitZoneOption | null;
+  /** Other permits of the zone whose period crosses this one, while it is not over. */
+  overlaps: SimopsOverlapView[];
+  /** Whether the caller may decide about the overlaps now (`permit:simops`). */
+  canDecideSimops: boolean;
   extensionCount: number;
   createdAt: string;
   createdBy: PermitUser;
@@ -471,6 +492,8 @@ export interface PermitOptions {
   types: { id: string; code: string; title: LocalizedLabels; versionNumber: number }[];
   people: PermitPersonRef[];
   taskAnalyses: { id: string; number: string; title: string; status: string }[];
+  /** Active zones of the site; once there is one, a permit is submitted with a zone. */
+  zones: PermitZoneOption[];
 }
 
 export interface PermitHistoryEntry {
@@ -485,6 +508,8 @@ export interface PermitHistoryEntry {
   stepNumber: number | null;
   /** The isolation point a `permit.isolation_*` entry is about. */
   equipment: string | null;
+  /** The other permit a `permit.simops_*` entry is about. */
+  otherNumber: string | null;
 }
 
 /** Stable reasons carried in `details.reason` of the permit errors. */
@@ -505,6 +530,11 @@ export const PERMIT_ERROR_REASONS = [
   'task_analysis_not_validated',
   'checklist_not_completed',
   'lockout_not_verified',
+  'simops_not_accepted',
+  'not_overlapping',
+  'simops_not_allowed',
+  'zone_code_taken',
+  'archived',
   'isolation_not_allowed',
   'isolation_not_removed',
   'isolation_points_limit',

@@ -42,6 +42,7 @@ const draft = {
   responsiblePersonId: id(30),
   workerIds: [id(31)],
   taskAnalysisId: null,
+  zoneId: null,
 };
 
 describe('permitStatusAt', () => {
@@ -111,6 +112,12 @@ describe('permitBlockers', () => {
         taskAnalysisId: id(40),
       }),
     ).toEqual([]);
+  });
+
+  it('needs a zone only once the site has an active one', () => {
+    expect(permitBlockers(definition(), draft, true)).toEqual([{ kind: 'zone' }]);
+    expect(permitBlockers(definition(), { ...draft, zoneId: id(41) }, true)).toEqual([]);
+    expect(permitBlockers(definition(), draft, false)).toEqual([]);
   });
 });
 
