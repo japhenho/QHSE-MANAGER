@@ -433,6 +433,70 @@ describe('Phase 1 exit (lot P1-15)', () => {
       ]);
     });
 
+    it('seeds an invented internal framework applied to S1, assessed, one link to the audit (P3-10)', async () => {
+      const seeded = await asTenant(owner, a.tenantId, async () => {
+        const frameworks = await owner.query<{
+          code: string;
+          kind: string;
+          title: string;
+          status: string;
+          texts: string[];
+        }>(
+          `SELECT f.code, f.kind, f.title, v.status,
+                  (SELECT array_agg(r ->> 'text')
+                     FROM jsonb_array_elements(v.definition -> 'requirements') r) AS texts
+             FROM compliance_frameworks f
+             JOIN compliance_framework_versions v ON v.framework_id = f.id`,
+        );
+        const applied = await owner.query<{ site: string }>(
+          `SELECT s.code AS site FROM compliance_site_frameworks a
+             JOIN sites s ON s.id = a.site_id WHERE a.withdrawn_at IS NULL`,
+        );
+        const assessments = await owner.query<{
+          clause: string;
+          status: string;
+          evidence: string;
+          finding: string | null;
+        }>(
+          `SELECT clause, status, evidence, audit_finding_reference AS finding
+             FROM compliance_assessments ORDER BY clause`,
+        );
+        const events = await owner.query<{ action: string }>(
+          `SELECT action FROM audit_events
+            WHERE resource_type IN ('compliance_framework', 'compliance_register')
+            ORDER BY action`,
+        );
+        return {
+          frameworks: frameworks.rows,
+          applied: applied.rows,
+          assessments: assessments.rows,
+          events: events.rows.map((row) => row.action),
+        };
+      });
+      expect(seeded.frameworks.map((row) => [row.code, row.kind, row.status])).toEqual([
+        ['DEMO-HSE', 'INTERNAL', 'PUBLISHED'],
+      ]);
+      const [framework] = seeded.frameworks;
+      expect(framework?.title.startsWith(DEMO_LABEL)).toBe(true);
+      for (const text of framework?.texts ?? []) expect(text.startsWith(DEMO_LABEL)).toBe(true);
+      expect(framework?.texts).toHaveLength(4);
+      expect(seeded.applied).toEqual([{ site: 'DEMO-S1' }]);
+      expect(seeded.assessments.map((row) => [row.clause, row.status, row.finding])).toEqual([
+        ['HSE-01', 'COMPLIANT', null],
+        ['HSE-02', 'PARTIAL', 'AUD-0002-1'],
+        ['HSE-04', 'NOT_APPLICABLE', null],
+      ]);
+      for (const row of seeded.assessments) expect(row.evidence.startsWith(DEMO_LABEL)).toBe(true);
+      expect(seeded.events).toEqual([
+        'compliance.assessed',
+        'compliance.assessed',
+        'compliance.assessed',
+        'compliance.framework_applied',
+        'compliance.framework_created',
+        'compliance.version_published',
+      ]);
+    });
+
     it('seeds a "DÉMO" training catalogue and a session planned on S1 with two people', async () => {
       const seeded = await asTenant(owner, a.tenantId, async () => {
         const courses = await owner.query<{ code: string; label: string; delivers: string | null }>(

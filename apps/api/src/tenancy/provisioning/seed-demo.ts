@@ -94,6 +94,8 @@ export interface DemoSeedResult {
     inspections: number;
     audits: number;
     auditFindings: number;
+    complianceFrameworks: number;
+    complianceAssessments: number;
     workedHours: number;
     kpiDefinitions: number;
     people: number;
@@ -790,6 +792,59 @@ const AUDITS = [
 ] as const;
 
 /**
+ * Compliance register (P3-10, D-16 option A): an internal requirement set invented for the
+ * demonstration — never the text of a standard — published and applied to S1, with three
+ * assessments (one partial, linked to the major finding of the completed audit), one left
+ * not assessed. The register is a self-assessment, neither a certification nor a guarantee.
+ */
+const COMPLIANCE_FRAMEWORK = {
+  code: 'DEMO-HSE',
+  title: `${DEMO_LABEL} Exigences HSE internes`,
+  label: '2026',
+  requirements: [
+    {
+      clause: 'HSE-01',
+      text: `${DEMO_LABEL} La politique HSE signée est affichée sur chaque site.`,
+    },
+    {
+      clause: 'HSE-02',
+      text: `${DEMO_LABEL} Tout travail à risque est couvert par un permis affiché au poste.`,
+    },
+    {
+      clause: 'HSE-03',
+      text: `${DEMO_LABEL} Les EPI remis sont tracés et renouvelés avant leur échéance.`,
+    },
+    {
+      clause: 'HSE-04',
+      text: `${DEMO_LABEL} Les produits dangereux sont stockés dans une zone de rétention dédiée.`,
+    },
+  ],
+  assessments: [
+    {
+      clause: 'HSE-01',
+      status: 'COMPLIANT',
+      daysAgo: 10,
+      evidence: `${DEMO_LABEL} Politique signée affichée à l’accueil et en salle de contrôle.`,
+      finding: false,
+    },
+    {
+      clause: 'HSE-02',
+      status: 'PARTIAL',
+      daysAgo: 6,
+      evidence: `${DEMO_LABEL} Permis délivrés, mais non affichés au poste lors de l’audit interne.`,
+      finding: true,
+    },
+    {
+      clause: 'HSE-04',
+      status: 'NOT_APPLICABLE',
+      daysAgo: 10,
+      evidence: `${DEMO_LABEL} Aucun produit dangereux stocké sur le terminal.`,
+      finding: false,
+    },
+  ],
+} as const;
+
+/**
  * Worked hours (P2-12), fictitious: the three months before the seed on S3, the oldest
  * validated, one with no contractor (zero, not "not entered"); last month on S1 with its own
  * staff only, so that the screen shows a month incomplete and ready to be finished. Months
@@ -1460,6 +1515,7 @@ async function insertDemo(
 
   // Audits, planned as the API does; the past one carried out by its lead up to completion.
   let auditFindings = 0;
+  let majorFinding: { id: string; reference: string } | null = null;
   for (const planned of AUDITS) {
     const site = SITES.find((candidate) => candidate.key === planned.site);
     const siteId = siteIds[planned.site];
@@ -1541,6 +1597,9 @@ async function insertDemo(
           },
         ]);
         auditFindings += 1;
+        if (found.classification === 'MAJOR_NONCONFORMITY') {
+          majorFinding = { id: findingId, reference: `${number}-${String(rank)}` };
+        }
       }
       await client.query(
         `UPDATE audits SET conclusion = $2, updated_at = now(), version = version + 1
@@ -1577,6 +1636,121 @@ async function insertDemo(
         ],
       );
     }
+  }
+
+  // Compliance register: the framework published as the API does, applied to S1, assessed.
+  const frameworkId = uuidv7();
+  const frameworkVersionId = uuidv7();
+  const requirements = COMPLIANCE_FRAMEWORK.requirements.map((requirement) => ({
+    id: uuidv7(),
+    ...requirement,
+  }));
+  await client.query(
+    `INSERT INTO compliance_frameworks (id, tenant_id, code, kind, title, created_by)
+     VALUES ($1, $2, $3, 'INTERNAL', $4, $5)`,
+    [frameworkId, tenantId, COMPLIANCE_FRAMEWORK.code, COMPLIANCE_FRAMEWORK.title, qhseManager.id],
+  );
+  await client.query(
+    `INSERT INTO compliance_framework_versions
+       (id, tenant_id, framework_id, number, label, definition, created_by)
+     VALUES ($1, $2, $3, 1, $4, $5, $6)`,
+    [
+      frameworkVersionId,
+      tenantId,
+      frameworkId,
+      COMPLIANCE_FRAMEWORK.label,
+      JSON.stringify({ requirements }),
+      qhseManager.id,
+    ],
+  );
+  await client.query(
+    `UPDATE compliance_framework_versions
+        SET status = 'PUBLISHED', published_at = now(), published_by = $2,
+            updated_at = now(), version = version + 1
+      WHERE id = $1`,
+    [frameworkVersionId, qhseManager.id],
+  );
+  const complianceSite = SITES.find((candidate) => candidate.key === 'S1');
+  const complianceSiteId = siteIds.S1;
+  if (!complianceSite || !complianceSiteId) throw new Error('The compliance register has no site');
+  const applicationId = uuidv7();
+  await client.query(
+    `INSERT INTO compliance_site_frameworks
+       (id, tenant_id, site_id, framework_id, applied_by, applied_at)
+     VALUES ($1, $2, $3, $4, $5, now())`,
+    [applicationId, tenantId, complianceSiteId, frameworkId, qhseManager.id],
+  );
+  const complianceEvents: [string, string, string, Record<string, string | number | null>][] = [
+    [
+      'compliance.framework_created',
+      'compliance_framework',
+      frameworkId,
+      { via: 'demo-seed', code: COMPLIANCE_FRAMEWORK.code, versionNumber: 1 },
+    ],
+    [
+      'compliance.version_published',
+      'compliance_framework',
+      frameworkId,
+      { via: 'demo-seed', action: 'publish', versionId: frameworkVersionId, versionNumber: 1 },
+    ],
+    [
+      'compliance.framework_applied',
+      'compliance_register',
+      complianceSiteId,
+      { via: 'demo-seed', frameworkId, code: COMPLIANCE_FRAMEWORK.code, applicationId },
+    ],
+  ];
+  const complianceToday = new Date(`${todayIn(complianceSite.timeZone, new Date())}T00:00:00Z`);
+  for (const assessed of COMPLIANCE_FRAMEWORK.assessments) {
+    const requirement = requirements.find((candidate) => candidate.clause === assessed.clause);
+    if (!requirement) throw new Error('A demonstration assessment has no requirement');
+    const link = assessed.finding ? majorFinding : null;
+    const assessmentId = uuidv7();
+    await client.query(
+      `INSERT INTO compliance_assessments
+         (id, tenant_id, site_id, framework_id, version_id, requirement_id, clause, status,
+          assessed_on, evidence, audit_finding_id, audit_finding_reference, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::compliance_status, $9, $10, $11, $12, $13)`,
+      [
+        assessmentId,
+        tenantId,
+        complianceSiteId,
+        frameworkId,
+        frameworkVersionId,
+        requirement.id,
+        requirement.clause,
+        assessed.status,
+        new Date(complianceToday.getTime() - assessed.daysAgo * 86_400_000)
+          .toISOString()
+          .slice(0, 10),
+        assessed.evidence,
+        link?.id ?? null,
+        link?.reference ?? null,
+        qhseManager.id,
+      ],
+    );
+    complianceEvents.push([
+      'compliance.assessed',
+      'compliance_register',
+      complianceSiteId,
+      {
+        via: 'demo-seed',
+        assessmentId,
+        frameworkId,
+        requirementId: requirement.id,
+        clause: requirement.clause,
+        versionNumber: 1,
+        status: assessed.status,
+      },
+    ]);
+  }
+  for (const [action, resourceType, resourceId, metadata] of complianceEvents) {
+    await client.query(
+      `INSERT INTO audit_events
+         (id, tenant_id, actor_type, action, resource_type, resource_id, metadata)
+       VALUES ($1, $2, 'SYSTEM', $3, $4, $5, $6)`,
+      [uuidv7(), tenantId, action, resourceType, resourceId, JSON.stringify(metadata)],
+    );
   }
 
   // Worked hours, entered and validated by the QHSE manager, traced like the API does.
@@ -2117,6 +2291,8 @@ async function insertDemo(
       inspections: INSPECTIONS.length,
       audits: AUDITS.length,
       auditFindings,
+      complianceFrameworks: 1,
+      complianceAssessments: COMPLIANCE_FRAMEWORK.assessments.length,
       workedHours,
       kpiDefinitions: KPI_DEFINITIONS.length,
       people: PEOPLE.length,
