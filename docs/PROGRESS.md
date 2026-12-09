@@ -8,7 +8,13 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
 
 ## Lot en cours
 
-Aucun : P3-08 est livré. Prochain lot ci-dessous.
+**P3-09 — Audits** (nouveau module `audits`). Plan :
+
+1. `packages/shared` : audit d'un site planifié à une date du calendrier du site, d'après un modèle de checklist publié (la grille) ; équipe (un responsable, des membres) ; programme annuel = audits d'une année, par mois ; constats classés (non-conformité majeure, mineure, observation, point fort), rattachés ou non à un point de la grille figée ; conclusion exigée pour terminer ; règle de site « un auditeur peut auditer son propre site » (désactivée par défaut : un auditeur dont la fiche d'intervenant est sur le site audité est refusé, `auditor_not_independent`) ; permissions `audit:read`, `audit:manage`, `audit:perform` (périmètre du site) ; source CAPA `AUDIT_FINDING`.
+2. Migration : `audits`, `audit_auditors` (retrait logique), `audit_findings` (retrait logique), colonne de règle du site ; RLS ; déclencheurs : rien ne se supprime, version figée au démarrage, constats modifiables seulement pendant l'audit, audit terminé ou clôturé immuable, indépendance refaite par la base.
+3. API : liste (filtres année, statut, site, les miens), sites et options de planification, création, modification d'un audit planifié, transitions (démarrer, terminer, clôturer, annuler avec motif), conclusion, constats (ajout, modification, retrait), historique, rapport PDF ; audit `audit.*`.
+4. Tests e2e : séparation des tâches selon la règle du site (refus puis acceptation), audit clôturé immuable, constats sources CAPA après la clôture, la base refait chaque règle ; CC-1, CC-2, périmètre.
+5. Web FR/EN : programme et liste, planification, fiche (équipe, grille, constats, conclusion, actions, historique, PDF), règle du site ; seed « DÉMO » ; docs.
 
 ## Livré et vérifié
 

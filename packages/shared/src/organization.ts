@@ -102,6 +102,12 @@ export const updateSiteSchema = atLeastOneChange({
    */
   capaClosureWithoutEvidenceAllowed: z.boolean().optional(),
   capaClosureWithoutVerificationAllowed: z.boolean().optional(),
+  /**
+   * Separation of duties (lot P3-09): whether someone whose person record works on the
+   * site may be on the team of an audit of the site. Off by default; changed only with
+   * `organization:manage` on the whole tenant.
+   */
+  auditOwnSiteAllowed: z.boolean().optional(),
 });
 export type UpdateSiteRequest = z.infer<typeof updateSiteSchema>;
 
@@ -175,6 +181,8 @@ export interface SiteView extends Archivable {
   capaClosureWithoutEvidenceAllowed: boolean;
   /** A critical action of the site may be closed without a verification of effectiveness. */
   capaClosureWithoutVerificationAllowed: boolean;
+  /** Someone whose person record works on the site may audit it. */
+  auditOwnSiteAllowed: boolean;
 }
 
 export interface DepartmentView extends Archivable {
