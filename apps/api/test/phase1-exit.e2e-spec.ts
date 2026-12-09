@@ -375,6 +375,64 @@ describe('Phase 1 exit (lot P1-15)', () => {
       ]);
     });
 
+    it('seeds an audit planned on S2 and a completed one on S1 with its findings (P3-09)', async () => {
+      const seeded = await asTenant(owner, a.tenantId, async () => {
+        const rows = await owner.query<{
+          number: string;
+          site: string;
+          status: string;
+          frozen: boolean;
+          lead: string;
+          title: string;
+          conclusion: string | null;
+          findings: { classification: string; onPoint: boolean; description: string }[] | null;
+        }>(
+          `SELECT au.number, s.code AS site, au.status,
+                  au.checklist_version_id IS NOT NULL AS frozen, u.email AS lead, au.title,
+                  au.conclusion,
+                  (SELECT json_agg(json_build_object('classification', f.classification,
+                                                     'onPoint', f.point_id IS NOT NULL,
+                                                     'description', f.description)
+                                   ORDER BY f.rank)
+                     FROM audit_findings f WHERE f.audit_id = au.id) AS findings
+             FROM audits au
+             JOIN sites s ON s.id = au.site_id
+             JOIN users u ON u.id = au.lead_auditor_id
+            ORDER BY au.number`,
+        );
+        const events = await owner.query<{ action: string }>(
+          `SELECT action FROM audit_events WHERE resource_type = 'audit' ORDER BY action`,
+        );
+        return { rows: rows.rows, events: events.rows.map((row) => row.action) };
+      });
+      expect(
+        seeded.rows.map((row) => [row.number, row.site, row.status, row.frozen, row.lead]),
+      ).toEqual([
+        ['AUD-0001', 'DEMO-S2', 'PLANNED', false, 'qhse@demo-a.example.test'],
+        ['AUD-0002', 'DEMO-S1', 'COMPLETED', true, 'qhse@demo-a.example.test'],
+      ]);
+      for (const row of seeded.rows) expect(row.title.startsWith(DEMO_LABEL)).toBe(true);
+      expect(seeded.rows[0]?.findings).toBeNull();
+      expect(seeded.rows[1]?.conclusion?.startsWith(DEMO_LABEL)).toBe(true);
+      const findings = seeded.rows[1]?.findings ?? [];
+      expect(findings.map((row) => [row.classification, row.onPoint])).toEqual([
+        ['MAJOR_NONCONFORMITY', true],
+        ['OBSERVATION', true],
+        ['STRENGTH', false],
+      ]);
+      for (const row of findings) expect(row.description.startsWith(DEMO_LABEL)).toBe(true);
+      expect(seeded.events).toEqual([
+        'audit.completed',
+        'audit.conclusion_saved',
+        'audit.created',
+        'audit.created',
+        'audit.finding_recorded',
+        'audit.finding_recorded',
+        'audit.finding_recorded',
+        'audit.started',
+      ]);
+    });
+
     it('seeds a "DÉMO" training catalogue and a session planned on S1 with two people', async () => {
       const seeded = await asTenant(owner, a.tenantId, async () => {
         const courses = await owner.query<{ code: string; label: string; delivers: string | null }>(

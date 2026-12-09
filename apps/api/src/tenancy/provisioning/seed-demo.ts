@@ -7,6 +7,7 @@ import {
   DOCUMENT_NUMBER_DEFAULTS,
   INCIDENT_NUMBER_DEFAULTS,
   INSPECTION_NUMBER_DEFAULTS,
+  AUDIT_NUMBER_DEFAULTS,
   type DocumentType,
   type IncidentClassificationKind,
   type IsolationEnergy,
@@ -91,6 +92,8 @@ export interface DemoSeedResult {
     risks: number;
     checklists: number;
     inspections: number;
+    audits: number;
+    auditFindings: number;
     workedHours: number;
     kpiDefinitions: number;
     people: number;
@@ -744,6 +747,49 @@ const INSPECTIONS = [
 ] as const;
 
 /**
+ * Internal audits (P3-09), fictitious, led by the QHSE manager (no person record: independent
+ * of every site): next month's audit of S2 planned, last week's audit of S1 completed with
+ * its findings and conclusion, so that the programme, the report and the CAPA sources show.
+ */
+const AUDITS = [
+  {
+    site: 'S2',
+    inDays: 30,
+    title: `${DEMO_LABEL} Audit interne SST du dépôt`,
+    scope: `${DEMO_LABEL} Exploitation du dépôt : accès, consignation, permis de travail.`,
+    findings: [],
+    conclusion: null,
+  },
+  {
+    site: 'S1',
+    inDays: -7,
+    title: `${DEMO_LABEL} Audit interne SST du terminal`,
+    scope: `${DEMO_LABEL} Exploitation du terminal : balisage, permis de travail, EPI.`,
+    findings: [
+      {
+        classification: 'MAJOR_NONCONFORMITY',
+        point: 2,
+        description: `${DEMO_LABEL} Travaux en cours sans permis de travail affiché au poste.`,
+        requirement: `${DEMO_LABEL} Procédure permis de travail §4`,
+      },
+      {
+        classification: 'OBSERVATION',
+        point: 1,
+        description: `${DEMO_LABEL} Balisage présent mais ruban décoloré par endroits.`,
+        requirement: null,
+      },
+      {
+        classification: 'STRENGTH',
+        point: null,
+        description: `${DEMO_LABEL} Causerie sécurité tenue chaque matin, émargement à jour.`,
+        requirement: null,
+      },
+    ],
+    conclusion: `${DEMO_LABEL} Système maîtrisé dans l’ensemble ; l’affichage des permis est à reprendre sans délai.`,
+  },
+] as const;
+
+/**
  * Worked hours (P2-12), fictitious: the three months before the seed on S3, the oldest
  * validated, one with no contractor (zero, not "not entered"); last month on S1 with its own
  * staff only, so that the screen shows a month incomplete and ready to be finished. Months
@@ -861,7 +907,7 @@ const VIA = JSON.stringify({ via: 'demo-seed' });
 /**
  * Creates a demonstration tenant, labelled "DÉMO" in every name: two companies, three
  * sites in two countries, departments, documents, an incident classification, two
- * incidents, a corrective action, a published risk matrix, two assessed risks, a published checklist template, two inspections, worked hours, candidate indicators, and four
+ * incidents, a corrective action, a published risk matrix, two assessed risks, a published checklist template, two inspections, two audits, worked hours, candidate indicators, and four
  * accounts showing the access scopes (administrator, site manager limited to S1, QHSE
  * manager, auditor).
  *
@@ -1412,6 +1458,127 @@ async function insertDemo(
     }
   }
 
+  // Audits, planned as the API does; the past one carried out by its lead up to completion.
+  let auditFindings = 0;
+  for (const planned of AUDITS) {
+    const site = SITES.find((candidate) => candidate.key === planned.site);
+    const siteId = siteIds[planned.site];
+    if (!site || !siteId) throw new Error('A demonstration audit has no site');
+    const day = new Date(`${todayIn(site.timeZone, new Date())}T00:00:00Z`);
+    const plannedDate = new Date(day.getTime() + planned.inDays * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const auditId = uuidv7();
+    const number = await drawNumber('audit', AUDIT_NUMBER_DEFAULTS);
+    await client.query(
+      `INSERT INTO audits
+         (id, tenant_id, number, site_id, template_id, title, scope, planned_date,
+          lead_auditor_id, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
+      [
+        auditId,
+        tenantId,
+        number,
+        siteId,
+        checklistId,
+        planned.title,
+        planned.scope,
+        plannedDate,
+        qhseManager.id,
+      ],
+    );
+    const events: [string, [string, string] | null, Record<string, string | number | null>][] = [
+      [
+        'audit.created',
+        null,
+        { via: 'demo-seed', number, siteId, templateId: checklistId, plannedDate },
+      ],
+    ];
+    if (planned.conclusion !== null) {
+      await client.query(
+        `UPDATE audits
+            SET status = 'IN_PROGRESS', checklist_version_id = $2, started_at = now(),
+                updated_at = now(), version = version + 1
+          WHERE id = $1`,
+        [auditId, checklistVersionId],
+      );
+      events.push([
+        'audit.started',
+        ['PLANNED', 'IN_PROGRESS'],
+        { via: 'demo-seed', action: 'start', number, siteId },
+      ]);
+      const points = CHECKLIST.sections.flatMap((section) => section.points);
+      for (const [index, found] of planned.findings.entries()) {
+        const point = found.point === null ? null : points[found.point - 1];
+        if (point === undefined) throw new Error('A demonstration finding has no point');
+        const findingId = uuidv7();
+        const rank = index + 1;
+        await client.query(
+          `INSERT INTO audit_findings
+             (id, tenant_id, audit_id, rank, classification, point_id, description, requirement,
+              created_by)
+           VALUES ($1, $2, $3, $4, $5::audit_finding_class, $6, $7, $8, $9)`,
+          [
+            findingId,
+            tenantId,
+            auditId,
+            rank,
+            found.classification,
+            point?.id ?? null,
+            found.description,
+            found.requirement,
+            qhseManager.id,
+          ],
+        );
+        events.push([
+          'audit.finding_recorded',
+          null,
+          {
+            via: 'demo-seed',
+            findingId,
+            reference: `${number}-${String(rank)}`,
+            classification: found.classification,
+          },
+        ]);
+        auditFindings += 1;
+      }
+      await client.query(
+        `UPDATE audits SET conclusion = $2, updated_at = now(), version = version + 1
+          WHERE id = $1`,
+        [auditId, planned.conclusion],
+      );
+      events.push(['audit.conclusion_saved', null, { via: 'demo-seed', number }]);
+      await client.query(
+        `UPDATE audits
+            SET status = 'COMPLETED', completed_at = now(), updated_at = now(),
+                version = version + 1
+          WHERE id = $1`,
+        [auditId],
+      );
+      events.push([
+        'audit.completed',
+        ['IN_PROGRESS', 'COMPLETED'],
+        { via: 'demo-seed', action: 'complete', number, siteId },
+      ]);
+    }
+    for (const [action, transition, metadata] of events) {
+      await client.query(
+        `INSERT INTO audit_events
+           (id, tenant_id, actor_type, action, resource_type, resource_id, from_status, to_status, metadata)
+         VALUES ($1, $2, 'SYSTEM', $3, 'audit', $4, $5, $6, $7)`,
+        [
+          uuidv7(),
+          tenantId,
+          action,
+          auditId,
+          transition?.[0] ?? null,
+          transition?.[1] ?? null,
+          JSON.stringify(metadata),
+        ],
+      );
+    }
+  }
+
   // Worked hours, entered and validated by the QHSE manager, traced like the API does.
   let workedHours = 0;
   for (const month of WORKED_HOURS) {
@@ -1948,6 +2115,8 @@ async function insertDemo(
       risks: RISKS.length,
       checklists: 1,
       inspections: INSPECTIONS.length,
+      audits: AUDITS.length,
+      auditFindings,
       workedHours,
       kpiDefinitions: KPI_DEFINITIONS.length,
       people: PEOPLE.length,

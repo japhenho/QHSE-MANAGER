@@ -634,7 +634,7 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 | P3-06 | Permis de travail : workflow, approbations, activation, expiration    | P3-05            | D-05, D-15 | SEQ | Livré   |
 | P3-07 | Consignation LOTO liée au permis                                      | P3-06            | D-15       | C   | Livré   |
 | P3-08 | Coactivité / SIMOPS : zones et chevauchements de permis               | P3-07            | D-15       | C   | Livré   |
-| P3-09 | Audits : programme, réalisation, constats                             | Phase 2 validée  | —          | D   | À faire |
+| P3-09 | Audits : programme, réalisation, constats                             | Phase 2 validée  | —          | D   | Livré   |
 | P3-10 | Référentiels et registre de conformité                                | P3-09            | D-16       | D   | À faire |
 | P3-11 | EPI : catalogue, dotations, renouvellements                           | P3-01            | —          | E   | Livré   |
 | P3-12 | Sous-traitants : registre, préqualification, intervenants, heures     | P3-01            | D-11, D-17 | E   | À faire |
@@ -741,9 +741,9 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 - **Dépendances.** Phase 2 validée.
 - **Contenu.** Programme annuel ; audit (site, périmètre, équipe, grille issue d'une checklist versionnée) ; constats classés (non-conformité majeure, mineure, observation, point fort) ; rapport PDF ; source CAPA `AUDIT` par le service public du module.
 - **Critères d'acceptation.**
-  - [ ] Un auditeur n'audite pas son propre périmètre quand la règle du site l'interdit (séparation des tâches réglable).
-  - [ ] Un audit clôturé est immuable ; ses constats restent des sources CAPA jusqu'à la clôture des actions.
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Un auditeur n'audite pas son propre périmètre quand la règle du site l'interdit (séparation des tâches réglable).
+  - [x] Un audit clôturé est immuable ; ses constats restent des sources CAPA jusqu'à la clôture des actions.
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
 
 ### P3-10 — Référentiels et registre de conformité
 
