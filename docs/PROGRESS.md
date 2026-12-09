@@ -8,13 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
 
 ## Lot en cours
 
-**P3-12 — Sous-traitants** (nouveau module `contractors`, piste E ; hypothèses provisoires : D-17 option A, aucun compte sous-traitant, le donneur d'ordre saisit tout ; D-11 tranchée, option A : la population « sous-traitants » de P2-12 reçoit son détail). Plan :
-
-1. `packages/shared` : sous-traitant du tenant (numéro `SST-0001`, raison sociale, activité) ; préqualification en attente → qualifié → suspendu, rejeté, réouverture (motif pour rejeter, suspendre, rétablir) ; documents demandés (titre, exigé ou non, retrait motivé), fichiers reçus en ajout seul avec dernier jour de validité (le dernier reçu fait foi) ; état d'un document (`contractorDocumentState` : valide, bientôt échu, échu, manquant) et situation du sous-traitant (`contractorStanding` : non qualifié, document manquant, document échu) ; permissions `contractor:read`, `contractor:manage`, `contractor:qualify` (tout le tenant).
-2. Migration : `contractors`, `contractor_documents`, `contractor_document_files` (ajout seul), `people.contractor_id`, `contractor_worked_hours` ; RLS ; déclencheurs : rien ne se supprime, qualifier exige chaque document exigé valide au jour de la qualification, un intervenant n'est pas rattaché à un sous-traitant rejeté, la somme du détail égale la population « sous-traitants » dès qu'un détail existe (contrôle différé).
-3. API : registre (liste filtrable « à signaler », fiche, création, modification, transitions, historique), documents et fichiers (dépôt, lien de téléchargement), options ; rattachement d'un intervenant (`contractorId` de la fiche) ; condition d'activation `contractors_cleared` d'un type de permis (`contractorsClearedRequired`), refaite par `permit_assert_activable` ; détail des heures par sous-traitant (`/worked-hours/contractors`), le total « sous-traitants » devenant leur somme, jamais saisi à part.
-4. Tests e2e : signalement (non qualifié, document échu), permis refusé pour un exécutant d'un sous-traitant non qualifié quand le type l'exige, totaux égaux, « non saisi » jamais zéro ; CC-1, CC-2, périmètre.
-5. Web FR/EN : registre et fiche du sous-traitant (documents, préqualification), choix du sous-traitant sur la fiche d'intervenant, case du type de permis, détail des heures ; seed « DÉMO » ; docs.
+Aucun : P3-12 est livré. Prochain lot : P3-13 (circuit documentaire).
 
 ## Livré et vérifié
 
@@ -156,6 +150,14 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P3-12** : sous-traitants (nouveau module `contractors`, hypothèses provisoires : D-17 option A, aucun compte sous-traitant ; D-11 option A, détail par sous-traitant de la population « sous-traitants ») :
+  - tables `contractors`, `contractor_documents` (retrait motivé), `contractor_document_files` (ajout seul), `contractor_worked_hours`, colonne `people.contractor_id`, avec RLS ; numéro `SST-0001` ;
+  - préqualification en attente → qualifié → suspendu / rejeté, réouverture ; qualifier exige chaque document exigé valide ce jour-là (service et déclencheur) ;
+  - **critère de sortie** : un sous-traitant non qualifié ou dont un document exigé est échu ou manquant est signalé (filtre `standing=flagged`) ; ses intervenants ne peuvent pas être exécutants d'un permis dont le type exige `contractorsClearedRequired` (`409` `contractor_not_cleared`, refait par `permit_assert_activable`) ;
+  - **critère de sortie** : dès qu'un détail existe, la population « sous-traitants » d'un site et d'un mois est la somme du détail (contrôle différé en base) et ne se saisit plus directement ; sans détail, « non saisi », jamais zéro ;
+  - permissions `contractor:read`, `contractor:manage`, `contractor:qualify` (tout le tenant) au Responsable QHSE ; 14 routes, 292 à la revue d'isolation ; audit `contractor.*`, `worked_hours.contractor_*` ;
+  - écrans FR/EN « Sous-traitants » (registre filtrable, création) et fiche (préqualification, documents et fichiers, intervenants, historique) ; choix du sous-traitant sur la fiche d'intervenant ; case du type de permis ; carte « Heures par sous-traitant » de l'écran des heures ;
+  - seed « DÉMO » : trois sous-traitants (qualifié, en attente avec un document exigé manquant, suspendu), une intervenante de S3 rattachée, détail des heures du mois dernier de S3. Règles : `docs/ROLES-PERMISSIONS.md`, § « Sous-traitants ».
 - **P3-10** : référentiels et registre de conformité (nouveau module `compliance`, hypothèse provisoire de D-16 : option A) :
   - tables `compliance_frameworks`, `compliance_framework_versions`, `compliance_site_frameworks` (retrait logique motivé), `compliance_assessments` (ajout seul) avec RLS ;
   - référentiel du tenant (code immuable, nature : norme, exigence interne, réglementaire ; titre), archivage motivé et restauration ; versions brouillon → publiée → retirée à la publication suivante, contenu = exigences ordonnées (identifiant stable, référence de clause, formulation du client) ; manques avant publication (`complianceGaps`) ;
@@ -354,4 +356,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P3-12** (sous-traitants : registre, préqualification, intervenants, heures), puis P3-13 (circuit documentaire). P3-14 reste bloqué par D-03 ; P3-15 clôt la phase.
+**P3-13** (gestion documentaire : circuit de validation et diffusion). P3-14 reste bloqué par D-03 ; P3-15 clôt la phase.

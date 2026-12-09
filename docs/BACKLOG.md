@@ -637,7 +637,7 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 | P3-09 | Audits : programme, réalisation, constats                             | Phase 2 validée  | —          | D   | Livré   |
 | P3-10 | Référentiels et registre de conformité                                | P3-09            | D-16       | D   | Livré   |
 | P3-11 | EPI : catalogue, dotations, renouvellements                           | P3-01            | —          | E   | Livré   |
-| P3-12 | Sous-traitants : registre, préqualification, intervenants, heures     | P3-01            | D-11, D-17 | E   | À faire |
+| P3-12 | Sous-traitants : registre, préqualification, intervenants, heures     | P3-01            | D-11, D-17 | E   | Livré   |
 | P3-13 | Gestion documentaire : circuit de validation et diffusion             | Phase 2 validée  | —          | F   | À faire |
 | P3-14 | Notifications d'affectation et d'échéance (ex-P2-17)                  | P2-07            | **D-03**   | F   | Bloqué  |
 | P3-15 | Clôture de la Phase 3 : E2E du permis, rapport                        | Tous les lots P3 | —          | SEQ | À faire |
@@ -772,9 +772,9 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 - **Dépendances.** P3-01. Décisions : D-11 (heures par sous-traitant), D-17 (accès des sous-traitants).
 - **Contenu.** Sous-traitant (raison sociale, statut de préqualification, documents exigés avec échéance) ; workflow de préqualification ; intervenants rattachés à un sous-traitant ; heures travaillées par sous-traitant (détail de la population « sous-traitants » de P2-12).
 - **Critères d'acceptation.**
-  - [ ] Un sous-traitant non qualifié ou dont un document exigé est échu est signalé ; ses intervenants ne peuvent pas être exécutants d'un permis si la configuration du type l'exige.
-  - [ ] Les totaux d'heures par sous-traitant égalent la population « sous-traitants » quand le détail est saisi ; sinon « non saisi », jamais zéro.
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Un sous-traitant non qualifié ou dont un document exigé est échu est signalé ; ses intervenants ne peuvent pas être exécutants d'un permis si la configuration du type l'exige.
+  - [x] Les totaux d'heures par sous-traitant égalent la population « sous-traitants » quand le détail est saisi ; sinon « non saisi », jamais zéro.
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
 
 ### P3-13 — Gestion documentaire : circuit de validation et diffusion
 
