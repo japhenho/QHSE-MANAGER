@@ -527,8 +527,10 @@ describe('Phase 1 exit (lot P1-15)', () => {
               workers: number;
               approvals: number;
               points: number;
+              zone: string | null;
             }>(
               `SELECT p.number, p.status, t.code, p.location,
+                      (SELECT z.code FROM permit_zones z WHERE z.id = p.zone_id) AS zone,
                       p.type_version_id IS NOT NULL AS fixed,
                       cardinality(p.worker_ids) AS workers,
                       (SELECT count(*)::int FROM permit_approvals a WHERE a.permit_id = p.id)
@@ -541,10 +543,18 @@ describe('Phase 1 exit (lot P1-15)', () => {
           ).rows,
       );
       expect(
-        rows.map((row) => [row.number, row.status, row.code, row.fixed, row.approvals, row.points]),
+        rows.map((row) => [
+          row.number,
+          row.status,
+          row.code,
+          row.fixed,
+          row.approvals,
+          row.points,
+          row.zone,
+        ]),
       ).toEqual([
-        ['PTW-0001', 'DRAFT', 'HOT_WORK', false, 0, 0],
-        ['PTW-0002', 'SUBMITTED', 'HOT_WORK', true, 0, 3],
+        ['PTW-0001', 'DRAFT', 'HOT_WORK', false, 0, 0, 'TANK_FARM'],
+        ['PTW-0002', 'SUBMITTED', 'HOT_WORK', true, 0, 3, 'PRODUCT_LINE'],
       ]);
       expect(rows[1]?.workers).toBeGreaterThan(0);
       expect(rows.every((row) => row.location.startsWith(DEMO_LABEL))).toBe(true);

@@ -105,6 +105,7 @@ export interface DemoSeedResult {
     permitTypes: number;
     permits: number;
     isolationPoints: number;
+    permitZones: number;
   };
 }
 
@@ -383,6 +384,12 @@ const PERMIT_TYPES: readonly {
     lockout: true,
   },
 ];
+
+/** Work zones of the site of the permits (P3-08): each permit is placed in one. */
+const PERMIT_ZONES = [
+  { code: 'PRODUCT_LINE', name: `${DEMO_LABEL} Ligne produit` },
+  { code: 'TANK_FARM', name: `${DEMO_LABEL} Parc de stockage` },
+] as const;
 
 /** Isolation points of the submitted hot work permit (P3-07): the line around the valve. */
 const PERMIT_ISOLATION_POINTS = [
@@ -1835,10 +1842,23 @@ async function insertDemo(
     const endsAt = at('16:00');
     if (!startsAt || !endsAt) throw new Error('The demonstration permit period is invalid');
 
+    // Its work zones (P3-08): once a site has some, a permit is submitted with its zone.
+    const zoneIds = new Map<string, string>();
+    for (const zone of PERMIT_ZONES) {
+      const zoneId = uuidv7();
+      await client.query(
+        `INSERT INTO permit_zones (id, tenant_id, site_id, code, name, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [zoneId, tenantId, siteIds[TASK_ANALYSIS.site], zone.code, zone.name, qhseManager.id],
+      );
+      await audit('permit_zone.created', 'permit_zone', zoneId);
+      zoneIds.set(zone.code, zoneId);
+    }
+
     const draftId = uuidv7();
     await client.query(
-      `INSERT INTO permits (id, tenant_id, number, site_id, type_id, location, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      `INSERT INTO permits (id, tenant_id, number, site_id, type_id, location, zone_id, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [
         draftId,
         tenantId,
@@ -1846,6 +1866,7 @@ async function insertDemo(
         siteIds[TASK_ANALYSIS.site],
         hotWork.id,
         `${DEMO_LABEL} Bac de stockage 3, passerelle nord`,
+        zoneIds.get('TANK_FARM'),
         siteManager.id,
       ],
     );
@@ -1855,8 +1876,8 @@ async function insertDemo(
     await client.query(
       `INSERT INTO permits
          (id, tenant_id, number, site_id, type_id, location, description, starts_at, ends_at,
-          responsible_person_id, worker_ids, task_analysis_id, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+          responsible_person_id, worker_ids, task_analysis_id, zone_id, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
       [
         submittedId,
         tenantId,
@@ -1870,6 +1891,7 @@ async function insertDemo(
         responsible,
         workers,
         analysisId,
+        zoneIds.get('PRODUCT_LINE'),
         siteManager.id,
       ],
     );
@@ -1940,6 +1962,7 @@ async function insertDemo(
       permitTypes: PERMIT_TYPES.length,
       permits: 2,
       isolationPoints: PERMIT_ISOLATION_POINTS.length,
+      permitZones: PERMIT_ZONES.length,
     },
   };
 }
