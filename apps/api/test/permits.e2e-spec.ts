@@ -25,7 +25,12 @@ import { asTenant, sqlState } from './support/tenants.js';
 
 const ZONE = 'Africa/Brazzaville';
 const SITE = { countryCode: 'CG', timeZone: ZONE, currencyCode: 'XAF' };
-const { PERMIT_READ: READ, PERMIT_MANAGE: MANAGE, PERMIT_APPROVE: APPROVE } = PERMISSIONS;
+const {
+  PERMIT_READ: READ,
+  PERMIT_MANAGE: MANAGE,
+  PERMIT_APPROVE: APPROVE,
+  PERMIT_LOCKOUT: LOCKOUT,
+} = PERMISSIONS;
 const BASE = '/api/v1/permits';
 const HOUR = 3_600_000;
 
@@ -49,11 +54,32 @@ interface PermitBody {
     conditions: { condition: string; met: boolean }[];
     inspections: { id: string }[];
   } | null;
+  isolationPoints: PointBody[];
+  canAddIsolationPoint: boolean;
   extensionCount: number;
   version: number;
   availableActions: string[];
   canEdit: boolean;
 }
+
+interface PointBody {
+  id: string;
+  position: number;
+  equipment: string;
+  status: string;
+  appliedBy: { id: string } | null;
+  verifiedBy: { id: string } | null;
+  version: number;
+  availableActions: string[];
+  canEdit: boolean;
+}
+
+const POINT = {
+  equipment: 'DÉMO Disjoncteur Q12',
+  energy: 'ELECTRICAL',
+  method: 'DÉMO Cadenas sur la poignée',
+  lockNumber: 'C-07',
+};
 
 /** A 3 × 3 matrix where nothing demands measures: an analysis needs no justification. */
 const MATRIX: RiskMatrixDefinition = {
@@ -90,6 +116,9 @@ describe('Work permits (lot P3-06)', () => {
   let managerS2: string;
   let nobody: string;
   let validator: string;
+  /** Apply and verify the isolation points on S1. */
+  let lockerS1: string;
+  let verifierS1: string;
   /** Qualification type required by the full type. */
   let hotWork: string;
   let checklistId: string;
@@ -193,6 +222,28 @@ describe('Work permits (lot P3-06)', () => {
     });
   async function moved(token: string, permit: PermitBody, action: string, extra: object = {}) {
     return (await move(token, permit, action, extra).expect(200)).body as PermitBody;
+  }
+
+  const addPoint = async (token: string, permit: PermitBody, body: object = POINT) =>
+    (await http(token).post(`/permits/${permit.id}/isolation-points`, body).expect(201))
+      .body as PermitBody;
+  const pointMove = (
+    token: string,
+    permit: PermitBody,
+    point: PointBody,
+    action: string,
+    extra: object = {},
+  ) =>
+    http(token).post(`/permits/${permit.id}/isolation-points/${point.id}/transitions`, {
+      action,
+      version: point.version,
+      ...extra,
+    });
+  /** Moves the point at `index` and gives the permit back. */
+  async function pointMoved(token: string, permit: PermitBody, index: number, action: string) {
+    const point = permit.isolationPoints[index];
+    if (!point) throw new Error(`no point ${String(index)}`);
+    return (await pointMove(token, permit, point, action).expect(200)).body as PermitBody;
   }
 
   /** A complete draft on S1: starts in an hour, ends in seven. */
@@ -450,6 +501,8 @@ describe('Work permits (lot P3-06)', () => {
     readerS1 = await accountWith([READ], s1);
     managerS2 = await accountWith([READ, MANAGE, APPROVE], s2);
     nobody = await accountWith([]);
+    lockerS1 = await accountWith([READ, LOCKOUT], s1);
+    verifierS1 = await accountWith([READ, LOCKOUT], s1);
     validator = await accountWith(
       [PERMISSIONS.TASK_ANALYSIS_READ, PERMISSIONS.TASK_ANALYSIS_VALIDATE],
       s1,
@@ -703,12 +756,6 @@ describe('Work permits (lot P3-06)', () => {
       expect(active).toMatchObject({ status: 'ACTIVE', activation: null });
     });
 
-    it('a type requiring a lockout is never activated before lockouts exist (lot P3-07)', async () => {
-      const permit = await approvedSimple(lockoutType);
-      const refused = await move(requester, permit, 'activate').expect(409);
-      expect(reasonOf(refused.body)).toBe('lockout_not_verified');
-    });
-
     it('the database refuses an activation whose conditions do not hold', async () => {
       const analysis = await validatedAnalysis();
       const submitted = await moved(
@@ -734,6 +781,225 @@ describe('Work permits (lot P3-06)', () => {
       expect(
         await sqlState(() =>
           sqlA(`UPDATE permits SET location = 'DÉMO ailleurs' WHERE id = $1`, [approved.id]),
+        ),
+      ).toBe('23514');
+    });
+  });
+
+  describe('lockout (lot P3-07)', () => {
+    it('lockout (exit criterion): applied but not verified, or verified by who applied it, the permit is not activated; verified by another, it is', async () => {
+      // Listed on the draft by the requester; applied and verified only once approved.
+      let permit = await addPoint(requester, await draft(lockoutType));
+      expect(permit.isolationPoints).toMatchObject([
+        { position: 1, equipment: POINT.equipment, status: 'PLANNED', canEdit: true },
+      ]);
+      permit = await moved(approverS1, await moved(requester, permit, 'submit'), 'approve');
+      await advance(2 * 3600);
+      permit = await permitOf(requester, permit.id);
+      expect(permit.status).toBe('APPROVED');
+      expect(permit.activation?.conditions).toContainEqual({
+        condition: 'lockout_verified',
+        met: false,
+      });
+      let refused = await move(requester, permit, 'activate').expect(409);
+      expect(reasonOf(refused.body)).toBe('lockout_not_verified');
+
+      // Applying needs permit:lockout; the requester only manages.
+      const point = permit.isolationPoints[0] as PointBody;
+      expect(point.availableActions).toEqual(['cancel']);
+      expect(reasonOf((await pointMove(requester, permit, point, 'apply').expect(403)).body)).toBe(
+        'transition_forbidden',
+      );
+      permit = await pointMoved(lockerS1, permit, 0, 'apply');
+      expect(permit.isolationPoints[0]).toMatchObject({ status: 'APPLIED' });
+      refused = await move(requester, permit, 'activate').expect(409);
+      expect(reasonOf(refused.body)).toBe('lockout_not_verified');
+
+      // The person who applied it never verifies it.
+      const applied = permit.isolationPoints[0] as PointBody;
+      expect(applied.availableActions).toEqual(['remove']);
+      const own = await pointMove(lockerS1, permit, applied, 'verify').expect(403);
+      expect(reasonOf(own.body)).toBe('separation_of_duties');
+      permit = await pointMoved(verifierS1, permit, 0, 'verify');
+      expect(permit.isolationPoints[0]).toMatchObject({ status: 'VERIFIED' });
+      expect(permit.activation?.conditions.every((condition) => condition.met)).toBe(true);
+      permit = await moved(requester, permit, 'activate');
+      expect(permit.status).toBe('ACTIVE');
+
+      // Never removed while the permit is active before its end.
+      permit = await permitOf(lockerS1, permit.id);
+      expect(permit.isolationPoints[0]?.availableActions).toEqual([]);
+      const verified = permit.isolationPoints[0] as PointBody;
+      refused = await pointMove(lockerS1, permit, verified, 'remove').expect(409);
+      expect(reasonOf(refused.body)).toBe('isolation_not_allowed');
+
+      // Completed, the permit is closed only once every point is removed.
+      permit = await moved(requester, permit, 'complete');
+      permit = await permitOf(approverS1, permit.id);
+      expect(permit.availableActions).toEqual([]);
+      refused = await move(approverS1, permit, 'close', { reason: 'DÉMO fin' }).expect(409);
+      expect(reasonOf(refused.body)).toBe('isolation_not_removed');
+      await pointMoved(lockerS1, permit, 0, 'remove');
+      permit = await permitOf(approverS1, permit.id);
+      expect(permit.availableActions).toEqual(['close']);
+      permit = await moved(approverS1, permit, 'close', { reason: 'DÉMO fin' });
+      expect(permit.status).toBe('CLOSED');
+
+      const history = (await http(readerS1).get(`/permits/${permit.id}/history`).expect(200))
+        .body as { action: string; equipment: string | null; fromStatus: string | null }[];
+      const isolation = history.filter((entry) => entry.action.startsWith('permit.isolation_'));
+      expect(isolation.map((entry) => entry.action)).toEqual([
+        'permit.isolation_added',
+        'permit.isolation_applied',
+        'permit.isolation_verified',
+        'permit.isolation_removed',
+      ]);
+      expect(isolation.every((entry) => entry.equipment === POINT.equipment)).toBe(true);
+    });
+
+    it('a planned point is edited, or cancelled with a reason; a draft permit has no point applied', async () => {
+      let permit = await addPoint(requester, await draft(simpleType));
+      permit = await addPoint(requester, permit, {
+        equipment: 'DÉMO Vanne V3',
+        energy: 'HYDRAULIC',
+        method: 'DÉMO Chaîne et cadenas',
+      });
+      const [first, second] = permit.isolationPoints as [PointBody, PointBody];
+      expect([first.position, second.position]).toEqual([1, 2]);
+
+      // Applying waits for the approval.
+      const early = await pointMove(lockerS1, permit, first, 'apply').expect(409);
+      expect(reasonOf(early.body)).toBe('isolation_not_allowed');
+
+      permit = (
+        await http(requester)
+          .patch(`/permits/${permit.id}/isolation-points/${first.id}`, {
+            ...POINT,
+            lockNumber: null,
+            method: 'DÉMO Cadenas et étiquette',
+            version: first.version,
+          })
+          .expect(200)
+      ).body as PermitBody;
+      const edited = permit.isolationPoints[0] as PointBody;
+      expect(edited).toMatchObject({ version: 2 });
+      await http(requester)
+        .patch(`/permits/${permit.id}/isolation-points/${first.id}`, {
+          ...POINT,
+          version: first.version,
+        })
+        .expect(409);
+      // A reader neither adds nor edits.
+      await http(readerS1).post(`/permits/${permit.id}/isolation-points`, POINT).expect(403);
+
+      const noReason = await pointMove(requester, permit, second, 'cancel').expect(400);
+      expect(reasonOf(noReason.body)).toBe('reason_required');
+      permit = (
+        await pointMove(requester, permit, second, 'cancel', { reason: 'DÉMO inutile' }).expect(200)
+      ).body as PermitBody;
+      const cancelled = permit.isolationPoints[1] as PointBody;
+      expect(cancelled).toMatchObject({
+        status: 'CANCELLED',
+        availableActions: [],
+        canEdit: false,
+      });
+      const again = await http(requester)
+        .patch(`/permits/${permit.id}/isolation-points/${second.id}`, {
+          ...POINT,
+          version: cancelled.version,
+        })
+        .expect(409);
+      expect(reasonOf(again.body)).toBe('not_editable');
+      await http(requester)
+        .patch(`/permits/${permit.id}/isolation-points/${uuidv7()}`, { ...POINT, version: 1 })
+        .expect(404);
+    });
+
+    it('a point removed during a suspension is replaced, applied and verified again before resuming', async () => {
+      let permit = await addPoint(requester, await approvedSimple(lockoutType));
+      permit = await pointMoved(lockerS1, permit, 0, 'apply');
+      permit = await pointMoved(verifierS1, permit, 0, 'verify');
+      permit = await moved(requester, permit, 'activate');
+      permit = await moved(requester, permit, 'suspend', { reason: 'DÉMO essai' });
+      permit = await pointMoved(lockerS1, permit, 0, 'remove');
+      expect(permit.isolationPoints[0]).toMatchObject({ status: 'REMOVED' });
+      const refused = await move(requester, permit, 'resume').expect(409);
+      expect(reasonOf(refused.body)).toBe('lockout_not_verified');
+
+      permit = await addPoint(requester, permit);
+      permit = await pointMoved(verifierS1, permit, 1, 'apply');
+      permit = await pointMoved(lockerS1, permit, 1, 'verify');
+      permit = await moved(requester, permit, 'resume');
+      expect(permit.status).toBe('ACTIVE');
+    });
+
+    it('the database repeats each lockout rule', async () => {
+      const draftPermit = await addPoint(requester, await draft(simpleType));
+      const planned = draftPermit.isolationPoints[0] as PointBody;
+      // Never deleted; never applied on a draft.
+      expect(
+        await sqlState(() =>
+          sqlA(`DELETE FROM permit_isolation_points WHERE id = $1`, [planned.id]),
+        ),
+      ).toBe('23514');
+      expect(
+        await sqlState(() =>
+          sqlA(
+            `UPDATE permit_isolation_points
+             SET status = 'APPLIED', applied_at = now(), applied_by = $2, version = version + 1
+             WHERE id = $1`,
+            [planned.id, adminA.userId],
+          ),
+        ),
+      ).toBe('23514');
+
+      let permit = await addPoint(requester, await approvedSimple(lockoutType));
+      permit = await pointMoved(lockerS1, permit, 0, 'apply');
+      const applied = permit.isolationPoints[0] as PointBody;
+      // Verified by who applied it.
+      expect(
+        await sqlState(() =>
+          sqlA(
+            `UPDATE permit_isolation_points
+             SET status = 'VERIFIED', verified_at = applied_at, verified_by = applied_by,
+                 version = version + 1
+             WHERE id = $1`,
+            [applied.id],
+          ),
+        ),
+      ).toBe('23514');
+      // Activated with a point applied, not verified.
+      expect(
+        await sqlState(() =>
+          sqlA(
+            `UPDATE permits SET status = 'ACTIVE', activated_at = $2, activated_by = $3
+             WHERE id = $1`,
+            [permit.id, clock.now(), adminA.userId],
+          ),
+        ),
+      ).toBe('23514');
+
+      permit = await pointMoved(verifierS1, permit, 0, 'verify');
+      permit = await moved(requester, permit, 'activate');
+      // Removed while active before the end.
+      expect(
+        await sqlState(() =>
+          sqlA(
+            `UPDATE permit_isolation_points
+             SET status = 'REMOVED', removed_at = $2, removed_by = $3, version = version + 1
+             WHERE id = $1`,
+            [applied.id, clock.now(), adminA.userId],
+          ),
+        ),
+      ).toBe('23514');
+      permit = await moved(requester, permit, 'complete');
+      // Closed with a point still verified.
+      expect(
+        await sqlState(() =>
+          sqlA(
+            `UPDATE permits SET status = 'CLOSED', closed_at = $2, closed_by = $3 WHERE id = $1`,
+            [permit.id, clock.now(), adminA.userId],
+          ),
         ),
       ).toBe('23514');
     });
@@ -852,11 +1118,16 @@ describe('Work permits (lot P3-06)', () => {
     let onS2: PermitBody;
 
     beforeAll(async () => {
-      onS1 = await draft(simpleType);
+      onS1 = await addPoint(requester, await draft(simpleType));
       const typeS2 = simpleType;
-      onS2 = (
-        await http(managerS2).post('/permits', { siteId: id.S2, permitTypeId: typeS2 }).expect(201)
-      ).body as PermitBody;
+      onS2 = await addPoint(
+        managerS2,
+        (
+          await http(managerS2)
+            .post('/permits', { siteId: id.S2, permitTypeId: typeS2 })
+            .expect(201)
+        ).body as PermitBody,
+      );
     });
 
     const routes = (permit: PermitBody): EndpointCase[] => [
@@ -873,7 +1144,19 @@ describe('Work permits (lot P3-06)', () => {
         url: `${BASE}/${permit.id}/transitions`,
         body: { action: 'submit', version: permit.version },
       },
+      { method: 'post', url: `${BASE}/${permit.id}/isolation-points`, body: POINT },
+      {
+        method: 'patch',
+        url: `${BASE}/${permit.id}/isolation-points/${pointOf(permit).id}`,
+        body: { ...POINT, version: pointOf(permit).version },
+      },
+      {
+        method: 'post',
+        url: `${BASE}/${permit.id}/isolation-points/${pointOf(permit).id}/transitions`,
+        body: { action: 'cancel', version: pointOf(permit).version, reason: 'DÉMO' },
+      },
     ];
+    const pointOf = (permit: PermitBody) => permit.isolationPoints[0] as PointBody;
 
     it('CC-2: permit routes need permit:read or permit:manage', async () => {
       const create = {
@@ -893,13 +1176,22 @@ describe('Work permits (lot P3-06)', () => {
         { method: 'get' as const, url: `${BASE}/sites` },
         { method: 'get' as const, url: `${BASE}/options?siteId=${id.S1}` },
         create,
-        ...routes(onS1).filter((route) => route.method === 'patch'),
+        ...routes(onS1).filter(
+          (route) => route.method === 'patch' || route.url.endsWith('/isolation-points'),
+        ),
       ]) {
         await expectPermissionRequired(app, route, current(readerS1));
       }
       // A reader reaches the transitions route, but no action is his.
       const refused = await move(readerS1, onS1, 'submit').expect(403);
       expect(reasonOf(refused.body)).toBe('transition_forbidden');
+      // Likewise for the isolation points: cancelling manages, applying needs permit:lockout.
+      for (const action of ['cancel', 'apply']) {
+        const answer = await pointMove(readerS1, onS1, pointOf(onS1), action, {
+          reason: 'DÉMO',
+        }).expect(403);
+        expect(reasonOf(answer.body)).toBe('transition_forbidden');
+      }
     });
 
     it('CC-1: a user of another tenant gets the answer of an unknown permit', async () => {

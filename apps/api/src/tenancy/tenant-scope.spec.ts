@@ -227,6 +227,7 @@ describe('scopeArgs (barrier 1)', () => {
       'NumberSequence',
       'Permit',
       'PermitApproval',
+      'PermitIsolationPoint',
       'PermitType',
       'PermitTypeVersion',
       'Person',

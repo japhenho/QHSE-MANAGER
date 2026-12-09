@@ -5665,6 +5665,109 @@
         ]
       }
     },
+    "/api/v1/permits/{id}/isolation-points": {
+      "post": {
+        "operationId": "PermitsController_addIsolationPoint_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List an isolation point of the permit lockout",
+        "tags": [
+          "permits"
+        ]
+      }
+    },
+    "/api/v1/permits/{id}/isolation-points/{pointId}": {
+      "patch": {
+        "operationId": "PermitsController_updateIsolationPoint_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pointId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a planned isolation point",
+        "tags": [
+          "permits"
+        ]
+      }
+    },
+    "/api/v1/permits/{id}/isolation-points/{pointId}/transitions": {
+      "post": {
+        "operationId": "PermitsController_transitionIsolationPoint_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pointId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Apply, verify, remove or cancel an isolation point",
+        "tags": [
+          "permits"
+        ]
+      }
+    },
     "/api/v1/training-courses": {
       "get": {
         "operationId": "TrainingCoursesController_list_v1",

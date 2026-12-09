@@ -2,9 +2,13 @@ import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nes
 import type { StreamableFile } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  type CreateIsolationPointRequest,
+  createIsolationPointSchema,
   type CreatePermitValues,
   createPermitSchema,
   type Paginated,
+  type IsolationPointTransitionRequest,
+  isolationPointTransitionSchema,
   type PdfParams,
   pdfParamsSchema,
   PERMISSIONS,
@@ -19,6 +23,8 @@ import {
   type PermitTransitionRequest,
   permitTransitionSchema,
   type PermitView,
+  type UpdateIsolationPointRequest,
+  updateIsolationPointSchema,
   type UpdatePermitRequest,
   updatePermitSchema,
   uuidParamSchema,
@@ -130,5 +136,42 @@ export class PermitsController {
     @Body(new ZodValidationPipe(permitTransitionSchema)) body: PermitTransitionRequest,
   ): Promise<PermitView> {
     return this.permits.transition(actor, id, body);
+  }
+
+  @Post(':id/isolation-points')
+  @RequirePermission(MANAGE, { scoped: true })
+  @ApiOperation({ summary: 'List an isolation point of the permit lockout' })
+  addIsolationPoint(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+    @Body(new ZodValidationPipe(createIsolationPointSchema)) body: CreateIsolationPointRequest,
+  ): Promise<PermitView> {
+    return this.permits.addIsolationPoint(actor, id, body);
+  }
+
+  @Patch(':id/isolation-points/:pointId')
+  @RequirePermission(MANAGE, { scoped: true })
+  @ApiOperation({ summary: 'Change a planned isolation point' })
+  updateIsolationPoint(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+    @Param('pointId', uuid) pointId: string,
+    @Body(new ZodValidationPipe(updateIsolationPointSchema)) body: UpdateIsolationPointRequest,
+  ): Promise<PermitView> {
+    return this.permits.updateIsolationPoint(actor, id, pointId, body);
+  }
+
+  @Post(':id/isolation-points/:pointId/transitions')
+  @HttpCode(200)
+  @RequirePermission(READ, { scoped: true })
+  @ApiOperation({ summary: 'Apply, verify, remove or cancel an isolation point' })
+  transitionIsolationPoint(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+    @Param('pointId', uuid) pointId: string,
+    @Body(new ZodValidationPipe(isolationPointTransitionSchema))
+    body: IsolationPointTransitionRequest,
+  ): Promise<PermitView> {
+    return this.permits.transitionIsolationPoint(actor, id, pointId, body);
   }
 }

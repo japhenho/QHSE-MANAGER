@@ -80,8 +80,9 @@ model Tenant {
   ppeItems                     PpeItem[]
   ppeIssues                    PpeIssue[]
 
-  permits         Permit[]
-  permitApprovals PermitApproval[]
+  permits               Permit[]
+  permitApprovals       PermitApproval[]
+  permitIsolationPoints PermitIsolationPoint[]
 
   @@map("tenants")
 }
@@ -172,11 +173,16 @@ model User {
   createdPpeIssues             PpeIssue[]                    @relation("PpeIssueCreator")
   closedPpeIssues              PpeIssue[]                    @relation("PpeIssueCloser")
 
-  permitsCreated   Permit[]         @relation("PermitCreator")
-  permitsSubmitted Permit[]         @relation("PermitSubmitter")
-  permitsActivated Permit[]         @relation("PermitActivator")
-  permitsClosed    Permit[]         @relation("PermitCloser")
-  permitApprovals  PermitApproval[] @relation("PermitApprover")
+  permitsCreated           Permit[]               @relation("PermitCreator")
+  permitsSubmitted         Permit[]               @relation("PermitSubmitter")
+  permitsActivated         Permit[]               @relation("PermitActivator")
+  permitsClosed            Permit[]               @relation("PermitCloser")
+  permitApprovals          PermitApproval[]       @relation("PermitApprover")
+  isolationPointsCreated   PermitIsolationPoint[] @relation("IsolationPointCreator")
+  isolationPointsApplied   PermitIsolationPoint[] @relation("IsolationPointApplier")
+  isolationPointsVerified  PermitIsolationPoint[] @relation("IsolationPointVerifier")
+  isolationPointsRemoved   PermitIsolationPoint[] @relation("IsolationPointRemover")
+  isolationPointsCancelled PermitIsolationPoint[] @relation("IsolationPointCanceller")
 
   @@unique([tenantId, email])
   /// Target of composite foreign keys (tenant_id, <fk>) from other tenant-scoped tables.

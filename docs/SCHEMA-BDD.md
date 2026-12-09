@@ -148,6 +148,13 @@ erDiagram
   users ||--o{ permit_approvals : "permit_approvals_tenant_id_approver_id_fkey"
   tenants ||--o{ permit_approvals : "permit_approvals_tenant_id_fkey"
   permits ||--o{ permit_approvals : "permit_approvals_tenant_id_permit_id_fkey"
+  users ||--o{ permit_isolation_points : "permit_isolation_points_tenant_id_applied_by_fkey"
+  users ||--o{ permit_isolation_points : "permit_isolation_points_tenant_id_cancelled_by_fkey"
+  users ||--o{ permit_isolation_points : "permit_isolation_points_tenant_id_created_by_fkey"
+  tenants ||--o{ permit_isolation_points : "permit_isolation_points_tenant_id_fkey"
+  permits ||--o{ permit_isolation_points : "permit_isolation_points_tenant_id_permit_id_fkey"
+  users ||--o{ permit_isolation_points : "permit_isolation_points_tenant_id_removed_by_fkey"
+  users ||--o{ permit_isolation_points : "permit_isolation_points_tenant_id_verified_by_fkey"
   users ||--o{ permit_type_versions : "permit_type_versions_tenant_id_created_by_fkey"
   tenants ||--o{ permit_type_versions : "permit_type_versions_tenant_id_fkey"
   users ||--o{ permit_type_versions : "permit_type_versions_tenant_id_published_by_fkey"
@@ -1072,6 +1079,53 @@ Contraintes, index uniques et déclencheurs :
 - `permit_approvals_permit_id_step_id_approver_id_key` : `CREATE UNIQUE INDEX permit_approvals_permit_id_step_id_approver_id_key ON public.permit_approvals USING btree (permit_id, step_id, approver_id)`
 - déclencheur `permit_approvals_guard` → `permit_approvals_guard()`
 
+### `permit_isolation_points`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `permit_id` | uuid | non |  |
+| `equipment` | text | non |  |
+| `energy` | text | non |  |
+| `method` | text | non |  |
+| `lock_number` | text | oui |  |
+| `status` | text | non | `'PLANNED'::text` |
+| `applied_at` | timestamp(3) with time zone | oui |  |
+| `applied_by` | uuid | oui |  |
+| `verified_at` | timestamp(3) with time zone | oui |  |
+| `verified_by` | uuid | oui |  |
+| `removed_at` | timestamp(3) with time zone | oui |  |
+| `removed_by` | uuid | oui |  |
+| `cancelled_at` | timestamp(3) with time zone | oui |  |
+| `cancelled_by` | uuid | oui |  |
+| `created_at` | timestamp(3) with time zone | non |  |
+| `created_by` | uuid | non |  |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `permit_isolation_points_actors_check` : `CHECK ((((applied_at IS NULL) = (applied_by IS NULL)) AND ((verified_at IS NULL) = (verified_by IS NULL)) AND ((removed_at IS NULL) = (removed_by IS NULL)) AND ((cancelled_at IS NULL) = (cancelled_by IS NULL))))`
+- `permit_isolation_points_energy_check` : `CHECK ((energy = ANY (ARRAY['ELECTRICAL'::text, 'MECHANICAL'::text, 'HYDRAULIC'::text, 'PNEUMATIC'::text, 'THERMAL'::text, 'CHEMICAL'::text, 'GRAVITY'::text, 'OTHER'::text])))`
+- `permit_isolation_points_equipment_check` : `CHECK (((equipment IS NOT NULL) AND (length(btrim(equipment)) > 0) AND (char_length(equipment) <= 200)))`
+- `permit_isolation_points_lock_number_check` : `CHECK (((lock_number IS NULL) OR ((length(btrim(lock_number)) > 0) AND (char_length(lock_number) <= 50))))`
+- `permit_isolation_points_method_check` : `CHECK (((method IS NOT NULL) AND (length(btrim(method)) > 0) AND (char_length(method) <= 200)))`
+- `permit_isolation_points_status_check` : `CHECK ((status = ANY (ARRAY['PLANNED'::text, 'APPLIED'::text, 'VERIFIED'::text, 'REMOVED'::text, 'CANCELLED'::text])))`
+- `permit_isolation_points_steps_check` : `CHECK ((((applied_at IS NOT NULL) = (status = ANY (ARRAY['APPLIED'::text, 'VERIFIED'::text, 'REMOVED'::text]))) AND ((verified_at IS NOT NULL) <= (status = ANY (ARRAY['VERIFIED'::text, 'REMOVED'::text]))) AND ((verified_at IS NOT NULL) >= (status = 'VERIFIED'::text)) AND ((removed_at IS NOT NULL) = (status = 'REMOVED'::text)) AND ((cancelled_at IS NOT NULL) = (status = 'CANCELLED'::text))))`
+- `permit_isolation_points_verifier_check` : `CHECK (((verified_by IS NULL) OR (verified_by <> applied_by)))`
+- `permit_isolation_points_tenant_id_applied_by_fkey` : `FOREIGN KEY (tenant_id, applied_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_isolation_points_tenant_id_cancelled_by_fkey` : `FOREIGN KEY (tenant_id, cancelled_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_isolation_points_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_isolation_points_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_isolation_points_tenant_id_permit_id_fkey` : `FOREIGN KEY (tenant_id, permit_id) REFERENCES permits(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_isolation_points_tenant_id_removed_by_fkey` : `FOREIGN KEY (tenant_id, removed_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_isolation_points_tenant_id_verified_by_fkey` : `FOREIGN KEY (tenant_id, verified_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `permit_isolation_points_pkey` : `PRIMARY KEY (id)`
+- `permit_isolation_points_tenant_id_id_key` : `CREATE UNIQUE INDEX permit_isolation_points_tenant_id_id_key ON public.permit_isolation_points USING btree (tenant_id, id)`
+- déclencheur `permit_isolation_points_guard` → `permit_isolation_points_guard()`
+
 ### `permit_type_versions`
 
 Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
@@ -1204,6 +1258,7 @@ Contraintes, index uniques et déclencheurs :
 - `permits_pkey` : `PRIMARY KEY (id)`
 - `permits_tenant_id_number_key` : `CREATE UNIQUE INDEX permits_tenant_id_number_key ON public.permits USING btree (tenant_id, number)`
 - déclencheur `permits_guard` → `permits_guard()`
+- déclencheur `permits_lockout_guard` → `permits_lockout_guard()`
 
 ### `person_fitness`
 

@@ -502,6 +502,9 @@ function permitRoutes(): Record<string, EndpointReview> {
     [`PATCH ${base}/{id}`]: { access: manage, ...one },
     [`POST ${base}/{id}/transitions`]: { access: read, ...one },
     [`GET ${base}/{id}/history`]: { access: read, ...one },
+    [`POST ${base}/{id}/isolation-points`]: { access: manage, ...one },
+    [`PATCH ${base}/{id}/isolation-points/{pointId}`]: { access: manage, ...one },
+    [`POST ${base}/{id}/isolation-points/{pointId}/transitions`]: { access: read, ...one },
     [`GET ${base}/{id}/pdf`]: {
       access: read,
       isolation: [PW_CC1, PW_PDF],

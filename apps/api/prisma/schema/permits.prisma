@@ -121,18 +121,19 @@ model Permit {
   updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   version             Int       @default(1)
 
-  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  site         Site               @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
-  type         PermitType         @relation(fields: [tenantId, typeId], references: [tenantId, id], onDelete: Restrict)
-  typeVersion  PermitTypeVersion? @relation(fields: [tenantId, typeVersionId], references: [tenantId, id], onDelete: Restrict)
-  responsible  Person?            @relation(fields: [tenantId, responsiblePersonId], references: [tenantId, id], onDelete: Restrict)
-  taskAnalysis TaskAnalysis?      @relation(fields: [tenantId, taskAnalysisId], references: [tenantId, id], onDelete: Restrict)
-  inspection   Inspection?        @relation(fields: [tenantId, inspectionId], references: [tenantId, id], onDelete: Restrict)
-  creator      User               @relation("PermitCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
-  submitter    User?              @relation("PermitSubmitter", fields: [tenantId, submittedBy], references: [tenantId, id], onDelete: Restrict)
-  activator    User?              @relation("PermitActivator", fields: [tenantId, activatedBy], references: [tenantId, id], onDelete: Restrict)
-  closer       User?              @relation("PermitCloser", fields: [tenantId, closedBy], references: [tenantId, id], onDelete: Restrict)
-  approvals    PermitApproval[]
+  tenant          Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site            Site                   @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  type            PermitType             @relation(fields: [tenantId, typeId], references: [tenantId, id], onDelete: Restrict)
+  typeVersion     PermitTypeVersion?     @relation(fields: [tenantId, typeVersionId], references: [tenantId, id], onDelete: Restrict)
+  responsible     Person?                @relation(fields: [tenantId, responsiblePersonId], references: [tenantId, id], onDelete: Restrict)
+  taskAnalysis    TaskAnalysis?          @relation(fields: [tenantId, taskAnalysisId], references: [tenantId, id], onDelete: Restrict)
+  inspection      Inspection?            @relation(fields: [tenantId, inspectionId], references: [tenantId, id], onDelete: Restrict)
+  creator         User                   @relation("PermitCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  submitter       User?                  @relation("PermitSubmitter", fields: [tenantId, submittedBy], references: [tenantId, id], onDelete: Restrict)
+  activator       User?                  @relation("PermitActivator", fields: [tenantId, activatedBy], references: [tenantId, id], onDelete: Restrict)
+  closer          User?                  @relation("PermitCloser", fields: [tenantId, closedBy], references: [tenantId, id], onDelete: Restrict)
+  approvals       PermitApproval[]
+  isolationPoints PermitIsolationPoint[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, number])
@@ -158,4 +159,44 @@ model PermitApproval {
   @@unique([permitId, stepId, approverId])
   @@index([tenantId, permitId])
   @@map("permit_approvals")
+}
+
+/// An isolation point of a permit's lockout (lot P3-07): planned, applied, verified by
+/// another person, then removed; a planned point is cancelled with a reason. Never deleted;
+/// every change is checked by a trigger against the permit's status and times.
+model PermitIsolationPoint {
+  id          String    @id @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  permitId    String    @map("permit_id") @db.Uuid
+  equipment   String
+  /// `ELECTRICAL`, `MECHANICAL`, `HYDRAULIC`, `PNEUMATIC`, `THERMAL`, `CHEMICAL`, `GRAVITY`, `OTHER`.
+  energy      String
+  method      String
+  lockNumber  String?   @map("lock_number")
+  /// `PLANNED`, `APPLIED`, `VERIFIED`, `REMOVED`, `CANCELLED`.
+  status      String    @default("PLANNED")
+  appliedAt   DateTime? @map("applied_at") @db.Timestamptz(3)
+  appliedBy   String?   @map("applied_by") @db.Uuid
+  verifiedAt  DateTime? @map("verified_at") @db.Timestamptz(3)
+  verifiedBy  String?   @map("verified_by") @db.Uuid
+  removedAt   DateTime? @map("removed_at") @db.Timestamptz(3)
+  removedBy   String?   @map("removed_by") @db.Uuid
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  cancelledBy String?   @map("cancelled_by") @db.Uuid
+  /// Written by the server's clock.
+  createdAt   DateTime  @map("created_at") @db.Timestamptz(3)
+  createdBy   String    @map("created_by") @db.Uuid
+  version     Int       @default(1)
+
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  permit    Permit @relation(fields: [tenantId, permitId], references: [tenantId, id], onDelete: Restrict)
+  creator   User   @relation("IsolationPointCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  applier   User?  @relation("IsolationPointApplier", fields: [tenantId, appliedBy], references: [tenantId, id], onDelete: Restrict)
+  verifier  User?  @relation("IsolationPointVerifier", fields: [tenantId, verifiedBy], references: [tenantId, id], onDelete: Restrict)
+  remover   User?  @relation("IsolationPointRemover", fields: [tenantId, removedBy], references: [tenantId, id], onDelete: Restrict)
+  canceller User?  @relation("IsolationPointCanceller", fields: [tenantId, cancelledBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, permitId])
+  @@map("permit_isolation_points")
 }

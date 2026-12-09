@@ -1,10 +1,19 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   approvalConflict,
+  type CreateIsolationPointRequest,
   type CreatePermitValues,
   type Eligibility,
   ERROR_CODES,
+  ISOLATION_POINTS_MAX,
+  isolationAllowedOnPermit,
+  type IsolationPointAction,
+  type IsolationPointStatus,
+  type IsolationPointTransitionRequest,
+  type IsolationPointView,
   type LocalizedLabels,
+  lockoutCleared,
+  lockoutVerified,
   type Paginated,
   type PdfParams,
   type PermissionKey,
@@ -28,6 +37,7 @@ import {
   permitTypeDefinitionSchema,
   type PermitView,
   type PermitWorkerCheck,
+  type UpdateIsolationPointRequest,
   type UpdatePermitRequest,
   pendingApprovalStep,
   permitBlockers,
@@ -51,6 +61,7 @@ import { QualificationsService } from '../qualifications/qualifications.service.
 import { TaskAnalysesService } from '../task-analyses/task-analyses.service.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
 import { PERMIT_WORKFLOW } from './permit.workflow.js';
+import { ISOLATION_POINT_WORKFLOW } from './permit-isolation.workflow.js';
 import { permitPdf } from './permit-pdf.js';
 import { PermitTypesService } from './permit-types.service.js';
 
@@ -78,6 +89,8 @@ const notFound = (what: string) => new AppException(ERROR_CODES.NOT_FOUND, `${wh
 const forbidden = (reason: PermitErrorReason, message: string) =>
   new AppException(ERROR_CODES.FORBIDDEN, message, { details: { reason } });
 const stale = () => failure('stale_version', 'The permit changed since it was read');
+const isolationNotAllowed = () =>
+  failure('isolation_not_allowed', 'This lockout action is not possible at the permit status');
 const idTaken = () => failure('id_taken', 'This identifier is already used');
 const isUniqueViolation = (error: unknown) =>
   (error as { code?: string }).code === UNIQUE_VIOLATION;
@@ -93,6 +106,8 @@ const SITE = {
     company: { select: { name: true } },
   },
 } as const;
+/** Isolation points in the order they were listed (several may share an instant). */
+const POINT_ORDER: { createdAt?: 'asc'; id?: 'asc' }[] = [{ createdAt: 'asc' }, { id: 'asc' }];
 const INCLUDE = {
   site: SITE,
   type: { select: { id: true, code: true, title: true } },
@@ -101,6 +116,10 @@ const INCLUDE = {
   approvals: {
     select: { id: true, stepId: true, approverId: true, approvedAt: true, approver: USER },
     orderBy: { approvedAt: 'asc' },
+  },
+  isolationPoints: {
+    include: { applier: USER, verifier: USER, remover: USER },
+    orderBy: POINT_ORDER,
   },
 } as const;
 
@@ -295,6 +314,7 @@ export class PermitsService {
           toStatus: event.toStatus,
           reason: event.reason,
           stepNumber: typeof metadata.stepNumber === 'number' ? metadata.stepNumber : null,
+          equipment: typeof metadata.equipment === 'string' ? metadata.equipment : null,
         };
       });
     });
@@ -501,6 +521,9 @@ export class PermitsService {
           data = { completedAt: now };
           break;
         case 'close':
+          if (!lockoutCleared(this.pointsOf(row))) {
+            throw failure('isolation_not_removed', 'Isolation points are still applied');
+          }
           metadata.expired = from === 'EXPIRED';
           data = { closedAt: now, closedBy: actor.userId };
           break;
@@ -522,6 +545,147 @@ export class PermitsService {
           PERMIT_WORKFLOW.auditEntry(rule, { type: RESOURCE, id }, input.reason, metadata),
         );
       }
+      return this.toView(actor, await this.requireVisible(tx, actor, id));
+    });
+  }
+
+  /** Lists an isolation point while the permit is prepared (`permit:manage`). */
+  addIsolationPoint(
+    actor: Actor,
+    id: string,
+    input: CreateIsolationPointRequest,
+  ): Promise<PermitView> {
+    return this.db.run(async (tx) => {
+      const row = await this.requireVisible(tx, actor, id);
+      if (input.id) {
+        const existing = await tx.permitIsolationPoint.findUnique({
+          where: { id: input.id },
+          select: { permitId: true, createdBy: true },
+        });
+        if (existing) {
+          // A retried addition (lost answer) gives the same permit back to its author.
+          if (existing.permitId !== id || existing.createdBy !== actor.userId) throw idTaken();
+          return this.toView(actor, row);
+        }
+      }
+      if (!this.holds(actor, row, MANAGE)) throw forbidden('outside_scope', 'Outside your scope');
+      const now = this.clock.now();
+      if (!isolationAllowedOnPermit('edit', this.statusOf(row, now))) throw isolationNotAllowed();
+      if (row.isolationPoints.length >= ISOLATION_POINTS_MAX) {
+        throw failure('isolation_points_limit', 'The permit has its maximum of isolation points');
+      }
+      const pointId = input.id ?? uuidv7();
+      try {
+        await tx.permitIsolationPoint.create({
+          data: {
+            id: pointId,
+            tenantId: actor.tenantId,
+            permitId: id,
+            equipment: input.equipment,
+            energy: input.energy,
+            method: input.method,
+            lockNumber: input.lockNumber?.trim() ? input.lockNumber : null,
+            createdAt: now,
+            createdBy: actor.userId,
+          },
+        });
+      } catch (error) {
+        if (input.id && isUniqueViolation(error)) throw idTaken();
+        throw error;
+      }
+      await this.audit.record(tx, {
+        action: 'permit.isolation_added',
+        resource: { type: RESOURCE, id },
+        metadata: { number: row.number, pointId, equipment: input.equipment, energy: input.energy },
+      });
+      return this.toView(actor, await this.requireVisible(tx, actor, id));
+    });
+  }
+
+  /** Changes a planned isolation point while the permit is prepared (`permit:manage`). */
+  updateIsolationPoint(
+    actor: Actor,
+    id: string,
+    pointId: string,
+    input: UpdateIsolationPointRequest,
+  ): Promise<PermitView> {
+    return this.db.run(async (tx) => {
+      const row = await this.requireVisible(tx, actor, id);
+      const point = this.requirePoint(row, pointId);
+      if (!this.holds(actor, row, MANAGE)) throw forbidden('outside_scope', 'Outside your scope');
+      if (point.status !== 'PLANNED') {
+        throw failure('not_editable', 'Only a planned isolation point is edited');
+      }
+      if (!isolationAllowedOnPermit('edit', this.statusOf(row, this.clock.now()))) {
+        throw isolationNotAllowed();
+      }
+      if (point.version !== input.version) throw stale();
+      const { count } = await tx.permitIsolationPoint.updateMany({
+        where: { id: pointId, version: input.version, status: 'PLANNED' },
+        data: {
+          equipment: input.equipment,
+          energy: input.energy,
+          method: input.method,
+          lockNumber: input.lockNumber?.trim() ? input.lockNumber : null,
+          version: { increment: 1 },
+        },
+      });
+      if (count === 0) throw stale();
+      await this.audit.record(tx, {
+        action: 'permit.isolation_updated',
+        resource: { type: RESOURCE, id },
+        metadata: { number: row.number, pointId, equipment: input.equipment, energy: input.energy },
+      });
+      return this.toView(actor, await this.requireVisible(tx, actor, id));
+    });
+  }
+
+  /**
+   * Applies, verifies (someone other than who applied it), removes or cancels an isolation
+   * point; recorded in the permit's history.
+   */
+  transitionIsolationPoint(
+    actor: Actor,
+    id: string,
+    pointId: string,
+    input: IsolationPointTransitionRequest,
+  ): Promise<PermitView> {
+    return this.db.run(async (tx) => {
+      const row = await this.requireVisible(tx, actor, id);
+      const point = this.requirePoint(row, pointId);
+      const rule = ISOLATION_POINT_WORKFLOW.authorize({
+        from: point.status as IsolationPointStatus,
+        action: input.action,
+        reason: input.reason,
+        context: { notApplier: point.appliedBy !== actor.userId },
+        holds: (permission) => this.holds(actor, row, permission),
+      });
+      const now = this.clock.now();
+      if (!isolationAllowedOnPermit(rule.action, this.statusOf(row, now))) {
+        throw isolationNotAllowed();
+      }
+      if (point.version !== input.version) throw stale();
+      const data =
+        rule.action === 'apply'
+          ? { appliedAt: now, appliedBy: actor.userId }
+          : rule.action === 'verify'
+            ? { verifiedAt: now, verifiedBy: actor.userId }
+            : rule.action === 'remove'
+              ? { removedAt: now, removedBy: actor.userId }
+              : { cancelledAt: now, cancelledBy: actor.userId };
+      const { count } = await tx.permitIsolationPoint.updateMany({
+        where: { id: pointId, version: input.version, status: point.status },
+        data: { ...data, status: rule.to, version: { increment: 1 } },
+      });
+      if (count === 0) throw stale();
+      await this.audit.record(
+        tx,
+        ISOLATION_POINT_WORKFLOW.auditEntry(rule, { type: RESOURCE, id }, input.reason, {
+          number: row.number,
+          pointId,
+          equipment: point.equipment,
+        }),
+      );
       return this.toView(actor, await this.requireVisible(tx, actor, id));
     });
   }
@@ -572,6 +736,20 @@ export class PermitsService {
       throw failure('site_archived', 'No permit is requested on an archived site');
     }
     return site;
+  }
+
+  private statusOf(row: PermitRow, now: Date): PermitStatus {
+    return permitStatusAt(row.status as StoredStatus, row.endsAt, now);
+  }
+
+  private pointsOf(row: PermitRow): { status: IsolationPointStatus }[] {
+    return row.isolationPoints.map((point) => ({ status: point.status as IsolationPointStatus }));
+  }
+
+  private requirePoint(row: PermitRow, pointId: string): PermitRow['isolationPoints'][number] {
+    const point = row.isolationPoints.find((item) => item.id === pointId);
+    if (!point) throw notFound('Isolation point');
+    return point;
   }
 
   private holds(actor: Actor, row: PermitRow, permission: PermissionKey): boolean {
@@ -726,7 +904,7 @@ export class PermitsService {
         ),
       );
     }
-    if (definition?.lockoutRequired) check('lockout_verified', false);
+    if (definition?.lockoutRequired) check('lockout_verified', lockoutVerified(this.pointsOf(row)));
     return { conditions, workers };
   }
 
@@ -829,6 +1007,7 @@ export class PermitsService {
       holds,
     ).filter((action) => {
       if (action === 'submit') return blockers.length === 0;
+      if (action === 'close') return lockoutCleared(this.pointsOf(row));
       if (action === 'extend') {
         return definition !== null && row.extensionCount < definition.extensions.maxCount;
       }
@@ -885,6 +1064,34 @@ export class PermitsService {
       })),
       blockers,
       activation,
+      isolationPoints: row.isolationPoints.map((point, index): IsolationPointView => ({
+        id: point.id,
+        position: index + 1,
+        equipment: point.equipment,
+        energy: point.energy as IsolationPointView['energy'],
+        method: point.method,
+        lockNumber: point.lockNumber,
+        status: point.status as IsolationPointStatus,
+        appliedAt: point.appliedAt?.toISOString() ?? null,
+        appliedBy: point.applier,
+        verifiedAt: point.verifiedAt?.toISOString() ?? null,
+        verifiedBy: point.verifier,
+        removedAt: point.removedAt?.toISOString() ?? null,
+        removedBy: point.remover,
+        cancelledAt: point.cancelledAt?.toISOString() ?? null,
+        version: point.version,
+        availableActions: ISOLATION_POINT_WORKFLOW.available(
+          point.status as IsolationPointStatus,
+          { notApplier: point.appliedBy !== actor.userId },
+          holds,
+        ).filter((action: IsolationPointAction) => isolationAllowedOnPermit(action, status)),
+        canEdit:
+          point.status === 'PLANNED' && holds(MANAGE) && isolationAllowedOnPermit('edit', status),
+      })),
+      canAddIsolationPoint:
+        holds(MANAGE) &&
+        isolationAllowedOnPermit('edit', status) &&
+        row.isolationPoints.length < ISOLATION_POINTS_MAX,
       extensionCount: row.extensionCount,
       createdAt: row.createdAt.toISOString(),
       createdBy: row.creator,
