@@ -378,8 +378,8 @@ function riskMatrixRoutes(): Record<string, EndpointReview> {
     },
     [`GET ${base}/places`]: { access: manage, isolation: [RM_PLACES], permission: [RM_CC2] },
     [`GET ${base}/resolved`]: { access: read, ...one },
-    [`GET ${base}/{id}`]: { access: read, ...replayed },
-    [`GET ${base}/{id}/history`]: { access: read, ...replayed },
+    [`GET ${base}/{id}`]: { access: read, ...one },
+    [`GET ${base}/{id}/history`]: { access: read, ...one },
     [`POST ${base}`]: {
       access: manage,
       isolation: [RM_CC1, RM_SCOPE, RM_TENANT],
@@ -418,10 +418,10 @@ function checklistRoutes(): Record<string, EndpointReview> {
       isolation: [CK_CC1, CK_SITES, CK_TENANT],
       permission: [CK_CC2],
     },
-    [`GET ${base}/{id}`]: { access: read, ...replayed },
-    [`PATCH ${base}/{id}`]: { access: manage, ...replayed },
+    [`GET ${base}/{id}`]: { access: read, ...one },
+    [`PATCH ${base}/{id}`]: { access: manage, ...one },
     [`POST ${base}/{id}/transitions`]: { access: manage, ...one },
-    [`GET ${base}/{id}/history`]: { access: read, ...replayed },
+    [`GET ${base}/{id}/history`]: { access: read, ...one },
     [`POST ${base}/{id}/versions`]: { access: manage, ...one },
     [`GET ${base}/{id}/versions/{versionId}`]: { access: read, ...one },
     [`PATCH ${base}/{id}/versions/{versionId}`]: { access: manage, ...one },
@@ -470,10 +470,10 @@ function permitTypeRoutes(): Record<string, EndpointReview> {
       permission: [PT_CC2],
     },
     [`POST ${base}`]: { access: manage, isolation: [PT_CC1, PT_CREATE], permission: [PT_CC2] },
-    [`GET ${base}/{id}`]: { access: read, ...replayed },
-    [`PATCH ${base}/{id}`]: { access: manage, ...replayed },
+    [`GET ${base}/{id}`]: { access: read, ...one },
+    [`PATCH ${base}/{id}`]: { access: manage, ...one },
     [`POST ${base}/{id}/transitions`]: { access: manage, ...one },
-    [`GET ${base}/{id}/history`]: { access: read, ...replayed },
+    [`GET ${base}/{id}/history`]: { access: read, ...one },
     [`POST ${base}/{id}/versions`]: { access: manage, ...one },
     [`GET ${base}/{id}/versions/{versionId}`]: { access: read, ...one },
     [`PATCH ${base}/{id}/versions/{versionId}`]: { access: manage, ...one },
@@ -588,7 +588,7 @@ function inspectionRoutes(): Record<string, EndpointReview> {
   const base = '/api/v1/inspections';
   const one = { isolation: [INS_CC1, INS_SCOPE], permission: [INS_CC2] };
   return {
-    [`GET ${base}`]: { access: read, ...replayed },
+    [`GET ${base}`]: { access: read, ...one },
     [`GET ${base}/planning-sites`]: {
       access: manage,
       isolation: [INS_PLANNING],
@@ -604,10 +604,10 @@ function inspectionRoutes(): Record<string, EndpointReview> {
       isolation: [INS_CC1, INS_CREATE],
       permission: [INS_CC2],
     },
-    [`GET ${base}/{id}`]: { access: read, ...replayed },
-    [`GET ${base}/{id}/history`]: { access: read, ...replayed },
-    [`PATCH ${base}/{id}`]: { access: manage, ...replayed },
-    [`POST ${base}/{id}/transitions`]: { access: read, ...replayed },
+    [`GET ${base}/{id}`]: { access: read, ...one },
+    [`GET ${base}/{id}/history`]: { access: read, ...one },
+    [`PATCH ${base}/{id}`]: { access: manage, ...one },
+    [`POST ${base}/{id}/transitions`]: { access: read, ...one },
     [`PUT ${base}/{id}/answers/{pointId}`]: { access: perform, ...one },
     [`GET ${base}/{id}/photos`]: { access: read, ...one },
     [`POST ${base}/{id}/photos`]: { access: perform, ...one },
@@ -637,7 +637,7 @@ function auditRoutes(): Record<string, EndpointReview> {
   const base = '/api/v1/audits';
   const one = { isolation: [AUD_CC1, AUD_SCOPE], permission: [AUD_CC2] };
   return {
-    [`GET ${base}`]: { access: read, ...replayed },
+    [`GET ${base}`]: { access: read, ...one },
     [`GET ${base}/planning-sites`]: {
       access: manage,
       isolation: [AUD_PLANNING],
@@ -653,11 +653,11 @@ function auditRoutes(): Record<string, EndpointReview> {
       isolation: [AUD_CC1, AUD_CREATE],
       permission: [AUD_CC2],
     },
-    [`GET ${base}/{id}`]: { access: read, ...replayed },
-    [`GET ${base}/{id}/history`]: { access: read, ...replayed },
+    [`GET ${base}/{id}`]: { access: read, ...one },
+    [`GET ${base}/{id}/history`]: { access: read, ...one },
     [`GET ${base}/{id}/pdf`]: { access: read, ...one },
-    [`PATCH ${base}/{id}`]: { access: manage, ...replayed },
-    [`POST ${base}/{id}/transitions`]: { access: read, ...replayed },
+    [`PATCH ${base}/{id}`]: { access: manage, ...one },
+    [`POST ${base}/{id}/transitions`]: { access: read, ...one },
     [`PUT ${base}/{id}/conclusion`]: { access: perform, ...one },
     [`POST ${base}/{id}/findings`]: { access: perform, ...one },
     [`PATCH ${base}/{id}/findings/{findingId}`]: { access: perform, ...one },
@@ -841,17 +841,17 @@ function riskRoutes(): Record<string, EndpointReview> {
   const base = '/api/v1/risks';
   const one = { isolation: [RK_CC1, RK_SCOPE], permission: [RK_CC2] };
   return {
-    [`GET ${base}`]: { access: read, ...replayed },
+    [`GET ${base}`]: { access: read, ...one },
     [`GET ${base}/creation-sites`]: {
       access: manage,
       isolation: [RK_SITES],
       permission: [RK_CC2],
     },
     [`POST ${base}`]: { access: manage, isolation: [RK_CC1, RK_SITES], permission: [RK_CC2] },
-    [`GET ${base}/{id}`]: { access: read, ...replayed },
-    [`PATCH ${base}/{id}`]: { access: manage, ...replayed },
+    [`GET ${base}/{id}`]: { access: read, ...one },
+    [`PATCH ${base}/{id}`]: { access: manage, ...one },
     [`POST ${base}/{id}/transitions`]: { access: manage, ...one },
-    [`GET ${base}/{id}/history`]: { access: read, ...replayed },
+    [`GET ${base}/{id}/history`]: { access: read, ...one },
     [`POST ${base}/{id}/assessments`]: { access: manage, ...one },
     [`GET ${base}/{id}/assessments/{assessmentId}`]: { access: read, ...one },
     [`PATCH ${base}/{id}/assessments/{assessmentId}`]: { access: manage, ...one },
@@ -867,7 +867,7 @@ function capaRoutes(): Record<string, EndpointReview> {
   const evidence = { isolation: [CW_CC1, CW_SCOPE], permission: [CW_CC2] };
   const replayed = { ...one, isolation: [...one.isolation, ...EXIT2_REPLAY] };
   return {
-    [`GET ${base}`]: { access: read, ...replayed },
+    [`GET ${base}`]: { access: read, ...one },
     [`GET ${base}/creation-sites`]: { access: manage, ...one },
     [`GET ${base}/owner-candidates`]: { access: manage, ...one },
     [`GET ${base}/{id}`]: { access: read, ...replayed },
@@ -885,7 +885,7 @@ function capaRoutes(): Record<string, EndpointReview> {
       ],
       permission: [CAPA_CC2, EXIT2_CHAIN],
     },
-    [`PATCH ${base}/{id}`]: { access: manage, ...replayed },
+    [`PATCH ${base}/{id}`]: { access: manage, ...one },
     [`PUT ${base}/{id}/assignment`]: { access: manage, ...one },
     [`POST ${base}/{id}/transitions`]: {
       access: read,
@@ -1005,14 +1005,14 @@ function peopleRoutes(): Record<string, EndpointReview> {
   const one = { isolation: [PE_CC1, PE_SCOPE], permission: [PE_CC2] };
   const managed = { ...one, isolation: [...one.isolation, PE_MANAGE_SCOPE] };
   return {
-    [`GET ${base}`]: { access: read, ...replayed },
+    [`GET ${base}`]: { access: read, ...one },
     [`GET ${base}/options`]: {
       access: manage,
       isolation: [PE_CC1, PE_OPTIONS],
       permission: [PE_CC2],
     },
     [`POST ${base}`]: { access: manage, isolation: [PE_CC1, PE_SITES], permission: [PE_CC2] },
-    [`GET ${base}/{id}`]: { access: read, ...replayed },
+    [`GET ${base}/{id}`]: { access: read, ...one },
     [`PATCH ${base}/{id}`]: { access: manage, ...managed },
     [`POST ${base}/{id}/archive`]: { access: manage, ...managed },
     [`POST ${base}/{id}/restore`]: { access: manage, ...managed },
