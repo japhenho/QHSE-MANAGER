@@ -1,4 +1,6 @@
 import type {
+  IsolationEnergy,
+  IsolationPointAction,
   Paginated,
   PermitAction,
   PermitHistoryEntry,
@@ -127,6 +129,54 @@ export interface PermitTransitionBody {
 
 export function transitionPermit(id: string, body: PermitTransitionBody, idempotencyKey: string) {
   return apiFetch(`/permits/${id}/transitions`, {
+    method: 'POST',
+    body,
+    idempotencyKey,
+    parse: parsePermit,
+  });
+}
+
+export interface IsolationPointBody {
+  equipment: string;
+  energy: IsolationEnergy;
+  method: string;
+  lockNumber: string | null;
+}
+
+export function addIsolationPoint(
+  permitId: string,
+  body: IsolationPointBody & { id: string },
+  idempotencyKey: string,
+) {
+  return apiFetch(`/permits/${permitId}/isolation-points`, {
+    method: 'POST',
+    body,
+    idempotencyKey,
+    parse: parsePermit,
+  });
+}
+
+export function updateIsolationPoint(
+  permitId: string,
+  pointId: string,
+  body: IsolationPointBody & { version: number },
+  idempotencyKey: string,
+) {
+  return apiFetch(`/permits/${permitId}/isolation-points/${pointId}`, {
+    method: 'PATCH',
+    body,
+    idempotencyKey,
+    parse: parsePermit,
+  });
+}
+
+export function transitionIsolationPoint(
+  permitId: string,
+  pointId: string,
+  body: { action: IsolationPointAction; version: number; reason?: string },
+  idempotencyKey: string,
+) {
+  return apiFetch(`/permits/${permitId}/isolation-points/${pointId}/transitions`, {
     method: 'POST',
     body,
     idempotencyKey,

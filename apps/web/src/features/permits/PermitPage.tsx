@@ -46,6 +46,7 @@ import {
   updatePermit,
 } from './permit-api';
 import { describeCondition, describePermitBlocker, describePermitError } from './permit-errors';
+import { LockoutCard } from './LockoutCard';
 import { PermitStatusBadge } from './PermitBadges';
 
 /**
@@ -106,6 +107,7 @@ function usePermitUpdated() {
 function PermitBody({ permit }: { permit: PermitView }) {
   const { t } = useTranslation();
   const [transition, setTransition] = useState<PermitAction | null>(null);
+  const updated = usePermitUpdated();
   return (
     <div className="flex flex-col gap-6">
       <Summary permit={permit} />
@@ -116,6 +118,7 @@ function PermitBody({ permit }: { permit: PermitView }) {
         <ReadContent permit={permit} />
       )}
       <ApprovalsCard permit={permit} />
+      <LockoutCard permit={permit} onUpdated={updated} />
       <ActivationCard permit={permit} />
       <ActionsCard permit={permit} onChoose={setTransition} />
       <HistoryCard permit={permit} />
@@ -576,9 +579,6 @@ function ActivationCard({ permit }: { permit: PermitView }) {
           </li>
         ))}
       </ul>
-      {activation.conditions.some((item) => item.condition === 'lockout_verified') ? (
-        <p className="mt-3 text-sm text-fg-muted">{t('permits.conditions.lockoutLater')}</p>
-      ) : null}
     </Card>
   );
 }
@@ -758,6 +758,12 @@ const KNOWN_EVENTS = new Set([
   'completed',
   'closed',
   'pdf_generated',
+  'isolation_added',
+  'isolation_updated',
+  'isolation_applied',
+  'isolation_verified',
+  'isolation_removed',
+  'isolation_cancelled',
 ]);
 
 function HistoryCard({ permit }: { permit: PermitView }) {
@@ -783,7 +789,10 @@ function HistoryCard({ permit }: { permit: PermitView }) {
               <li key={entry.id} className="flex flex-col gap-1">
                 <p className="font-medium text-fg">
                   {KNOWN_EVENTS.has(event)
-                    ? t(`permits.history.${event as 'created'}`, { step: entry.stepNumber ?? '' })
+                    ? t(`permits.history.${event as 'created'}`, {
+                        step: entry.stepNumber ?? '',
+                        equipment: entry.equipment ?? '',
+                      })
                     : entry.action}
                 </p>
                 {entry.reason ? (

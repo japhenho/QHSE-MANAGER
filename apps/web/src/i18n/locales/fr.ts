@@ -3279,9 +3279,82 @@ export const fr = {
       workers_eligible: 'Chaque intervenant est habilité et apte ce jour',
       task_analysis_validated: 'L’analyse de tâche est validée',
       checklist_completed: 'Une inspection de la checklist est terminée depuis l’approbation',
-      lockout_verified: 'Les consignations sont vérifiées',
-      lockoutLater:
-        'La vérification des consignations arrive avec le module de consignation : d’ici là, un type qui l’exige ne peut pas être activé.',
+      lockout_verified: 'La consignation est vérifiée : chaque point retenu est posé puis vérifié',
+    },
+    lockout: {
+      title: 'Consignation',
+      required:
+        'Ce type de permis exige une consignation vérifiée : chaque point retenu est posé, puis vérifié par une autre personne, avant l’activation.',
+      optional:
+        'Ce type de permis n’exige pas de consignation ; des points peuvent tout de même être listés.',
+      separation: 'Un point est vérifié par une autre personne que celle qui l’a posé.',
+      removal:
+        'Un point n’est jamais retiré pendant que le permis est actif ; le permis n’est clôturé qu’une fois tous les points retirés.',
+      empty: 'Aucun point de consignation.',
+      add: 'Ajouter un point',
+      edit: 'Modifier',
+      point: 'Point {{position}}',
+      lock: 'Cadenas {{number}}',
+      appliedBy: 'Posé par {{email}} le {{date}}',
+      verifiedBy: 'Vérifié par {{email}} le {{date}}',
+      removedBy: 'Retiré par {{email}} le {{date}}',
+      fields: {
+        equipment: 'Équipement ou organe isolé',
+        energy: 'Énergie',
+        method: 'Moyen de consignation',
+        lockNumber: 'Numéro de cadenas',
+        lockNumberHint: 'Facultatif.',
+      },
+      energies: {
+        ELECTRICAL: 'Électrique',
+        MECHANICAL: 'Mécanique',
+        HYDRAULIC: 'Hydraulique',
+        PNEUMATIC: 'Pneumatique',
+        THERMAL: 'Thermique',
+        CHEMICAL: 'Chimique',
+        GRAVITY: 'Gravité',
+        OTHER: 'Autre',
+      },
+      statuses: {
+        PLANNED: 'Prévu',
+        APPLIED: 'Posé',
+        VERIFIED: 'Vérifié',
+        REMOVED: 'Retiré',
+        CANCELLED: 'Annulé',
+      },
+      form: {
+        addTitle: 'Ajouter un point de consignation',
+        editTitle: 'Modifier le point {{position}}',
+        save: 'Enregistrer',
+      },
+      actions: {
+        apply: {
+          label: 'Poser',
+          title: 'Poser le point {{position}}',
+          description: 'Confirmez que le point est isolé et condamné sur le terrain.',
+          confirm: 'Confirmer la pose',
+        },
+        verify: {
+          label: 'Vérifier',
+          title: 'Vérifier le point {{position}}',
+          description:
+            'Confirmez avoir contrôlé sur le terrain l’isolement et la condamnation de ce point. Vous ne pouvez pas vérifier un point que vous avez posé.',
+          confirm: 'Confirmer la vérification',
+        },
+        remove: {
+          label: 'Retirer',
+          title: 'Retirer le point {{position}}',
+          description: 'Confirmez la levée de la consignation de ce point sur le terrain.',
+          confirm: 'Confirmer le retrait',
+        },
+        cancel: {
+          label: 'Annuler le point',
+          title: 'Annuler le point {{position}}',
+          description:
+            'Un point prévu qui n’est pas nécessaire est annulé avec un motif ; il reste dans l’historique.',
+          confirm: 'Annuler le point',
+        },
+      },
     },
     actions: {
       title: 'Actions',
@@ -3365,6 +3438,12 @@ export const fr = {
       completed: 'Terminé',
       closed: 'Clôturé',
       pdf_generated: 'PDF généré',
+      isolation_added: 'Point de consignation ajouté : {{equipment}}',
+      isolation_updated: 'Point de consignation modifié : {{equipment}}',
+      isolation_applied: 'Consignation posée : {{equipment}}',
+      isolation_verified: 'Consignation vérifiée : {{equipment}}',
+      isolation_removed: 'Consignation retirée : {{equipment}}',
+      isolation_cancelled: 'Point de consignation annulé : {{equipment}}',
     },
     errors: {
       id_taken: 'Cet identifiant est déjà utilisé.',
@@ -3376,7 +3455,8 @@ export const fr = {
       nonexistent_local_time: 'Cette heure n’existe pas dans le fuseau du site.',
       not_editable: 'Seul un brouillon se modifie.',
       blockers: 'Le brouillon est incomplet.',
-      separation_of_duties: 'La séparation des tâches vous interdit cette approbation.',
+      separation_of_duties:
+        'La séparation des tâches vous interdit cette action : un demandeur n’approuve pas son permis, une personne n’approuve qu’une étape et ne vérifie pas un point qu’elle a posé.',
       extension_refused: 'Cette prolongation dépasse les limites du type.',
       not_started: 'Le début prévu n’est pas encore atteint.',
       workers_not_eligible: 'Un intervenant n’est pas habilité ou pas apte ce jour.',

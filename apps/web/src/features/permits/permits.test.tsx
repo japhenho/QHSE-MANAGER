@@ -1,4 +1,5 @@
 import {
+  type IsolationPointView,
   type PermitSummary,
   type PermitTypeDefinition,
   type PermitView,
@@ -227,6 +228,44 @@ function stubApi(overrides: Record<string, Handler> = {}) {
 }
 
 const MANAGER = identityWith([PERMISSIONS.PERMIT_READ, PERMISSIONS.PERMIT_MANAGE]);
+const LOCKER = identityWith([PERMISSIONS.PERMIT_READ, PERMISSIONS.PERMIT_LOCKOUT]);
+const POINT_ID = '0193a000-0000-7000-8000-000000000991';
+const APPLIER = { id: '0193a000-0000-7000-8000-000000000773', email: 'demo.locker@example.test' };
+
+/** An approved permit of a type requiring a lockout. */
+const LOCKOUT_PERMIT = permit({
+  ...APPROVED,
+  definition: { ...DEFINITION, lockoutRequired: true },
+  activation: {
+    conditions: [
+      { condition: 'not_started', met: true },
+      { condition: 'lockout_verified', met: false },
+    ],
+    inspections: [],
+  },
+  availableActions: [],
+});
+
+const POINT = (overrides: Partial<IsolationPointView> = {}): IsolationPointView => ({
+  id: POINT_ID,
+  position: 1,
+  equipment: 'DÉMO Disjoncteur Q12',
+  energy: 'ELECTRICAL',
+  method: 'DÉMO Cadenas sur la poignée',
+  lockNumber: 'C-07',
+  status: 'PLANNED',
+  appliedAt: null,
+  appliedBy: null,
+  verifiedAt: null,
+  verifiedBy: null,
+  removedAt: null,
+  removedBy: null,
+  cancelledAt: null,
+  version: 1,
+  availableActions: [],
+  canEdit: false,
+  ...overrides,
+});
 const READER = scopedIdentity([PERMISSIONS.PERMIT_READ]);
 
 afterEach(() => {
@@ -444,5 +483,159 @@ describe('permit page', () => {
     expect(await screen.findByText('DÉMO Soudure', { selector: 'dd' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: fr.permits.actions.title })).toBeNull();
     expect(screen.getByRole('button', { name: fr.pdf.label })).toBeInTheDocument();
+  });
+});
+
+describe('permit lockout', () => {
+  it('lists an isolation point with its energy and means, the fields being required', async () => {
+    const withPoint = { ...LOCKOUT_PERMIT, isolationPoints: [POINT({ canEdit: true })] };
+    const calls = stubApi({
+      [`GET /permits/${PERMIT}`]: () =>
+        jsonResponse({ ...LOCKOUT_PERMIT, canAddIsolationPoint: true }),
+      [`POST /permits/${PERMIT}/isolation-points`]: () => jsonResponse(withPoint, 201),
+    });
+    const { user } = renderApp(`/permits/${PERMIT}`, {
+      status: 'authenticated',
+      identity: MANAGER,
+    });
+
+    expect(await screen.findByText(fr.permits.lockout.required)).toBeInTheDocument();
+    expect(screen.getByText(fr.permits.lockout.empty)).toBeInTheDocument();
+    expect(screen.getByText(fr.permits.conditions.lockout_verified)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: fr.permits.lockout.add }));
+    const dialog = await screen.findByRole('dialog');
+    const save = within(dialog).getByRole('button', { name: fr.permits.lockout.form.save });
+    await user.click(save);
+    expect(within(dialog).getAllByText(fr.permits.fields.required)).toHaveLength(3);
+    expect(calls.some((call) => call.call.startsWith('POST'))).toBe(false);
+
+    await user.type(
+      within(dialog).getByLabelText(fr.permits.lockout.fields.equipment),
+      'DÉMO Disjoncteur Q12',
+    );
+    await user.selectOptions(
+      within(dialog).getByLabelText(fr.permits.lockout.fields.energy),
+      'ELECTRICAL',
+    );
+    await user.type(
+      within(dialog).getByLabelText(fr.permits.lockout.fields.method),
+      'DÉMO Cadenas sur la poignée',
+    );
+    await user.click(save);
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const post = calls.find((call) => call.call.endsWith('/isolation-points'));
+    expect(post?.body).toMatchObject({
+      equipment: 'DÉMO Disjoncteur Q12',
+      energy: 'ELECTRICAL',
+      method: 'DÉMO Cadenas sur la poignée',
+      lockNumber: null,
+    });
+    expect((post?.body as { id?: string }).id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(post?.idempotencyKey).toBeTruthy();
+    expect(screen.getByText('Point 1')).toBeInTheDocument();
+    expect(screen.getByText(fr.permits.lockout.statuses.PLANNED)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'DÉMO Disjoncteur Q12 · Électrique · DÉMO Cadenas sur la poignée · Cadenas C-07',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('verifies an applied point, explaining the refusal of verifying one’s own point', async () => {
+    const applied = POINT({
+      status: 'APPLIED',
+      appliedAt: '2026-12-08T07:50:00.000Z',
+      appliedBy: APPLIER,
+      version: 2,
+      availableActions: ['verify', 'remove'],
+    });
+    let attempts = 0;
+    const calls = stubApi({
+      [`GET /permits/${PERMIT}`]: () =>
+        jsonResponse({ ...LOCKOUT_PERMIT, isolationPoints: [applied] }),
+      [`POST /permits/${PERMIT}/isolation-points/${POINT_ID}/transitions`]: () => {
+        attempts += 1;
+        if (attempts === 1) return apiError(403, 'FORBIDDEN', 'separation_of_duties');
+        return jsonResponse({
+          ...LOCKOUT_PERMIT,
+          isolationPoints: [
+            POINT({
+              ...applied,
+              status: 'VERIFIED',
+              verifiedAt: '2026-12-08T07:55:00.000Z',
+              verifiedBy: {
+                id: '0193a000-0000-7000-8000-000000000774',
+                email: 'demo.verifier@example.test',
+              },
+              version: 3,
+              availableActions: [],
+            }),
+          ],
+        });
+      },
+    });
+    const { user } = renderApp(`/permits/${PERMIT}`, {
+      status: 'authenticated',
+      identity: LOCKER,
+    });
+
+    expect(await screen.findByText(/Posé par demo.locker@example.test le/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: fr.permits.lockout.actions.verify.label }));
+    const dialog = await screen.findByRole('dialog');
+    const confirm = within(dialog).getByRole('button', {
+      name: fr.permits.lockout.actions.verify.confirm,
+    });
+    await user.click(confirm);
+    expect(
+      await within(dialog).findByText(fr.permits.errors.separation_of_duties),
+    ).toBeInTheDocument();
+    await user.click(confirm);
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(calls.filter((call) => call.call.endsWith('/transitions'))[0]?.body).toEqual({
+      action: 'verify',
+      version: 2,
+    });
+    expect(screen.getByText(fr.permits.lockout.statuses.VERIFIED)).toBeInTheDocument();
+    expect(screen.getByText(/Vérifié par demo.verifier@example.test le/)).toBeInTheDocument();
+  });
+
+  it('cancels a planned point only with a reason', async () => {
+    const planned = POINT({ availableActions: ['cancel'], canEdit: true });
+    const calls = stubApi({
+      [`GET /permits/${PERMIT}`]: () =>
+        jsonResponse({ ...LOCKOUT_PERMIT, isolationPoints: [planned] }),
+      [`POST /permits/${PERMIT}/isolation-points/${POINT_ID}/transitions`]: () =>
+        jsonResponse({
+          ...LOCKOUT_PERMIT,
+          isolationPoints: [POINT({ status: 'CANCELLED', version: 2 })],
+        }),
+    });
+    const { user } = renderApp(`/permits/${PERMIT}`, {
+      status: 'authenticated',
+      identity: MANAGER,
+    });
+
+    await user.click(
+      await screen.findByRole('button', { name: fr.permits.lockout.actions.cancel.label }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    const confirm = within(dialog).getByRole('button', {
+      name: fr.permits.lockout.actions.cancel.confirm,
+    });
+    await user.click(confirm);
+    expect(within(dialog).getByText(fr.permits.actions.reasonMissing)).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(fr.permits.actions.reason), 'DÉMO inutile');
+    await user.click(confirm);
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(calls.find((call) => call.call.endsWith('/transitions'))?.body).toEqual({
+      action: 'cancel',
+      version: 1,
+      reason: 'DÉMO inutile',
+    });
+    expect(screen.getByText(fr.permits.lockout.statuses.CANCELLED)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: fr.permits.lockout.edit })).toBeNull();
   });
 });

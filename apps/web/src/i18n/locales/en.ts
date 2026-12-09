@@ -3244,9 +3244,81 @@ export const en: Translation = {
       workers_eligible: 'Every worker is qualified and fit on this day',
       task_analysis_validated: 'The task analysis is validated',
       checklist_completed: 'An inspection of the checklist was completed since the approval',
-      lockout_verified: 'The lockouts are verified',
-      lockoutLater:
-        'Lockout verification comes with the lockout module: until then, a type that requires it cannot be activated.',
+      lockout_verified: 'The lockout is verified: every retained point is applied, then verified',
+    },
+    lockout: {
+      title: 'Lockout',
+      required:
+        'This permit type requires a verified lockout: every retained point is applied, then verified by another person, before activation.',
+      optional: 'This permit type does not require a lockout; points may still be listed.',
+      separation: 'A point is verified by someone other than the person who applied it.',
+      removal:
+        'A point is never removed while the permit is active; the permit is closed only once every point is removed.',
+      empty: 'No isolation point.',
+      add: 'Add a point',
+      edit: 'Edit',
+      point: 'Point {{position}}',
+      lock: 'Lock {{number}}',
+      appliedBy: 'Applied by {{email}} on {{date}}',
+      verifiedBy: 'Verified by {{email}} on {{date}}',
+      removedBy: 'Removed by {{email}} on {{date}}',
+      fields: {
+        equipment: 'Isolated equipment or device',
+        energy: 'Energy',
+        method: 'Isolation means',
+        lockNumber: 'Lock number',
+        lockNumberHint: 'Optional.',
+      },
+      energies: {
+        ELECTRICAL: 'Electrical',
+        MECHANICAL: 'Mechanical',
+        HYDRAULIC: 'Hydraulic',
+        PNEUMATIC: 'Pneumatic',
+        THERMAL: 'Thermal',
+        CHEMICAL: 'Chemical',
+        GRAVITY: 'Gravity',
+        OTHER: 'Other',
+      },
+      statuses: {
+        PLANNED: 'Planned',
+        APPLIED: 'Applied',
+        VERIFIED: 'Verified',
+        REMOVED: 'Removed',
+        CANCELLED: 'Cancelled',
+      },
+      form: {
+        addTitle: 'Add an isolation point',
+        editTitle: 'Edit point {{position}}',
+        save: 'Save',
+      },
+      actions: {
+        apply: {
+          label: 'Apply',
+          title: 'Apply point {{position}}',
+          description: 'Confirm that the point is isolated and locked on site.',
+          confirm: 'Confirm application',
+        },
+        verify: {
+          label: 'Verify',
+          title: 'Verify point {{position}}',
+          description:
+            'Confirm that you checked on site the isolation and locking of this point. You cannot verify a point you applied.',
+          confirm: 'Confirm verification',
+        },
+        remove: {
+          label: 'Remove',
+          title: 'Remove point {{position}}',
+          description: 'Confirm that the lockout of this point is lifted on site.',
+          confirm: 'Confirm removal',
+        },
+        cancel: {
+          label: 'Cancel the point',
+          title: 'Cancel point {{position}}',
+          description:
+            'A planned point that is not needed is cancelled with a reason; it stays in the history.',
+          confirm: 'Cancel the point',
+        },
+      },
     },
     actions: {
       title: 'Actions',
@@ -3330,6 +3402,12 @@ export const en: Translation = {
       completed: 'Completed',
       closed: 'Closed',
       pdf_generated: 'PDF generated',
+      isolation_added: 'Isolation point added: {{equipment}}',
+      isolation_updated: 'Isolation point changed: {{equipment}}',
+      isolation_applied: 'Lockout applied: {{equipment}}',
+      isolation_verified: 'Lockout verified: {{equipment}}',
+      isolation_removed: 'Lockout removed: {{equipment}}',
+      isolation_cancelled: 'Isolation point cancelled: {{equipment}}',
     },
     errors: {
       id_taken: 'This identifier is already used.',
@@ -3341,7 +3419,8 @@ export const en: Translation = {
       nonexistent_local_time: 'This time does not exist in the site’s time zone.',
       not_editable: 'Only a draft can be changed.',
       blockers: 'The draft is incomplete.',
-      separation_of_duties: 'Separation of duties forbids you this approval.',
+      separation_of_duties:
+        'Separation of duties forbids you this action: a requester does not approve their permit, one person approves one step only and does not verify a point they applied.',
       extension_refused: 'This extension goes beyond the limits of the type.',
       not_started: 'The planned start is not reached yet.',
       workers_not_eligible: 'A worker is not qualified or not fit on this day.',
