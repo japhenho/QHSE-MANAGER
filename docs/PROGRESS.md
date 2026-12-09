@@ -248,7 +248,7 @@ Preuves du 2026-12-09, lot P3-08 (commandes lancées à la racine) :
 | Commande                                                         | Résultat                                                                                    |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                          |
-| `pnpm test`                                                      | OK — shared 301 (dont coactivité 10), API 500, web 465 (dont coactivité et zones 5)         |
+| `pnpm test`                                                      | OK — shared 301 (dont coactivité 9), API 500, web 465 (dont coactivité et zones 5)          |
 | `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 706 (dont permis, consignation et coactivité 26, seed « DÉMO » 26)                     |
 | Migrations                                                       | 33, dont `20261209140000_permit_simops` appliquée sur les bases de développement et de test |
 | Revue d'isolation                                                | 249 routes, dont 7 nouvelles                                                                |
