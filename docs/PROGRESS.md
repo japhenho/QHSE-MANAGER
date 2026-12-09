@@ -8,13 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
 
 ## Lot en cours
 
-**P3-09 — Audits** (nouveau module `audits`). Plan :
-
-1. `packages/shared` : audit d'un site planifié à une date du calendrier du site, d'après un modèle de checklist publié (la grille) ; équipe (un responsable, des membres) ; programme annuel = audits d'une année, par mois ; constats classés (non-conformité majeure, mineure, observation, point fort), rattachés ou non à un point de la grille figée ; conclusion exigée pour terminer ; règle de site « un auditeur peut auditer son propre site » (désactivée par défaut : un auditeur dont la fiche d'intervenant est sur le site audité est refusé, `auditor_not_independent`) ; permissions `audit:read`, `audit:manage`, `audit:perform` (périmètre du site) ; source CAPA `AUDIT_FINDING`.
-2. Migration : `audits`, `audit_auditors` (retrait logique), `audit_findings` (retrait logique), colonne de règle du site ; RLS ; déclencheurs : rien ne se supprime, version figée au démarrage, constats modifiables seulement pendant l'audit, audit terminé ou clôturé immuable, indépendance refaite par la base.
-3. API : liste (filtres année, statut, site, les miens), sites et options de planification, création, modification d'un audit planifié, transitions (démarrer, terminer, clôturer, annuler avec motif), conclusion, constats (ajout, modification, retrait), historique, rapport PDF ; audit `audit.*`.
-4. Tests e2e : séparation des tâches selon la règle du site (refus puis acceptation), audit clôturé immuable, constats sources CAPA après la clôture, la base refait chaque règle ; CC-1, CC-2, périmètre.
-5. Web FR/EN : programme et liste, planification, fiche (équipe, grille, constats, conclusion, actions, historique, PDF), règle du site ; seed « DÉMO » ; docs.
+Aucun : P3-09 livré. Prochain lot ci-dessous.
 
 ## Livré et vérifié
 
@@ -156,6 +150,15 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P3-09** : audits internes (nouveau module `audits`) :
+  - tables `audits`, `audit_members` (retrait logique), `audit_findings` (retrait logique) avec RLS ; numéro `AUD-0001` ; programme annuel par mois (`GET /audits?year=`) ;
+  - audit d'un site : titre, périmètre, jour prévu, grille issue d'un modèle de checklist publié (version figée au démarrage), responsable et membres ; planifié → en cours → terminé → clôturé, annulation motivée ;
+  - **critère de sortie** : un auditeur rattaché au site audité (fiche d'intervenant active) est refusé (`auditor_not_independent`) sauf règle du site `auditOwnSiteAllowed`, réglée seulement avec `organization:manage` sur tout le tenant ; contrôle refait au démarrage et par la base ;
+  - constats classés (NC majeure, NC mineure, observation, point fort), rattachés à un point de la grille ou à l'audit en général, enregistrés par l'équipe pendant l'audit ; conclusion du responsable exigée pour terminer ;
+  - **critère de sortie** : un audit clôturé est immuable (déclencheurs) ; ses NC et observations restent des sources CAPA `AUDIT_FINDING` après la clôture, un point fort n'en est pas une (`source_closed`) ;
+  - permissions `audit:read`, `audit:manage`, `audit:perform` (périmètre du site) au Responsable QHSE ; 13 routes, 262 à la revue d'isolation ; audit `audit.*` ; rapport PDF « Rapport d'audit » FR/EN ;
+  - écrans FR/EN « Audits » (programme de l'année, filtres, planification avec équipe indépendante), fiche (grille et constats, constats généraux, conclusion, suivi, actions CAPA par constat, historique, PDF) ; case de la règle d'indépendance dans les règles du site ;
+  - seed « DÉMO » : un audit planifié sur S2, un audit terminé sur S1 avec trois constats et sa conclusion. Règles : `docs/ROLES-PERMISSIONS.md`, § « Audits ».
 - **P3-08** : coactivité / SIMOPS des permis (hypothèse provisoire de D-15) :
   - table `permit_zones` (RLS) : zones de travail d'un site, code immuable unique sur le site, nom modifiable, archivage et restauration, rien ne se supprime ; permission `permit-zone:manage` (périmètre du site), 6 routes et écran FR/EN « Zones de travail » ;
   - zone d'un permis choisie dans le brouillon parmi les zones actives du site ; dès qu'un site a une zone active, la soumission l'exige (manque `zone`) ; elle ne change plus après la soumission ;
@@ -249,6 +252,17 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
 
+Preuves du 2026-12-09, lot P3-09 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                   |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                         |
+| `pnpm test`                                                      | OK — shared 312 (dont audits 11), API 525 (dont machine d'audit), web 477 (dont audits 11) |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 725 (dont audits 18, seed « DÉMO » 27)                                                |
+| Migrations                                                       | 34, dont `20261209160000_audits` appliquée sur les bases de développement et de test       |
+| Revue d'isolation                                                | 262 routes, dont 13 nouvelles                                                              |
+| Parcours réel dans un navigateur                                 | Non fait pour ce lot                                                                       |
+
 Preuves du 2026-12-09, lot P3-08 (commandes lancées à la racine) :
 
 | Commande                                                         | Résultat                                                                                    |
@@ -313,4 +327,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P3-09** (audits : programme annuel, audit d'un site avec équipe et grille issue d'une checklist versionnée, constats classés, rapport PDF, source CAPA `AUDIT` ; séparation des tâches réglable par site), piste D du backlog. La chaîne du permis (P3-05 à P3-08) est complète ; P3-10 suivra P3-09.
+**P3-10** (référentiels et registre de conformité : référentiels versionnés en données, exigences applicables à un site, évaluations avec preuve, liens vers constats d'audit et CAPA), piste D, après P3-09. D-16 est sans réponse : hypothèse provisoire — aucun contenu normatif, exigences « DÉMO » inventées, jamais présenté comme une certification.
