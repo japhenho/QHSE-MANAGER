@@ -234,6 +234,7 @@ export const fr = {
       permit_approve: 'Approuver un permis de travail (étape d’approbation d’un type)',
       permit_read: 'Consulter les permis de travail',
       permit_manage: 'Demander, activer, suspendre, prolonger et terminer les permis de travail',
+      permit_lockout: 'Poser, vérifier et retirer les points de consignation des permis',
       incident_classification_manage:
         'Configurer la classification des incidents (types d’événement, niveaux de gravité)',
     },
@@ -3381,7 +3382,13 @@ export const fr = {
       workers_not_eligible: 'Un intervenant n’est pas habilité ou pas apte ce jour.',
       task_analysis_not_validated: 'L’analyse de tâche n’est pas validée.',
       checklist_not_completed: 'Aucune inspection terminée de la checklist depuis l’approbation.',
-      lockout_not_verified: 'Les consignations ne sont pas vérifiées.',
+      lockout_not_verified:
+        'La consignation n’est pas vérifiée : chaque point retenu doit être posé puis vérifié.',
+      isolation_not_allowed:
+        'Cette action sur la consignation n’est pas possible au statut actuel du permis.',
+      isolation_not_removed:
+        'Des points de consignation sont encore posés : retirez-les avant de clôturer.',
+      isolation_points_limit: 'Le nombre maximal de points de consignation est atteint.',
       outside_scope: 'Ce site est hors de votre périmètre.',
       transition_not_allowed: 'Cette action n’est plus possible.',
       transition_forbidden: 'Cette action ne vous est pas permise.',

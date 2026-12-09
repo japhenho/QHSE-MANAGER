@@ -231,6 +231,7 @@ export const en: Translation = {
       permit_approve: 'Approve a permit to work (approval step of a type)',
       permit_read: 'View the permits to work',
       permit_manage: 'Request, activate, suspend, extend and complete permits to work',
+      permit_lockout: 'Apply, verify and remove the isolation points of permits',
       incident_classification_manage:
         'Configure the incident classification (event types, severity levels)',
     },
@@ -3346,7 +3347,11 @@ export const en: Translation = {
       workers_not_eligible: 'A worker is not qualified or not fit on this day.',
       task_analysis_not_validated: 'The task analysis is not validated.',
       checklist_not_completed: 'No completed inspection of the checklist since the approval.',
-      lockout_not_verified: 'The lockouts are not verified.',
+      lockout_not_verified:
+        'The lockout is not verified: every retained point must be applied, then verified.',
+      isolation_not_allowed: 'This lockout action is not possible at the permit’s current status.',
+      isolation_not_removed: 'Isolation points are still applied: remove them before closing.',
+      isolation_points_limit: 'The maximum number of isolation points is reached.',
       outside_scope: 'This site is outside your scope.',
       transition_not_allowed: 'This action is no longer possible.',
       transition_forbidden: 'You may not take this action.',

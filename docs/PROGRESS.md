@@ -8,7 +8,13 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-08.
 
 ## Lot en cours
 
-Aucun : P3-06 est livré. Le lot suivant est indiqué au § « Prochain lot ».
+**P3-07 — Consignation LOTO** (module `permits`, hypothèse provisoire de D-15). Plan :
+
+1. `packages/shared/src/lockout.ts` : points d'isolement d'un permis (équipement, énergie dans une liste fermée, moyen d'isolement, numéro de cadenas facultatif), statuts `PLANNED` (prévu) → `APPLIED` (posé) → `VERIFIED` (vérifié) → `REMOVED` (déposé), `CANCELLED` (point prévu retiré, motif) ; « consignation vérifiée » (`lockoutVerified` : au moins un point retenu, tous vérifiés) et « tout déposé » (`lockoutCleared`) ; schémas, vue ; permission `permit:lockout` (poser, vérifier, déposer), périmètre du site.
+2. Migration `permit_isolation_points` : RLS, contraintes, déclencheur — liste modifiable avant l'activation seulement, pose et vérification sur un permis approuvé ou suspendu, vérificateur différent de celui qui a posé, dépose jamais sur un permis actif avant sa fin, rien ne se supprime ; `permit_assert_activable` exige la consignation vérifiée quand le type l'exige ; la clôture d'un permis exige tout déposé.
+3. Machine à états des points ; service et routes (ajout, modification d'un point prévu, transitions d'un point), vue du permis complétée (points et actions permises), condition `lockout_verified` réelle, refus de clôture `isolation_not_removed` ; audit sur le permis (`permit.isolation_*`).
+4. Tests e2e : posé non vérifié = activation refusée ; vérifié par celui qui a posé = refusé ; vérifié par un autre = activation permise ; clôture refusée tant qu'un point reste posé ; base qui refait chaque règle ; CC-1, CC-2, périmètre.
+5. Web FR/EN : carte « Consignation » de la fiche du permis ; fiche PDF ; seed « DÉMO » ; docs.
 
 ## Livré et vérifié
 

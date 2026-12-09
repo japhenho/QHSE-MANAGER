@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { LocalizedLabels } from './incident-classification';
+import type { IsolationPointView } from './lockout';
 import { clientIdSchema } from './organization';
 import { paginationQuerySchema } from './pagination';
 import type { PermissionKey } from './permissions';
@@ -326,7 +327,7 @@ export const PERMIT_ACTIVATION_CONDITIONS = [
   'task_analysis_validated',
   /** A completed inspection of the required checklist, after the approval. */
   'checklist_completed',
-  /** A verified lockout (P3-07): never met before that lot exists. */
+  /** Every retained isolation point verified (P3-07), when the type requires a lockout. */
   'lockout_verified',
 ] as const;
 export type PermitActivationCondition = (typeof PERMIT_ACTIVATION_CONDITIONS)[number];
@@ -445,6 +446,10 @@ export interface PermitView extends PermitSummary {
   approvals: PermitApprovalView[];
   blockers: PermitBlocker[];
   activation: PermitActivationView | null;
+  /** Isolation points (P3-07), in the order of creation. */
+  isolationPoints: IsolationPointView[];
+  /** Whether the caller may add an isolation point now. */
+  canAddIsolationPoint: boolean;
   extensionCount: number;
   createdAt: string;
   createdBy: PermitUser;
@@ -478,6 +483,8 @@ export interface PermitHistoryEntry {
   toStatus: string | null;
   reason: string | null;
   stepNumber: number | null;
+  /** The isolation point a `permit.isolation_*` entry is about. */
+  equipment: string | null;
 }
 
 /** Stable reasons carried in `details.reason` of the permit errors. */
@@ -498,6 +505,9 @@ export const PERMIT_ERROR_REASONS = [
   'task_analysis_not_validated',
   'checklist_not_completed',
   'lockout_not_verified',
+  'isolation_not_allowed',
+  'isolation_not_removed',
+  'isolation_points_limit',
   'outside_scope',
   'transition_not_allowed',
   'transition_forbidden',
