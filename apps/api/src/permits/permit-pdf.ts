@@ -1,9 +1,12 @@
-import type { PermitHistoryEntry, PermitView } from '@qhse/shared';
+import type { IsolationPointView, PermitHistoryEntry, PermitView } from '@qhse/shared';
 import { fill } from '../pdf/pdf-labels.js';
 import { historySection, type PdfAuthorship, type PdfContext, pdfFrame } from '../pdf/pdf.js';
 import type { RecordPdf } from '../pdf/record-pdf.js';
 
-/** The permit record (lot P3-06): the permit, its people, its approvals, its history. */
+/**
+ * The permit record (lots P3-06, P3-07): the permit, its people, its approvals, its
+ * lockout, its history.
+ */
 export function permitPdf(
   view: PermitView,
   history: readonly PermitHistoryEntry[],
@@ -15,6 +18,13 @@ export function permitPdf(
   const person = (value: { number: string; name: string } | null) =>
     value ? `${value.name} (${value.number})` : null;
   const typeTitle = view.type.title[context.locale] || view.type.code;
+  const step = (template: string, by: { email: string } | null, at: string | null) =>
+    by && at ? [fill(template, { email: by.email, date: context.instant(at, zone) ?? '' })] : [];
+  const steps = (point: IsolationPointView) => [
+    ...step(words.appliedBy, point.appliedBy, point.appliedAt),
+    ...step(words.verifiedBy, point.verifiedBy, point.verifiedAt),
+    ...step(words.removedBy, point.removedBy, point.removedAt),
+  ];
   return pdfFrame(
     'permit',
     context,
@@ -94,7 +104,40 @@ export function permitPdf(
           },
         ],
       },
-      historySection(context, words.history, words.statuses, history, zone),
+      {
+        heading: words.lockout,
+        blocks: [
+          {
+            kind: 'fields',
+            fields: [
+              {
+                label: words.lockout,
+                value: view.definition?.lockoutRequired
+                  ? words.lockoutRequired
+                  : words.lockoutOptional,
+              },
+              ...(view.isolationPoints.length === 0
+                ? [{ label: words.lockout, value: words.noPoint }]
+                : view.isolationPoints.map((point) => ({
+                    label: fill(words.point, { position: point.position }),
+                    value: [
+                      `${point.equipment} — ${words.energies[point.energy]} — ${point.method}`,
+                      ...(point.lockNumber ? [fill(words.lock, { number: point.lockNumber })] : []),
+                      words.pointStatuses[point.status],
+                      ...steps(point),
+                    ].join(' ; '),
+                  }))),
+            ],
+          },
+        ],
+      },
+      historySection(
+        context,
+        words.history,
+        { ...words.statuses, ...words.pointStatuses },
+        history,
+        zone,
+      ),
     ],
   );
 }

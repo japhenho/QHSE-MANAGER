@@ -1,4 +1,11 @@
-import type { CapaSourceType, InvestigationStatus, Locale, PermitStatus } from '@qhse/shared';
+import type {
+  CapaSourceType,
+  InvestigationStatus,
+  IsolationEnergy,
+  IsolationPointStatus,
+  Locale,
+  PermitStatus,
+} from '@qhse/shared';
 
 /** The documents the API prints (lot P2-16; training attestation, lot P3-03). */
 /** Records with a history, printed the same way. */
@@ -142,6 +149,20 @@ export interface PdfLabels {
     completedAt: string;
     closedAt: string;
     statuses: Record<PermitStatus, string>;
+    lockout: string;
+    lockoutRequired: string;
+    lockoutOptional: string;
+    noPoint: string;
+    /** `{{position}}`. */
+    point: string;
+    /** `{{number}}`. */
+    lock: string;
+    /** `{{email}}`, `{{date}}`. */
+    appliedBy: string;
+    verifiedBy: string;
+    removedBy: string;
+    energies: Record<IsolationEnergy, string>;
+    pointStatuses: Record<IsolationPointStatus, string>;
     history: Record<string, string>;
   };
   trainingAttestation: {
@@ -354,6 +375,32 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         REJECTED: 'Rejeté',
         EXPIRED: 'Expiré',
       },
+      lockout: 'Consignation',
+      lockoutRequired: 'Le type exige une consignation vérifiée avant l’activation.',
+      lockoutOptional: 'Le type n’exige pas de consignation.',
+      noPoint: 'Aucun point de consignation',
+      point: 'Point {{position}}',
+      lock: 'cadenas {{number}}',
+      appliedBy: 'posé par {{email}} le {{date}}',
+      verifiedBy: 'vérifié par {{email}} le {{date}}',
+      removedBy: 'retiré par {{email}} le {{date}}',
+      energies: {
+        ELECTRICAL: 'électrique',
+        MECHANICAL: 'mécanique',
+        HYDRAULIC: 'hydraulique',
+        PNEUMATIC: 'pneumatique',
+        THERMAL: 'thermique',
+        CHEMICAL: 'chimique',
+        GRAVITY: 'gravité',
+        OTHER: 'autre',
+      },
+      pointStatuses: {
+        PLANNED: 'Prévu',
+        APPLIED: 'Posé',
+        VERIFIED: 'Vérifié',
+        REMOVED: 'Retiré',
+        CANCELLED: 'Annulé',
+      },
       history: {
         created: 'Permis créé',
         updated: 'Brouillon modifié',
@@ -368,6 +415,12 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         completed: 'Travaux terminés',
         closed: 'Permis clôturé',
         pdf_generated: 'Fiche PDF générée',
+        isolation_added: 'Point de consignation ajouté',
+        isolation_updated: 'Point de consignation modifié',
+        isolation_applied: 'Consignation posée',
+        isolation_verified: 'Consignation vérifiée',
+        isolation_removed: 'Consignation retirée',
+        isolation_cancelled: 'Point de consignation annulé',
       },
     },
     trainingAttestation: {
@@ -576,6 +629,32 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         REJECTED: 'Rejected',
         EXPIRED: 'Expired',
       },
+      lockout: 'Lockout',
+      lockoutRequired: 'The type requires a verified lockout before activation.',
+      lockoutOptional: 'The type does not require a lockout.',
+      noPoint: 'No isolation point',
+      point: 'Point {{position}}',
+      lock: 'lock {{number}}',
+      appliedBy: 'applied by {{email}} on {{date}}',
+      verifiedBy: 'verified by {{email}} on {{date}}',
+      removedBy: 'removed by {{email}} on {{date}}',
+      energies: {
+        ELECTRICAL: 'electrical',
+        MECHANICAL: 'mechanical',
+        HYDRAULIC: 'hydraulic',
+        PNEUMATIC: 'pneumatic',
+        THERMAL: 'thermal',
+        CHEMICAL: 'chemical',
+        GRAVITY: 'gravity',
+        OTHER: 'other',
+      },
+      pointStatuses: {
+        PLANNED: 'Planned',
+        APPLIED: 'Applied',
+        VERIFIED: 'Verified',
+        REMOVED: 'Removed',
+        CANCELLED: 'Cancelled',
+      },
       history: {
         created: 'Permit created',
         updated: 'Draft changed',
@@ -590,6 +669,12 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         completed: 'Work completed',
         closed: 'Permit closed',
         pdf_generated: 'PDF record generated',
+        isolation_added: 'Isolation point added',
+        isolation_updated: 'Isolation point changed',
+        isolation_applied: 'Lockout applied',
+        isolation_verified: 'Lockout verified',
+        isolation_removed: 'Lockout removed',
+        isolation_cancelled: 'Isolation point cancelled',
       },
     },
     trainingAttestation: {

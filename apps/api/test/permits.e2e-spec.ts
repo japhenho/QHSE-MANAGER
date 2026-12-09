@@ -1086,7 +1086,8 @@ describe('Work permits (lot P3-06)', () => {
 
   describe('printed permit', () => {
     it('prints the permit in the language asked, audited; outside the scope it does not exist', async () => {
-      const permit = await approvedSimple();
+      let permit = await addPoint(requester, await approvedSimple());
+      permit = await pointMoved(lockerS1, permit, 0, 'apply');
       const res = await server()
         .get(`${BASE}/${permit.id}/pdf?locale=fr`)
         .set({ Authorization: `Bearer ${current(readerS1)}` })
@@ -1105,6 +1106,11 @@ describe('Work permits (lot P3-06)', () => {
       expect(text).toContain('Permis de travail');
       expect(text).toContain(permit.number);
       expect(text).toContain('Statut : Approuvé');
+      // The lockout: each point, its energy, its means, its status and who applied it.
+      expect(text).toContain('Consignation');
+      expect(text).toContain('DÉMO Disjoncteur Q12 — électrique — DÉMO Cadenas sur la poignée');
+      expect(text).toContain('cadenas C-07 ; Posé ; posé par permit-');
+      expect(text).toContain('Consignation posée');
       expect(text).not.toMatch(/certifi|garanti|conformité/i);
       const history = (await http(readerS1).get(`/permits/${permit.id}/history`).expect(200))
         .body as { action: string }[];
