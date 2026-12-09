@@ -8,13 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-08.
 
 ## Lot en cours
 
-**P3-07 — Consignation LOTO** (module `permits`, hypothèse provisoire de D-15). Plan :
-
-1. `packages/shared/src/lockout.ts` : points d'isolement d'un permis (équipement, énergie dans une liste fermée, moyen d'isolement, numéro de cadenas facultatif), statuts `PLANNED` (prévu) → `APPLIED` (posé) → `VERIFIED` (vérifié) → `REMOVED` (déposé), `CANCELLED` (point prévu retiré, motif) ; « consignation vérifiée » (`lockoutVerified` : au moins un point retenu, tous vérifiés) et « tout déposé » (`lockoutCleared`) ; schémas, vue ; permission `permit:lockout` (poser, vérifier, déposer), périmètre du site.
-2. Migration `permit_isolation_points` : RLS, contraintes, déclencheur — liste modifiable avant l'activation seulement, pose et vérification sur un permis approuvé ou suspendu, vérificateur différent de celui qui a posé, dépose jamais sur un permis actif avant sa fin, rien ne se supprime ; `permit_assert_activable` exige la consignation vérifiée quand le type l'exige ; la clôture d'un permis exige tout déposé.
-3. Machine à états des points ; service et routes (ajout, modification d'un point prévu, transitions d'un point), vue du permis complétée (points et actions permises), condition `lockout_verified` réelle, refus de clôture `isolation_not_removed` ; audit sur le permis (`permit.isolation_*`).
-4. Tests e2e : posé non vérifié = activation refusée ; vérifié par celui qui a posé = refusé ; vérifié par un autre = activation permise ; clôture refusée tant qu'un point reste posé ; base qui refait chaque règle ; CC-1, CC-2, périmètre.
-5. Web FR/EN : carte « Consignation » de la fiche du permis ; fiche PDF ; seed « DÉMO » ; docs.
+Aucun : P3-07 est livré (voir ci-dessous). Prochain lot : P3-08.
 
 ## Livré et vérifié
 
@@ -156,6 +150,14 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-08.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P3-07** : consignation LOTO des permis (hypothèses provisoires de D-05 et D-15) :
+  - table `permit_isolation_points` (RLS) : équipement, énergie (liste fermée), moyen, cadenas facultatif ; prévu → posé → vérifié → retiré, annulation motivée d'un point prévu ; 50 points au plus, rien ne se supprime ;
+  - **critère de sortie** : un permis dont le type exige une consignation ne s'active pas tant qu'un point retenu n'est pas vérifié, et jamais par celui qui l'a posé (`separation_of_duties`) ; vérifié par un autre, il s'active ; il ne se clôt pas tant qu'un point reste posé ou vérifié (`isolation_not_removed`) ; un point n'est jamais retiré pendant que le permis est actif avant sa fin ;
+  - la base refait chaque règle : déclencheur des points (statut du permis, heures écrites par le serveur, vérificateur différent), `permit_assert_activable` remplacée, `permits_lockout_guard` à la clôture ; tests SQL directs ;
+  - un point retiré pendant une suspension est remplacé, posé et vérifié avant la reprise (`lockoutVerified` ignore les points retirés ou annulés) ;
+  - permission `permit:lockout` (poser, vérifier, retirer ; périmètre du site, avec `permit:read`) au Responsable QHSE ; `permit:manage` liste, modifie et annule ; 3 routes, 242 à la revue d'isolation ; audit `permit.isolation_*` dans l'historique du permis ;
+  - carte FR/EN « Consignation » de la fiche du permis (ajout, modification, poser, vérifier, retirer, annuler avec motif, refus expliqués) ; section « Consignation » de la fiche PDF ;
+  - seed « DÉMO » : trois points prévus sur le permis de travail à chaud soumis. Règles : `docs/ROLES-PERMISSIONS.md`, § « Consignation ».
 - **P3-06** : permis de travail (hypothèses provisoires de D-05 et D-15) :
   - tables `permits` et `permit_approvals` (ajout seul), RLS ; numéro `PTW-0001` attribué par le serveur ; le brouillon suit la version publiée du type résolu pour le site, la soumission la fige ; rien ne se supprime, un permis clôturé ou refusé est figé (déclencheurs) ;
   - machine à états : soumettre, approuver (une approbation par appel, étapes dans l'ordre, séparation des tâches ; la dernière fait passer à « approuvé »), refuser, activer, suspendre, reprendre, prolonger (bornes du type), terminer, clôturer ; motif exigé pour refuser, suspendre, prolonger et clôturer ; chaque transition auditée ;
@@ -275,4 +277,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P3-07** (consignation LOTO : points d'isolement d'un permis posés, vérifiés par une autre personne, puis déposés ; condition d'activation « consignation vérifiée » et condition de clôture « tout déposé »), troisième lot de la chaîne séquentielle du permis, dans le module `permits`. Décision D-15 à relire avant de commencer.
+**P3-08** (coactivité / SIMOPS : zones d'un site, zone d'un permis, détection par le serveur des permis qui se chevauchent dans une même zone et sur la même période, acceptation motivée par une permission dédiée avant d'activer le second), dernier lot de la chaîne séquentielle du permis, dans le module `permits`. Décision D-15 à relire avant de commencer.

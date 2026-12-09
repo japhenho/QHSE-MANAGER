@@ -632,7 +632,7 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 | P3-04 | Analyses de tâche JSA/JHA                                             | Phase 2 validée  | D-15       | B   | Livré   |
 | P3-05 | Types de permis et conditions d'activation (configuration versionnée) | P3-02, P3-04     | D-15       | SEQ | Livré   |
 | P3-06 | Permis de travail : workflow, approbations, activation, expiration    | P3-05            | D-05, D-15 | SEQ | Livré   |
-| P3-07 | Consignation LOTO liée au permis                                      | P3-06            | D-15       | C   | À faire |
+| P3-07 | Consignation LOTO liée au permis                                      | P3-06            | D-15       | C   | Livré   |
 | P3-08 | Coactivité / SIMOPS : zones et chevauchements de permis               | P3-07            | D-15       | C   | À faire |
 | P3-09 | Audits : programme, réalisation, constats                             | Phase 2 validée  | —          | D   | À faire |
 | P3-10 | Référentiels et registre de conformité                                | P3-09            | D-16       | D   | À faire |
@@ -712,7 +712,7 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 - **Dépendances.** P3-05. Décisions : D-05, D-15.
 - **Contenu.** Table `permits` (numéro, site, type et version, lieu, description, début et fin prévus, demandeur, responsable, exécutants, analyse liée) ; machine à états : brouillon, soumis, en revue, approuvé, actif, suspendu, prolongé, terminé, clôturé, rejeté, expiré ; approbations enregistrées une à une ; contrôle d'activation côté serveur (approbations, habilitations et aptitudes des exécutants à la date, analyse validée, checklist complète, conditions refaites par un déclencheur) ; expiration calculée par le serveur ; fiche PDF ; écrans.
 - **Critères d'acceptation.**
-  - [x] **Critère de sortie :** pour chaque condition configurée, un test prouve que son absence refuse l'activation avec un code stable, et que sa présence la permet (`permits.e2e-spec.ts`, « activation conditions » ; la consignation reste refusée jusqu'à P3-07).
+  - [x] **Critère de sortie :** pour chaque condition configurée, un test prouve que son absence refuse l'activation avec un code stable, et que sa présence la permet (`permits.e2e-spec.ts`, « activation conditions » ; la consignation est couverte par P3-07).
   - [x] Un permis expiré ne redevient jamais actif sans nouvelle approbation ; l'expiration ne dépend pas de l'heure du client (statut déduit de l'horloge du serveur, déclencheur sur les heures écrites par le serveur).
   - [x] Approbateurs distincts du demandeur ; chaque approbation, suspension, prolongation et clôture est motivée quand la table l'exige, et auditée.
   - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
@@ -723,8 +723,8 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 - **Dépendances.** P3-06. Décision : D-15.
 - **Contenu.** Points d'isolement d'un permis (équipement, type d'énergie, moyen, cadenas), états posé → vérifié → déposé, auteur et vérificateur distincts ; condition d'activation « consignation vérifiée » ; condition de clôture « tout déposé ».
 - **Critères d'acceptation.**
-  - [ ] Un permis qui exige une consignation ne s'active pas tant qu'un point n'est pas vérifié par une autre personne que celle qui l'a posé ; il ne se clôt pas tant qu'un point reste posé.
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Un permis qui exige une consignation ne s'active pas tant qu'un point n'est pas vérifié par une autre personne que celle qui l'a posé ; il ne se clôt pas tant qu'un point reste posé (`permits.e2e-spec.ts`, « lockout (exit criterion) » ; règles refaites par la base).
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
 
 ### P3-08 — Coactivité / SIMOPS
 
