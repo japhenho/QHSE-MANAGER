@@ -28,12 +28,14 @@ model Document {
   archivedAt DateTime?    @map("archived_at") @db.Timestamptz(3)
   archivedBy String?      @map("archived_by") @db.Uuid
 
-  tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  company  Company           @relation(fields: [tenantId, companyId], references: [tenantId, id], onDelete: Restrict)
+  tenant           Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company          Company                   @relation(fields: [tenantId, companyId], references: [tenantId, id], onDelete: Restrict)
   /// Composite key: the site must belong to the document's company, in the same tenant.
-  site     Site?             @relation(fields: [tenantId, companyId, siteId], references: [tenantId, companyId, id], onDelete: Restrict)
-  creator  User              @relation(fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
-  versions DocumentVersion[]
+  site             Site?                     @relation(fields: [tenantId, companyId, siteId], references: [tenantId, companyId, id], onDelete: Restrict)
+  creator          User                      @relation(fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  versions         DocumentVersion[]
+  recipients       DocumentRecipient[]
+  acknowledgements DocumentAcknowledgement[]
 
   @@unique([tenantId, number])
   @@unique([tenantId, id])
@@ -42,8 +44,19 @@ model Document {
   @@map("documents")
 }
 
-/// A published version of a document. Immutable once written (database trigger): only
-/// its "current" flag may go from true to false when a newer version is added.
+/// Where a version stands in its validation circuit (lot P3-13).
+enum DocumentVersionStatus {
+  DRAFT
+  IN_REVIEW
+  IN_APPROVAL
+  PUBLISHED
+  ABANDONED
+
+  @@map("document_version_status")
+}
+
+/// A version of a document. Its content never changes (database trigger); it goes through
+/// review and approval, and only a published version may become current.
 model DocumentVersion {
   id            String   @id @db.Uuid
   tenantId      String   @map("tenant_id") @db.Uuid
@@ -57,12 +70,68 @@ model DocumentVersion {
   createdBy     String   @map("created_by") @db.Uuid
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  tenant   Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  document Document   @relation(fields: [tenantId, documentId], references: [tenantId, id], onDelete: Restrict)
-  file     StoredFile @relation(fields: [tenantId, fileId], references: [tenantId, id], onDelete: Restrict)
-  creator  User       @relation(fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  status               DocumentVersionStatus @default(DRAFT)
+  /// Named at submission; neither is the author, and they are two people (trigger).
+  reviewerId           String?               @map("reviewer_id") @db.Uuid
+  approverId           String?               @map("approver_id") @db.Uuid
+  reviewIntervalMonths Int?                  @map("review_interval_months")
+  statusChangedAt      DateTime?             @map("status_changed_at") @db.Timestamptz(3)
+  publishedAt          DateTime?             @map("published_at") @db.Timestamptz(3)
+  /// Day of the site's calendar (UTC without site), midnight UTC.
+  reviewDueOn          DateTime?             @map("review_due_on") @db.Date
+
+  tenant           Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  document         Document                  @relation(fields: [tenantId, documentId], references: [tenantId, id], onDelete: Restrict)
+  file             StoredFile                @relation(fields: [tenantId, fileId], references: [tenantId, id], onDelete: Restrict)
+  creator          User                      @relation("DocumentVersionAuthor", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  reviewer         User?                     @relation("DocumentVersionReviewer", fields: [tenantId, reviewerId], references: [tenantId, id], onDelete: Restrict)
+  approver         User?                     @relation("DocumentVersionApprover", fields: [tenantId, approverId], references: [tenantId, id], onDelete: Restrict)
+  acknowledgements DocumentAcknowledgement[]
 
   @@unique([tenantId, documentId, versionNumber])
   @@unique([tenantId, fileId])
+  @@unique([tenantId, documentId, id])
   @@map("document_versions")
+}
+
+/// An account the document is distributed to (lot P3-13). Removed logically, never
+/// deleted; at most one active row per document and account (partial unique index).
+model DocumentRecipient {
+  id         String    @id @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  documentId String    @map("document_id") @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  addedBy    String    @map("added_by") @db.Uuid
+  addedAt    DateTime  @default(now()) @map("added_at") @db.Timestamptz(3)
+  removedAt  DateTime? @map("removed_at") @db.Timestamptz(3)
+  removedBy  String?   @map("removed_by") @db.Uuid
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  document Document @relation(fields: [tenantId, documentId], references: [tenantId, id], onDelete: Restrict)
+  user     User     @relation("DocumentRecipientUser", fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict)
+  adder    User     @relation("DocumentRecipientAdder", fields: [tenantId, addedBy], references: [tenantId, id], onDelete: Restrict)
+  remover  User?    @relation("DocumentRecipientRemover", fields: [tenantId, removedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@index([tenantId, documentId])
+  @@index([tenantId, userId])
+  @@map("document_recipients")
+}
+
+/// A recipient's acknowledgement that they read a published version. Append-only.
+model DocumentAcknowledgement {
+  id             String   @id @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  documentId     String   @map("document_id") @db.Uuid
+  versionId      String   @map("version_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  acknowledgedAt DateTime @default(now()) @map("acknowledged_at") @db.Timestamptz(3)
+
+  tenant   Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  document Document        @relation(fields: [tenantId, documentId], references: [tenantId, id], onDelete: Restrict)
+  version  DocumentVersion @relation(fields: [tenantId, documentId, versionId], references: [tenantId, documentId, id], onDelete: Restrict)
+  user     User            @relation("DocumentAcknowledger", fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, versionId, userId])
+  @@index([tenantId, userId])
+  @@map("document_acknowledgements")
 }

@@ -125,10 +125,21 @@ erDiagram
   tenants ||--o{ contractors : "contractors_tenant_id_fkey"
   tenants ||--o{ departments : "departments_tenant_id_fkey"
   sites ||--o{ departments : "departments_tenant_id_site_id_fkey"
+  documents ||--o{ document_acknowledgements : "document_acknowledgements_tenant_id_document_id_fkey"
+  document_versions ||--o{ document_acknowledgements : "document_acknowledgements_tenant_id_document_id_version_id_fkey"
+  tenants ||--o{ document_acknowledgements : "document_acknowledgements_tenant_id_fkey"
+  users ||--o{ document_acknowledgements : "document_acknowledgements_tenant_id_user_id_fkey"
+  users ||--o{ document_recipients : "document_recipients_tenant_id_added_by_fkey"
+  documents ||--o{ document_recipients : "document_recipients_tenant_id_document_id_fkey"
+  tenants ||--o{ document_recipients : "document_recipients_tenant_id_fkey"
+  users ||--o{ document_recipients : "document_recipients_tenant_id_removed_by_fkey"
+  users ||--o{ document_recipients : "document_recipients_tenant_id_user_id_fkey"
+  users ||--o{ document_versions : "document_versions_tenant_id_approver_id_fkey"
   users ||--o{ document_versions : "document_versions_tenant_id_created_by_fkey"
   documents ||--o{ document_versions : "document_versions_tenant_id_document_id_fkey"
   stored_files ||--o{ document_versions : "document_versions_tenant_id_file_id_fkey"
   tenants ||--o{ document_versions : "document_versions_tenant_id_fkey"
+  users ||--o{ document_versions : "document_versions_tenant_id_reviewer_id_fkey"
   companies ||--o{ documents : "documents_tenant_id_company_id_fkey"
   sites ||--o{ documents : "documents_tenant_id_company_id_site_id_fkey"
   users ||--o{ documents : "documents_tenant_id_created_by_fkey"
@@ -942,6 +953,56 @@ Contraintes, index uniques et déclencheurs :
 - `departments_pkey` : `PRIMARY KEY (id)`
 - `departments_tenant_id_site_id_name_key` : `CREATE UNIQUE INDEX departments_tenant_id_site_id_name_key ON public.departments USING btree (tenant_id, site_id, name)`
 
+### `document_acknowledgements`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `document_id` | uuid | non |  |
+| `version_id` | uuid | non |  |
+| `user_id` | uuid | non |  |
+| `acknowledged_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `document_acknowledgements_tenant_id_document_id_fkey` : `FOREIGN KEY (tenant_id, document_id) REFERENCES documents(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `document_acknowledgements_tenant_id_document_id_version_id_fkey` : `FOREIGN KEY (tenant_id, document_id, version_id) REFERENCES document_versions(tenant_id, document_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `document_acknowledgements_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `document_acknowledgements_tenant_id_user_id_fkey` : `FOREIGN KEY (tenant_id, user_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `document_acknowledgements_pkey` : `PRIMARY KEY (id)`
+- `document_acknowledgements_tenant_id_version_id_user_id_key` : `CREATE UNIQUE INDEX document_acknowledgements_tenant_id_version_id_user_id_key ON public.document_acknowledgements USING btree (tenant_id, version_id, user_id)`
+- déclencheur `document_acknowledgements_guard` → `document_acknowledgements_guard()`
+
+### `document_recipients`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `document_id` | uuid | non |  |
+| `user_id` | uuid | non |  |
+| `added_by` | uuid | non |  |
+| `added_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `removed_at` | timestamp(3) with time zone | oui |  |
+| `removed_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `document_recipients_removal_check` : `CHECK (((removed_at IS NULL) = (removed_by IS NULL)))`
+- `document_recipients_tenant_id_added_by_fkey` : `FOREIGN KEY (tenant_id, added_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `document_recipients_tenant_id_document_id_fkey` : `FOREIGN KEY (tenant_id, document_id) REFERENCES documents(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `document_recipients_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `document_recipients_tenant_id_removed_by_fkey` : `FOREIGN KEY (tenant_id, removed_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `document_recipients_tenant_id_user_id_fkey` : `FOREIGN KEY (tenant_id, user_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `document_recipients_pkey` : `PRIMARY KEY (id)`
+- `document_recipients_one_active_idx` : `CREATE UNIQUE INDEX document_recipients_one_active_idx ON public.document_recipients USING btree (tenant_id, document_id, user_id) WHERE (removed_at IS NULL)`
+- déclencheur `document_recipients_guard` → `document_recipients_guard()`
+
 ### `document_versions`
 
 Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
@@ -957,18 +1018,32 @@ Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_i
 | `is_current` | boolean | non |  |
 | `created_by` | uuid | non |  |
 | `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `approver_id` | uuid | oui |  |
+| `published_at` | timestamp(3) with time zone | oui |  |
+| `review_due_on` | date | oui |  |
+| `review_interval_months` | integer | oui |  |
+| `reviewer_id` | uuid | oui |  |
+| `status` | document_version_status | non | `'DRAFT'::document_version_status` |
+| `status_changed_at` | timestamp(3) with time zone | oui |  |
 
 Contraintes, index uniques et déclencheurs :
 
+- `document_versions_current_check` : `CHECK (((NOT is_current) OR (status = 'PUBLISHED'::document_version_status)))`
+- `document_versions_interval_check` : `CHECK (((review_interval_months IS NULL) OR ((review_interval_months >= 1) AND (review_interval_months <= 60))))`
 - `document_versions_number_check` : `CHECK ((version_number >= 1))`
+- `document_versions_published_check` : `CHECK (((status <> 'PUBLISHED'::document_version_status) OR (published_at IS NOT NULL)))`
+- `document_versions_tenant_id_approver_id_fkey` : `FOREIGN KEY (tenant_id, approver_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `document_versions_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `document_versions_tenant_id_document_id_fkey` : `FOREIGN KEY (tenant_id, document_id) REFERENCES documents(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `document_versions_tenant_id_file_id_fkey` : `FOREIGN KEY (tenant_id, file_id) REFERENCES stored_files(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `document_versions_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `document_versions_tenant_id_reviewer_id_fkey` : `FOREIGN KEY (tenant_id, reviewer_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `document_versions_pkey` : `PRIMARY KEY (id)`
 - `document_versions_one_current_idx` : `CREATE UNIQUE INDEX document_versions_one_current_idx ON public.document_versions USING btree (tenant_id, document_id) WHERE is_current`
+- `document_versions_one_working_idx` : `CREATE UNIQUE INDEX document_versions_one_working_idx ON public.document_versions USING btree (tenant_id, document_id) WHERE (status = ANY (ARRAY['DRAFT'::document_version_status, 'IN_REVIEW'::document_version_status, 'IN_APPROVAL'::document_version_status]))`
 - `document_versions_tenant_id_document_id_version_number_key` : `CREATE UNIQUE INDEX document_versions_tenant_id_document_id_version_number_key ON public.document_versions USING btree (tenant_id, document_id, version_number)`
 - `document_versions_tenant_id_file_id_key` : `CREATE UNIQUE INDEX document_versions_tenant_id_file_id_key ON public.document_versions USING btree (tenant_id, file_id)`
+- déclencheur `document_versions_document_active` → `document_versions_document_active()`
 - déclencheur `document_versions_immutable` → `document_versions_refuse_change()`
 
 ### `documents`

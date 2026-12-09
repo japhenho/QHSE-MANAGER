@@ -12,6 +12,18 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  type AcknowledgeDocumentRequest,
+  acknowledgeDocumentSchema,
+  type AddDocumentRecipientsRequest,
+  addDocumentRecipientsSchema,
+  type DocumentCandidateQuery,
+  documentCandidateQuerySchema,
+  type DocumentHistoryEntry,
+  type DocumentPerson,
+  type DocumentReadingItem,
+  type DocumentRecipientsView,
+  type DocumentVersionTransitionRequest,
+  documentVersionTransitionSchema,
   type AddDocumentVersionFields,
   addDocumentVersionFieldsSchema,
   type CreateDocumentRequest,
@@ -55,6 +67,13 @@ export class DocumentsController {
     @Query(new ZodValidationPipe(documentListQuerySchema)) query: DocumentListQuery,
   ): Promise<Paginated<DocumentView>> {
     return this.documents.list(actor, query);
+  }
+
+  @Get('reading-list')
+  @RequirePermission(READ, { scoped: true })
+  @ApiOperation({ summary: 'Current versions distributed to the caller, not yet acknowledged' })
+  readingList(@CurrentActor() actor: Actor): Promise<DocumentReadingItem[]> {
+    return this.documents.readingList(actor);
   }
 
   @Get(':id')
@@ -130,5 +149,89 @@ export class DocumentsController {
   @ApiOperation({ summary: 'Restore an archived document (idempotent)' })
   restore(@CurrentActor() actor: Actor, @Param('id', uuid) id: string): Promise<DocumentView> {
     return this.documents.restore(actor, id);
+  }
+
+  @Post(':id/versions/:versionId/transitions')
+  @HttpCode(200)
+  // The rule of each step names its permission on the document's place (manage or approve).
+  @RequirePermission(READ, { scoped: true })
+  @ApiOperation({
+    summary: 'A step of the version circuit: submit, review, approve, return, abandon',
+  })
+  transition(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+    @Param('versionId', uuid) versionId: string,
+    @Body(new ZodValidationPipe(documentVersionTransitionSchema))
+    body: DocumentVersionTransitionRequest,
+  ): Promise<DocumentView> {
+    return this.documents.transition(actor, id, versionId, body);
+  }
+
+  @Get(':id/history')
+  @RequirePermission(READ, { scoped: true })
+  @ApiOperation({ summary: 'History of the document, read from the audit log' })
+  history(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+  ): Promise<DocumentHistoryEntry[]> {
+    return this.documents.history(actor, id);
+  }
+
+  @Get(':id/candidates')
+  @RequirePermission(MANAGE, { scoped: true })
+  @ApiOperation({ summary: 'Accounts that may review and approve, or receive, the document' })
+  candidates(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+    @Query(new ZodValidationPipe(documentCandidateQuerySchema)) query: DocumentCandidateQuery,
+  ): Promise<DocumentPerson[]> {
+    return this.documents.candidates(actor, id, query.role);
+  }
+
+  @Get(':id/recipients')
+  @RequirePermission(MANAGE, { scoped: true })
+  @ApiOperation({ summary: 'Recipients and their acknowledgement of the current version' })
+  recipients(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+  ): Promise<DocumentRecipientsView> {
+    return this.documents.recipients(actor, id);
+  }
+
+  @Post(':id/recipients')
+  @HttpCode(200)
+  @RequirePermission(MANAGE, { scoped: true })
+  @ApiOperation({ summary: 'Distribute the document to accounts that may read it' })
+  addRecipients(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+    @Body(new ZodValidationPipe(addDocumentRecipientsSchema)) body: AddDocumentRecipientsRequest,
+  ): Promise<DocumentRecipientsView> {
+    return this.documents.addRecipients(actor, id, body);
+  }
+
+  @Post(':id/recipients/:userId/remove')
+  @HttpCode(200)
+  @RequirePermission(MANAGE, { scoped: true })
+  @ApiOperation({ summary: 'Stop distributing the document to an account' })
+  removeRecipient(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+    @Param('userId', uuid) userId: string,
+  ): Promise<DocumentRecipientsView> {
+    return this.documents.removeRecipient(actor, id, userId);
+  }
+
+  @Post(':id/acknowledgements')
+  @HttpCode(200)
+  @RequirePermission(READ, { scoped: true })
+  @ApiOperation({ summary: 'The caller, a recipient, acknowledges the current version' })
+  acknowledge(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+    @Body(new ZodValidationPipe(acknowledgeDocumentSchema)) body: AcknowledgeDocumentRequest,
+  ): Promise<DocumentView> {
+    return this.documents.acknowledge(actor, id, body);
   }
 }

@@ -167,6 +167,13 @@ const DOCS_SCOPE = ref(
   'documents.e2e-spec.ts',
   'a role limited to site S1 sees and manages S1 only, not the company-wide documents',
 );
+const CIRCUIT = 'document-circuit.e2e-spec.ts';
+const CIRCUIT_CC1 = ref(
+  CIRCUIT,
+  'CC-1: a user of another tenant gets the answer of an unknown document',
+);
+const CIRCUIT_CC2 = ref(CIRCUIT, 'CC-2: circuit and distribution routes need their permission');
+const CIRCUIT_SCOPE = ref(CIRCUIT, 'scope: a role on site S2 reaches nothing of a document of S1');
 const DOCS_CREATE = ref(
   'documents.e2e-spec.ts',
   'refuses a site of another company, an unknown place and an invalid body',
@@ -1200,6 +1207,24 @@ const CONTRACTOR_HOURS_SCOPE = ref(
   'a month still to come, a contractor rejected, and the scope of the site',
 );
 
+/** Circuit and distribution of documents (lot P3-13). */
+function documentCircuitRoutes(): Record<string, EndpointReview> {
+  const base = '/api/v1/documents';
+  const review = { isolation: [CIRCUIT_CC1, CIRCUIT_SCOPE], permission: [CIRCUIT_CC2] };
+  const read = { access: scoped(PERMISSIONS.DOCUMENT_READ), ...review };
+  const manage = { access: scoped(PERMISSIONS.DOCUMENT_MANAGE), ...review };
+  return {
+    [`GET ${base}/reading-list`]: read,
+    [`POST ${base}/{id}/versions/{versionId}/transitions`]: read,
+    [`GET ${base}/{id}/history`]: read,
+    [`POST ${base}/{id}/acknowledgements`]: read,
+    [`GET ${base}/{id}/candidates`]: manage,
+    [`GET ${base}/{id}/recipients`]: manage,
+    [`POST ${base}/{id}/recipients`]: manage,
+    [`POST ${base}/{id}/recipients/{userId}/remove`]: manage,
+  };
+}
+
 function contractorRoutes(): Record<string, EndpointReview> {
   const base = '/api/v1/contractors';
   const review = {
@@ -1538,6 +1563,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
     isolation: [DOCS_CC1, DOCS_SCOPE],
     permission: [DOCS_CC2],
   },
+  ...documentCircuitRoutes(),
 
   // Incident classification (P2-01).
   ...incidentClassificationRoutes(),

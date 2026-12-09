@@ -337,6 +337,32 @@ describe('documents (lot P1-14)', () => {
     const v2 = pdf('version-2');
     let v1Id: string;
     let v2Id: string;
+    let reviewer: Account;
+    let approver: Account;
+    let reviewerToken: string;
+    let approverToken: string;
+
+    /** The circuit of lot P3-13: submitted, reviewed and approved by two other people. */
+    async function publish(versionId: string): Promise<{ version: number }> {
+      const step = async (token: string, body: object) => {
+        const { version } = (await api(tokenA).get(`/documents/${documentId}`).expect(200)).body;
+        return (
+          await api(token)
+            .post(`/documents/${documentId}/versions/${versionId}/transitions`, {
+              ...body,
+              version,
+            })
+            .expect(200)
+        ).body;
+      };
+      await step(tokenA, {
+        action: 'submit',
+        reviewerId: reviewer.userId,
+        approverId: approver.userId,
+      });
+      await step(reviewerToken, { action: 'review' });
+      return step(approverToken, { action: 'approve' });
+    }
 
     beforeAll(async () => {
       documentId = (
@@ -344,9 +370,14 @@ describe('documents (lot P1-14)', () => {
           201,
         )
       ).body.id;
+      const signers = [PERMISSIONS.DOCUMENT_READ, PERMISSIONS.DOCUMENT_APPROVE] as const;
+      reviewer = await addUser(owner, adminA, 'doc-reviewer', { permissions: signers });
+      approver = await addUser(owner, adminA, 'doc-approver', { permissions: signers });
+      reviewerToken = await tokenOf(reviewer);
+      approverToken = await tokenOf(approver);
     });
 
-    it('publishes a first version and makes it current', async () => {
+    it('adds a first version as a draft; only its approval makes it current', async () => {
       const response = await addVersion(tokenA, documentId, v1, {
         version: 1,
         changeNote: 'Première émission',
@@ -355,7 +386,8 @@ describe('documents (lot P1-14)', () => {
       v1Id = response.body.id;
       expect(response.body).toMatchObject({
         versionNumber: 1,
-        isCurrent: true,
+        status: 'DRAFT',
+        isCurrent: false,
         changeNote: 'Première émission',
         file: {
           originalName: 'Consignation v1.pdf',
@@ -365,8 +397,18 @@ describe('documents (lot P1-14)', () => {
         },
         createdBy: { id: adminA.userId, email: adminA.email },
       });
-      const document = await api(tokenA).get(`/documents/${documentId}`).expect(200);
-      expect(document.body).toMatchObject({ version: 2, currentVersion: { id: v1Id } });
+      const draft = await api(tokenA).get(`/documents/${documentId}`).expect(200);
+      expect(draft.body).toMatchObject({
+        version: 2,
+        currentVersion: null,
+        workingVersion: { id: v1Id, status: 'DRAFT' },
+      });
+      const published = await publish(v1Id);
+      expect(published).toMatchObject({
+        version: 5,
+        currentVersion: { id: v1Id, status: 'PUBLISHED', isCurrent: true },
+        workingVersion: null,
+      });
     });
 
     it('refuses a version written against a stale document, and stores nothing', async () => {
@@ -378,11 +420,16 @@ describe('documents (lot P1-14)', () => {
 
     it('adds a second version without altering the first one', async () => {
       const response = await addVersion(tokenA, documentId, v2, {
-        version: 2,
+        version: 5,
         changeNote: '',
       }).expect(201);
       v2Id = response.body.id;
-      expect(response.body).toMatchObject({ versionNumber: 2, isCurrent: true, changeNote: null });
+      expect(response.body).toMatchObject({ versionNumber: 2, isCurrent: false, changeNote: null });
+      // The first version stays current while the second goes through its circuit.
+      expect(
+        (await api(tokenA).get(`/documents/${documentId}`).expect(200)).body.currentVersion.id,
+      ).toBe(v1Id);
+      await publish(v2Id);
 
       const list = await api(tokenA).get(`/documents/${documentId}/versions`).expect(200);
       expect(list.body.total).toBe(2);
@@ -403,12 +450,20 @@ describe('documents (lot P1-14)', () => {
       expect(
         (await api(tokenA).get(`/documents/${documentId}`).expect(200)).body.currentVersion.id,
       ).toBe(v2Id);
-      expect(await auditOf(documentId)).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ action: 'document.version_added', to_status: 'v1' }),
-          expect.objectContaining({ action: 'document.version_added', to_status: 'v2' }),
-        ]),
-      );
+      const events = await auditOf(documentId);
+      expect(
+        events
+          .filter((event) => event.action === 'document.version_added')
+          .map((event) => event.metadata.versionNumber),
+      ).toEqual([1, 2]);
+      expect(
+        events
+          .filter((event) => event.action === 'document.version_published')
+          .map((event) => [event.metadata.versionNumber, event.to_status]),
+      ).toEqual([
+        [1, 'PUBLISHED'],
+        [2, 'PUBLISHED'],
+      ]);
     });
 
     it('the database refuses to change or delete a published version, even for the runtime role', async () => {
@@ -431,7 +486,8 @@ describe('documents (lot P1-14)', () => {
         'SELECT file_id, created_by FROM document_versions WHERE id = $1',
         [v2Id],
       );
-      const error = await sqlState(() =>
+      // A version starts as a draft, never current (lot P3-13)...
+      const asCurrent = await sqlState(() =>
         sqlA(
           `INSERT INTO document_versions
            (id, tenant_id, document_id, version_number, file_id, is_current, created_by)
@@ -439,7 +495,16 @@ describe('documents (lot P1-14)', () => {
           [uuidv7(), adminA.tenantId, documentId, current?.file_id, current?.created_by],
         ),
       );
-      expect(error).toBe('23505');
+      expect(asCurrent).toBe('23514');
+      // ...and the index still refuses a second current version.
+      const second = await sqlState(() =>
+        sqlA(
+          `UPDATE document_versions SET is_current = true
+            WHERE document_id = $1 AND version_number = 1`,
+          [documentId],
+        ),
+      );
+      expect(['42501', '23505']).toContain(second);
     });
 
     it('downloads an older version through a signed link, and traces it', async () => {
@@ -493,6 +558,15 @@ describe('documents (lot P1-14)', () => {
         documentId,
       ]);
       expect(rows).toHaveLength(3);
+      // The draft is abandoned, so that the next test may add a version.
+      const { version } = (await api(tokenA).get(`/documents/${documentId}`).expect(200)).body;
+      await api(tokenA)
+        .post(`/documents/${documentId}/versions/${versionId}/transitions`, {
+          action: 'abandon',
+          version,
+          reason: 'Envoyée en double',
+        })
+        .expect(200);
     });
 
     it('adds one version when several are sent at once from the same document version', async () => {
@@ -505,11 +579,11 @@ describe('documents (lot P1-14)', () => {
         ),
       );
       expect(responses.map((response) => response.status).sort()).toEqual([201, 409, 409]);
-      const current2 = await sqlA<{ version_number: number }>(
-        'SELECT version_number FROM document_versions WHERE document_id = $1 AND is_current',
+      const drafts = await sqlA<{ version_number: number }>(
+        `SELECT version_number FROM document_versions WHERE document_id = $1 AND status = 'DRAFT'`,
         [documentId],
       );
-      expect(current2).toEqual([{ version_number: 4 }]);
+      expect(drafts).toEqual([{ version_number: 4 }]);
     });
 
     it('checks the content of a version like any upload', async () => {

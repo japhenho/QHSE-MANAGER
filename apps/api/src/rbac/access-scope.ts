@@ -213,3 +213,35 @@ export async function activeHoldersOn(
     take: limit,
   });
 }
+
+/**
+ * Active accounts that hold a permission on a place of the organisation (a company, or a
+ * site of it): assigned it on the whole tenant, on the company or, for a site, on the site
+ * itself. The counterpart of `coversPlace`.
+ */
+export async function activeHoldersOnPlace(
+  tx: TenantTransaction,
+  permission: PermissionKey,
+  place: { companyId: string; siteId: string | null },
+  limit: number,
+): Promise<{ id: string; email: string }[]> {
+  return tx.user.findMany({
+    where: {
+      status: 'ACTIVE',
+      archivedAt: null,
+      roleAssignments: {
+        some: {
+          OR: [
+            { scopeType: 'TENANT' },
+            { companyId: place.companyId },
+            ...(place.siteId ? [{ siteId: place.siteId }] : []),
+          ],
+          role: { OR: [{ isSystem: true }, { permissions: { some: { permission } } }] },
+        },
+      },
+    },
+    select: { id: true, email: true },
+    orderBy: [{ email: 'asc' }, { id: 'asc' }],
+    take: limit,
+  });
+}

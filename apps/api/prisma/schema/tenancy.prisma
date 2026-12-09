@@ -98,6 +98,8 @@ model Tenant {
   contractorDocuments         ContractorDocument[]
   contractorDocumentFiles     ContractorDocumentFile[]
   contractorWorkedHours       ContractorWorkedHours[]
+  documentRecipients          DocumentRecipient[]
+  documentAcknowledgements    DocumentAcknowledgement[]
 
   @@map("tenants")
 }
@@ -130,7 +132,13 @@ model User {
   incidentClassificationValues IncidentClassificationValue[]
   incidents                    Incident[]
   qualifiedIncidents           Incident[]                    @relation("IncidentQualifier")
-  documentVersions             DocumentVersion[]
+  documentVersions             DocumentVersion[]             @relation("DocumentVersionAuthor")
+  documentVersionsReviewed     DocumentVersion[]             @relation("DocumentVersionReviewer")
+  documentVersionsApproved     DocumentVersion[]             @relation("DocumentVersionApprover")
+  documentReceptions           DocumentRecipient[]           @relation("DocumentRecipientUser")
+  documentRecipientsAdded      DocumentRecipient[]           @relation("DocumentRecipientAdder")
+  documentRecipientsRemoved    DocumentRecipient[]           @relation("DocumentRecipientRemover")
+  documentAcknowledgements     DocumentAcknowledgement[]     @relation("DocumentAcknowledger")
   addedIncidentAttachments     IncidentAttachment[]          @relation("IncidentAttachmentAuthor")
   removedIncidentAttachments   IncidentAttachment[]          @relation("IncidentAttachmentRemover")
   ledInvestigations            Investigation[]               @relation("InvestigationLead")
