@@ -8,13 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
 
 ## Lot en cours
 
-**P4-02** — contrôles périodiques et maintenance HSE des équipements. Plan :
-
-1. Partagé : types de contrôle (code et nature immuables, périodicité habituelle), plans (périodicité, obligatoire, première échéance), contrôles en ajout seul (date, réalisé par, résultat, observations, correction motivée d'un contrôle antérieur, rapport en fichier) ; `nextCheckDueOn`, `checkDueState`, `equipmentAvailability` ; permissions `equipment:check` et `equipment-check-type:manage` ; source CAPA `EQUIPMENT_CHECK`.
-2. Migration : `equipment_check_types`, `equipment_check_plans` (prochaine échéance et dernier résultat recalculés par la base à chaque contrôle), `equipment_checks` (ajout seul, rang par équipement, rapport exclu de `/files`) ; RLS et déclencheurs.
-3. API : 12 routes, disponibilité calculée au jour du site, liste des contrôles dus et échus fuseau par fuseau, source CAPA ; e2e CC-1, CC-2, périmètre.
-4. Web FR/EN : types de contrôle, plans et contrôles sur la fiche d'équipement, disponibilité, contrôles dus, lien vers une action.
-5. Seed « DÉMO », documentation, contrôles complets.
+Aucun : P4-02 livré, P4-03 à planifier.
 
 ## Livré et vérifié
 
@@ -156,6 +150,14 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P4-02** : contrôles périodiques et maintenance HSE des équipements (module `equipment`) :
+  - tables `equipment_check_types`, `equipment_check_plans` et `equipment_checks` avec RLS ; types du tenant (code et nature immuables, périodicité d'exemple choisie par l'entreprise) ;
+  - plan par équipement et par type (obligatoire ou non, première échéance) ; la base recalcule la prochaine échéance et le dernier résultat à chaque contrôle ;
+  - **critères** : un contrôle est en ajout seul, une erreur se corrige par un nouveau contrôle motivé du même plan ; la disponibilité est déduite au jour du site (hors service, contrôle obligatoire échu ou dernier résultat non conforme = indisponible) ;
+  - rapport en fichier, téléchargé par un lien signé de la route de l'équipement ; un contrôle non conforme ou avec réserves est une source CAPA ;
+  - permissions `equipment:check` (périmètre du site) et `equipment-check-type:manage` (tout le tenant) au Responsable QHSE ; 12 routes, 325 à la revue d'isolation ;
+  - écrans FR/EN « Contrôles dus » (échus ou sous 30 jours, filtres), « Types de contrôle » et carte « Contrôles périodiques » de la fiche (disponibilité, plans, contrôles, correction, rapport, lien vers une action) ;
+  - seed « DÉMO » : quatre types, un plan obligatoire et un contrôle par équipement de S1 (un échu, un non conforme, un avec réserves). Règles : `docs/ROLES-PERMISSIONS.md`, § « Contrôles périodiques des équipements ».
 - **P4-01** : registre des équipements critiques (nouveau module `equipment`, D-20 provisoire : la plateforme seule tient le registre) :
   - tables `equipment_categories` et `equipment` avec RLS ; numéro `EQP-0001` ; catégories du tenant (code et nature « instrument de mesure » immuables) ;
   - en service → hors service → remis en service, réforme définitive ; chaque changement motivé et audité (états avant et après, motif) ;

@@ -112,6 +112,8 @@ export interface DemoSeedResult {
     ppeIssues: number;
     equipmentCategories: number;
     equipment: number;
+    equipmentCheckTypes: number;
+    equipmentChecks: number;
     contractors: number;
     permitTypes: number;
     permits: number;
@@ -311,6 +313,7 @@ const SITE_MANAGER_ROLE: { name: string; permissions: readonly PermissionKey[] }
     PERMISSIONS.PPE_MANAGE,
     PERMISSIONS.EQUIPMENT_READ,
     PERMISSIONS.EQUIPMENT_MANAGE,
+    PERMISSIONS.EQUIPMENT_CHECK,
   ],
 };
 
@@ -386,6 +389,71 @@ const EQUIPMENT: readonly {
     criticality: 'CRITICAL',
     location: 'Magasin HSE',
     serialNumber: 'DEMO-GD-001',
+  },
+];
+
+/**
+ * Types of periodic check and their plans (P4-02), fictitious: the intervals are examples
+ * chosen by the client, never a regulatory period. Checks are dated from the seed day on
+ * S1: the pump's monthly inspection is overdue (not usable), its flow test is due soon,
+ * the crane's load test is non-conforming, the detector's calibration has reservations.
+ */
+const EQUIPMENT_CHECK_TYPES: readonly {
+  code: string;
+  fr: string;
+  en: string;
+  kind: 'INSPECTION' | 'MAINTENANCE' | 'TEST';
+  months: number;
+}[] = [
+  {
+    code: 'VISUAL',
+    fr: 'Inspection visuelle',
+    en: 'Visual inspection',
+    kind: 'INSPECTION',
+    months: 1,
+  },
+  { code: 'FLOW_TEST', fr: 'Essai de débit', en: 'Flow test', kind: 'TEST', months: 12 },
+  { code: 'LOAD_TEST', fr: 'Épreuve de charge', en: 'Load test', kind: 'TEST', months: 12 },
+  { code: 'CALIBRATION', fr: 'Étalonnage', en: 'Calibration', kind: 'MAINTENANCE', months: 6 },
+];
+const EQUIPMENT_CHECKS: readonly {
+  category: string;
+  type: string;
+  firstDueMonthsAgo: number;
+  /** Days before the seed day. */
+  performedDaysAgo: number;
+  result: 'CONFORMING' | 'RESERVATIONS' | 'NONCONFORMING';
+  observations?: string;
+}[] = [
+  {
+    category: 'FIRE_PUMP',
+    type: 'VISUAL',
+    firstDueMonthsAgo: 3,
+    performedDaysAgo: 40,
+    result: 'CONFORMING',
+  },
+  {
+    category: 'FIRE_PUMP',
+    type: 'FLOW_TEST',
+    firstDueMonthsAgo: 12,
+    performedDaysAgo: 345,
+    result: 'CONFORMING',
+  },
+  {
+    category: 'LIFTING',
+    type: 'LOAD_TEST',
+    firstDueMonthsAgo: 1,
+    performedDaysAgo: 5,
+    result: 'NONCONFORMING',
+    observations: 'Usure du câble de levage constatée',
+  },
+  {
+    category: 'GAS_DETECTOR',
+    type: 'CALIBRATION',
+    firstDueMonthsAgo: 2,
+    performedDaysAgo: 30,
+    result: 'RESERVATIONS',
+    observations: 'Dérive du capteur H2S à surveiller',
   },
 ];
 
@@ -2244,9 +2312,11 @@ async function insertDemo(
     );
     await audit('equipment_category.created', 'equipment_category', id);
   }
+  const equipmentIds = new Map<string, { id: string; number: string }>();
   for (const piece of EQUIPMENT) {
     const id = uuidv7();
     const number = await drawNumber('equipment', EQUIPMENT_NUMBER_DEFAULTS);
+    equipmentIds.set(piece.category, { id, number });
     await client.query(
       `INSERT INTO equipment
          (id, tenant_id, number, site_id, category_id, name, criticality, location,
@@ -2284,6 +2354,86 @@ async function insertDemo(
         [uuidv7(), tenantId, id, reason, VIA],
       );
     }
+  }
+
+  // Periodic checks (P4-02) of the equipment of S1, traced like the API does.
+  const checkTypeIds = new Map<string, string>();
+  for (const type of EQUIPMENT_CHECK_TYPES) {
+    const id = uuidv7();
+    checkTypeIds.set(type.code, id);
+    await client.query(
+      `INSERT INTO equipment_check_types
+         (id, tenant_id, code, labels, kind, interval_months, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        id,
+        tenantId,
+        type.code,
+        JSON.stringify({ fr: `${DEMO_LABEL} ${type.fr}`, en: `DEMO ${type.en}` }),
+        type.kind,
+        type.months,
+        qhseManager.id,
+      ],
+    );
+    await audit('equipment_check_type.created', 'equipment_check_type', id);
+  }
+  const checkSiteZone = (
+    await client.query<{ time_zone: string }>('SELECT time_zone FROM sites WHERE id = $1', [
+      siteIds.S1,
+    ])
+  ).rows[0]?.time_zone;
+  if (!checkSiteZone) throw new Error('The site of the equipment is missing');
+  const checkToday = todayIn(checkSiteZone, new Date());
+  const checkRanks = new Map<string, number>();
+  for (const entry of EQUIPMENT_CHECKS) {
+    const equipment = equipmentIds.get(entry.category);
+    const type = EQUIPMENT_CHECK_TYPES.find((item) => item.code === entry.type);
+    if (!equipment || !type) throw new Error(`Unknown check ${entry.category}/${entry.type}`);
+    const planId = uuidv7();
+    const firstDueOn = addMonths(checkToday, -entry.firstDueMonthsAgo);
+    // next_due_on is computed again by the database from the checks in force.
+    await client.query(
+      `INSERT INTO equipment_check_plans
+         (id, tenant_id, equipment_id, check_type_id, interval_months, mandatory,
+          first_due_on, next_due_on, created_by)
+       VALUES ($1, $2, $3, $4, $5, true, $6, $6, $7)`,
+      [
+        planId,
+        tenantId,
+        equipment.id,
+        checkTypeIds.get(type.code),
+        type.months,
+        firstDueOn,
+        siteManager.id,
+      ],
+    );
+    await audit('equipment.check_plan_added', 'equipment', equipment.id);
+    const rank = (checkRanks.get(equipment.id) ?? 0) + 1;
+    checkRanks.set(equipment.id, rank);
+    const performedOn = new Date(
+      new Date(`${checkToday}T00:00:00Z`).getTime() - entry.performedDaysAgo * 86_400_000,
+    )
+      .toISOString()
+      .slice(0, 10);
+    await client.query(
+      `INSERT INTO equipment_checks
+         (id, tenant_id, equipment_id, plan_id, rank, performed_on, performed_by, result,
+          observations, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [
+        uuidv7(),
+        tenantId,
+        equipment.id,
+        planId,
+        rank,
+        performedOn,
+        `${DEMO_LABEL} Organisme de contrôle`,
+        entry.result,
+        entry.observations ? `${DEMO_LABEL} ${entry.observations}` : null,
+        siteManager.id,
+      ],
+    );
+    await audit('equipment.check_recorded', 'equipment', equipment.id);
   }
 
   // Contractors (P3-12), created pending and then qualified, traced like the API does.
@@ -2553,6 +2703,8 @@ async function insertDemo(
       ppeIssues: PPE_ISSUES.length,
       equipmentCategories: EQUIPMENT_CATEGORIES.length,
       equipment: EQUIPMENT.length,
+      equipmentCheckTypes: EQUIPMENT_CHECK_TYPES.length,
+      equipmentChecks: EQUIPMENT_CHECKS.length,
       contractors: CONTRACTORS.length,
       permitTypes: PERMIT_TYPES.length,
       permits: 2,

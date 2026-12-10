@@ -821,7 +821,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 | ID    | Titre                                                             | Dépend de        | Décisions  | //  | Statut  |
 | ----- | ----------------------------------------------------------------- | ---------------- | ---------- | --- | ------- |
 | P4-01 | Registre des équipements critiques                                | Phase 3 validée  | D-20       | SEQ | Livré   |
-| P4-02 | Contrôles périodiques et maintenance HSE des équipements          | P4-01            | D-20       | SEQ | À faire |
+| P4-02 | Contrôles périodiques et maintenance HSE des équipements          | P4-01            | D-20       | SEQ | Livré   |
 | P4-03 | Étalonnages des instruments de mesure                             | P4-02            | —          | SEQ | À faire |
 | P4-04 | QR codes et traçabilité des équipements                           | P4-01            | D-19       | A   | À faire |
 | P4-05 | Déchets : référentiel des types et registre de production         | Phase 3 validée  | D-18       | B   | À faire |
@@ -857,9 +857,9 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 - **Dépendances.** P4-01.
 - **Contenu.** Types de contrôle (données du tenant : code, libellés, nature inspection / maintenance HSE / essai, périodicité en mois) ; plan d'un équipement (types applicables, obligatoire ou non, première échéance) ; contrôle réalisé en ajout seul (date au calendrier du site, réalisé par un intervenant ou un organisme, résultat conforme / avec réserves / non conforme, observations, rapport en fichier) ; prochaine échéance calculée ; **disponibilité déduite** (jamais écrite) au jour du site ; liste des contrôles dus et échus ; un non-conforme est une source CAPA.
 - **Critères d'acceptation.**
-  - [ ] Un équipement critique dont un contrôle obligatoire est échu ou dont le dernier résultat est non conforme est indisponible, jusqu'à un contrôle conforme (service et déclencheur pour ce qui en dépend).
-  - [ ] Un contrôle ne se modifie ni ne se supprime ; une erreur se corrige par un nouveau contrôle motivé.
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Un équipement critique dont un contrôle obligatoire est échu ou dont le dernier résultat est non conforme est indisponible, jusqu'à un contrôle conforme (service et déclencheur pour ce qui en dépend). La règle vaut pour tout équipement ; aucun module n'en dépend encore.
+  - [x] Un contrôle ne se modifie ni ne se supprime ; une erreur se corrige par un nouveau contrôle motivé.
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
 
 ### P4-03 — Étalonnages des instruments de mesure
 
