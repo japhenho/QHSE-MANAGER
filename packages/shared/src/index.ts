@@ -37,3 +37,4 @@ export * from './audits';
 export * from './compliance';
 export * from './contractors';
 export * from './equipment';
+export * from './equipment-checks';

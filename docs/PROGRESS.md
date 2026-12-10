@@ -8,7 +8,13 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
 
 ## Lot en cours
 
-**P4-02** — contrôles périodiques et maintenance HSE des équipements.
+**P4-02** — contrôles périodiques et maintenance HSE des équipements. Plan :
+
+1. Partagé : types de contrôle (code et nature immuables, périodicité habituelle), plans (périodicité, obligatoire, première échéance), contrôles en ajout seul (date, réalisé par, résultat, observations, correction motivée d'un contrôle antérieur, rapport en fichier) ; `nextCheckDueOn`, `checkDueState`, `equipmentAvailability` ; permissions `equipment:check` et `equipment-check-type:manage` ; source CAPA `EQUIPMENT_CHECK`.
+2. Migration : `equipment_check_types`, `equipment_check_plans` (prochaine échéance et dernier résultat recalculés par la base à chaque contrôle), `equipment_checks` (ajout seul, rang par équipement, rapport exclu de `/files`) ; RLS et déclencheurs.
+3. API : 12 routes, disponibilité calculée au jour du site, liste des contrôles dus et échus fuseau par fuseau, source CAPA ; e2e CC-1, CC-2, périmètre.
+4. Web FR/EN : types de contrôle, plans et contrôles sur la fiche d'équipement, disponibilité, contrôles dus, lien vers une action.
+5. Seed « DÉMO », documentation, contrôles complets.
 
 ## Livré et vérifié
 
