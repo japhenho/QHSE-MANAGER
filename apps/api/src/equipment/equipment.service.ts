@@ -45,6 +45,7 @@ const SITE = {
   select: {
     id: true,
     name: true,
+    timeZone: true,
     companyId: true,
     archivedAt: true,
     company: { select: { name: true } },
@@ -59,6 +60,7 @@ const INCLUDE = {
 interface SiteRow {
   id: string;
   name: string;
+  timeZone: string;
   companyId: string;
   archivedAt: Date | null;
   company: { name: string };
@@ -165,7 +167,7 @@ export class EquipmentService {
     return this.db.run(async (tx) => {
       const sites = await tx.site.findMany({
         where: { AND: [{ archivedAt: null }, scope.siteFilter()] },
-        select: { id: true, name: true, company: { select: { name: true } } },
+        select: { id: true, name: true, timeZone: true, company: { select: { name: true } } },
         orderBy: [{ name: 'asc' }, { id: 'asc' }],
         take: OPTIONS_LIMIT,
       });
@@ -173,6 +175,7 @@ export class EquipmentService {
         sites: sites.map((site) => ({
           id: site.id,
           name: site.name,
+          timeZone: site.timeZone,
           companyName: site.company.name,
         })),
         categories: await this.categories.active(),
@@ -417,7 +420,12 @@ function toSummary(row: EquipmentRow): EquipmentSummary {
     id: row.id,
     number: row.number,
     name: row.name,
-    site: { id: row.site.id, name: row.site.name, companyName: row.site.company.name },
+    site: {
+      id: row.site.id,
+      name: row.site.name,
+      timeZone: row.site.timeZone,
+      companyName: row.site.company.name,
+    },
     category: {
       id: row.category.id,
       code: row.category.code,

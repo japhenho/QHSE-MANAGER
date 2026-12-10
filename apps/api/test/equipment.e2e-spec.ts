@@ -447,7 +447,7 @@ describe('Equipment (lot P4-01)', () => {
       status: 'IN_SERVICE',
       criticality: 'CRITICAL',
       category: { code: 'GAS_DETECTOR', measuringInstrument: true },
-      site: { id: id.S1, companyName: 'DÉMO Entreprise C1' },
+      site: { id: id.S1, companyName: 'DÉMO Entreprise C1', timeZone: 'Africa/Brazzaville' },
       statusReason: null,
       canManage: true,
       version: 1,

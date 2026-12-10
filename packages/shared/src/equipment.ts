@@ -146,6 +146,8 @@ export interface EquipmentCategoryList {
 export interface EquipmentSite {
   id: string;
   name: string;
+  /** IANA zone of the site: dates of the equipment are shown in it. */
+  timeZone: string;
   companyName: string;
 }
 
