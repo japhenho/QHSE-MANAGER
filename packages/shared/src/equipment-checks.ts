@@ -69,6 +69,7 @@ export type UpdateEquipmentCheckTypeRequest = z.infer<typeof updateEquipmentChec
 export const equipmentCheckTypeListQuerySchema = z.strictObject({
   status: z.enum(ARCHIVE_FILTERS).default('active'),
 });
+export type EquipmentCheckTypeListQuery = z.infer<typeof equipmentCheckTypeListQuerySchema>;
 
 // ------------------------------------------------------------------------ plans
 

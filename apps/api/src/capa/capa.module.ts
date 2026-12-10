@@ -4,6 +4,7 @@ import { ENV } from '../config/index.js';
 import { FilesModule, uploadOptions } from '../files/files.module.js';
 import { IncidentsModule } from '../incidents/incidents.module.js';
 import { AuditsModule } from '../audits/audits.module.js';
+import { EquipmentModule } from '../equipment/equipment.module.js';
 import { InspectionsModule } from '../inspections/inspections.module.js';
 import { NumberingModule } from '../numbering/numbering.module.js';
 import { RisksModule } from '../risks/risks.module.js';
@@ -19,6 +20,7 @@ import { CapaService } from './capa.service.js';
     RisksModule,
     InspectionsModule,
     AuditsModule,
+    EquipmentModule,
     FilesModule,
     MulterModule.registerAsync({ inject: [ENV], useFactory: uploadOptions }),
   ],

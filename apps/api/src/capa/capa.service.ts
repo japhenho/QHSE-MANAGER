@@ -43,6 +43,7 @@ import {
 } from '../exports/exports.js';
 import { IncidentsService } from '../incidents/incidents.service.js';
 import { AuditsService } from '../audits/audits.service.js';
+import { EquipmentChecksService } from '../equipment/equipment-checks.service.js';
 import { InspectionsService } from '../inspections/inspections.service.js';
 import { RisksService } from '../risks/risks.service.js';
 import { NumberingService } from '../numbering/numbering.service.js';
@@ -209,6 +210,7 @@ export class CapaService {
     private readonly risks: RisksService,
     private readonly inspections: InspectionsService,
     private readonly audits: AuditsService,
+    private readonly equipmentChecks: EquipmentChecksService,
   ) {}
 
   /**
@@ -661,6 +663,8 @@ export class CapaService {
         return this.inspections.actionSource(actor, id);
       case 'AUDIT_FINDING':
         return this.audits.actionSource(actor, id);
+      case 'EQUIPMENT_CHECK':
+        return this.equipmentChecks.actionSource(actor, id);
     }
   }
 

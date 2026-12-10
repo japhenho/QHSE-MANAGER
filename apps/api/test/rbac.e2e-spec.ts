@@ -192,6 +192,8 @@ describe('access control (RBAC)', () => {
         // Whoever deals with equipment anywhere, and category managers, read the categories
         // (lot P4-01).
         'GET /api/v1/equipment-categories',
+        // The same for the types of check (lot P4-02).
+        'GET /api/v1/equipment-check-types',
       ]);
 
       const document = SwaggerModule.createDocument(app, new DocumentBuilder().build());

@@ -52,14 +52,112 @@ model Equipment {
   updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   version         Int       @default(1)
 
-  tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  site     Site              @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
-  category EquipmentCategory @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: Restrict)
-  creator  User              @relation("EquipmentCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  tenant     Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site       Site                 @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  category   EquipmentCategory    @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: Restrict)
+  creator    User                 @relation("EquipmentCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  checkPlans EquipmentCheckPlan[]
+  checks     EquipmentCheck[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, number])
   @@index([tenantId, siteId, status])
   @@index([tenantId, categoryId])
   @@map("equipment")
+}
+
+// Periodic checks and HSE maintenance (lot P4-02).
+
+/// A type of check, data of the tenant. Its code and kind never change; it is archived,
+/// never deleted. Its interval is the one proposed for new plans.
+model EquipmentCheckType {
+  id             String    @id @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  code           String
+  labels         Json      @db.JsonB
+  /// `INSPECTION`, `MAINTENANCE` or `TEST`.
+  kind           String
+  intervalMonths Int       @map("interval_months")
+  createdBy      String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  archivedBy     String?   @map("archived_by") @db.Uuid
+
+  tenant  Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  creator User                 @relation("EquipmentCheckTypeCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  plans   EquipmentCheckPlan[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("equipment_check_types")
+}
+
+/// A type of check an equipment undergoes. `next_due_on` and `last_result` are computed
+/// by the database from the checks in force; a plan is ended, never deleted.
+model EquipmentCheckPlan {
+  id             String    @id @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  equipmentId    String    @map("equipment_id") @db.Uuid
+  checkTypeId    String    @map("check_type_id") @db.Uuid
+  intervalMonths Int       @map("interval_months")
+  mandatory      Boolean
+  firstDueOn     DateTime  @map("first_due_on") @db.Date
+  nextDueOn      DateTime  @map("next_due_on") @db.Date
+  lastResult     String?   @map("last_result")
+  endedAt        DateTime? @map("ended_at") @db.Timestamptz(3)
+  endedBy        String?   @map("ended_by") @db.Uuid
+  endReason      String?   @map("end_reason")
+  createdBy      String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+
+  tenant    Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  equipment Equipment          @relation(fields: [tenantId, equipmentId], references: [tenantId, id], onDelete: Restrict)
+  checkType EquipmentCheckType @relation(fields: [tenantId, checkTypeId], references: [tenantId, id], onDelete: Restrict)
+  creator   User               @relation("EquipmentCheckPlanCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  checks    EquipmentCheck[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, equipmentId])
+  @@index([tenantId, nextDueOn])
+  @@map("equipment_check_plans")
+}
+
+/// A check performed, recorded once and never changed. A correction is a new check that
+/// names the one it replaces; that one is no longer in force.
+model EquipmentCheck {
+  id               String   @id @db.Uuid
+  tenantId         String   @map("tenant_id") @db.Uuid
+  equipmentId      String   @map("equipment_id") @db.Uuid
+  planId           String   @map("plan_id") @db.Uuid
+  /// Rank of the check on its equipment: `EQP-0001-3`.
+  rank             Int
+  performedOn      DateTime @map("performed_on") @db.Date
+  performedBy      String   @map("performed_by")
+  /// `CONFORMING`, `RESERVATIONS` or `NONCONFORMING`.
+  result           String
+  observations     String?
+  correctsCheckId  String?  @map("corrects_check_id") @db.Uuid
+  correctionReason String?  @map("correction_reason")
+  reportFileId     String?  @map("report_file_id") @db.Uuid
+  createdBy        String   @map("created_by") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant     Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  equipment  Equipment          @relation(fields: [tenantId, equipmentId], references: [tenantId, id], onDelete: Restrict)
+  plan       EquipmentCheckPlan @relation(fields: [tenantId, planId], references: [tenantId, id], onDelete: Restrict)
+  corrects   EquipmentCheck?    @relation("EquipmentCheckCorrection", fields: [tenantId, correctsCheckId], references: [tenantId, id], onDelete: Restrict)
+  correction EquipmentCheck?    @relation("EquipmentCheckCorrection")
+  report     StoredFile?        @relation(fields: [tenantId, reportFileId], references: [tenantId, id], onDelete: Restrict)
+  author     User               @relation("EquipmentCheckAuthor", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, equipmentId, rank])
+  @@unique([tenantId, correctsCheckId])
+  @@unique([tenantId, reportFileId])
+  @@index([tenantId, planId, performedOn])
+  @@map("equipment_checks")
 }

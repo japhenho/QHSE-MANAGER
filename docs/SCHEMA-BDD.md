@@ -150,6 +150,18 @@ erDiagram
   sites ||--o{ equipment : "equipment_tenant_id_site_id_fkey"
   users ||--o{ equipment_categories : "equipment_categories_tenant_id_created_by_fkey"
   tenants ||--o{ equipment_categories : "equipment_categories_tenant_id_fkey"
+  equipment_check_types ||--o{ equipment_check_plans : "equipment_check_plans_tenant_id_check_type_id_fkey"
+  users ||--o{ equipment_check_plans : "equipment_check_plans_tenant_id_created_by_fkey"
+  equipment ||--o{ equipment_check_plans : "equipment_check_plans_tenant_id_equipment_id_fkey"
+  tenants ||--o{ equipment_check_plans : "equipment_check_plans_tenant_id_fkey"
+  users ||--o{ equipment_check_types : "equipment_check_types_tenant_id_created_by_fkey"
+  tenants ||--o{ equipment_check_types : "equipment_check_types_tenant_id_fkey"
+  equipment_checks ||--o{ equipment_checks : "equipment_checks_tenant_id_corrects_check_id_fkey"
+  users ||--o{ equipment_checks : "equipment_checks_tenant_id_created_by_fkey"
+  equipment ||--o{ equipment_checks : "equipment_checks_tenant_id_equipment_id_fkey"
+  tenants ||--o{ equipment_checks : "equipment_checks_tenant_id_fkey"
+  equipment_check_plans ||--o{ equipment_checks : "equipment_checks_tenant_id_plan_id_fkey"
+  stored_files ||--o{ equipment_checks : "equipment_checks_tenant_id_report_file_id_fkey"
   tenants ||--o{ idempotency_keys : "idempotency_keys_tenant_id_fkey"
   users ||--o{ incident_attachments : "incident_attachments_tenant_id_archived_by_fkey"
   users ||--o{ incident_attachments : "incident_attachments_tenant_id_created_by_fkey"
@@ -1121,7 +1133,6 @@ Contraintes, index uniques et déclencheurs :
 - `equipment_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `equipment_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `equipment_pkey` : `PRIMARY KEY (id)`
-- `equipment_tenant_id_id_key` : `CREATE UNIQUE INDEX equipment_tenant_id_id_key ON public.equipment USING btree (tenant_id, id)`
 - `equipment_tenant_id_number_key` : `CREATE UNIQUE INDEX equipment_tenant_id_number_key ON public.equipment USING btree (tenant_id, number)`
 - déclencheur `equipment_guard` → `equipment_guard()`
 
@@ -1150,6 +1161,114 @@ Contraintes, index uniques et déclencheurs :
 - `equipment_categories_pkey` : `PRIMARY KEY (id)`
 - `equipment_categories_tenant_id_code_key` : `CREATE UNIQUE INDEX equipment_categories_tenant_id_code_key ON public.equipment_categories USING btree (tenant_id, code)`
 - déclencheur `equipment_categories_guard` → `equipment_categories_guard()`
+
+### `equipment_check_plans`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `equipment_id` | uuid | non |  |
+| `check_type_id` | uuid | non |  |
+| `interval_months` | integer | non |  |
+| `mandatory` | boolean | non |  |
+| `first_due_on` | date | non |  |
+| `next_due_on` | date | non |  |
+| `last_result` | text | oui |  |
+| `ended_at` | timestamp(3) with time zone | oui |  |
+| `ended_by` | uuid | oui |  |
+| `end_reason` | text | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `equipment_check_plans_end_check` : `CHECK ((((ended_at IS NULL) AND (ended_by IS NULL) AND (end_reason IS NULL)) OR ((ended_at IS NOT NULL) AND (ended_by IS NOT NULL) AND (end_reason IS NOT NULL) AND (length(btrim(end_reason)) > 0))))`
+- `equipment_check_plans_interval_check` : `CHECK (((interval_months >= 1) AND (interval_months <= 120)))`
+- `equipment_check_plans_result_check` : `CHECK (((last_result IS NULL) OR (last_result = ANY (ARRAY['CONFORMING'::text, 'RESERVATIONS'::text, 'NONCONFORMING'::text]))))`
+- `equipment_check_plans_tenant_id_check_type_id_fkey` : `FOREIGN KEY (tenant_id, check_type_id) REFERENCES equipment_check_types(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_check_plans_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_check_plans_tenant_id_equipment_id_fkey` : `FOREIGN KEY (tenant_id, equipment_id) REFERENCES equipment(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_check_plans_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_check_plans_pkey` : `PRIMARY KEY (id)`
+- `equipment_check_plans_one_active_idx` : `CREATE UNIQUE INDEX equipment_check_plans_one_active_idx ON public.equipment_check_plans USING btree (tenant_id, equipment_id, check_type_id) WHERE (ended_at IS NULL)`
+- déclencheur `equipment_check_plans_guard` → `equipment_check_plans_guard()`
+
+### `equipment_check_types`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `code` | text | non |  |
+| `labels` | jsonb | non |  |
+| `kind` | text | non |  |
+| `interval_months` | integer | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `equipment_check_types_archive_check` : `CHECK (((archived_at IS NULL) = (archived_by IS NULL)))`
+- `equipment_check_types_code_check` : `CHECK (((code IS NOT NULL) AND (length(btrim(code)) > 0)))`
+- `equipment_check_types_interval_check` : `CHECK (((interval_months >= 1) AND (interval_months <= 120)))`
+- `equipment_check_types_kind_check` : `CHECK ((kind = ANY (ARRAY['INSPECTION'::text, 'MAINTENANCE'::text, 'TEST'::text])))`
+- `equipment_check_types_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_check_types_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_check_types_pkey` : `PRIMARY KEY (id)`
+- `equipment_check_types_tenant_id_code_key` : `CREATE UNIQUE INDEX equipment_check_types_tenant_id_code_key ON public.equipment_check_types USING btree (tenant_id, code)`
+- déclencheur `equipment_check_types_guard` → `equipment_check_types_guard()`
+
+### `equipment_checks`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `equipment_id` | uuid | non |  |
+| `plan_id` | uuid | non |  |
+| `rank` | integer | non |  |
+| `performed_on` | date | non |  |
+| `performed_by` | text | non |  |
+| `result` | text | non |  |
+| `observations` | text | oui |  |
+| `corrects_check_id` | uuid | oui |  |
+| `correction_reason` | text | oui |  |
+| `report_file_id` | uuid | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `equipment_checks_correction_check` : `CHECK ((((corrects_check_id IS NULL) AND (correction_reason IS NULL)) OR ((corrects_check_id IS NOT NULL) AND (correction_reason IS NOT NULL) AND (length(btrim(correction_reason)) > 0) AND (corrects_check_id <> id))))`
+- `equipment_checks_observations_check` : `CHECK (((result = 'CONFORMING'::text) OR ((observations IS NOT NULL) AND (length(btrim(observations)) > 0))))`
+- `equipment_checks_performer_check` : `CHECK (((performed_by IS NOT NULL) AND (length(btrim(performed_by)) > 0)))`
+- `equipment_checks_rank_check` : `CHECK ((rank > 0))`
+- `equipment_checks_result_check` : `CHECK ((result = ANY (ARRAY['CONFORMING'::text, 'RESERVATIONS'::text, 'NONCONFORMING'::text])))`
+- `equipment_checks_tenant_id_corrects_check_id_fkey` : `FOREIGN KEY (tenant_id, corrects_check_id) REFERENCES equipment_checks(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_checks_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_checks_tenant_id_equipment_id_fkey` : `FOREIGN KEY (tenant_id, equipment_id) REFERENCES equipment(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_checks_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_checks_tenant_id_plan_id_fkey` : `FOREIGN KEY (tenant_id, plan_id) REFERENCES equipment_check_plans(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_checks_tenant_id_report_file_id_fkey` : `FOREIGN KEY (tenant_id, report_file_id) REFERENCES stored_files(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_checks_pkey` : `PRIMARY KEY (id)`
+- `equipment_checks_tenant_id_corrects_check_id_key` : `CREATE UNIQUE INDEX equipment_checks_tenant_id_corrects_check_id_key ON public.equipment_checks USING btree (tenant_id, corrects_check_id)`
+- `equipment_checks_tenant_id_equipment_id_rank_key` : `CREATE UNIQUE INDEX equipment_checks_tenant_id_equipment_id_rank_key ON public.equipment_checks USING btree (tenant_id, equipment_id, rank)`
+- `equipment_checks_tenant_id_report_file_id_key` : `CREATE UNIQUE INDEX equipment_checks_tenant_id_report_file_id_key ON public.equipment_checks USING btree (tenant_id, report_file_id)`
+- déclencheur `equipment_checks_guard` → `equipment_checks_guard()`
+- déclencheur `equipment_checks_refresh_plan` → `equipment_checks_refresh_plan()`
 
 ### `idempotency_keys`
 

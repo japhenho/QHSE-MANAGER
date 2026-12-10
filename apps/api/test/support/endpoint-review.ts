@@ -1219,6 +1219,64 @@ const EQUIPMENT_CATEGORIES = ref(
   'a category code is unique; code and kind never change; an archived category registers nothing',
 );
 
+const EQUIPMENT_CHECKS = 'equipment-checks.e2e-spec.ts';
+const CHECK_CC1 = ref(
+  EQUIPMENT_CHECKS,
+  'CC-1: a user of another tenant gets the answer of an unknown equipment, plan, check or type',
+);
+const CHECK_CC2 = ref(
+  EQUIPMENT_CHECKS,
+  'CC-2: check routes need equipment or check type permissions',
+);
+const CHECK_SCOPE = ref(
+  EQUIPMENT_CHECKS,
+  'scope: a holder of S1 neither sees nor changes the checks of S2',
+);
+const CHECK_TYPES = ref(
+  EQUIPMENT_CHECKS,
+  'a type code is unique; code and kind never change; an archived type is planned no more',
+);
+const CHECK_DUE = ref(
+  EQUIPMENT_CHECKS,
+  'the due list shows overdue checks, or those due within 30 days, mandatory or all',
+);
+
+/** Periodic checks of equipment (lot P4-02). */
+function equipmentCheckRoutes(): Record<string, EndpointReview> {
+  const types = '/api/v1/equipment-check-types';
+  const base = '/api/v1/equipment';
+  const typeManaged = {
+    access: tenantWide(PERMISSIONS.EQUIPMENT_CHECK_TYPE_MANAGE),
+    isolation: [CHECK_CC1, CHECK_TYPES],
+    permission: [CHECK_CC2],
+  };
+  const review = { isolation: [CHECK_CC1, CHECK_SCOPE], permission: [CHECK_CC2] };
+  const read = { access: scoped(PERMISSIONS.EQUIPMENT_READ), ...review };
+  const manage = { access: scoped(PERMISSIONS.EQUIPMENT_MANAGE), ...review };
+  return {
+    [`GET ${types}`]: {
+      access: SESSION,
+      isolation: [CHECK_CC1],
+      permission: [CHECK_CC2, SESSION_ONLY],
+    },
+    [`POST ${types}`]: typeManaged,
+    [`PATCH ${types}/{id}`]: typeManaged,
+    [`POST ${types}/{id}/archive`]: typeManaged,
+    [`POST ${types}/{id}/restore`]: typeManaged,
+    [`GET ${base}/{id}/checks`]: read,
+    [`POST ${base}/{id}/check-plans`]: manage,
+    [`PATCH ${base}/{id}/check-plans/{planId}`]: manage,
+    [`POST ${base}/{id}/check-plans/{planId}/end`]: manage,
+    [`POST ${base}/{id}/checks`]: { access: scoped(PERMISSIONS.EQUIPMENT_CHECK), ...review },
+    [`POST ${base}/{id}/checks/{checkId}/report/download-link`]: read,
+    ['GET /api/v1/equipment-checks/due']: {
+      access: scoped(PERMISSIONS.EQUIPMENT_READ),
+      isolation: [CHECK_CC1, CHECK_SCOPE, CHECK_DUE],
+      permission: [CHECK_CC2],
+    },
+  };
+}
+
 /** Critical equipment register (lot P4-01). */
 function equipmentRoutes(): Record<string, EndpointReview> {
   const categories = '/api/v1/equipment-categories';
@@ -1653,6 +1711,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...auditRoutes(),
   ...complianceRoutes(),
   ...equipmentRoutes(),
+  ...equipmentCheckRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

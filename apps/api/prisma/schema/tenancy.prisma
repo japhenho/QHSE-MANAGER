@@ -80,6 +80,9 @@ model Tenant {
   ppeItems                     PpeItem[]
   ppeIssues                    PpeIssue[]
   equipmentCategories          EquipmentCategory[]
+  equipmentCheckTypes          EquipmentCheckType[]
+  equipmentCheckPlans          EquipmentCheckPlan[]
+  equipmentChecks              EquipmentCheck[]
   equipment                    Equipment[]
 
   permits               Permit[]
@@ -199,6 +202,9 @@ model User {
   closedPpeIssues              PpeIssue[]                    @relation("PpeIssueCloser")
   createdEquipmentCategories   EquipmentCategory[]           @relation("EquipmentCategoryCreator")
   createdEquipment             Equipment[]                   @relation("EquipmentCreator")
+  createdEquipmentCheckTypes   EquipmentCheckType[]          @relation("EquipmentCheckTypeCreator")
+  createdEquipmentCheckPlans   EquipmentCheckPlan[]          @relation("EquipmentCheckPlanCreator")
+  recordedEquipmentChecks      EquipmentCheck[]              @relation("EquipmentCheckAuthor")
 
   permitsCreated           Permit[]               @relation("PermitCreator")
   permitsSubmitted         Permit[]               @relation("PermitSubmitter")

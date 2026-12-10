@@ -4977,6 +4977,639 @@
         ]
       }
     },
+    "/api/v1/equipment-categories": {
+      "get": {
+        "operationId": "EquipmentCategoriesController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Equipment categories of the tenant",
+        "tags": [
+          "equipment"
+        ]
+      },
+      "post": {
+        "operationId": "EquipmentCategoriesController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a category (its code and kind never change)",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment-categories/{id}": {
+      "patch": {
+        "operationId": "EquipmentCategoriesController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the labels of a category",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment-categories/{id}/archive": {
+      "post": {
+        "operationId": "EquipmentCategoriesController_archive_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment-categories/{id}/restore": {
+      "post": {
+        "operationId": "EquipmentCategoriesController_restore_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment-check-types": {
+      "get": {
+        "operationId": "EquipmentCheckTypesController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Types of periodic check of the tenant",
+        "tags": [
+          "equipment"
+        ]
+      },
+      "post": {
+        "operationId": "EquipmentCheckTypesController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a type of check (its code and kind never change)",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment-check-types/{id}": {
+      "patch": {
+        "operationId": "EquipmentCheckTypesController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the labels or the usual interval of a type of check",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment-check-types/{id}/archive": {
+      "post": {
+        "operationId": "EquipmentCheckTypesController_archive_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment-check-types/{id}/restore": {
+      "post": {
+        "operationId": "EquipmentCheckTypesController_restore_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment": {
+      "get": {
+        "operationId": "EquipmentController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Equipment of the sites of the caller’s scope",
+        "tags": [
+          "equipment"
+        ]
+      },
+      "post": {
+        "operationId": "EquipmentController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register equipment on a site (number given by the server)",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment/options": {
+      "get": {
+        "operationId": "EquipmentController_options_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sites and categories the caller may register equipment with",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment/{id}": {
+      "get": {
+        "operationId": "EquipmentController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "equipment"
+        ]
+      },
+      "patch": {
+        "operationId": "EquipmentController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a piece of equipment, with the version that was read",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment/{id}/history": {
+      "get": {
+        "operationId": "EquipmentController_history_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "History of a piece of equipment, read from the audit log",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment/{id}/transitions": {
+      "post": {
+        "operationId": "EquipmentController_transition_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Take out of service, return to service or decommission",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment/{id}/checks": {
+      "get": {
+        "operationId": "EquipmentChecksController_view_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Check plans, checks and availability of a piece of equipment",
+        "tags": [
+          "equipment"
+        ]
+      },
+      "post": {
+        "operationId": "EquipmentChecksController_record_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record a check, once and for all (multipart: the fields and an optional \"file\")",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment/{id}/check-plans": {
+      "post": {
+        "operationId": "EquipmentChecksController_addPlan_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Plan a type of check for a piece of equipment",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment/{id}/check-plans/{planId}": {
+      "patch": {
+        "operationId": "EquipmentChecksController_updatePlan_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "planId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the interval, the obligation or the first due day of a plan",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment/{id}/check-plans/{planId}/end": {
+      "post": {
+        "operationId": "EquipmentChecksController_endPlan_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "planId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "End a plan, with a reason",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment/{id}/checks/{checkId}/report/download-link": {
+      "post": {
+        "operationId": "EquipmentChecksController_reportLink_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Short-lived link to download the report of a check",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment-checks/due": {
+      "get": {
+        "operationId": "EquipmentChecksDueController_due_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Checks overdue, or due soon, on the sites of the caller’s scope",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
     "/api/v1/worked-hours": {
       "get": {
         "operationId": "WorkedHoursController_year_v1",
@@ -7789,300 +8422,6 @@
         "summary": "The assessments of a requirement on the site, newest first",
         "tags": [
           "compliance"
-        ]
-      }
-    },
-    "/api/v1/equipment-categories": {
-      "get": {
-        "operationId": "EquipmentCategoriesController_list_v1",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Equipment categories of the tenant",
-        "tags": [
-          "equipment"
-        ]
-      },
-      "post": {
-        "operationId": "EquipmentCategoriesController_create_v1",
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Add a category (its code and kind never change)",
-        "tags": [
-          "equipment"
-        ]
-      }
-    },
-    "/api/v1/equipment-categories/{id}": {
-      "patch": {
-        "operationId": "EquipmentCategoriesController_update_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Change the labels of a category",
-        "tags": [
-          "equipment"
-        ]
-      }
-    },
-    "/api/v1/equipment-categories/{id}/archive": {
-      "post": {
-        "operationId": "EquipmentCategoriesController_archive_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "equipment"
-        ]
-      }
-    },
-    "/api/v1/equipment-categories/{id}/restore": {
-      "post": {
-        "operationId": "EquipmentCategoriesController_restore_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "equipment"
-        ]
-      }
-    },
-    "/api/v1/equipment": {
-      "get": {
-        "operationId": "EquipmentController_list_v1",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Equipment of the sites of the caller’s scope",
-        "tags": [
-          "equipment"
-        ]
-      },
-      "post": {
-        "operationId": "EquipmentController_create_v1",
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Register equipment on a site (number given by the server)",
-        "tags": [
-          "equipment"
-        ]
-      }
-    },
-    "/api/v1/equipment/options": {
-      "get": {
-        "operationId": "EquipmentController_options_v1",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Sites and categories the caller may register equipment with",
-        "tags": [
-          "equipment"
-        ]
-      }
-    },
-    "/api/v1/equipment/{id}": {
-      "get": {
-        "operationId": "EquipmentController_get_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "equipment"
-        ]
-      },
-      "patch": {
-        "operationId": "EquipmentController_update_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Change a piece of equipment, with the version that was read",
-        "tags": [
-          "equipment"
-        ]
-      }
-    },
-    "/api/v1/equipment/{id}/history": {
-      "get": {
-        "operationId": "EquipmentController_history_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "History of a piece of equipment, read from the audit log",
-        "tags": [
-          "equipment"
-        ]
-      }
-    },
-    "/api/v1/equipment/{id}/transitions": {
-      "post": {
-        "operationId": "EquipmentController_transition_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Take out of service, return to service or decommission",
-        "tags": [
-          "equipment"
         ]
       }
     },

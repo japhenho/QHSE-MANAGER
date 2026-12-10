@@ -94,6 +94,7 @@ const STANDALONE = {
   inspectionPhoto: { is: null },
   qualificationProof: { is: null },
   contractorDocumentFile: { is: null },
+  equipmentCheck: { is: null },
 } as const;
 
 interface FileRow {
