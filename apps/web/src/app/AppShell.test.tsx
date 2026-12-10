@@ -26,15 +26,20 @@ describe('application shell', () => {
     );
   });
 
-  it('only lists entries that exist: every nav path resolves to a real page, not the 404', async () => {
-    for (const item of NAV_ITEMS) {
-      const { unmount } = renderApp(item.path);
-      expect(await screen.findByRole('heading', { level: 1 })).not.toHaveTextContent(
-        fr.notFound.title,
-      );
-      unmount();
-    }
-  });
+  it(
+    'only lists entries that exist: every nav path resolves to a real page, not the 404',
+    async () => {
+      for (const item of NAV_ITEMS) {
+        const { unmount } = renderApp(item.path);
+        expect(await screen.findByRole('heading', { level: 1 })).not.toHaveTextContent(
+          fr.notFound.title,
+        );
+        unmount();
+      }
+      // One page rendered per entry: the time grows with the menu, not with a slower page.
+    },
+    1000 * NAV_ITEMS.length,
+  );
 
   it('marks the current page and navigates through the links', async () => {
     const { user } = renderApp('/');
