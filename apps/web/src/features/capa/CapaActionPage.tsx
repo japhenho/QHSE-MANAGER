@@ -173,6 +173,10 @@ function SourceLink({ source }: { source: CapaSource }) {
   if (source.type === 'AUDIT_FINDING') {
     return t('capa.fields.auditFindingSource', { number: source.reference });
   }
+  // A check too: its reference names its equipment.
+  if (source.type === 'EQUIPMENT_CHECK') {
+    return t('capa.fields.equipmentCheckSource', { number: source.reference });
+  }
   const [label, path, readable] =
     source.type === 'INCIDENT'
       ? [

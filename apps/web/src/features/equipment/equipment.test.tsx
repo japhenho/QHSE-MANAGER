@@ -90,6 +90,16 @@ function stubApi(overrides: Record<string, Handler> = {}) {
     'GET /equipment': () => page([SUMMARY]),
     'GET /equipment/options': () => jsonResponse({ sites: [DJENO], categories: [category()] }),
     [`GET /equipment/${EQUIPMENT}`]: () => jsonResponse(equipment()),
+    [`GET /equipment/${EQUIPMENT}/checks`]: () =>
+      jsonResponse({
+        today: '2026-12-10',
+        availability: { available: true, reasons: [] },
+        plans: [],
+        checks: [],
+        canPlan: false,
+        canRecord: false,
+        checkTypes: [],
+      }),
     [`GET /equipment/${EQUIPMENT}/history`]: () =>
       jsonResponse([
         {

@@ -326,6 +326,10 @@ export const routes: RouteObject[] = [
                     path: ROUTES.equipmentItem,
                     ...lazyPage(() => import('../features/equipment/EquipmentPage')),
                   },
+                  {
+                    path: ROUTES.equipmentChecksDue,
+                    ...lazyPage(() => import('../features/equipment/EquipmentChecksDuePage')),
+                  },
                 ],
               },
               {
@@ -334,6 +338,15 @@ export const routes: RouteObject[] = [
                   {
                     path: ROUTES.equipmentCategories,
                     ...lazyPage(() => import('../features/equipment/EquipmentCategoriesPage')),
+                  },
+                ],
+              },
+              {
+                element: <RequirePermission permission={PERMISSIONS.EQUIPMENT_CHECK_TYPE_MANAGE} />,
+                children: [
+                  {
+                    path: ROUTES.equipmentCheckTypes,
+                    ...lazyPage(() => import('../features/equipment/EquipmentCheckTypesPage')),
                   },
                 ],
               },

@@ -106,6 +106,8 @@ export const ROUTES = {
   equipment: '/equipment',
   equipmentItem: '/equipment/:id',
   equipmentCategories: '/equipment-categories',
+  equipmentChecksDue: '/equipment-checks',
+  equipmentCheckTypes: '/equipment-check-types',
   contractors: '/contractors',
   contractor: '/contractors/:id',
   permitTypes: '/permit-types',
@@ -288,6 +290,11 @@ export function auditPath(id: string): string {
 /** Path of the creation of an action from a finding of an audit. */
 export function capaFromAuditFindingPath(auditId: string, findingId: string): string {
   return `${ROUTES.capaNew}?${new URLSearchParams({ auditId, auditFindingId: findingId }).toString()}`;
+}
+
+/** Path of the creation of an action from a check of a piece of equipment. */
+export function capaFromEquipmentCheckPath(equipmentId: string, checkId: string): string {
+  return `${ROUTES.capaNew}?${new URLSearchParams({ equipmentId, equipmentCheckId: checkId }).toString()}`;
 }
 
 /** Path of the creation of an action from a finding of an inspection. */
@@ -521,6 +528,21 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.equipmentCategories',
     icon: WrenchIcon,
     permission: PERMISSIONS.EQUIPMENT_CATEGORY_MANAGE,
+  },
+  {
+    id: 'equipment-checks',
+    path: ROUTES.equipmentChecksDue,
+    labelKey: 'nav.equipmentChecks',
+    icon: WrenchIcon,
+    permission: PERMISSIONS.EQUIPMENT_READ,
+    anyScope: true,
+  },
+  {
+    id: 'equipment-check-types',
+    path: ROUTES.equipmentCheckTypes,
+    labelKey: 'nav.equipmentCheckTypes',
+    icon: WrenchIcon,
+    permission: PERMISSIONS.EQUIPMENT_CHECK_TYPE_MANAGE,
   },
   {
     id: 'contractors',

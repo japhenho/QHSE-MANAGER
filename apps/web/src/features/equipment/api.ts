@@ -1,5 +1,13 @@
 import type {
   ArchiveFilter,
+  EquipmentCheckDueFilter,
+  EquipmentCheckDueItem,
+  EquipmentCheckKind,
+  EquipmentCheckResult,
+  EquipmentChecksView,
+  EquipmentCheckTypeList,
+  EquipmentCheckTypeView,
+  FileDownloadLink,
   EquipmentAction,
   EquipmentCategoryList,
   EquipmentCategoryView,
@@ -12,7 +20,7 @@ import type {
   LocalizedLabels,
   Paginated,
 } from '@qhse/shared';
-import { apiFetch } from '../../lib/api';
+import { apiFetch, apiUpload } from '../../lib/api';
 
 export const EQUIPMENT_PAGE_SIZE = 25;
 
@@ -34,7 +42,20 @@ export const equipmentKeys = {
   detail: (id: string) => ['equipment', 'detail', id] as const,
   history: (id: string) => ['equipment', 'history', id] as const,
   options: ['equipment', 'options'] as const,
+  checkTypes: (status: ArchiveFilter) => ['equipment-check-types', status] as const,
+  allCheckTypes: ['equipment-check-types'] as const,
+  checks: (id: string) => ['equipment', 'checks', id] as const,
+  allDue: ['equipment', 'due'] as const,
+  due: (params: EquipmentDueParams) => ['equipment', 'due', params] as const,
 };
+
+export interface EquipmentDueParams {
+  page: number;
+  state: EquipmentCheckDueFilter;
+  mandatoryOnly: boolean;
+  /** Empty: every site of the caller's scope. */
+  siteId: string;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -197,5 +218,188 @@ export function transitionEquipment(
     body,
     idempotencyKey,
     parse: parseEquipment,
+  });
+}
+
+// ----------------------------------------------------------- types of check
+
+function parseCheckType(data: unknown): EquipmentCheckTypeView {
+  if (!isRecord(data) || typeof data['id'] !== 'string' || typeof data['code'] !== 'string') {
+    throw new TypeError('check type');
+  }
+  return data as unknown as EquipmentCheckTypeView;
+}
+
+export function listEquipmentCheckTypes(status: ArchiveFilter, signal?: AbortSignal) {
+  return apiFetch(`/equipment-check-types?status=${status}`, {
+    signal,
+    parse: (data): EquipmentCheckTypeList => {
+      if (!isRecord(data) || !Array.isArray(data['items'])) throw new TypeError('check types');
+      return data as unknown as EquipmentCheckTypeList;
+    },
+  });
+}
+
+export function createEquipmentCheckType(
+  body: {
+    id: string;
+    code: string;
+    labels: LocalizedLabels;
+    kind: EquipmentCheckKind;
+    intervalMonths: number;
+  },
+  idempotencyKey: string,
+) {
+  return apiFetch('/equipment-check-types', {
+    method: 'POST',
+    body,
+    idempotencyKey,
+    parse: parseCheckType,
+  });
+}
+
+export function updateEquipmentCheckType(
+  id: string,
+  body: { version: number; labels?: LocalizedLabels; intervalMonths?: number },
+  idempotencyKey: string,
+) {
+  return apiFetch(`/equipment-check-types/${id}`, {
+    method: 'PATCH',
+    body,
+    idempotencyKey,
+    parse: parseCheckType,
+  });
+}
+
+export function setEquipmentCheckTypeArchived(
+  id: string,
+  archived: boolean,
+  idempotencyKey: string,
+) {
+  return apiFetch(`/equipment-check-types/${id}/${archived ? 'archive' : 'restore'}`, {
+    method: 'POST',
+    idempotencyKey,
+    parse: parseCheckType,
+  });
+}
+
+// ------------------------------------------------------------ plans, checks
+
+function parseChecks(data: unknown): EquipmentChecksView {
+  if (!isRecord(data) || !Array.isArray(data['plans']) || !Array.isArray(data['checks'])) {
+    throw new TypeError('equipment checks');
+  }
+  return data as unknown as EquipmentChecksView;
+}
+
+export function getEquipmentChecks(id: string, signal?: AbortSignal) {
+  return apiFetch(`/equipment/${id}/checks`, { signal, parse: parseChecks });
+}
+
+export function addEquipmentCheckPlan(
+  id: string,
+  body: {
+    id: string;
+    checkTypeId: string;
+    intervalMonths?: number;
+    mandatory: boolean;
+    firstDueOn: string;
+  },
+  idempotencyKey: string,
+) {
+  return apiFetch(`/equipment/${id}/check-plans`, {
+    method: 'POST',
+    body,
+    idempotencyKey,
+    parse: parseChecks,
+  });
+}
+
+export function updateEquipmentCheckPlan(
+  id: string,
+  planId: string,
+  body: { version: number; intervalMonths?: number; mandatory?: boolean; firstDueOn?: string },
+  idempotencyKey: string,
+) {
+  return apiFetch(`/equipment/${id}/check-plans/${planId}`, {
+    method: 'PATCH',
+    body,
+    idempotencyKey,
+    parse: parseChecks,
+  });
+}
+
+export function endEquipmentCheckPlan(
+  id: string,
+  planId: string,
+  body: { version: number; reason: string },
+  idempotencyKey: string,
+) {
+  return apiFetch(`/equipment/${id}/check-plans/${planId}/end`, {
+    method: 'POST',
+    body,
+    idempotencyKey,
+    parse: parseChecks,
+  });
+}
+
+export interface CheckRecord {
+  /** Client identifier: a retried upload records the check once. */
+  id: string;
+  planId: string;
+  performedOn: string;
+  performedBy: string;
+  result: EquipmentCheckResult;
+  observations?: string;
+  correctsCheckId?: string;
+  correctionReason?: string;
+  file?: File;
+  onProgress?: (fraction: number) => void;
+}
+
+export function recordEquipmentCheck(id: string, record: CheckRecord) {
+  const form = new FormData();
+  form.append('id', record.id);
+  form.append('planId', record.planId);
+  form.append('performedOn', record.performedOn);
+  form.append('performedBy', record.performedBy);
+  form.append('result', record.result);
+  if (record.observations) form.append('observations', record.observations);
+  if (record.correctsCheckId) form.append('correctsCheckId', record.correctsCheckId);
+  if (record.correctionReason) form.append('correctionReason', record.correctionReason);
+  if (record.file) form.append('file', record.file, record.file.name);
+  return apiUpload(`/equipment/${id}/checks`, {
+    form,
+    parse: parseChecks,
+    onProgress: record.onProgress,
+  });
+}
+
+export function requestCheckReportLink(id: string, checkId: string) {
+  return apiFetch(`/equipment/${id}/checks/${checkId}/report/download-link`, {
+    method: 'POST',
+    parse: (data): FileDownloadLink => {
+      if (!isRecord(data) || typeof data['url'] !== 'string') throw new TypeError('link');
+      return data as unknown as FileDownloadLink;
+    },
+  });
+}
+
+export function listDueChecks(params: EquipmentDueParams, signal?: AbortSignal) {
+  const search = new URLSearchParams({
+    page: String(params.page),
+    pageSize: String(EQUIPMENT_PAGE_SIZE),
+    state: params.state,
+  });
+  if (params.mandatoryOnly) search.set('mandatoryOnly', 'true');
+  if (params.siteId) search.set('siteId', params.siteId);
+  return apiFetch(`/equipment-checks/due?${search.toString()}`, {
+    signal,
+    parse: (data): Paginated<EquipmentCheckDueItem> => {
+      if (!isRecord(data) || !Array.isArray(data['items']) || typeof data['total'] !== 'number') {
+        throw new TypeError('paginated response');
+      }
+      return data as unknown as Paginated<EquipmentCheckDueItem>;
+    },
   });
 }

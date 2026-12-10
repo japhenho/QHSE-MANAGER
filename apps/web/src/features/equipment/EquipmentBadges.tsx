@@ -1,4 +1,10 @@
-import type { EquipmentCriticality, EquipmentStatus } from '@qhse/shared';
+import type {
+  EquipmentAvailability,
+  EquipmentCheckDueState,
+  EquipmentCheckResult,
+  EquipmentCriticality,
+  EquipmentStatus,
+} from '@qhse/shared';
 import { useTranslation } from 'react-i18next';
 import { Badge, type StatusTone } from '../../components/ui';
 
@@ -24,6 +30,45 @@ export function CriticalityBadge({ criticality }: { criticality: EquipmentCritic
   return (
     <Badge tone={CRITICALITY_TONES[criticality]}>
       {t(`equipment.criticalities.${criticality}`)}
+    </Badge>
+  );
+}
+
+const DUE_TONES = {
+  UP_TO_DATE: 'success',
+  DUE_SOON: 'warning',
+  OVERDUE: 'danger',
+} as const satisfies Record<EquipmentCheckDueState, StatusTone>;
+
+const RESULT_TONES = {
+  CONFORMING: 'success',
+  RESERVATIONS: 'warning',
+  NONCONFORMING: 'danger',
+} as const satisfies Record<EquipmentCheckResult, StatusTone>;
+
+export function DueStateBadge({ state }: { state: EquipmentCheckDueState }) {
+  const { t } = useTranslation();
+  return <Badge tone={DUE_TONES[state]}>{t(`equipment.dueStates.${state}`)}</Badge>;
+}
+
+export function CheckResultBadge({ result }: { result: EquipmentCheckResult }) {
+  const { t } = useTranslation();
+  return <Badge tone={RESULT_TONES[result]}>{t(`equipment.checkResults.${result}`)}</Badge>;
+}
+
+/** Whether the equipment may be used today, with each reason when it may not. */
+export function AvailabilityBadge({ availability }: { availability: EquipmentAvailability }) {
+  const { t } = useTranslation();
+  if (availability.available) {
+    return <Badge tone="success">{t('equipment.availability.available')}</Badge>;
+  }
+  return (
+    <Badge tone="danger">
+      {t('equipment.availability.unavailable', {
+        reasons: availability.reasons
+          .map((reason) => t(`equipment.availability.reasons.${reason}`))
+          .join(', '),
+      })}
     </Badge>
   );
 }

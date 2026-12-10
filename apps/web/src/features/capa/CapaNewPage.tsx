@@ -25,6 +25,7 @@ import { UnsavedChangesDialog } from '../../components/UnsavedChangesDialog';
 import {
   auditPath,
   capaPath,
+  equipmentPath,
   incidentPath,
   inspectionPath,
   riskPath,
@@ -35,6 +36,7 @@ import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { useUnsavedChangesWarning } from '../../lib/hooks/useUnsavedChangesWarning';
 import { ListStates } from '../access/ListStates';
 import { auditKeys, getAudit } from '../audits/api';
+import { equipmentKeys, getEquipment, getEquipmentChecks } from '../equipment/api';
 import { getIncident, incidentKeys } from '../incidents/api';
 import { getInspection, inspectionKeys } from '../inspections/api';
 import { getRisk, riskKeys } from '../risks/api';
@@ -53,7 +55,8 @@ interface Origin {
 
 /**
  * `/capa/new`: a standalone action on a site, or — with `?incidentId=`, `?riskId=` or
- * `?inspectionId=&findingId=` or `?auditId=&auditFindingId=` — an action from that record, placed on its site (the
+ * `?inspectionId=&findingId=`, `?auditId=&auditFindingId=` or
+ * `?equipmentId=&equipmentCheckId=` — an action from that record, placed on its site (the
  * server decides it again).
  */
 export default function CapaNewPage() {
@@ -69,6 +72,24 @@ export default function CapaNewPage() {
       ? search.get('auditFindingId')
       : null;
   const auditId = auditFindingId === null ? null : search.get('auditId');
+  const equipmentCheckId =
+    incidentId === null && riskId === null && findingId === null && auditFindingId === null
+      ? search.get('equipmentCheckId')
+      : null;
+  const equipmentId = equipmentCheckId === null ? null : search.get('equipmentId');
+  const equipment = useQuery({
+    queryKey: equipmentKeys.detail(equipmentId ?? ''),
+    queryFn: ({ signal }) => getEquipment(equipmentId ?? '', signal),
+    enabled: equipmentId !== null,
+  });
+  const equipmentChecks = useQuery({
+    queryKey: equipmentKeys.checks(equipmentId ?? ''),
+    queryFn: ({ signal }) => getEquipmentChecks(equipmentId ?? '', signal),
+    enabled: equipmentId !== null,
+  });
+  const equipmentCheck = equipmentChecks.data?.checks.find(
+    (item) => item.id === equipmentCheckId && item.actionable,
+  );
   const incident = useQuery({
     queryKey: incidentKeys.detail(incidentId ?? ''),
     queryFn: ({ signal }) => getIncident(incidentId ?? '', signal),
@@ -94,7 +115,15 @@ export default function CapaNewPage() {
     (item) => item.id === auditFindingId && item.actionable,
   );
   const record =
-    incidentId !== null ? incident : riskId !== null ? risk : auditId !== null ? audit : inspection;
+    incidentId !== null
+      ? incident
+      : riskId !== null
+        ? risk
+        : auditId !== null
+          ? audit
+          : equipmentId !== null
+            ? equipmentChecks
+            : inspection;
   const origin: Origin | undefined =
     incidentId !== null || riskId !== null
       ? (() => {
@@ -125,7 +154,15 @@ export default function CapaNewPage() {
               siteId: audit.data.site.id,
               siteTimeZone: audit.data.site.timeZone,
             }
-          : undefined;
+          : equipment.data && equipmentCheck
+            ? {
+                type: 'EQUIPMENT_CHECK',
+                id: equipmentCheck.id,
+                number: equipmentCheck.reference,
+                siteId: equipment.data.site.id,
+                siteTimeZone: equipment.data.site.timeZone,
+              }
+            : undefined;
   const back = incidentId
     ? { to: incidentPath(incidentId), label: t('incidents.back') }
     : riskId
@@ -134,9 +171,15 @@ export default function CapaNewPage() {
         ? { to: inspectionPath(inspectionId), label: t('inspections.backToInspection') }
         : auditId
           ? { to: auditPath(auditId), label: t('audits.backToAudit') }
-          : { to: ROUTES.capa, label: t('capa.back') };
+          : equipmentId
+            ? { to: equipmentPath(equipmentId), label: t('equipment.backToEquipment') }
+            : { to: ROUTES.capa, label: t('capa.back') };
   const fromRecord =
-    incidentId !== null || riskId !== null || inspectionId !== null || auditId !== null;
+    incidentId !== null ||
+    riskId !== null ||
+    inspectionId !== null ||
+    auditId !== null ||
+    equipmentId !== null;
 
   return (
     <>
@@ -260,7 +303,9 @@ function NewActionForm({ origin }: { origin?: Origin }) {
                   ? 'capa.create.fromRisk'
                   : origin.type === 'AUDIT_FINDING'
                     ? 'capa.create.fromAuditFinding'
-                    : 'capa.create.fromFinding',
+                    : origin.type === 'EQUIPMENT_CHECK'
+                      ? 'capa.create.fromEquipmentCheck'
+                      : 'capa.create.fromFinding',
               { number: origin.number },
             )}
           </Notice>

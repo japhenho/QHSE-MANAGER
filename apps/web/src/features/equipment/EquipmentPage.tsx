@@ -27,6 +27,7 @@ import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { ListStates } from '../access/ListStates';
 import { equipmentKeys, getEquipment, getEquipmentHistory, transitionEquipment } from './api';
 import { CriticalityBadge, EquipmentStatusBadge } from './EquipmentBadges';
+import { EquipmentChecksCard } from './EquipmentChecks';
 import { EquipmentFormDialog } from './EquipmentForm';
 import { describeEquipmentError } from './errors';
 
@@ -95,6 +96,7 @@ function EquipmentBody({ equipment }: { equipment: EquipmentView }) {
           </div>
         </Card>
       ) : null}
+      <EquipmentChecksCard equipment={equipment} />
       <HistoryCard equipment={equipment} />
       {transition ? (
         <TransitionDialog
@@ -255,6 +257,11 @@ const KNOWN_EVENTS = new Set([
   'taken_out_of_service',
   'returned_to_service',
   'decommissioned',
+  'check_plan_added',
+  'check_plan_updated',
+  'check_plan_ended',
+  'check_recorded',
+  'check_report_link_issued',
 ]);
 const isStatus = (value: string | null): value is EquipmentStatus =>
   value !== null && (EQUIPMENT_STATUSES as readonly string[]).includes(value);
@@ -285,7 +292,10 @@ function HistoryCard({ equipment }: { equipment: EquipmentView }) {
                     ? t(`equipment.history.${event as 'created'}`)
                     : entry.action}
                 </p>
-                {isStatus(entry.fromStatus) && isStatus(entry.toStatus) ? (
+                {/* A reason without a change of status (a plan ended, a check corrected). */}
+                {isStatus(entry.fromStatus) &&
+                isStatus(entry.toStatus) &&
+                entry.fromStatus !== entry.toStatus ? (
                   <p className="text-sm text-fg">
                     {t('equipment.history.change', {
                       from: t(`equipment.statuses.${entry.fromStatus}`),
