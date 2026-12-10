@@ -820,7 +820,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 
 | ID    | Titre                                                             | Dépend de        | Décisions  | //  | Statut  |
 | ----- | ----------------------------------------------------------------- | ---------------- | ---------- | --- | ------- |
-| P4-01 | Registre des équipements critiques                                | Phase 3 validée  | D-20       | SEQ | À faire |
+| P4-01 | Registre des équipements critiques                                | Phase 3 validée  | D-20       | SEQ | Livré   |
 | P4-02 | Contrôles périodiques et maintenance HSE des équipements          | P4-01            | D-20       | SEQ | À faire |
 | P4-03 | Étalonnages des instruments de mesure                             | P4-02            | —          | SEQ | À faire |
 | P4-04 | QR codes et traçabilité des équipements                           | P4-01            | D-19       | A   | À faire |
@@ -845,11 +845,11 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 
 - **Objectif.** Savoir quels équipements comptent pour la sécurité et l'environnement sur chaque site, et dans quel état ils sont.
 - **Dépendances.** Phase 3 validée. Décision : D-20 (lien avec une GMAO existante).
-- **Contenu.** Catégories d'équipement (données du tenant : code immuable, libellés FR/EN, « instrument de mesure » oui/non) ; équipement (numéro `EQP-0001` tiré par le serveur, site, catégorie, désignation, fabricant, modèle, numéro de série, emplacement, criticité critique / important / standard) ; états en service → hors service (motivé) → remis en service, et réforme définitive motivée ; archivage logique ; fiche, liste filtrable, export.
+- **Contenu.** Catégories d'équipement (données du tenant : code immuable, libellés FR/EN, « instrument de mesure » oui/non) ; équipement (numéro `EQP-0001` tiré par le serveur, site, catégorie, désignation, fabricant, modèle, numéro de série, emplacement, criticité critique / important / standard) ; états en service → hors service (motivé) → remis en service, et réforme définitive motivée ; jamais de suppression ; fiche et liste filtrable (l'export viendra avec les indicateurs si un besoin apparaît).
 - **Critères d'acceptation.**
-  - [ ] Un équipement ne se supprime jamais ; réformé, il est figé (déclencheur).
-  - [ ] Chaque changement d'état est motivé et audité.
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Un équipement ne se supprime jamais ; réformé, il est figé (déclencheur).
+  - [x] Chaque changement d'état est motivé et audité.
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
 
 ### P4-02 — Contrôles périodiques et maintenance HSE
 

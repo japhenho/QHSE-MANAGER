@@ -1,6 +1,6 @@
 # État d'avancement — QHSE MANAGER
 
-Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
+Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
 
 ## Phase en cours
 
@@ -8,7 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
 
 ## Lot en cours
 
-**P4-01** — registre des équipements critiques.
+**P4-02** — contrôles périodiques et maintenance HSE des équipements.
 
 ## Livré et vérifié
 
@@ -150,6 +150,13 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P4-01** : registre des équipements critiques (nouveau module `equipment`, D-20 provisoire : la plateforme seule tient le registre) :
+  - tables `equipment_categories` et `equipment` avec RLS ; numéro `EQP-0001` ; catégories du tenant (code et nature « instrument de mesure » immuables) ;
+  - en service → hors service → remis en service, réforme définitive ; chaque changement motivé et audité (états avant et après, motif) ;
+  - **critères** : un équipement ne se supprime jamais ; réformé, il est figé (service et déclencheur) ;
+  - permissions `equipment:read`, `equipment:manage` (périmètre du site) et `equipment-category:manage` (tout le tenant) au Responsable QHSE ; 13 routes, 313 à la revue d'isolation ;
+  - écrans FR/EN « Équipements » (recherche, filtres statut, criticité, catégorie ; enregistrement), fiche (modification des seuls champs changés, actions motivées, historique) et « Catégories d'équipement » ;
+  - seed « DÉMO » : trois catégories et trois équipements sur S1, dont un hors service. Règles : `docs/ROLES-PERMISSIONS.md`, § « Registre des équipements ».
 - **P3-15** : clôture de la Phase 3 :
   - scénario de sortie `phase3-exit.e2e-spec.ts` (4 tests) : un permis dont le type exige toutes les conditions est refusé à l'activation tant qu'il n'est pas approuvé, puis avec le code de chaque condition manquante tour à tour (habilitation et aptitude, sous-traitant, analyse de tâche, checklist, consignation, coactivité), chaque geste fait par le rôle qui en a le droit et refusé aux autres ; complet, il s'active ; échu, il expire et aucune action ne le relance (service et déclencheur) ;
   - le même permis, rejoué par un utilisateur d'un autre tenant puis d'un autre site détenant toutes les permissions : 10 routes répondent `404`, aucune liste ne le mentionne, et la base est inchangée ;
@@ -403,4 +410,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P4-02** (contrôles périodiques et maintenance HSE), après P4-01. P3-14 reste bloqué par D-03.
+**P4-03** (étalonnages), après P4-02. P3-14 reste bloqué par D-03.

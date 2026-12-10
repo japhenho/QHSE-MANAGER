@@ -33,6 +33,7 @@ import {
   TRAINING_SESSION_NUMBER_DEFAULTS,
   TASK_ANALYSIS_NUMBER_DEFAULTS,
   PPE_ISSUE_NUMBER_DEFAULTS,
+  EQUIPMENT_NUMBER_DEFAULTS,
   CONTRACTOR_NUMBER_DEFAULTS,
   PERMIT_NUMBER_DEFAULTS,
   zonedLocalToUtc,
@@ -109,6 +110,8 @@ export interface DemoSeedResult {
     taskAnalyses: number;
     ppeItems: number;
     ppeIssues: number;
+    equipmentCategories: number;
+    equipment: number;
     contractors: number;
     permitTypes: number;
     permits: number;
@@ -306,6 +309,8 @@ const SITE_MANAGER_ROLE: { name: string; permissions: readonly PermissionKey[] }
     PERMISSIONS.TASK_ANALYSIS_MANAGE,
     PERMISSIONS.PPE_READ,
     PERMISSIONS.PPE_MANAGE,
+    PERMISSIONS.EQUIPMENT_READ,
+    PERMISSIONS.EQUIPMENT_MANAGE,
   ],
 };
 
@@ -331,6 +336,57 @@ const PPE_ISSUES: readonly {
   { person: 0, item: 'HELMET', size: 'M', issuedMonthsAgo: 2 },
   { person: 2, item: 'GLOVES', size: '8', issuedMonthsAgo: 1 },
   { person: 1, item: 'COVERALL', size: 'L', issuedMonthsAgo: 13, returnedMonthsAgo: 1 },
+];
+
+/**
+ * Equipment categories and critical equipment (P4-01), fictitious. One piece is out of
+ * service with its reason; the detector belongs to a measuring-instrument category.
+ */
+const EQUIPMENT_CATEGORIES: readonly {
+  code: string;
+  fr: string;
+  en: string;
+  measuringInstrument: boolean;
+}[] = [
+  { code: 'FIRE_PUMP', fr: 'Pompe incendie', en: 'Fire pump', measuringInstrument: false },
+  {
+    code: 'LIFTING',
+    fr: 'Appareil de levage',
+    en: 'Lifting appliance',
+    measuringInstrument: false,
+  },
+  { code: 'GAS_DETECTOR', fr: 'Détecteur de gaz', en: 'Gas detector', measuringInstrument: true },
+];
+const EQUIPMENT: readonly {
+  category: string;
+  name: string;
+  criticality: 'CRITICAL' | 'IMPORTANT' | 'STANDARD';
+  location: string;
+  serialNumber: string;
+  outOfService?: string;
+}[] = [
+  {
+    category: 'FIRE_PUMP',
+    name: 'Pompe incendie principale',
+    criticality: 'CRITICAL',
+    location: 'Local pompes',
+    serialNumber: 'DEMO-FP-001',
+  },
+  {
+    category: 'LIFTING',
+    name: 'Pont roulant de l’atelier',
+    criticality: 'IMPORTANT',
+    location: 'Atelier mécanique',
+    serialNumber: 'DEMO-LF-001',
+    outOfService: 'Câble de levage à remplacer',
+  },
+  {
+    category: 'GAS_DETECTOR',
+    name: 'Détecteur portable H2S',
+    criticality: 'CRITICAL',
+    location: 'Magasin HSE',
+    serialNumber: 'DEMO-GD-001',
+  },
 ];
 
 /**
@@ -2169,6 +2225,67 @@ async function insertDemo(
     }
   }
 
+  // Equipment (P4-01) on S1, traced like the API does.
+  const equipmentCategoryIds = new Map<string, string>();
+  for (const category of EQUIPMENT_CATEGORIES) {
+    const id = uuidv7();
+    equipmentCategoryIds.set(category.code, id);
+    await client.query(
+      `INSERT INTO equipment_categories (id, tenant_id, code, labels, measuring_instrument, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        id,
+        tenantId,
+        category.code,
+        JSON.stringify({ fr: `${DEMO_LABEL} ${category.fr}`, en: `DEMO ${category.en}` }),
+        category.measuringInstrument,
+        qhseManager.id,
+      ],
+    );
+    await audit('equipment_category.created', 'equipment_category', id);
+  }
+  for (const piece of EQUIPMENT) {
+    const id = uuidv7();
+    const number = await drawNumber('equipment', EQUIPMENT_NUMBER_DEFAULTS);
+    await client.query(
+      `INSERT INTO equipment
+         (id, tenant_id, number, site_id, category_id, name, criticality, location,
+          serial_number, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [
+        id,
+        tenantId,
+        number,
+        siteIds.S1,
+        equipmentCategoryIds.get(piece.category),
+        `${DEMO_LABEL} ${piece.name}`,
+        piece.criticality,
+        `${DEMO_LABEL} ${piece.location}`,
+        piece.serialNumber,
+        siteManager.id,
+      ],
+    );
+    await audit('equipment.created', 'equipment', id);
+    if (piece.outOfService) {
+      const reason = `${DEMO_LABEL} ${piece.outOfService}`;
+      await client.query(
+        `UPDATE equipment
+            SET status = 'OUT_OF_SERVICE', status_reason = $2, status_changed_at = now(),
+                version = version + 1
+          WHERE id = $1`,
+        [id, reason],
+      );
+      await client.query(
+        `INSERT INTO audit_events
+           (id, tenant_id, actor_type, action, resource_type, resource_id, from_status,
+            to_status, reason, metadata)
+         VALUES ($1, $2, 'SYSTEM', 'equipment.taken_out_of_service', 'equipment', $3,
+                 'IN_SERVICE', 'OUT_OF_SERVICE', $4, $5)`,
+        [uuidv7(), tenantId, id, reason, VIA],
+      );
+    }
+  }
+
   // Contractors (P3-12), created pending and then qualified, traced like the API does.
   const contractorIds: string[] = [];
   for (const contractor of CONTRACTORS) {
@@ -2434,6 +2551,8 @@ async function insertDemo(
       taskAnalyses: 1,
       ppeItems: PPE_ITEMS.length,
       ppeIssues: PPE_ISSUES.length,
+      equipmentCategories: EQUIPMENT_CATEGORIES.length,
+      equipment: EQUIPMENT.length,
       contractors: CONTRACTORS.length,
       permitTypes: PERMIT_TYPES.length,
       permits: 2,
