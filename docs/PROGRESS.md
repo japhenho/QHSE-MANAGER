@@ -291,6 +291,19 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
 
+Preuves du 2026-12-10, lot P4-01 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                     |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                           |
+| `pnpm test`                                                      | OK — shared 345 (dont équipements 6), API 537 (dont machine des équipements 3), web 516 (dont équipements 9) |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 770, 47 suites (dont équipements 6)                                                                     |
+| Migrations                                                       | 38, dont `20261210100000_equipment` appliquée sur les bases de développement et de test                      |
+| Revue d'isolation                                                | 313 routes, dont 13 nouvelles                                                                                |
+| Parcours réel dans un navigateur                                 | Non fait pour ce lot                                                                                         |
+
+Premier passage : 2 tests web en échec dans la suite complète (parcours de tout le menu au-delà de 5 s avec deux entrées de plus) ; délai rendu proportionnel au nombre d'entrées, aucune assertion changée, puis passage complet vert.
+
 Preuves du 2026-12-09, lot P3-15 (commandes lancées à la racine) :
 
 | Commande                                                         | Résultat                                                                     |
