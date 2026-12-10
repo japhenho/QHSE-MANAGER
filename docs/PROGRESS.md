@@ -299,6 +299,17 @@ Aucun : P4-02 livré, P4-03 à planifier.
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
 
+Preuves du 2026-12-10, lot P4-02 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                       |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                             |
+| `pnpm test`                                                      | OK — shared 349, API 537, web 522 (dont contrôles d'équipement 6)                              |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 779, 48 suites (dont contrôles d'équipement 9)                                            |
+| Migrations                                                       | 39, dont `20261210120000_equipment_checks` appliquée sur les bases de développement et de test |
+| Revue d'isolation                                                | 325 routes, dont 12 nouvelles                                                                  |
+| Parcours réel dans un navigateur                                 | Non fait pour ce lot                                                                           |
+
 Preuves du 2026-12-10, lot P4-01 (commandes lancées à la racine) :
 
 | Commande                                                         | Résultat                                                                                                     |
