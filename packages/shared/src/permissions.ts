@@ -87,6 +87,9 @@ export const PERMISSIONS = {
   CONTRACTOR_READ: 'contractor:read',
   CONTRACTOR_MANAGE: 'contractor:manage',
   CONTRACTOR_QUALIFY: 'contractor:qualify',
+  EQUIPMENT_READ: 'equipment:read',
+  EQUIPMENT_MANAGE: 'equipment:manage',
+  EQUIPMENT_CATEGORY_MANAGE: 'equipment-category:manage',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -265,6 +268,14 @@ export const PERMISSION_GROUPS: readonly {
       PERMISSIONS.CONTRACTOR_QUALIFY,
     ],
   },
+  {
+    resource: 'equipment',
+    permissions: [
+      PERMISSIONS.EQUIPMENT_READ,
+      PERMISSIONS.EQUIPMENT_MANAGE,
+      PERMISSIONS.EQUIPMENT_CATEGORY_MANAGE,
+    ],
+  },
 ];
 
 /** Stable keys of the roles installed with every tenant. */
@@ -295,7 +306,7 @@ export const REFERENCE_ROLES: readonly {
     key: 'qhse-manager',
     name: 'Responsable QHSE',
     description:
-      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; vérifie et approuve les versions de documents qui lui sont soumises ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists ; planifie, réalise et clôture les inspections ; exporte les listes d’incidents, d’actions, de risques et d’inspections ; saisit, importe et valide les heures travaillées ; configure les indicateurs et consulte leurs résultats ; tient le registre des intervenants ; configure les types d’habilitation, attribue et retire les habilitations (sans accès au statut d’aptitude) ; tient le catalogue des formations, planifie et valide les sessions ; rédige et valide les analyses de tâche ; tient le catalogue des EPI, enregistre les dotations, les retours et les pertes ; configure les types de permis de travail ; demande, approuve, active, suspend, prolonge et clôture les permis de travail ; pose, vérifie et retire les points de consignation ; tient les zones de travail et décide de la coactivité des permis ; programme, réalise et clôture les audits internes ; configure les référentiels de conformité et tient le registre de conformité des sites.',
+      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; vérifie et approuve les versions de documents qui lui sont soumises ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists ; planifie, réalise et clôture les inspections ; exporte les listes d’incidents, d’actions, de risques et d’inspections ; saisit, importe et valide les heures travaillées ; configure les indicateurs et consulte leurs résultats ; tient le registre des intervenants ; configure les types d’habilitation, attribue et retire les habilitations (sans accès au statut d’aptitude) ; tient le catalogue des formations, planifie et valide les sessions ; rédige et valide les analyses de tâche ; tient le catalogue des EPI, enregistre les dotations, les retours et les pertes ; configure les types de permis de travail ; demande, approuve, active, suspend, prolonge et clôture les permis de travail ; pose, vérifie et retire les points de consignation ; tient les zones de travail et décide de la coactivité des permis ; programme, réalise et clôture les audits internes ; configure les référentiels de conformité et tient le registre de conformité des sites ; tient le registre des sous-traitants et leur préqualification ; configure les catégories d’équipement et tient le registre des équipements critiques.',
     isSystem: false,
     permissions: [
       PERMISSIONS.ROLE_READ,
@@ -367,6 +378,9 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.CONTRACTOR_READ,
       PERMISSIONS.CONTRACTOR_MANAGE,
       PERMISSIONS.CONTRACTOR_QUALIFY,
+      PERMISSIONS.EQUIPMENT_READ,
+      PERMISSIONS.EQUIPMENT_MANAGE,
+      PERMISSIONS.EQUIPMENT_CATEGORY_MANAGE,
     ],
   },
   {

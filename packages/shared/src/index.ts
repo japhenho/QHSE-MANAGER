@@ -36,3 +36,4 @@ export * from './simops';
 export * from './audits';
 export * from './compliance';
 export * from './contractors';
+export * from './equipment';
