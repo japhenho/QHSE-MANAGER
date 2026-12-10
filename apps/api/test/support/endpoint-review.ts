@@ -1201,6 +1201,56 @@ function ppeRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const EQUIPMENT = 'equipment.e2e-spec.ts';
+const EQUIPMENT_CC1 = ref(
+  EQUIPMENT,
+  'CC-1: a user of another tenant gets the answer of unknown equipment or category',
+);
+const EQUIPMENT_CC2 = ref(
+  EQUIPMENT,
+  'CC-2: equipment routes need equipment or category permissions',
+);
+const EQUIPMENT_SCOPE = ref(
+  EQUIPMENT,
+  'scope: a holder of S1 neither sees nor changes the equipment of S2',
+);
+const EQUIPMENT_CATEGORIES = ref(
+  EQUIPMENT,
+  'a category code is unique; code and kind never change; an archived category registers nothing',
+);
+
+/** Critical equipment register (lot P4-01). */
+function equipmentRoutes(): Record<string, EndpointReview> {
+  const categories = '/api/v1/equipment-categories';
+  const base = '/api/v1/equipment';
+  const categoryManaged = {
+    access: tenantWide(PERMISSIONS.EQUIPMENT_CATEGORY_MANAGE),
+    isolation: [EQUIPMENT_CC1, EQUIPMENT_CATEGORIES],
+    permission: [EQUIPMENT_CC2],
+  };
+  const review = { isolation: [EQUIPMENT_CC1, EQUIPMENT_SCOPE], permission: [EQUIPMENT_CC2] };
+  const read = { access: scoped(PERMISSIONS.EQUIPMENT_READ), ...review };
+  const manage = { access: scoped(PERMISSIONS.EQUIPMENT_MANAGE), ...review };
+  return {
+    [`GET ${categories}`]: {
+      access: SESSION,
+      isolation: [EQUIPMENT_CC1],
+      permission: [EQUIPMENT_CC2, SESSION_ONLY],
+    },
+    [`POST ${categories}`]: categoryManaged,
+    [`PATCH ${categories}/{id}`]: categoryManaged,
+    [`POST ${categories}/{id}/archive`]: categoryManaged,
+    [`POST ${categories}/{id}/restore`]: categoryManaged,
+    [`GET ${base}`]: read,
+    [`GET ${base}/options`]: manage,
+    [`POST ${base}`]: manage,
+    [`GET ${base}/{id}`]: read,
+    [`PATCH ${base}/{id}`]: manage,
+    [`GET ${base}/{id}/history`]: read,
+    [`POST ${base}/{id}/transitions`]: read,
+  };
+}
+
 const CONTRACTORS = 'contractors.e2e-spec.ts';
 const CONTRACTOR_CC1 = ref(
   CONTRACTORS,
@@ -1602,6 +1652,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...permitZoneRoutes(),
   ...auditRoutes(),
   ...complianceRoutes(),
+  ...equipmentRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

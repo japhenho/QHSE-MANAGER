@@ -1,0 +1,65 @@
+// Register of critical equipment (lot P4-01).
+// Row-Level Security and guard triggers are written in SQL inside the migration.
+
+/// A category of equipment, data of the tenant. Its code and whether it is a measuring
+/// instrument never change; it is archived, never deleted.
+model EquipmentCategory {
+  id                  String    @id @db.Uuid
+  tenantId            String    @map("tenant_id") @db.Uuid
+  /// Stable identifier, e.g. `FIRE_PUMP`.
+  code                String
+  /// `{ "fr": "...", "en": "..." }`.
+  labels              Json      @db.JsonB
+  /// Measuring instruments are calibrated (lot P4-03).
+  measuringInstrument Boolean   @map("measuring_instrument")
+  createdBy           String    @map("created_by") @db.Uuid
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version             Int       @default(1)
+  archivedAt          DateTime? @map("archived_at") @db.Timestamptz(3)
+  archivedBy          String?   @map("archived_by") @db.Uuid
+
+  tenant    Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  creator   User        @relation("EquipmentCategoryCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  equipment Equipment[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("equipment_categories")
+}
+
+/// A piece of equipment of a site. Never deleted; decommissioned, it is frozen.
+model Equipment {
+  id              String    @id @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  /// `EQP-0001`, drawn by the server.
+  number          String
+  siteId          String    @map("site_id") @db.Uuid
+  categoryId      String    @map("category_id") @db.Uuid
+  name            String
+  /// `CRITICAL`, `IMPORTANT` or `STANDARD`.
+  criticality     String
+  manufacturer    String?
+  model           String?
+  serialNumber    String?   @map("serial_number")
+  location        String?
+  /// `IN_SERVICE`, `OUT_OF_SERVICE` or `DECOMMISSIONED`.
+  status          String    @default("IN_SERVICE")
+  statusReason    String?   @map("status_reason")
+  statusChangedAt DateTime? @map("status_changed_at") @db.Timestamptz(3)
+  createdBy       String    @map("created_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version         Int       @default(1)
+
+  tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site     Site              @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  category EquipmentCategory @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: Restrict)
+  creator  User              @relation("EquipmentCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, siteId, status])
+  @@index([tenantId, categoryId])
+  @@map("equipment")
+}

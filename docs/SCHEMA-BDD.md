@@ -144,6 +144,12 @@ erDiagram
   sites ||--o{ documents : "documents_tenant_id_company_id_site_id_fkey"
   users ||--o{ documents : "documents_tenant_id_created_by_fkey"
   tenants ||--o{ documents : "documents_tenant_id_fkey"
+  equipment_categories ||--o{ equipment : "equipment_tenant_id_category_id_fkey"
+  users ||--o{ equipment : "equipment_tenant_id_created_by_fkey"
+  tenants ||--o{ equipment : "equipment_tenant_id_fkey"
+  sites ||--o{ equipment : "equipment_tenant_id_site_id_fkey"
+  users ||--o{ equipment_categories : "equipment_categories_tenant_id_created_by_fkey"
+  tenants ||--o{ equipment_categories : "equipment_categories_tenant_id_fkey"
   tenants ||--o{ idempotency_keys : "idempotency_keys_tenant_id_fkey"
   users ||--o{ incident_attachments : "incident_attachments_tenant_id_archived_by_fkey"
   users ||--o{ incident_attachments : "incident_attachments_tenant_id_created_by_fkey"
@@ -1078,6 +1084,72 @@ Contraintes, index uniques et déclencheurs :
 - `documents_pkey` : `PRIMARY KEY (id)`
 - `documents_tenant_id_number_key` : `CREATE UNIQUE INDEX documents_tenant_id_number_key ON public.documents USING btree (tenant_id, number)`
 - déclencheur `documents_identity_immutable` → `documents_refuse_change()`
+
+### `equipment`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | text | non |  |
+| `site_id` | uuid | non |  |
+| `category_id` | uuid | non |  |
+| `name` | text | non |  |
+| `criticality` | text | non |  |
+| `manufacturer` | text | oui |  |
+| `model` | text | oui |  |
+| `serial_number` | text | oui |  |
+| `location` | text | oui |  |
+| `status` | text | non | `'IN_SERVICE'::text` |
+| `status_reason` | text | oui |  |
+| `status_changed_at` | timestamp(3) with time zone | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `equipment_criticality_check` : `CHECK ((criticality = ANY (ARRAY['CRITICAL'::text, 'IMPORTANT'::text, 'STANDARD'::text])))`
+- `equipment_name_check` : `CHECK (((name IS NOT NULL) AND (length(btrim(name)) > 0)))`
+- `equipment_status_check` : `CHECK ((status = ANY (ARRAY['IN_SERVICE'::text, 'OUT_OF_SERVICE'::text, 'DECOMMISSIONED'::text])))`
+- `equipment_status_reason_check` : `CHECK ((((status_changed_at IS NULL) AND (status_reason IS NULL) AND (status = 'IN_SERVICE'::text)) OR ((status_changed_at IS NOT NULL) AND (status_reason IS NOT NULL) AND (length(btrim(status_reason)) > 0))))`
+- `equipment_tenant_id_category_id_fkey` : `FOREIGN KEY (tenant_id, category_id) REFERENCES equipment_categories(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_pkey` : `PRIMARY KEY (id)`
+- `equipment_tenant_id_id_key` : `CREATE UNIQUE INDEX equipment_tenant_id_id_key ON public.equipment USING btree (tenant_id, id)`
+- `equipment_tenant_id_number_key` : `CREATE UNIQUE INDEX equipment_tenant_id_number_key ON public.equipment USING btree (tenant_id, number)`
+- déclencheur `equipment_guard` → `equipment_guard()`
+
+### `equipment_categories`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `code` | text | non |  |
+| `labels` | jsonb | non |  |
+| `measuring_instrument` | boolean | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `equipment_categories_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_categories_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_categories_pkey` : `PRIMARY KEY (id)`
+- `equipment_categories_tenant_id_code_key` : `CREATE UNIQUE INDEX equipment_categories_tenant_id_code_key ON public.equipment_categories USING btree (tenant_id, code)`
+- déclencheur `equipment_categories_guard` → `equipment_categories_guard()`
 
 ### `idempotency_keys`
 

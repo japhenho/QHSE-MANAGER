@@ -109,6 +109,8 @@ export const TENANT_SCOPE: Readonly<Record<Prisma.ModelName, ScopeRule>> = {
   ContractorDocument: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   ContractorDocumentFile: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   ContractorWorkedHours: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
+  EquipmentCategory: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
+  Equipment: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   TrainingCourse: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   TrainingSession: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },
   TrainingParticipant: { tenantField: 'tenantId', tenantRelation: 'tenant', writable: true },

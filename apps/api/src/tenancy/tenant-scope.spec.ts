@@ -224,6 +224,8 @@ describe('scopeArgs (barrier 1)', () => {
       'DocumentAcknowledgement',
       'DocumentRecipient',
       'DocumentVersion',
+      'Equipment',
+      'EquipmentCategory',
       'IdempotencyKey',
       'Incident',
       'IncidentAttachment',

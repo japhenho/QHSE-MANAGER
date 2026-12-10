@@ -79,6 +79,8 @@ model Tenant {
   taskAnalyses                 TaskAnalysis[]
   ppeItems                     PpeItem[]
   ppeIssues                    PpeIssue[]
+  equipmentCategories          EquipmentCategory[]
+  equipment                    Equipment[]
 
   permits               Permit[]
   permitApprovals       PermitApproval[]
@@ -195,6 +197,8 @@ model User {
   createdPpeItems              PpeItem[]                     @relation("PpeItemCreator")
   createdPpeIssues             PpeIssue[]                    @relation("PpeIssueCreator")
   closedPpeIssues              PpeIssue[]                    @relation("PpeIssueCloser")
+  createdEquipmentCategories   EquipmentCategory[]           @relation("EquipmentCategoryCreator")
+  createdEquipment             Equipment[]                   @relation("EquipmentCreator")
 
   permitsCreated           Permit[]               @relation("PermitCreator")
   permitsSubmitted         Permit[]               @relation("PermitSubmitter")
