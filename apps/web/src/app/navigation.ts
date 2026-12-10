@@ -26,6 +26,7 @@ import {
   StepsIcon,
   HardHatIcon,
   PermitIcon,
+  WrenchIcon,
 } from '../components/ui';
 import type { Translation } from '../i18n/locales';
 
@@ -102,6 +103,9 @@ export const ROUTES = {
   ppeItems: '/ppe-items',
   ppeIssues: '/ppe-issues',
   ppeIssue: '/ppe-issues/:id',
+  equipment: '/equipment',
+  equipmentItem: '/equipment/:id',
+  equipmentCategories: '/equipment-categories',
   contractors: '/contractors',
   contractor: '/contractors/:id',
   permitTypes: '/permit-types',
@@ -171,6 +175,11 @@ export function trainingSessionPath(id: string): string {
 /** Path of a task analysis' page. */
 export function taskAnalysisPath(id: string): string {
   return ROUTES.taskAnalysis.replace(':id', id);
+}
+
+/** Path of a piece of equipment's page. */
+export function equipmentPath(id: string): string {
+  return ROUTES.equipmentItem.replace(':id', id);
 }
 
 /** Path of a PPE issue's page. */
@@ -497,6 +506,21 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.ppeItems',
     icon: HardHatIcon,
     permission: PERMISSIONS.PPE_ITEM_MANAGE,
+  },
+  {
+    id: 'equipment',
+    path: ROUTES.equipment,
+    labelKey: 'nav.equipment',
+    icon: WrenchIcon,
+    permission: PERMISSIONS.EQUIPMENT_READ,
+    anyScope: true,
+  },
+  {
+    id: 'equipment-categories',
+    path: ROUTES.equipmentCategories,
+    labelKey: 'nav.equipmentCategories',
+    icon: WrenchIcon,
+    permission: PERMISSIONS.EQUIPMENT_CATEGORY_MANAGE,
   },
   {
     id: 'contractors',

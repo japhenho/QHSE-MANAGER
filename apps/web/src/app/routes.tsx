@@ -316,6 +316,28 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.EQUIPMENT_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.equipment,
+                    ...lazyPage(() => import('../features/equipment/EquipmentListPage')),
+                  },
+                  {
+                    path: ROUTES.equipmentItem,
+                    ...lazyPage(() => import('../features/equipment/EquipmentPage')),
+                  },
+                ],
+              },
+              {
+                element: <RequirePermission permission={PERMISSIONS.EQUIPMENT_CATEGORY_MANAGE} />,
+                children: [
+                  {
+                    path: ROUTES.equipmentCategories,
+                    ...lazyPage(() => import('../features/equipment/EquipmentCategoriesPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.CONTRACTOR_READ} />,
                 children: [
                   {
