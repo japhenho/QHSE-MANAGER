@@ -4,11 +4,11 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-09.
 
 ## Phase en cours
 
-**Phase 3 — Opérations industrielles**, ouverte le 2026-12-06, **livrée le 2026-12-09 et en attente de validation humaine** (`docs/rapports/RAPPORT-PHASE-3.md`). P3-14 (notifications, ex-P2-17) reste bloqué par D-03. La relecture des workflows par un praticien QHSE est reportée avant le premier pilote. D-04, D-10 et D-14 à D-17 sont sans réponse : leurs hypothèses provisoires s'appliquent. P1-09 (MFA) attend D-09. Aucun lot de la Phase 4 n'est ouvert.
+**Phase 4 — Environnement et équipements**, ouverte le 2026-12-10 après validation de la Phase 3 (`docs/rapports/RAPPORT-PHASE-3.md`, § 8). Lots P4-01 à P4-11 dans `docs/BACKLOG.md`, avec un critère de sortie proposé (le prompt maître n'en fixe pas). Relecture des workflows par un praticien QHSE reportée avant le premier pilote. Nouvelles décisions D-18 à D-20, sans réponse : leurs hypothèses provisoires s'appliquent (aucun contenu réglementaire, étiquettes QR après connexion seulement, aucune GMAO). Restent ouvertes : D-03 (P3-14 bloqué), D-04, D-09 (P1-09), D-10, D-14 à D-17.
 
 ## Lot en cours
 
-Aucun : P3-15 (clôture de la Phase 3) est livré. **Arrêt et attente de validation** du rapport de Phase 3.
+**P4-01** — registre des équipements critiques.
 
 ## Livré et vérifié
 
@@ -403,4 +403,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-Aucun avant la validation du rapport de Phase 3 (`docs/rapports/RAPPORT-PHASE-3.md`, § 7). Ensuite : découpage de la Phase 4 dans `docs/BACKLOG.md`. P3-14 reste bloqué par D-03.
+**P4-02** (contrôles périodiques et maintenance HSE), après P4-01. P3-14 reste bloqué par D-03.

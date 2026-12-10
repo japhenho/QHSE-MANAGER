@@ -114,6 +114,9 @@ pas tourné sur GitHub (§ 6).
 4. **D-14 à D-17, D-10, D-04** : confirmer ou remplacer les hypothèses provisoires ci-dessus.
 5. **Rappels** avant tout pilote réel : D-09 (MFA), D-01 (hébergement), D-06 (conservation).
 
-## 8. Réponses reçues
+## 8. Réponses reçues (2026-12-10)
 
-_En attente._
+- **Phase 3 validée**, ouverture de la Phase 4 autorisée.
+- **Relecture des workflows par un praticien QHSE : option (b)**, avant le premier pilote, en acceptant de reprendre des workflows ensuite.
+- **D-03, D-04, D-10 et D-14 à D-17 : sans réponse.** Leurs hypothèses provisoires restent appliquées ; P3-14 reste bloqué.
+- La Phase 4 est découpée en lots dans `docs/BACKLOG.md` ; trois décisions nouvelles sont ouvertes (D-18 à D-20), chacune avec une hypothèse provisoire sûre.

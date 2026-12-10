@@ -800,14 +800,156 @@ Comme en Phase 2, les états, les transitions et les contenus « DÉMO » sont d
 
 ---
 
-# Phases 4 à 7 — gros grain (non détaillées)
+# Phase 4 — Environnement et équipements
+
+**Ouverte le 2026-12-10** après validation de la Phase 3 (`docs/rapports/RAPPORT-PHASE-3.md`, § 8).
+
+**Sortie de phase.** Le prompt maître n'en fixe pas pour cette phase. Critère **proposé** (P4-11), à confirmer à la clôture :
+
+- un équipement critique dont un contrôle ou un étalonnage obligatoire est échu, ou dont le dernier résultat est non conforme, est **indisponible** au jour de son site, sans que ce statut soit jamais écrit, jusqu'à un nouveau résultat conforme ;
+- son QR code mène à sa fiche pour un utilisateur autorisé, et à la réponse d'un équipement inconnu pour un autre site ou un autre tenant ;
+- un bordereau de déchets ne se clôt qu'une fois la réception saisie avec son justificatif, par un collecteur qualifié ;
+- un relevé au-delà de la valeur limite en vigueur ce jour-là est signalé et devient une source d'action ;
+- le même scénario, rejoué par un autre tenant et un autre site, n'atteint rien.
+
+Comme pour les phases précédentes, états, transitions et contenus « DÉMO » sont des **propositions** à faire relire par un praticien QHSE avant le premier pilote (décision du 2026-12-10). **Aucune nomenclature réglementaire, aucune valeur limite légale ni aucun facteur d'émission** n'est écrit dans le code, le seed ou les tests (D-18) : ce sont des données du tenant.
+
+L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un relevé environnemental cite l'instrument qui l'a mesuré (P4-08 après P4-03).
+
+## Synthèse et ordonnancement
+
+| ID    | Titre                                                             | Dépend de        | Décisions  | //  | Statut  |
+| ----- | ----------------------------------------------------------------- | ---------------- | ---------- | --- | ------- |
+| P4-01 | Registre des équipements critiques                                | Phase 3 validée  | D-20       | SEQ | À faire |
+| P4-02 | Contrôles périodiques et maintenance HSE des équipements          | P4-01            | D-20       | SEQ | À faire |
+| P4-03 | Étalonnages des instruments de mesure                             | P4-02            | —          | SEQ | À faire |
+| P4-04 | QR codes et traçabilité des équipements                           | P4-01            | D-19       | A   | À faire |
+| P4-05 | Déchets : référentiel des types et registre de production         | Phase 3 validée  | D-18       | B   | À faire |
+| P4-06 | Déchets : enlèvements et bordereaux de suivi                      | P4-05            | D-18       | B   | À faire |
+| P4-07 | Déversements                                                      | Phase 3 validée  | —          | C   | À faire |
+| P4-08 | Émissions et rejets : points de mesure, valeurs limites, relevés  | P4-03            | D-18       | SEQ | À faire |
+| P4-09 | Consommations : eau, énergie, carburant                           | Phase 3 validée  | D-18       | C   | À faire |
+| P4-10 | Indicateurs environnementaux                                      | P4-05 à P4-09    | D-11, D-18 | SEQ | À faire |
+| P4-11 | Clôture de la Phase 4 : E2E équipements et environnement, rapport | Tous les lots P4 | —          | SEQ | À faire |
+
+### Parallélisation de la Phase 4
+
+- **Chaîne des équipements, séquentielle :** P4-01 → P4-02 → P4-03 (même module `equipment`). P4-04 ne dépend que du registre.
+- **Pistes ensuite** sur des modules distincts : **A** QR codes (P4-04) ; **B** déchets (P4-05 → P4-06) ; **C** déversements (P4-07) et consommations (P4-09).
+- **Condition du parallélisme :** un module lit les autres par leurs services publics (`ContractorsService` pour le collecteur, `EquipmentService` pour l'instrument d'un relevé, `IncidentsService` pour l'incident d'un déversement), jamais leurs tables (`FOREIGN_TABLES`).
+- Migrations intégrées une par une, comme aux phases précédentes.
+
+## Lots détaillés
+
+### P4-01 — Registre des équipements critiques
+
+- **Objectif.** Savoir quels équipements comptent pour la sécurité et l'environnement sur chaque site, et dans quel état ils sont.
+- **Dépendances.** Phase 3 validée. Décision : D-20 (lien avec une GMAO existante).
+- **Contenu.** Catégories d'équipement (données du tenant : code immuable, libellés FR/EN, « instrument de mesure » oui/non) ; équipement (numéro `EQP-0001` tiré par le serveur, site, catégorie, désignation, fabricant, modèle, numéro de série, emplacement, criticité critique / important / standard) ; états en service → hors service (motivé) → remis en service, et réforme définitive motivée ; archivage logique ; fiche, liste filtrable, export.
+- **Critères d'acceptation.**
+  - [ ] Un équipement ne se supprime jamais ; réformé, il est figé (déclencheur).
+  - [ ] Chaque changement d'état est motivé et audité.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P4-02 — Contrôles périodiques et maintenance HSE
+
+- **Objectif.** Planifier les contrôles obligatoires de chaque équipement et savoir, chaque jour, lesquels sont dus ou échus.
+- **Dépendances.** P4-01.
+- **Contenu.** Types de contrôle (données du tenant : code, libellés, nature inspection / maintenance HSE / essai, périodicité en mois) ; plan d'un équipement (types applicables, obligatoire ou non, première échéance) ; contrôle réalisé en ajout seul (date au calendrier du site, réalisé par un intervenant ou un organisme, résultat conforme / avec réserves / non conforme, observations, rapport en fichier) ; prochaine échéance calculée ; **disponibilité déduite** (jamais écrite) au jour du site ; liste des contrôles dus et échus ; un non-conforme est une source CAPA.
+- **Critères d'acceptation.**
+  - [ ] Un équipement critique dont un contrôle obligatoire est échu ou dont le dernier résultat est non conforme est indisponible, jusqu'à un contrôle conforme (service et déclencheur pour ce qui en dépend).
+  - [ ] Un contrôle ne se modifie ni ne se supprime ; une erreur se corrige par un nouveau contrôle motivé.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P4-03 — Étalonnages des instruments de mesure
+
+- **Objectif.** S'assurer qu'un instrument de mesure est étalonné et dire quelles mesures sont à revoir quand il ne l'est plus.
+- **Dépendances.** P4-02.
+- **Contenu.** Étalonnage d'un instrument (catégorie « instrument de mesure ») : date, organisme, grandeur et plage, tolérance, écart constaté, résultat dans la tolérance / ajusté / hors tolérance, rapport en fichier, échéance ; même règle de disponibilité que P4-02 ; méthode publique « instrument étalonné à la date D » pour les relevés de P4-08.
+- **Critères d'acceptation.**
+  - [ ] Un instrument hors tolérance ou dont l'étalonnage est échu est indisponible ; le résultat est calculé par le serveur à partir de l'écart et de la tolérance.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P4-04 — QR codes et traçabilité des équipements
+
+- **Objectif.** Retrouver la fiche et l'historique d'un équipement en scannant son étiquette.
+- **Dépendances.** P4-01. Décision : D-19 (contenu et accès d'une étiquette).
+- **Contenu.** Étiquette aléatoire par équipement (aucun identifiant, aucun tenant lisible), régénérable avec motif ; adresse web `…/e/<étiquette>` ouverte après connexion ; planche d'étiquettes PDF (QR, numéro, désignation) ; historique de l'équipement (états, contrôles, étalonnages) lu dans le journal d'audit.
+- **Critères d'acceptation.**
+  - [ ] Une étiquette d'un autre site ou d'un autre tenant répond comme une étiquette inconnue ; une étiquette régénérée ne mène plus à rien.
+  - [ ] Aucun accès sans connexion (hypothèse provisoire de D-19).
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P4-05 — Déchets : référentiel et registre de production
+
+- **Objectif.** Savoir quels déchets chaque site produit et ce qu'il a en stock en attente d'enlèvement.
+- **Dépendances.** Phase 3 validée. Décision : D-18 (nomenclatures).
+- **Contenu.** Types de déchets (données du tenant : code immuable, libellés FR/EN, dangereux oui/non, unité kg, t, L ou m³, filières admises) ; lot produit (numéro, site, type, quantité dans l'unité du type, date au calendrier du site, lieu de stockage) ; états en stock → enlevé (par P4-06), correction et annulation motivées ; stock par site et par type.
+- **Critères d'acceptation.**
+  - [ ] Aucune nomenclature réglementaire dans le code ni le seed ; quantité positive, date jamais future ; un lot ne se supprime pas.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P4-06 — Déchets : enlèvements et bordereaux de suivi
+
+- **Objectif.** Suivre chaque enlèvement du site jusqu'à la filière de traitement.
+- **Dépendances.** P4-05 ; registre des sous-traitants (P3-12).
+- **Contenu.** Bordereau (numéro tiré par le serveur) regroupant des lots en stock d'un même site et d'un même type ; collecteur choisi dans le registre des sous-traitants ; transporteur et destination ; workflow brouillon → enlevé → réceptionné → clôturé, annulation motivée avant l'enlèvement ; quantité reçue et filière effective à la réception, justificatif en fichier ; écart entre quantité enlevée et reçue motivé ; fiche PDF.
+- **Critères d'acceptation.**
+  - [ ] Un lot ne figure que dans un seul bordereau actif ; un collecteur non qualifié au jour de l'enlèvement est refusé.
+  - [ ] Un bordereau ne se clôt que réceptionné avec son justificatif.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P4-07 — Déversements
+
+- **Objectif.** Déclarer un déversement, le confiner, dépolluer et en garder la trace.
+- **Dépendances.** Phase 3 validée.
+- **Contenu.** Déversement (numéro, site, date locale, produit, quantité estimée et unité, milieu touché sol / eau douce / mer, mesures de confinement) ; workflow déclaré → confiné → dépollué → clôturé, renvoi motivé ; quantité récupérée ; lien facultatif vers un incident (par `IncidentsService`) ; photos comme les pièces jointes d'incident ; source CAPA ; fiche PDF.
+- **Critères d'acceptation.**
+  - [ ] La clôture exige les mesures prises et la quantité récupérée (service et déclencheur).
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P4-08 — Émissions et rejets
+
+- **Objectif.** Enregistrer les mesures des points d'émission et de rejet et signaler tout dépassement.
+- **Dépendances.** P4-03. Décision : D-18 (valeurs limites).
+- **Contenu.** Points de mesure par site (nature émission atmosphérique / rejet liquide / eaux souterraines) ; paramètres (données du tenant : code, libellés, unité) ; valeurs limites par point et paramètre, datées d'entrée en vigueur, avec leur origine saisie par le client ; relevés en ajout seul (date, valeur, méthode, laboratoire, instrument facultatif, rapport en fichier) ; dépassement calculé par le serveur avec la limite en vigueur à la date du relevé, figé ; un relevé en dépassement est une source CAPA ; un relevé fait avec un instrument non étalonné ce jour-là est signalé.
+- **Critères d'acceptation.**
+  - [ ] Une nouvelle valeur limite ne change pas les dépassements passés.
+  - [ ] Aucune valeur limite légale dans le code ni le seed.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P4-09 — Consommations
+
+- **Objectif.** Suivre chaque mois les consommations d'eau, d'énergie et de carburant de chaque site.
+- **Dépendances.** Phase 3 validée.
+- **Contenu.** Postes de consommation (données du tenant : code, libellés, unité) ; une case par site × mois × poste, comme les heures travaillées (P2-12) : « non saisi » n'est jamais zéro, mois futur refusé dans le fuseau du site, validation mensuelle, correction motivée après validation, import CSV tout ou rien.
+- **Critères d'acceptation.**
+  - [ ] Une saisie ne s'efface pas ; un mois validé ne change qu'avec un motif.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P4-10 — Indicateurs environnementaux
+
+- **Objectif.** Rendre les données environnementales mesurables par le moteur de KPI (P2-13) et le tableau de bord.
+- **Dépendances.** P4-05 à P4-09.
+- **Contenu.** Mesures publiées par chaque domaine (`…ForIndicator`) : quantités de déchets par catégorie, déversements et quantités, dépassements, consommations ; définitions « DÉMO (à valider) » ; aucun facteur d'émission dans le code (D-18).
+- **Critères d'acceptation.**
+  - [ ] Une donnée manquante donne « non calculable » avec sa raison, jamais 0.
+  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+
+### P4-11 — Clôture de la Phase 4
+
+- **Objectif.** Démontrer le critère de sortie et obtenir la validation humaine.
+- **Dépendances.** Tous les lots P4.
+- **Critères d'acceptation.**
+  - [ ] Test E2E du critère de sortie proposé ci-dessus.
+  - [ ] Le même scénario, rejoué par un autre tenant et un autre site, n'atteint rien.
+  - [ ] Revue d'isolation à jour ; rapport de phase ; **arrêt et attente de validation**.
+
+---
+
+# Phases 5 à 7 — gros grain (non détaillées)
 
 Ces phases **ne sont pas découpées en lots**. Elles le seront à leur ouverture, après validation de la phase précédente. Leur ordre peut changer selon D-04.
-
-### Phase 4 — Environnement et équipements
-
-- Déchets, déversements, émissions, rejets, consommations.
-- Équipements critiques, inspections, étalonnages, maintenance HSE ; QR codes et traçabilité.
 
 ### Phase 5 — Mobile et offline
 

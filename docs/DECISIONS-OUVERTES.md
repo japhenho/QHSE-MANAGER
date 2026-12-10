@@ -4,7 +4,7 @@ Questions qui attendent une réponse **humaine**. Tant qu'une décision n'est pa
 
 Une fois tranchée, la décision est déplacée dans la section « Décisions tranchées » en bas de ce fichier (date, décideur, choix) et, si elle est technique, consignée dans un ADR.
 
-Dernière mise à jour : 2026-11-13 (Phase 0).
+Dernière mise à jour : 2026-12-10 (ouverture de la Phase 4).
 
 ## Vue d'ensemble
 
@@ -27,6 +27,9 @@ Dernière mise à jour : 2026-11-13 (Phase 0).
 | D-15 | Types de permis, approbations et conditions de référence « DÉMO »      | P3-02, P3-04 à P3-08 (contenu DÉMO)             | Avant le pilote           |
 | D-16 | Exigences légales nationales et contenu des référentiels de conformité | P3-10 (contenu)                                 | Avant P3-10               |
 | D-17 | Sous-traitants : accès à la plateforme et périmètre « contrat »        | P3-12 (partiel)                                 | Avant P3-12               |
+| D-18 | Environnement : nomenclatures, valeurs limites, facteurs d'émission    | P4-05, P4-06, P4-08 à P4-10 (contenu)           | Avant le pilote           |
+| D-19 | Étiquettes QR des équipements : contenu et accès                       | P4-04 (partiel)                                 | Avant P4-04               |
+| D-20 | Équipements : lien avec une GMAO existante                             | P4-01, P4-02 (partiel)                          | Avant le pilote           |
 
 ---
 
@@ -419,6 +422,72 @@ Dernière mise à jour : 2026-11-13 (Phase 0).
 
 ---
 
+## D-18 — Environnement : nomenclatures, valeurs limites et facteurs d'émission
+
+**Question.** Quelles nomenclatures de déchets (codes, classement dangereux), quelles valeurs limites de rejet et d'émission et quels facteurs d'émission (CO₂ des carburants et de l'énergie) la plateforme doit-elle proposer, pour quels pays ?
+
+**Pourquoi c'est important.** Ces contenus ont une portée réglementaire et diffèrent d'un pays et d'une autorisation d'exploiter à l'autre. Une valeur fausse livrée par l'éditeur ferait conclure à tort à une conformité.
+
+**Avertissement.** Ce document n'affirme aucune exigence légale : les nomenclatures et les valeurs limites applicables doivent être établies par le client ou un conseil local.
+
+**Options.**
+
+| Option                                                                                      | Conséquences                                                                            |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| A. Tout est donnée du tenant, saisie par le client avec son origine ; seed « DÉMO » inventé | Aucun risque de contenu réglementaire faux ; paramétrage initial à la charge du client. |
+| B. Bibliothèques de référence par pays livrées par l'éditeur, validées par un conseil local | Mise en route rapide ; maintenance réglementaire et responsabilité pour l'éditeur.      |
+
+**Recommandation.** **A** en Phase 4 ; B seulement avec un partenaire qui valide et maintient les contenus.
+
+**Bloque.** Le contenu de P4-05, P4-06 et P4-08 à P4-10 (les moteurs se développent sous l'hypothèse provisoire).
+
+**Hypothèse provisoire.** Option A. Aucune nomenclature, aucune valeur limite légale ni aucun facteur d'émission dans le code, le seed ou les tests ; les exemples sont « DÉMO » et inventés.
+
+---
+
+## D-19 — Étiquettes QR des équipements : contenu et accès
+
+**Question.** Que contient l'étiquette collée sur un équipement, et que voit une personne qui la scanne sans compte (un sous-traitant, un inspecteur) ?
+
+**Pourquoi c'est important.** Une étiquette est lisible par n'importe qui sur site : si elle porte un identifiant devinable ou ouvre une page publique, elle expose des données du client.
+
+**Options.**
+
+| Option                                                                                        | Conséquences                                                                            |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| A. Adresse avec une étiquette aléatoire, ouverte seulement après connexion, selon les droits  | Rien d'exposé ; une personne sans compte ne voit que la page de connexion.              |
+| B. A + page publique minimale (numéro, état « disponible / indisponible »), réglable par site | Utile au terrain ; donnée publique à limiter strictement, route publique à verrouiller. |
+
+**Recommandation.** **A** ; B à décider avec le pilote. Format d'impression : planche A4 en PDF, une imprimante d'étiquettes pourra suivre.
+
+**Bloque.** P4-04 sur ce seul point.
+
+**Hypothèse provisoire.** Option A.
+
+---
+
+## D-20 — Équipements : lien avec une GMAO existante
+
+**Question.** Les clients tiennent-ils déjà leurs équipements et leur maintenance dans une GMAO ? Faut-il importer le registre, synchroniser les contrôles, ou la plateforme est-elle la référence pour les équipements critiques HSE ?
+
+**Pourquoi c'est important.** Deux registres qui divergent font perdre la confiance dans l'état « disponible » d'un équipement.
+
+**Options.**
+
+| Option                                                                 | Conséquences                                                               |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| A. La plateforme tient seule le registre des équipements critiques HSE | Simple ; double saisie si une GMAO existe.                                 |
+| B. A + import CSV du registre et des contrôles depuis la GMAO          | Reprise de l'existant ; règles de correspondance à définir avec le client. |
+| C. Synchronisation continue avec une GMAO nommée (API)                 | Aucune double saisie ; dépend d'un produit précis, connecteur à maintenir. |
+
+**Recommandation.** **A** en Phase 4 ; B ou C selon la GMAO du pilote (D-04).
+
+**Bloque.** P4-01 et P4-02 sur ce seul point.
+
+**Hypothèse provisoire.** Option A ; aucun import ni connecteur.
+
+---
+
 ## Décisions tranchées
 
 | ID   | Décision                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Date       | Par               |
@@ -430,6 +499,7 @@ Dernière mise à jour : 2026-11-13 (Phase 0).
 | D-11 | **Recommandation retenue.** (1) KPI : définitions candidates livrées en configuration « DÉMO — à valider », modifiables par tenant ; facteur (200 000 ou 1 000 000 heures) choisi par chaque tenant, **sans valeur par défaut implicite**. (2) Heures : saisie manuelle par entreprise, site et mois, plus import CSV. (3) Sous-traitants : **option A** — heures par catégorie de population (personnel propre / sous-traitants, en agrégat) ; détail par sous-traitant en Phase 3. | 2026-12-06 | Porteur du projet |
 | —    | **Phase 2 validée et Phase 3 ouverte**, la relecture des workflows par un praticien QHSE étant reportée avant le premier pilote.                                                                                                                                                                                                                                                                                                                                                     | 2026-12-06 | Porteur du projet |
 | —    | **P2-17 (notifications d'affectation et d'échéance) reporté en Phase 3** : hors de la liste de la Phase 2 du prompt maître, et dépendant de D-03, qui reste ouverte. La Phase 2 se clôt sans lui.                                                                                                                                                                                                                                                                                    | 2026-12-06 | Porteur du projet |
+| —    | **Phase 3 validée et Phase 4 ouverte** ; relecture des workflows par un praticien QHSE : option (b), avant le premier pilote.                                                                                                                                                                                                                                                                                                                                                        | 2026-12-10 | Porteur du projet |
 
 Les lots P1-02 et P1-04 reposent sur l'**hypothèse provisoire** de D-13 (création de tenant et du premier compte par commande serveur, aucun compte transverse). Cette décision reste ouverte.
 
