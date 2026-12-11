@@ -8,7 +8,16 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
 
 ## Lot en cours
 
-Aucun : P4-03 livré, P4-04 à planifier.
+**P4-04 — QR codes et traçabilité des équipements**, sous l’hypothèse provisoire de D-19 (option A : étiquette lue après connexion seulement, aucune page publique).
+
+Plan :
+
+1. `packages/shared` : format d’étiquette (16 octets aléatoires en base64url, 22 caractères), adresse `/e/<étiquette>`, schémas de régénération (motif obligatoire) et de planche (`ids`, 96 au plus, langue), vue `label` sur l’équipement.
+2. Migration : colonne `equipment.label` tirée au hasard par la base (équipements existants compris), unique par tenant, format contrôlé (`CHECK`).
+3. API : `GET /equipment-labels/:label` (l’équipement si l’appelant le lit, sinon la réponse d’une étiquette inconnue), `POST /equipment/:id/label` (`equipment:manage`, motif, audit `equipment.label_regenerated` sans l’étiquette), `GET /equipment-labels/sheet` (planche A4 2 × 8 : QR vectoriel, numéro, désignation, site ; tout ou rien ; audit `equipment.label_printed` par équipement). Bibliothèque `qrcode` pour la matrice, dessin par PDFKit.
+4. e2e : CC-1, CC-2, périmètre, absence d’accès sans connexion, étiquette régénérée inutilisable, planche.
+5. Web : page `/e/:label` (après connexion, redirige vers la fiche), carte « Étiquette » de la fiche (impression, régénération motivée), impression des étiquettes de la liste ; FR/EN et tests.
+6. Seed DÉMO, documentation, contrôles complets.
 
 ## Livré et vérifié
 

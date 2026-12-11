@@ -177,6 +177,8 @@ export interface EquipmentView extends EquipmentSummary {
   createdAt: string;
   createdBy: EquipmentUser;
   version: number;
+  /** Random label of its QR code (lot P4-04): `/e/<label>` leads to this equipment. */
+  label: string;
   /** Whether the caller may modify this equipment (`equipment:manage` on its site). */
   canManage: boolean;
   availableActions: EquipmentAction[];
