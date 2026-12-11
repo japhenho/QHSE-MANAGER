@@ -8,13 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
 
 ## Lot en cours
 
-**P4-03** — étalonnages des instruments de mesure. Plan :
-
-1. Partagé : résultat calculé à partir de l'écart constaté, de l'écart après ajustement et de la tolérance (décimaux exacts, jamais arrondis : dans la tolérance, ajusté, hors tolérance) ; échéance = date + périodicité ; « étalonné au jour D » (`calibrationStateOn`) pour les relevés de P4-08 ; relevés à revoir après un étalonnage trouvé hors tolérance ; disponibilité étendue aux instruments ; permission `equipment:calibrate`.
-2. Migration : `equipment_calibrations` en ajout seul (correction motivée, rapport exclu de `/files`), résultat et échéance recalculés par le déclencheur ; échéance et résultat de l'étalonnage en vigueur tenus par la base sur l'équipement.
-3. API : 4 routes (étalonnages d'un équipement, enregistrement avec rapport, lien du rapport, instruments à étalonner) ; disponibilité de la fiche ; e2e CC-1, CC-2, périmètre.
-4. Web FR/EN : carte « Étalonnages » de la fiche, liste des instruments à étalonner.
-5. Seed « DÉMO », documentation, contrôles complets.
+Aucun : P4-03 livré, P4-04 à planifier.
 
 ## Livré et vérifié
 
@@ -156,6 +150,13 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P4-03** : étalonnages des instruments de mesure (module `equipment`) :
+  - table `equipment_calibrations` en ajout seul avec RLS ; échéance et résultat de l'étalonnage en vigueur tenus par la base sur l'équipement ;
+  - **critères** : résultat calculé par le serveur et refait par le déclencheur à partir des écarts et de la tolérance (décimaux exacts, bornes comprises) ; un instrument jamais étalonné, hors tolérance ou échu est indisponible ;
+  - correction motivée par un nouvel étalonnage ; relevés à revoir signalés après un étalonnage trouvé hors tolérance ; « étalonné au jour D » prêt pour P4-08 ;
+  - permission `equipment:calibrate` (périmètre du site) au Responsable QHSE ; 4 routes, 329 à la revue d'isolation ;
+  - écrans FR/EN : carte « Étalonnages » de la fiche d'un instrument (état du jour, résultat calculé avant l'envoi, rapport, correction) et « Étalonnages à faire » ;
+  - seed « DÉMO » : deux étalonnages du détecteur de gaz de S1 (dans la tolérance, puis ajusté). Règles : `docs/ROLES-PERMISSIONS.md`, § « Étalonnages des instruments de mesure ».
 - **P4-02** : contrôles périodiques et maintenance HSE des équipements (module `equipment`) :
   - tables `equipment_check_types`, `equipment_check_plans` et `equipment_checks` avec RLS ; types du tenant (code et nature immuables, périodicité d'exemple choisie par l'entreprise) ;
   - plan par équipement et par type (obligatoire ou non, première échéance) ; la base recalcule la prochaine échéance et le dernier résultat à chaque contrôle ;
@@ -448,4 +449,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P4-03** (étalonnages), après P4-02. P3-14 reste bloqué par D-03.
+**P4-04** (QR codes et traçabilité des équipements), sous l’hypothèse provisoire de D-19 (étiquette lue après connexion seulement). P3-14 reste bloqué par D-03.

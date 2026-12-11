@@ -822,7 +822,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 | ----- | ----------------------------------------------------------------- | ---------------- | ---------- | --- | ------- |
 | P4-01 | Registre des équipements critiques                                | Phase 3 validée  | D-20       | SEQ | Livré   |
 | P4-02 | Contrôles périodiques et maintenance HSE des équipements          | P4-01            | D-20       | SEQ | Livré   |
-| P4-03 | Étalonnages des instruments de mesure                             | P4-02            | —          | SEQ | À faire |
+| P4-03 | Étalonnages des instruments de mesure                             | P4-02            | —          | SEQ | Livré   |
 | P4-04 | QR codes et traçabilité des équipements                           | P4-01            | D-19       | A   | À faire |
 | P4-05 | Déchets : référentiel des types et registre de production         | Phase 3 validée  | D-18       | B   | À faire |
 | P4-06 | Déchets : enlèvements et bordereaux de suivi                      | P4-05            | D-18       | B   | À faire |
@@ -867,8 +867,8 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 - **Dépendances.** P4-02.
 - **Contenu.** Étalonnage d'un instrument (catégorie « instrument de mesure ») : date, organisme, grandeur et plage, tolérance, écart constaté, résultat dans la tolérance / ajusté / hors tolérance, rapport en fichier, échéance ; même règle de disponibilité que P4-02 ; méthode publique « instrument étalonné à la date D » pour les relevés de P4-08.
 - **Critères d'acceptation.**
-  - [ ] Un instrument hors tolérance ou dont l'étalonnage est échu est indisponible ; le résultat est calculé par le serveur à partir de l'écart et de la tolérance.
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Un instrument hors tolérance ou dont l'étalonnage est échu est indisponible ; le résultat est calculé par le serveur à partir de l'écart et de la tolérance.
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
 
 ### P4-04 — QR codes et traçabilité des équipements
 

@@ -114,6 +114,7 @@ export interface DemoSeedResult {
     equipment: number;
     equipmentCheckTypes: number;
     equipmentChecks: number;
+    equipmentCalibrations: number;
     contractors: number;
     permitTypes: number;
     permits: number;
@@ -314,6 +315,7 @@ const SITE_MANAGER_ROLE: { name: string; permissions: readonly PermissionKey[] }
     PERMISSIONS.EQUIPMENT_READ,
     PERMISSIONS.EQUIPMENT_MANAGE,
     PERMISSIONS.EQUIPMENT_CHECK,
+    PERMISSIONS.EQUIPMENT_CALIBRATE,
   ],
 };
 
@@ -414,7 +416,7 @@ const EQUIPMENT_CHECK_TYPES: readonly {
   },
   { code: 'FLOW_TEST', fr: 'Essai de débit', en: 'Flow test', kind: 'TEST', months: 12 },
   { code: 'LOAD_TEST', fr: 'Épreuve de charge', en: 'Load test', kind: 'TEST', months: 12 },
-  { code: 'CALIBRATION', fr: 'Étalonnage', en: 'Calibration', kind: 'MAINTENANCE', months: 6 },
+  { code: 'BUMP_TEST', fr: 'Test au gaz', en: 'Bump test', kind: 'TEST', months: 1 },
 ];
 const EQUIPMENT_CHECKS: readonly {
   category: string;
@@ -449,11 +451,32 @@ const EQUIPMENT_CHECKS: readonly {
   },
   {
     category: 'GAS_DETECTOR',
-    type: 'CALIBRATION',
+    type: 'BUMP_TEST',
     firstDueMonthsAgo: 2,
     performedDaysAgo: 30,
     result: 'RESERVATIONS',
-    observations: 'Dérive du capteur H2S à surveiller',
+    observations: 'Alarme H2S lente à se déclencher',
+  },
+];
+
+/**
+ * Calibrations (P4-03) of the gas detector of S1, fictitious: the tolerance is an example
+ * chosen by the client, never a regulatory value. The first one, seven months ago, was
+ * within tolerance; the second, twenty days ago, found the sensor out and adjusted it, so
+ * the readings in between are to review. The database computes results and due days.
+ */
+const EQUIPMENT_CALIBRATIONS: readonly {
+  performedDaysAgo: number;
+  asFound: string;
+  asLeft: string | null;
+  observations?: string;
+}[] = [
+  { performedDaysAgo: 213, asFound: '1.5', asLeft: null },
+  {
+    performedDaysAgo: 20,
+    asFound: '3.5',
+    asLeft: '0.5',
+    observations: 'Capteur H2S réglé après dérive',
   },
 ];
 
@@ -2436,6 +2459,39 @@ async function insertDemo(
     await audit('equipment.check_recorded', 'equipment', equipment.id);
   }
 
+  // Calibrations (P4-03) of the measuring instrument of S1, traced like the API does.
+  const detector = equipmentIds.get('GAS_DETECTOR');
+  if (!detector) throw new Error('The gas detector of the demonstration is missing');
+  for (const [index, entry] of EQUIPMENT_CALIBRATIONS.entries()) {
+    const performedOn = new Date(
+      new Date(`${checkToday}T00:00:00Z`).getTime() - entry.performedDaysAgo * 86_400_000,
+    )
+      .toISOString()
+      .slice(0, 10);
+    // Result and due day are computed again by the database from these values.
+    await client.query(
+      `INSERT INTO equipment_calibrations
+         (id, tenant_id, equipment_id, rank, performed_on, performed_by, quantity, unit,
+          range_min, range_max, tolerance, as_found_deviation, as_left_deviation, result,
+          interval_months, due_on, observations, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, 'Concentration H2S', 'ppm', 0, 100, 2, $7, $8,
+               'WITHIN_TOLERANCE', 6, $5, $9, $10)`,
+      [
+        uuidv7(),
+        tenantId,
+        detector.id,
+        index + 1,
+        performedOn,
+        `${DEMO_LABEL} Laboratoire d’étalonnage`,
+        entry.asFound,
+        entry.asLeft,
+        entry.observations ? `${DEMO_LABEL} ${entry.observations}` : null,
+        siteManager.id,
+      ],
+    );
+    await audit('equipment.calibration_recorded', 'equipment', detector.id);
+  }
+
   // Contractors (P3-12), created pending and then qualified, traced like the API does.
   const contractorIds: string[] = [];
   for (const contractor of CONTRACTORS) {
@@ -2705,6 +2761,7 @@ async function insertDemo(
       equipment: EQUIPMENT.length,
       equipmentCheckTypes: EQUIPMENT_CHECK_TYPES.length,
       equipmentChecks: EQUIPMENT_CHECKS.length,
+      equipmentCalibrations: EQUIPMENT_CALIBRATIONS.length,
       contractors: CONTRACTORS.length,
       permitTypes: PERMIT_TYPES.length,
       permits: 2,
