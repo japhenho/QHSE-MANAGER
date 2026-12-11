@@ -619,6 +619,17 @@ Hypothèse provisoire de D-17 (option A) : aucun compte pour un sous-traitant ; 
 - **Rôles existants** : les deux permissions sont ajoutées au Responsable QHSE des entreprises créées après ce lot ; pour les autres, l'administrateur les ajoute depuis l'écran Rôles.
 - **Tenant neuf** : aucun type. Quatre types « DÉMO », un plan obligatoire par équipement de S1 et un contrôle chacun (dont un échu, un non conforme et un avec réserves) ne sont écrits que par `pnpm demo:seed` ; le chef de site « DÉMO » reçoit `equipment:check`.
 
+## Étiquettes QR des équipements (lot P4-04)
+
+- **Décision** : hypothèse provisoire de D-19, option A. Aucune route publique : une étiquette ne se lit qu'après connexion.
+- **Étiquette** : chaque équipement porte une étiquette aléatoire (16 octets tirés au hasard, 22 caractères base64url), tirée par la base à la création (équipements existants compris). Elle ne contient ni identifiant, ni numéro, ni rien du tenant ; unique par tenant, format contrôlé par la base.
+- **Lecture** : le QR code mène à `<adresse web>/e/<étiquette>`. Sans session, la personne arrive sur la page de connexion puis revient. `GET /equipment-labels/:label` (`equipment:read` ou `equipment:manage`, périmètre du site) donne l'équipement ; une étiquette inconnue, remplacée, d'un autre site hors périmètre ou d'un autre tenant reçoit la même réponse `404`.
+- **Remplacement** : `POST /equipment/:id/label` (`equipment:manage` sur le site, `version`, motif obligatoire) tire une nouvelle étiquette ; l'ancienne ne mène plus à rien. Un équipement réformé garde la sienne (`409` `decommissioned`).
+- **Planche** : `GET /equipment-labels/sheet?ids=…&locale=fr|en` (`equipment:read`, périmètre) : PDF A4 de 2 × 8 étiquettes (QR code dessiné, numéro, désignation, site), 96 équipements au plus ; tout ou rien (`404` si l'un d'eux n'est pas lisible). La mention « DÉMO » figure sur chaque étiquette d'un tenant de démonstration.
+- **Audit** : `equipment.label_regenerated` (motif) et `equipment.label_printed` (langue), visibles dans l'historique de la fiche. L'étiquette elle-même n'est jamais écrite dans le journal d'audit.
+- **Rôles** : aucune permission nouvelle.
+- **Tenant neuf et seed « DÉMO »** : chaque équipement reçoit son étiquette de la base ; rien d'autre à écrire.
+
 ## Étalonnages des instruments de mesure (lot P4-03)
 
 - **Instrument** : un équipement dont la catégorie est un « instrument de mesure » (P4-01). Un autre équipement ne s'étalonne pas (`409` `not_measuring_instrument`, déclencheur).

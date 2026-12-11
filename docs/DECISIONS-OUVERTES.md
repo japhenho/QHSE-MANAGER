@@ -462,7 +462,7 @@ Dernière mise à jour : 2026-12-10 (ouverture de la Phase 4).
 
 **Bloque.** P4-04 sur ce seul point.
 
-**Hypothèse provisoire.** Option A.
+**Hypothèse provisoire.** Option A, appliquée par P4-04 : étiquette aléatoire, lue après connexion seulement, planche A4 en PDF. L'option B ajouterait une route publique et un réglage par site.
 
 ---
 

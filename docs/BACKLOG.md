@@ -823,7 +823,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 | P4-01 | Registre des équipements critiques                                | Phase 3 validée  | D-20       | SEQ | Livré   |
 | P4-02 | Contrôles périodiques et maintenance HSE des équipements          | P4-01            | D-20       | SEQ | Livré   |
 | P4-03 | Étalonnages des instruments de mesure                             | P4-02            | —          | SEQ | Livré   |
-| P4-04 | QR codes et traçabilité des équipements                           | P4-01            | D-19       | A   | À faire |
+| P4-04 | QR codes et traçabilité des équipements                           | P4-01            | D-19       | A   | Livré   |
 | P4-05 | Déchets : référentiel des types et registre de production         | Phase 3 validée  | D-18       | B   | À faire |
 | P4-06 | Déchets : enlèvements et bordereaux de suivi                      | P4-05            | D-18       | B   | À faire |
 | P4-07 | Déversements                                                      | Phase 3 validée  | —          | C   | À faire |
@@ -876,9 +876,9 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 - **Dépendances.** P4-01. Décision : D-19 (contenu et accès d'une étiquette).
 - **Contenu.** Étiquette aléatoire par équipement (aucun identifiant, aucun tenant lisible), régénérable avec motif ; adresse web `…/e/<étiquette>` ouverte après connexion ; planche d'étiquettes PDF (QR, numéro, désignation) ; historique de l'équipement (états, contrôles, étalonnages) lu dans le journal d'audit.
 - **Critères d'acceptation.**
-  - [ ] Une étiquette d'un autre site ou d'un autre tenant répond comme une étiquette inconnue ; une étiquette régénérée ne mène plus à rien.
-  - [ ] Aucun accès sans connexion (hypothèse provisoire de D-19).
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Une étiquette d'un autre site ou d'un autre tenant répond comme une étiquette inconnue ; une étiquette régénérée ne mène plus à rien.
+  - [x] Aucun accès sans connexion (hypothèse provisoire de D-19).
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-6. CC-7 : parcours non rejoué dans un navigateur (dit dans les preuves).
 
 ### P4-05 — Déchets : référentiel et registre de production
 

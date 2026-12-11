@@ -8,16 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
 
 ## Lot en cours
 
-**P4-04 — QR codes et traçabilité des équipements**, sous l’hypothèse provisoire de D-19 (option A : étiquette lue après connexion seulement, aucune page publique).
-
-Plan :
-
-1. `packages/shared` : format d’étiquette (16 octets aléatoires en base64url, 22 caractères), adresse `/e/<étiquette>`, schémas de régénération (motif obligatoire) et de planche (`ids`, 96 au plus, langue), vue `label` sur l’équipement.
-2. Migration : colonne `equipment.label` tirée au hasard par la base (équipements existants compris), unique par tenant, format contrôlé (`CHECK`).
-3. API : `GET /equipment-labels/:label` (l’équipement si l’appelant le lit, sinon la réponse d’une étiquette inconnue), `POST /equipment/:id/label` (`equipment:manage`, motif, audit `equipment.label_regenerated` sans l’étiquette), `GET /equipment-labels/sheet` (planche A4 2 × 8 : QR vectoriel, numéro, désignation, site ; tout ou rien ; audit `equipment.label_printed` par équipement). Bibliothèque `qrcode` pour la matrice, dessin par PDFKit.
-4. e2e : CC-1, CC-2, périmètre, absence d’accès sans connexion, étiquette régénérée inutilisable, planche.
-5. Web : page `/e/:label` (après connexion, redirige vers la fiche), carte « Étiquette » de la fiche (impression, régénération motivée), impression des étiquettes de la liste ; FR/EN et tests.
-6. Seed DÉMO, documentation, contrôles complets.
+Aucun : P4-04 livré, P4-05 à planifier.
 
 ## Livré et vérifié
 
@@ -159,6 +150,12 @@ Plan :
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P4-04** : QR codes et traçabilité des équipements (module `equipment`), sous l’hypothèse provisoire de D-19 (option A) :
+  - colonne `equipment.label` tirée au hasard par la base (16 octets, base64url), unique par tenant, format contrôlé ; aucun identifiant ni rien du tenant dans l’étiquette ;
+  - **critères** : une étiquette d’un autre site ou d’un autre tenant répond comme une étiquette inconnue ; une étiquette remplacée ne mène plus à rien ; aucune lecture sans connexion (aucune route publique) ;
+  - remplacement motivé (`equipment:manage`), planche PDF A4 de 2 × 8 étiquettes (QR vectoriel, numéro, désignation, site ; bibliothèque `qrcode` pour la matrice), chaque impression dans l’historique de l’équipement ; 3 routes, 332 à la revue d’isolation ;
+  - écrans FR/EN : page `/e/:label` (après connexion, ouvre la fiche ou dit « étiquette inconnue »), carte « Étiquette QR » de la fiche (adresse, impression, remplacement), impression des étiquettes de la page de la liste ;
+  - historique de l’équipement (états, contrôles, étalonnages, étiquettes) lu dans le journal d’audit. Règles : `docs/ROLES-PERMISSIONS.md`, § « Étiquettes QR des équipements ».
 - **P4-03** : étalonnages des instruments de mesure (module `equipment`) :
   - table `equipment_calibrations` en ajout seul avec RLS ; échéance et résultat de l'étalonnage en vigueur tenus par la base sur l'équipement ;
   - **critères** : résultat calculé par le serveur et refait par le déclencheur à partir des écarts et de la tolérance (décimaux exacts, bornes comprises) ; un instrument jamais étalonné, hors tolérance ou échu est indisponible ;
@@ -469,4 +466,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P4-04** (QR codes et traçabilité des équipements), sous l’hypothèse provisoire de D-19 (étiquette lue après connexion seulement). P3-14 reste bloqué par D-03.
+**P4-05** (déchets : référentiel des types et registre de production). D-18 (nomenclatures, valeurs limites, facteurs) est attendue avant le pilote : les types de déchets restent une configuration du tenant, sans nomenclature réglementaire dans le code ni le seed. P3-14 reste bloqué par D-03.

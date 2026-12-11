@@ -23,8 +23,9 @@ describe('equipment labels', () => {
     expect(regenerateEquipmentLabelSchema.safeParse({ version: 1, reason: '  ' }).success).toBe(
       false,
     );
-    expect(regenerateEquipmentLabelSchema.parse({ version: 2, reason: ' Étiquette arrachée ' }))
-      .toEqual({ version: 2, reason: 'Étiquette arrachée' });
+    expect(
+      regenerateEquipmentLabelSchema.parse({ version: 2, reason: ' Étiquette arrachée ' }),
+    ).toEqual({ version: 2, reason: 'Étiquette arrachée' });
   });
 
   it('are printed for a bounded list of distinct equipment', () => {
@@ -42,8 +43,8 @@ describe('equipment labels', () => {
       (_, index) => `0193b3a0-0000-7000-8000-${String(index).padStart(12, '0')}`,
     );
     expect(equipmentLabelSheetQuerySchema.safeParse({ ids: many.join(',') }).success).toBe(false);
-    expect(
-      equipmentLabelSheetQuerySchema.safeParse({ ids: many.slice(1).join(',') }).success,
-    ).toBe(true);
+    expect(equipmentLabelSheetQuerySchema.safeParse({ ids: many.slice(1).join(',') }).success).toBe(
+      true,
+    );
   });
 });
