@@ -8,7 +8,16 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
 
 ## Lot en cours
 
-Aucun : P4-05 livré, P4-06 proposé.
+**P4-06 — Déchets : enlèvements et bordereaux de suivi** (D-18 option A provisoire : aucun modèle de bordereau réglementaire ; le numéro `ENL-0001` est un numéro interne).
+
+Plan :
+
+1. `packages/shared` : statuts du bordereau `DRAFT` → `REMOVED` → `RECEIVED` → `CLOSED`, annulation motivée depuis `DRAFT` ; état `REMOVED` d'un lot ; schémas (création, modification du brouillon, réception, lots), manques avant enlèvement et avant réception, vues, raisons d'erreur.
+2. Migration : `waste_manifests` (site, type, collecteur, transporteur, destination, filière prévue, quantité enlevée calculée, réception : date, quantité, filière effective, motif d'écart), `waste_manifest_lots` (un lien actif par lot, index unique partiel), `waste_manifest_files` (justificatifs en ajout seul) ; RLS et déclencheurs (collecteur qualifié au jour de l'enlèvement par `contractor_cleared_on`, lots en stock du même site et du même type, clôture avec justificatif).
+3. Module API : liste, options, création, fiche, historique, modification, lots, transitions (`remove`, `receive`, `close`, `cancel`), justificatif et lien signé, fiche PDF ; le collecteur se lit par `ContractorsService`, jamais ses tables.
+4. E2E : CC-1, CC-2, périmètre ; un lot dans un seul bordereau actif ; collecteur non qualifié refusé ; clôture seulement réceptionné avec justificatif ; écart motivé.
+5. Web FR/EN : liste et fiche des bordereaux (lots, réception, justificatif, PDF, historique), lien depuis le lot ; tests.
+6. Seed DÉMO, documentation, contrôles complets.
 
 ## Livré et vérifié
 

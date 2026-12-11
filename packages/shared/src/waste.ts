@@ -4,6 +4,7 @@ import { type LocalizedLabels, localizedLabelsSchema } from './incident-classifi
 import { ARCHIVE_FILTERS, clientIdSchema } from './organization';
 import { paginationQuerySchema } from './pagination';
 import { qualificationTypeCodeSchema } from './qualifications';
+import type { WasteManifestStatus } from './waste-manifests';
 
 /**
  * Waste: types and register of produced lots (lot P4-05, decision D-18 provisional,
@@ -13,12 +14,13 @@ import { qualificationTypeCodeSchema } from './qualifications';
  * seed or the tests. A type has an immutable code, unit and hazard flag, FR/EN labels
  * and the treatment routes it accepts. A lot is produced on a site, in the unit of its
  * type, on a day of the site calendar that is never in the future; it stays in stock
- * until removed (lot P4-06), or is cancelled with a reason. It is never deleted.
+ * until a removal manifest takes it away (lot P4-06, `REMOVED`), or is cancelled with a
+ * reason. It is never deleted.
  */
 export const WASTE_UNITS = ['KG', 'T', 'L', 'M3'] as const;
 export type WasteUnit = (typeof WASTE_UNITS)[number];
 
-export const WASTE_LOT_STATUSES = ['IN_STOCK', 'CANCELLED'] as const;
+export const WASTE_LOT_STATUSES = ['IN_STOCK', 'REMOVED', 'CANCELLED'] as const;
 export type WasteLotStatus = (typeof WASTE_LOT_STATUSES)[number];
 
 export const WASTE_LOT_ACTIONS = ['cancel'] as const;
@@ -165,6 +167,11 @@ export const wasteLotListQuerySchema = paginationQuerySchema.extend({
   status: z.enum(WASTE_LOT_STATUSES).optional(),
   siteId: z.uuid().optional(),
   typeId: z.uuid().optional(),
+  /** Only the lots in no active removal manifest (lot P4-06). */
+  unassigned: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) => value === 'true'),
   sort: z.enum(WASTE_LOT_SORT_FIELDS).default('number'),
   order: z.enum(['asc', 'desc']).default('desc'),
 });
@@ -230,6 +237,14 @@ export interface WasteLotSummary {
   producedOn: string;
   storageLocation: string;
   status: WasteLotStatus;
+  /** The active removal manifest the lot is in (lot P4-06), null otherwise. */
+  manifest: WasteLotManifestRef | null;
+}
+
+export interface WasteLotManifestRef {
+  id: string;
+  number: string;
+  status: WasteManifestStatus;
 }
 
 export interface WasteLotView extends WasteLotSummary {
@@ -292,5 +307,19 @@ export const WASTE_ERROR_REASONS = [
   'transition_not_allowed',
   'transition_forbidden',
   'reason_required',
+  // Removal manifests (lot P4-06).
+  'in_manifest',
+  'lot_taken',
+  'lot_not_in_stock',
+  'lot_mismatch',
+  'route_unknown',
+  'collector_unknown',
+  'collector_not_cleared',
+  'no_lots',
+  'receipt_missing',
+  'discrepancy_reason_required',
+  'receipt_file_required',
+  'before_removal',
+  'not_editable',
 ] as const;
 export type WasteErrorReason = (typeof WASTE_ERROR_REASONS)[number];
