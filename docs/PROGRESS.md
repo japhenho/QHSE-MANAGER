@@ -312,6 +312,18 @@ Aucun : P4-04 livré, P4-05 à planifier.
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
 
+Preuves du 2026-12-12, lot P4-04 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                                                                                 |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                                                                                                                       |
+| `pnpm test`                                                      | OK — shared 360 (dont étiquettes 3), API 539 (dont planche 2), web 533 (dont étiquettes 7). Un premier passage a vu échouer `organization.test.tsx` (délai dépassé sous charge) ; repassé tel quel, vert |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 792, 50 suites (dont étiquettes 6)                                                                                                                                                                  |
+| Migrations                                                       | 41, dont `20261212090000_equipment_labels` appliquée sur les bases de développement et de test                                                                                                           |
+| Revue d'isolation                                                | 332 routes, dont 3 nouvelles ; aucune route publique ajoutée                                                                                                                                             |
+| Planche PDF                                                      | Rendue et relue en image (2 × 8 étiquettes, QR, numéro, désignation, site, mention DÉMO) ; QR non décodé par un lecteur                                                                                  |
+| Parcours réel dans un navigateur                                 | Non fait pour ce lot                                                                                                                                                                                     |
+
 Preuves du 2026-12-11, lot P4-03 (commandes lancées à la racine) :
 
 | Commande                                                         | Résultat                                                                                             |
