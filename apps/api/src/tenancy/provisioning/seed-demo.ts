@@ -34,6 +34,7 @@ import {
   TASK_ANALYSIS_NUMBER_DEFAULTS,
   PPE_ISSUE_NUMBER_DEFAULTS,
   EQUIPMENT_NUMBER_DEFAULTS,
+  WASTE_LOT_NUMBER_DEFAULTS,
   CONTRACTOR_NUMBER_DEFAULTS,
   PERMIT_NUMBER_DEFAULTS,
   zonedLocalToUtc,
@@ -115,6 +116,8 @@ export interface DemoSeedResult {
     equipmentCheckTypes: number;
     equipmentChecks: number;
     equipmentCalibrations: number;
+    wasteTypes: number;
+    wasteLots: number;
     contractors: number;
     permitTypes: number;
     permits: number;
@@ -477,6 +480,74 @@ const EQUIPMENT_CALIBRATIONS: readonly {
     asFound: '3.5',
     asLeft: '0.5',
     observations: 'Capteur H2S réglé après dérive',
+  },
+];
+
+/**
+ * Waste types and produced lots (P4-05, D-18 provisional option A), all invented: codes,
+ * labels and treatment routes are examples a client would enter, never a regulatory
+ * nomenclature. Lots are on S1, dated from the seed day; one is cancelled with its reason.
+ */
+const WASTE_TYPES: readonly {
+  code: string;
+  fr: string;
+  en: string;
+  hazardous: boolean;
+  unit: 'KG' | 'T' | 'L' | 'M3';
+  routes: readonly { code: string; fr: string; en: string }[];
+}[] = [
+  {
+    code: 'DEMO_SOILED_RAGS',
+    fr: 'Chiffons et absorbants souillés',
+    en: 'Soiled rags and absorbents',
+    hazardous: true,
+    unit: 'KG',
+    routes: [
+      { code: 'DEMO_ROUTE_INCINERATION', fr: 'Filière A (exemple)', en: 'Route A (example)' },
+    ],
+  },
+  {
+    code: 'DEMO_USED_OIL',
+    fr: 'Huiles usagées',
+    en: 'Used oil',
+    hazardous: true,
+    unit: 'L',
+    routes: [
+      { code: 'DEMO_ROUTE_REGENERATION', fr: 'Filière B (exemple)', en: 'Route B (example)' },
+      { code: 'DEMO_ROUTE_INCINERATION', fr: 'Filière A (exemple)', en: 'Route A (example)' },
+    ],
+  },
+  {
+    code: 'DEMO_SCRAP_METAL',
+    fr: 'Ferraille',
+    en: 'Scrap metal',
+    hazardous: false,
+    unit: 'T',
+    routes: [{ code: 'DEMO_ROUTE_RECYCLING', fr: 'Filière C (exemple)', en: 'Route C (example)' }],
+  },
+];
+const WASTE_LOTS: readonly {
+  type: string;
+  quantity: string;
+  producedDaysAgo: number;
+  storage: string;
+  cancelled?: string;
+}[] = [
+  {
+    type: 'DEMO_SOILED_RAGS',
+    quantity: '42.5',
+    producedDaysAgo: 12,
+    storage: 'Aire de stockage 1',
+  },
+  { type: 'DEMO_SOILED_RAGS', quantity: '18', producedDaysAgo: 3, storage: 'Aire de stockage 1' },
+  { type: 'DEMO_USED_OIL', quantity: '600', producedDaysAgo: 20, storage: 'Bac de rétention 2' },
+  { type: 'DEMO_SCRAP_METAL', quantity: '1.25', producedDaysAgo: 7, storage: 'Parc à ferraille' },
+  {
+    type: 'DEMO_USED_OIL',
+    quantity: '200',
+    producedDaysAgo: 5,
+    storage: 'Bac de rétention 2',
+    cancelled: 'Saisie en double du lot précédent',
   },
 ];
 
@@ -2492,6 +2563,78 @@ async function insertDemo(
     await audit('equipment.calibration_recorded', 'equipment', detector.id);
   }
 
+  // Waste types and lots (P4-05) on S1, traced like the API does.
+  const wasteTypeIds = new Map<string, string>();
+  for (const type of WASTE_TYPES) {
+    const id = uuidv7();
+    wasteTypeIds.set(type.code, id);
+    await client.query(
+      `INSERT INTO waste_types (id, tenant_id, code, labels, hazardous, unit, routes, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        id,
+        tenantId,
+        type.code,
+        JSON.stringify({ fr: `${DEMO_LABEL} ${type.fr}`, en: `DEMO ${type.en}` }),
+        type.hazardous,
+        type.unit,
+        JSON.stringify(
+          type.routes.map((route) => ({
+            code: route.code,
+            labels: { fr: `${DEMO_LABEL} ${route.fr}`, en: `DEMO ${route.en}` },
+          })),
+        ),
+        qhseManager.id,
+      ],
+    );
+    await audit('waste_type.created', 'waste_type', id);
+  }
+  for (const entry of WASTE_LOTS) {
+    const id = uuidv7();
+    const number = await drawNumber('waste_lot', WASTE_LOT_NUMBER_DEFAULTS);
+    const producedOn = new Date(
+      new Date(`${checkToday}T00:00:00Z`).getTime() - entry.producedDaysAgo * 86_400_000,
+    )
+      .toISOString()
+      .slice(0, 10);
+    await client.query(
+      `INSERT INTO waste_lots
+         (id, tenant_id, number, site_id, type_id, quantity, produced_on, storage_location,
+          created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [
+        id,
+        tenantId,
+        number,
+        siteIds.S1,
+        wasteTypeIds.get(entry.type),
+        entry.quantity,
+        producedOn,
+        `${DEMO_LABEL} ${entry.storage}`,
+        siteManager.id,
+      ],
+    );
+    await audit('waste_lot.created', 'waste_lot', id);
+    if (entry.cancelled) {
+      const reason = `${DEMO_LABEL} ${entry.cancelled}`;
+      await client.query(
+        `UPDATE waste_lots
+            SET status = 'CANCELLED', status_reason = $2, status_changed_at = now(),
+                version = version + 1
+          WHERE id = $1`,
+        [id, reason],
+      );
+      await client.query(
+        `INSERT INTO audit_events
+           (id, tenant_id, actor_type, action, resource_type, resource_id, from_status,
+            to_status, reason, metadata)
+         VALUES ($1, $2, 'SYSTEM', 'waste_lot.cancelled', 'waste_lot', $3,
+                 'IN_STOCK', 'CANCELLED', $4, $5)`,
+        [uuidv7(), tenantId, id, reason, VIA],
+      );
+    }
+  }
+
   // Contractors (P3-12), created pending and then qualified, traced like the API does.
   const contractorIds: string[] = [];
   for (const contractor of CONTRACTORS) {
@@ -2762,6 +2905,8 @@ async function insertDemo(
       equipmentCheckTypes: EQUIPMENT_CHECK_TYPES.length,
       equipmentChecks: EQUIPMENT_CHECKS.length,
       equipmentCalibrations: EQUIPMENT_CALIBRATIONS.length,
+      wasteTypes: WASTE_TYPES.length,
+      wasteLots: WASTE_LOTS.length,
       contractors: CONTRACTORS.length,
       permitTypes: PERMIT_TYPES.length,
       permits: 2,
