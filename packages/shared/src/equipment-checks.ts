@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { calendarDateSchema } from './capa';
 import type { EquipmentSite, EquipmentStatus } from './equipment';
+import type { EquipmentCalibrationResult } from './equipment-calibrations';
 import { type LocalizedLabels, localizedLabelsSchema } from './incident-classification';
 import { ARCHIVE_FILTERS, clientIdSchema } from './organization';
 import { paginationQuerySchema } from './pagination';
@@ -181,6 +182,9 @@ export const EQUIPMENT_UNAVAILABILITY_REASONS = [
   'not_in_service',
   'check_overdue',
   'nonconforming',
+  'calibration_missing',
+  'calibration_overdue',
+  'out_of_tolerance',
 ] as const;
 export type EquipmentUnavailabilityReason = (typeof EQUIPMENT_UNAVAILABILITY_REASONS)[number];
 
@@ -192,7 +196,9 @@ export interface EquipmentAvailability {
 /**
  * Whether an equipment may be used on a day of its site: in service, no mandatory check
  * overdue, and no plan in force whose last check in force is non-conforming. A check with
- * reservations leaves it available.
+ * reservations leaves it available. A measuring instrument (lot P4-03) must also have a
+ * current calibration, neither overdue nor out of tolerance; `calibration` is `null` for
+ * any other equipment.
  */
 export function equipmentAvailability(
   equipment: {
@@ -202,6 +208,7 @@ export function equipmentAvailability(
       nextDueOn: string;
       lastResult: EquipmentCheckResult | null;
     }[];
+    calibration?: { dueOn: string | null; result: EquipmentCalibrationResult | null } | null;
   },
   today: string,
 ): EquipmentAvailability {
@@ -212,6 +219,12 @@ export function equipmentAvailability(
   }
   if (equipment.plans.some((plan) => plan.lastResult === 'NONCONFORMING')) {
     reasons.push('nonconforming');
+  }
+  const calibration = equipment.calibration;
+  if (calibration) {
+    if (calibration.dueOn === null) reasons.push('calibration_missing');
+    else if (calibration.result === 'OUT_OF_TOLERANCE') reasons.push('out_of_tolerance');
+    else if (calibration.dueOn < today) reasons.push('calibration_overdue');
   }
   return { available: reasons.length === 0, reasons };
 }

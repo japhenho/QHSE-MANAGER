@@ -8,7 +8,13 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
 
 ## Lot en cours
 
-Aucun : P4-02 livré, P4-03 à planifier.
+**P4-03** — étalonnages des instruments de mesure. Plan :
+
+1. Partagé : résultat calculé à partir de l'écart constaté, de l'écart après ajustement et de la tolérance (décimaux exacts, jamais arrondis : dans la tolérance, ajusté, hors tolérance) ; échéance = date + périodicité ; « étalonné au jour D » (`calibrationStateOn`) pour les relevés de P4-08 ; relevés à revoir après un étalonnage trouvé hors tolérance ; disponibilité étendue aux instruments ; permission `equipment:calibrate`.
+2. Migration : `equipment_calibrations` en ajout seul (correction motivée, rapport exclu de `/files`), résultat et échéance recalculés par le déclencheur ; échéance et résultat de l'étalonnage en vigueur tenus par la base sur l'équipement.
+3. API : 4 routes (étalonnages d'un équipement, enregistrement avec rapport, lien du rapport, instruments à étalonner) ; disponibilité de la fiche ; e2e CC-1, CC-2, périmètre.
+4. Web FR/EN : carte « Étalonnages » de la fiche, liste des instruments à étalonner.
+5. Seed « DÉMO », documentation, contrôles complets.
 
 ## Livré et vérifié
 

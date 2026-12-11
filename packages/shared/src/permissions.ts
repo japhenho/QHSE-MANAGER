@@ -92,6 +92,7 @@ export const PERMISSIONS = {
   EQUIPMENT_CATEGORY_MANAGE: 'equipment-category:manage',
   EQUIPMENT_CHECK: 'equipment:check',
   EQUIPMENT_CHECK_TYPE_MANAGE: 'equipment-check-type:manage',
+  EQUIPMENT_CALIBRATE: 'equipment:calibrate',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -278,6 +279,7 @@ export const PERMISSION_GROUPS: readonly {
       PERMISSIONS.EQUIPMENT_CATEGORY_MANAGE,
       PERMISSIONS.EQUIPMENT_CHECK,
       PERMISSIONS.EQUIPMENT_CHECK_TYPE_MANAGE,
+      PERMISSIONS.EQUIPMENT_CALIBRATE,
     ],
   },
 ];
@@ -387,6 +389,7 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.EQUIPMENT_CATEGORY_MANAGE,
       PERMISSIONS.EQUIPMENT_CHECK,
       PERMISSIONS.EQUIPMENT_CHECK_TYPE_MANAGE,
+      PERMISSIONS.EQUIPMENT_CALIBRATE,
     ],
   },
   {
