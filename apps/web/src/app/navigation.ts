@@ -26,6 +26,7 @@ import {
   StepsIcon,
   HardHatIcon,
   PermitIcon,
+  RecycleIcon,
   WrenchIcon,
 } from '../components/ui';
 import type { Translation } from '../i18n/locales';
@@ -111,6 +112,9 @@ export const ROUTES = {
   equipmentCalibrationsDue: '/equipment-calibrations',
   /** Where the QR code of an equipment label leads (`EQUIPMENT_LABEL_ROUTE`). */
   equipmentLabel: '/e/:label',
+  waste: '/waste',
+  wasteLot: '/waste/:id',
+  wasteTypes: '/waste-types',
   contractors: '/contractors',
   contractor: '/contractors/:id',
   permitTypes: '/permit-types',
@@ -180,6 +184,11 @@ export function trainingSessionPath(id: string): string {
 /** Path of a task analysis' page. */
 export function taskAnalysisPath(id: string): string {
   return ROUTES.taskAnalysis.replace(':id', id);
+}
+
+/** Path of a waste lot's page. */
+export function wasteLotPath(id: string): string {
+  return ROUTES.wasteLot.replace(':id', id);
 }
 
 /** Path of a piece of equipment's page. */
@@ -554,6 +563,21 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.equipmentCheckTypes',
     icon: WrenchIcon,
     permission: PERMISSIONS.EQUIPMENT_CHECK_TYPE_MANAGE,
+  },
+  {
+    id: 'waste',
+    path: ROUTES.waste,
+    labelKey: 'nav.waste',
+    icon: RecycleIcon,
+    permission: PERMISSIONS.WASTE_READ,
+    anyScope: true,
+  },
+  {
+    id: 'waste-types',
+    path: ROUTES.wasteTypes,
+    labelKey: 'nav.wasteTypes',
+    icon: RecycleIcon,
+    permission: PERMISSIONS.WASTE_TYPE_MANAGE,
   },
   {
     id: 'contractors',

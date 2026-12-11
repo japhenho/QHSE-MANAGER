@@ -359,6 +359,28 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.WASTE_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.waste,
+                    ...lazyPage(() => import('../features/waste/WasteLotsPage')),
+                  },
+                  {
+                    path: ROUTES.wasteLot,
+                    ...lazyPage(() => import('../features/waste/WasteLotPage')),
+                  },
+                ],
+              },
+              {
+                element: <RequirePermission permission={PERMISSIONS.WASTE_TYPE_MANAGE} />,
+                children: [
+                  {
+                    path: ROUTES.wasteTypes,
+                    ...lazyPage(() => import('../features/waste/WasteTypesPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.CONTRACTOR_READ} />,
                 children: [
                   {

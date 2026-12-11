@@ -80,6 +80,9 @@ export const PERMISSION_LABELS = {
   'equipment-category:manage': 'access.permissions.equipment_category_manage',
   'equipment-check-type:manage': 'access.permissions.equipment_check_type_manage',
   'equipment:calibrate': 'access.permissions.equipment_calibrate',
+  'waste:read': 'access.permissions.waste_read',
+  'waste:manage': 'access.permissions.waste_manage',
+  'waste-type:manage': 'access.permissions.waste_type_manage',
   'contractor:read': 'access.permissions.contractor_read',
   'contractor:manage': 'access.permissions.contractor_manage',
   'contractor:qualify': 'access.permissions.contractor_qualify',
@@ -119,6 +122,7 @@ export const GROUP_LABELS = {
   'task-analysis': 'access.groups.task_analysis',
   ppe: 'access.groups.ppe',
   equipment: 'access.groups.equipment',
+  waste: 'access.groups.waste',
   contractors: 'access.groups.contractors',
   permits: 'access.groups.permits',
 } as const;

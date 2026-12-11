@@ -268,6 +268,18 @@ export const PermitIcon = createIcon(
   </>,
 );
 
+/** Three arrows chasing each other: waste and its treatment routes. */
+export const RecycleIcon = createIcon(
+  <>
+    <path d="M7 19H4.8a1.8 1.8 0 0 1-1.6-2.7L5 13" />
+    <path d="M11 19h8.2a1.8 1.8 0 0 0 1.6-2.7L19 13" />
+    <path d="M14 16l-3 3 3 3" />
+    <path d="M8.3 9.5 10.4 6a1.8 1.8 0 0 1 3.1 0l1.2 2" />
+    <path d="M5 13 3.7 8.2 8.3 9.5" />
+    <path d="M19 13l1.3-4.8-4.8 1.1" />
+  </>,
+);
+
 export const WrenchIcon = createIcon(
   <path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7 6.3 21l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z" />,
 );

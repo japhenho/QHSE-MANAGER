@@ -32,7 +32,7 @@ describe('translation completeness (CC-4)', () => {
 
   it('keys use camelCase, snake_case or the stable API code, separated by dots', () => {
     const malformed = translationKeys(translations.fr).filter(
-      (key) => !/^[a-z][a-zA-Z0-9]*(\.([a-z][a-zA-Z0-9_]*|[A-Z][A-Z_]*))*$/.test(key),
+      (key) => !/^[a-z][a-zA-Z0-9]*(\.([a-z][a-zA-Z0-9_]*|[A-Z][A-Z0-9_]*))*$/.test(key),
     );
     expect(malformed).toEqual([]);
   });
