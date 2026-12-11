@@ -34,6 +34,7 @@ model StoredFile {
   qualificationProof     QualificationProof?
   contractorDocumentFile ContractorDocumentFile?
   equipmentCheck         EquipmentCheck?
+  equipmentCalibration   EquipmentCalibration?
   /// Set when the file is a photo of an inspection point (lot P2-11).
   inspectionPhoto        InspectionPhoto?
 

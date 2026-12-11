@@ -7,6 +7,7 @@ import {
   EQUIPMENT_CHECK_SOON_DAYS,
   EQUIPMENT_CHECKS_LIMIT,
   type EndEquipmentCheckPlanRequest,
+  type EquipmentCalibrationResult,
   type EquipmentCheckDueItem,
   type EquipmentCheckDueQuery,
   type EquipmentCheckKind,
@@ -63,6 +64,9 @@ const EQUIPMENT_SELECT = {
   number: true,
   name: true,
   status: true,
+  calibrationDueOn: true,
+  calibrationResult: true,
+  category: { select: { measuringInstrument: true } },
   site: {
     select: {
       id: true,
@@ -79,6 +83,9 @@ interface EquipmentRow {
   number: string;
   name: string;
   status: string;
+  calibrationDueOn: Date | null;
+  calibrationResult: string | null;
+  category: { measuringInstrument: boolean };
   site: {
     id: string;
     name: string;
@@ -740,6 +747,13 @@ export class EquipmentChecksService {
         {
           status: equipment.status as EquipmentStatus,
           plans: planViews.filter((plan) => plan.endedAt === null),
+          // A measuring instrument also needs its calibration in force (lot P4-03).
+          calibration: equipment.category.measuringInstrument
+            ? {
+                dueOn: equipment.calibrationDueOn ? toDay(equipment.calibrationDueOn) : null,
+                result: equipment.calibrationResult as EquipmentCalibrationResult | null,
+              }
+            : null,
         },
         today,
       ),

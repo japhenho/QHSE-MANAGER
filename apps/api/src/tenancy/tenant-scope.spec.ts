@@ -225,6 +225,7 @@ describe('scopeArgs (barrier 1)', () => {
       'DocumentRecipient',
       'DocumentVersion',
       'Equipment',
+      'EquipmentCalibration',
       'EquipmentCategory',
       'EquipmentCheck',
       'EquipmentCheckPlan',

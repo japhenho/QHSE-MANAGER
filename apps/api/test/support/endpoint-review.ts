@@ -1242,6 +1242,47 @@ const CHECK_DUE = ref(
 );
 
 /** Periodic checks of equipment (lot P4-02). */
+const EQUIPMENT_CALIBRATIONS = 'equipment-calibrations.e2e-spec.ts';
+const CALIBRATION_CC1 = ref(
+  EQUIPMENT_CALIBRATIONS,
+  'CC-1: a user of another tenant gets the answer of an unknown instrument or calibration',
+);
+const CALIBRATION_CC2 = ref(
+  EQUIPMENT_CALIBRATIONS,
+  'CC-2: calibration routes need equipment read or calibrate permissions',
+);
+const CALIBRATION_SCOPE = ref(
+  EQUIPMENT_CALIBRATIONS,
+  'scope: a holder of S1 neither sees nor calibrates the instruments of S2',
+);
+const CALIBRATION_DUE = ref(
+  EQUIPMENT_CALIBRATIONS,
+  'the due list shows instruments never calibrated, out of tolerance, overdue or due within 30 days',
+);
+
+/** Calibrations of measuring instruments (lot P4-03). */
+function equipmentCalibrationRoutes(): Record<string, EndpointReview> {
+  const base = '/api/v1/equipment';
+  const review = {
+    isolation: [CALIBRATION_CC1, CALIBRATION_SCOPE],
+    permission: [CALIBRATION_CC2],
+  };
+  const read = { access: scoped(PERMISSIONS.EQUIPMENT_READ), ...review };
+  return {
+    [`GET ${base}/{id}/calibrations`]: read,
+    [`POST ${base}/{id}/calibrations`]: {
+      access: scoped(PERMISSIONS.EQUIPMENT_CALIBRATE),
+      ...review,
+    },
+    [`POST ${base}/{id}/calibrations/{calibrationId}/report/download-link`]: read,
+    ['GET /api/v1/equipment-calibrations/due']: {
+      access: scoped(PERMISSIONS.EQUIPMENT_READ),
+      isolation: [CALIBRATION_CC1, CALIBRATION_SCOPE, CALIBRATION_DUE],
+      permission: [CALIBRATION_CC2],
+    },
+  };
+}
+
 function equipmentCheckRoutes(): Record<string, EndpointReview> {
   const types = '/api/v1/equipment-check-types';
   const base = '/api/v1/equipment';
@@ -1712,6 +1753,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...complianceRoutes(),
   ...equipmentRoutes(),
   ...equipmentCheckRoutes(),
+  ...equipmentCalibrationRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

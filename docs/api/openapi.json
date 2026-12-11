@@ -5610,6 +5610,119 @@
         ]
       }
     },
+    "/api/v1/equipment/{id}/calibrations": {
+      "get": {
+        "operationId": "EquipmentCalibrationsController_view_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Calibrations of a measuring instrument and its state today",
+        "tags": [
+          "equipment"
+        ]
+      },
+      "post": {
+        "operationId": "EquipmentCalibrationsController_record_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record a calibration, once and for all (multipart: the fields and an optional \"file\")",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment/{id}/calibrations/{calibrationId}/report/download-link": {
+      "post": {
+        "operationId": "EquipmentCalibrationsController_reportLink_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "calibrationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Short-lived link to download the report of a calibration",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment-calibrations/due": {
+      "get": {
+        "operationId": "EquipmentCalibrationsDueController_due_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Measuring instruments to calibrate, on the sites of the caller’s scope",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
     "/api/v1/worked-hours": {
       "get": {
         "operationId": "WorkedHoursController_year_v1",

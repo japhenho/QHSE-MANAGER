@@ -319,5 +319,7 @@ export const EQUIPMENT_CHECK_ERROR_REASONS = [
   'outside_scope',
   'date_in_future',
   'not_correctable',
+  // Lot P4-03: only a measuring instrument is calibrated.
+  'not_measuring_instrument',
 ] as const;
 export type EquipmentCheckErrorReason = (typeof EQUIPMENT_CHECK_ERROR_REASONS)[number];

@@ -148,6 +148,11 @@ erDiagram
   users ||--o{ equipment : "equipment_tenant_id_created_by_fkey"
   tenants ||--o{ equipment : "equipment_tenant_id_fkey"
   sites ||--o{ equipment : "equipment_tenant_id_site_id_fkey"
+  equipment_calibrations ||--o{ equipment_calibrations : "equipment_calibrations_tenant_id_corrects_calibration_id_fkey"
+  users ||--o{ equipment_calibrations : "equipment_calibrations_tenant_id_created_by_fkey"
+  equipment ||--o{ equipment_calibrations : "equipment_calibrations_tenant_id_equipment_id_fkey"
+  tenants ||--o{ equipment_calibrations : "equipment_calibrations_tenant_id_fkey"
+  stored_files ||--o{ equipment_calibrations : "equipment_calibrations_tenant_id_report_file_id_fkey"
   users ||--o{ equipment_categories : "equipment_categories_tenant_id_created_by_fkey"
   tenants ||--o{ equipment_categories : "equipment_categories_tenant_id_fkey"
   equipment_check_types ||--o{ equipment_check_plans : "equipment_check_plans_tenant_id_check_type_id_fkey"
@@ -1121,9 +1126,12 @@ Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_i
 | `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
 | `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
 | `version` | integer | non | `1` |
+| `calibration_due_on` | date | oui |  |
+| `calibration_result` | text | oui |  |
 
 Contraintes, index uniques et déclencheurs :
 
+- `equipment_calibration_result_check` : `CHECK (((calibration_result IS NULL) OR (calibration_result = ANY (ARRAY['WITHIN_TOLERANCE'::text, 'ADJUSTED'::text, 'OUT_OF_TOLERANCE'::text]))))`
 - `equipment_criticality_check` : `CHECK ((criticality = ANY (ARRAY['CRITICAL'::text, 'IMPORTANT'::text, 'STANDARD'::text])))`
 - `equipment_name_check` : `CHECK (((name IS NOT NULL) AND (length(btrim(name)) > 0)))`
 - `equipment_status_check` : `CHECK ((status = ANY (ARRAY['IN_SERVICE'::text, 'OUT_OF_SERVICE'::text, 'DECOMMISSIONED'::text])))`
@@ -1135,6 +1143,56 @@ Contraintes, index uniques et déclencheurs :
 - `equipment_pkey` : `PRIMARY KEY (id)`
 - `equipment_tenant_id_number_key` : `CREATE UNIQUE INDEX equipment_tenant_id_number_key ON public.equipment USING btree (tenant_id, number)`
 - déclencheur `equipment_guard` → `equipment_guard()`
+
+### `equipment_calibrations`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `equipment_id` | uuid | non |  |
+| `rank` | integer | non |  |
+| `performed_on` | date | non |  |
+| `performed_by` | text | non |  |
+| `quantity` | text | non |  |
+| `unit` | text | non |  |
+| `range_min` | numeric(18,6) | oui |  |
+| `range_max` | numeric(18,6) | oui |  |
+| `tolerance` | numeric(18,6) | non |  |
+| `as_found_deviation` | numeric(18,6) | non |  |
+| `as_left_deviation` | numeric(18,6) | oui |  |
+| `result` | text | non |  |
+| `interval_months` | integer | non |  |
+| `due_on` | date | non |  |
+| `observations` | text | oui |  |
+| `corrects_calibration_id` | uuid | oui |  |
+| `correction_reason` | text | oui |  |
+| `report_file_id` | uuid | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `equipment_calibrations_correction_check` : `CHECK ((((corrects_calibration_id IS NULL) AND (correction_reason IS NULL)) OR ((corrects_calibration_id IS NOT NULL) AND (correction_reason IS NOT NULL) AND (length(btrim(correction_reason)) > 0) AND (corrects_calibration_id <> id))))`
+- `equipment_calibrations_interval_check` : `CHECK (((interval_months >= 1) AND (interval_months <= 120)))`
+- `equipment_calibrations_range_check` : `CHECK (((range_min IS NULL) OR (range_max IS NULL) OR (range_min < range_max)))`
+- `equipment_calibrations_rank_check` : `CHECK ((rank > 0))`
+- `equipment_calibrations_result_check` : `CHECK ((result = ANY (ARRAY['WITHIN_TOLERANCE'::text, 'ADJUSTED'::text, 'OUT_OF_TOLERANCE'::text])))`
+- `equipment_calibrations_text_check` : `CHECK (((performed_by IS NOT NULL) AND (length(btrim(performed_by)) > 0) AND (quantity IS NOT NULL) AND (length(btrim(quantity)) > 0) AND (unit IS NOT NULL) AND (length(btrim(unit)) > 0)))`
+- `equipment_calibrations_tolerance_check` : `CHECK ((tolerance > (0)::numeric))`
+- `equipment_calibrations_tenant_id_corrects_calibration_id_fkey` : `FOREIGN KEY (tenant_id, corrects_calibration_id) REFERENCES equipment_calibrations(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_calibrations_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_calibrations_tenant_id_equipment_id_fkey` : `FOREIGN KEY (tenant_id, equipment_id) REFERENCES equipment(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_calibrations_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_calibrations_tenant_id_report_file_id_fkey` : `FOREIGN KEY (tenant_id, report_file_id) REFERENCES stored_files(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `equipment_calibrations_pkey` : `PRIMARY KEY (id)`
+- `equipment_calibrations_tenant_id_corrects_calibration_id_key` : `CREATE UNIQUE INDEX equipment_calibrations_tenant_id_corrects_calibration_id_key ON public.equipment_calibrations USING btree (tenant_id, corrects_calibration_id)`
+- `equipment_calibrations_tenant_id_equipment_id_rank_key` : `CREATE UNIQUE INDEX equipment_calibrations_tenant_id_equipment_id_rank_key ON public.equipment_calibrations USING btree (tenant_id, equipment_id, rank)`
+- `equipment_calibrations_tenant_id_report_file_id_key` : `CREATE UNIQUE INDEX equipment_calibrations_tenant_id_report_file_id_key ON public.equipment_calibrations USING btree (tenant_id, report_file_id)`
+- déclencheur `equipment_calibrations_guard` → `equipment_calibrations_guard()`
+- déclencheur `equipment_calibrations_refresh_equipment` → `equipment_calibrations_refresh_equipment()`
 
 ### `equipment_categories`
 

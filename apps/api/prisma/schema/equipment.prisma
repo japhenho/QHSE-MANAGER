@@ -30,34 +30,39 @@ model EquipmentCategory {
 
 /// A piece of equipment of a site. Never deleted; decommissioned, it is frozen.
 model Equipment {
-  id              String    @id @db.Uuid
-  tenantId        String    @map("tenant_id") @db.Uuid
+  id                String    @id @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
   /// `EQP-0001`, drawn by the server.
-  number          String
-  siteId          String    @map("site_id") @db.Uuid
-  categoryId      String    @map("category_id") @db.Uuid
-  name            String
+  number            String
+  siteId            String    @map("site_id") @db.Uuid
+  categoryId        String    @map("category_id") @db.Uuid
+  name              String
   /// `CRITICAL`, `IMPORTANT` or `STANDARD`.
-  criticality     String
-  manufacturer    String?
-  model           String?
-  serialNumber    String?   @map("serial_number")
-  location        String?
+  criticality       String
+  manufacturer      String?
+  model             String?
+  serialNumber      String?   @map("serial_number")
+  location          String?
   /// `IN_SERVICE`, `OUT_OF_SERVICE` or `DECOMMISSIONED`.
-  status          String    @default("IN_SERVICE")
-  statusReason    String?   @map("status_reason")
-  statusChangedAt DateTime? @map("status_changed_at") @db.Timestamptz(3)
-  createdBy       String    @map("created_by") @db.Uuid
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  version         Int       @default(1)
+  status            String    @default("IN_SERVICE")
+  statusReason      String?   @map("status_reason")
+  statusChangedAt   DateTime? @map("status_changed_at") @db.Timestamptz(3)
+  /// Due day of the calibration in force (lot P4-03), kept by the database; never written.
+  calibrationDueOn  DateTime? @map("calibration_due_on") @db.Date
+  /// Result of the calibration in force, kept by the database; never written.
+  calibrationResult String?   @map("calibration_result")
+  createdBy         String    @map("created_by") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version           Int       @default(1)
 
-  tenant     Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  site       Site                 @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
-  category   EquipmentCategory    @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: Restrict)
-  creator    User                 @relation("EquipmentCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
-  checkPlans EquipmentCheckPlan[]
-  checks     EquipmentCheck[]
+  tenant       Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site         Site                   @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  category     EquipmentCategory      @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: Restrict)
+  creator      User                   @relation("EquipmentCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  checkPlans   EquipmentCheckPlan[]
+  checks       EquipmentCheck[]
+  calibrations EquipmentCalibration[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, number])
@@ -160,4 +165,51 @@ model EquipmentCheck {
   @@unique([tenantId, reportFileId])
   @@index([tenantId, planId, performedOn])
   @@map("equipment_checks")
+}
+
+// Calibrations of measuring instruments (lot P4-03).
+
+/// A calibration performed, recorded once and never changed. Its result and due day are
+/// computed by the database from the deviations, the tolerance and the interval. A
+/// correction is a new calibration that names the one it replaces.
+model EquipmentCalibration {
+  id                    String   @id @db.Uuid
+  tenantId              String   @map("tenant_id") @db.Uuid
+  equipmentId           String   @map("equipment_id") @db.Uuid
+  /// Rank of the calibration on its instrument: `EQP-0001-CAL3`.
+  rank                  Int
+  performedOn           DateTime @map("performed_on") @db.Date
+  performedBy           String   @map("performed_by")
+  quantity              String
+  unit                  String
+  rangeMin              Decimal? @map("range_min") @db.Decimal(18, 6)
+  rangeMax              Decimal? @map("range_max") @db.Decimal(18, 6)
+  tolerance             Decimal  @db.Decimal(18, 6)
+  asFoundDeviation      Decimal  @map("as_found_deviation") @db.Decimal(18, 6)
+  asLeftDeviation       Decimal? @map("as_left_deviation") @db.Decimal(18, 6)
+  /// `WITHIN_TOLERANCE`, `ADJUSTED` or `OUT_OF_TOLERANCE`, computed by the database.
+  result                String
+  intervalMonths        Int      @map("interval_months")
+  /// Day plus interval, computed by the database.
+  dueOn                 DateTime @map("due_on") @db.Date
+  observations          String?
+  correctsCalibrationId String?  @map("corrects_calibration_id") @db.Uuid
+  correctionReason      String?  @map("correction_reason")
+  reportFileId          String?  @map("report_file_id") @db.Uuid
+  createdBy             String   @map("created_by") @db.Uuid
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant     Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  equipment  Equipment             @relation(fields: [tenantId, equipmentId], references: [tenantId, id], onDelete: Restrict)
+  corrects   EquipmentCalibration? @relation("EquipmentCalibrationCorrection", fields: [tenantId, correctsCalibrationId], references: [tenantId, id], onDelete: Restrict)
+  correction EquipmentCalibration? @relation("EquipmentCalibrationCorrection")
+  report     StoredFile?           @relation(fields: [tenantId, reportFileId], references: [tenantId, id], onDelete: Restrict)
+  author     User                  @relation("EquipmentCalibrationAuthor", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, equipmentId, rank])
+  @@unique([tenantId, correctsCalibrationId])
+  @@unique([tenantId, reportFileId])
+  @@index([tenantId, equipmentId, performedOn])
+  @@map("equipment_calibrations")
 }

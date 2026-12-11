@@ -297,7 +297,3 @@ export interface EquipmentCalibrationDueItem {
   result: EquipmentCalibrationResult | null;
   dueState: EquipmentCalibrationDueState;
 }
-
-/** Stable reasons carried in `details.reason` of calibration errors. */
-export const EQUIPMENT_CALIBRATION_ERROR_REASONS = ['not_measuring_instrument'] as const;
-export type EquipmentCalibrationErrorReason = (typeof EQUIPMENT_CALIBRATION_ERROR_REASONS)[number];
