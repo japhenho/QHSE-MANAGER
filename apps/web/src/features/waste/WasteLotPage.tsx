@@ -12,7 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { ROUTES } from '../../app/navigation';
+import { ROUTES, wasteManifestPath } from '../../app/navigation';
 import {
   Button,
   buttonClasses,
@@ -28,7 +28,12 @@ import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { ListStates } from '../access/ListStates';
 import { getWasteLot, getWasteLotHistory, transitionWasteLot, wasteKeys } from './api';
 import { describeWasteError } from './errors';
-import { HazardBadge, WasteLotStatusBadge, WasteQuantity } from './WasteBadges';
+import {
+  HazardBadge,
+  WasteLotStatusBadge,
+  WasteManifestStatusBadge,
+  WasteQuantity,
+} from './WasteBadges';
 import { WasteLotFormDialog } from './WasteLotForm';
 
 /** `/waste/:id`: a lot of waste, its corrections and its history. */
@@ -73,6 +78,19 @@ function LotBody({ lot }: { lot: WasteLotView }) {
   return (
     <div className="flex flex-col gap-6">
       {lot.status === 'CANCELLED' ? <Notice tone="info">{t('waste.page.frozen')}</Notice> : null}
+      {lot.manifest ? (
+        <Notice tone="info">
+          {lot.status === 'REMOVED'
+            ? t('waste.page.removed', { number: lot.manifest.number })
+            : t('waste.page.inManifest', { number: lot.manifest.number })}{' '}
+          <Link
+            to={wasteManifestPath(lot.manifest.id)}
+            className="font-semibold text-primary underline underline-offset-4"
+          >
+            {t('waste.page.openManifest', { number: lot.manifest.number })}
+          </Link>
+        </Notice>
+      ) : null}
       <Summary lot={lot} />
       {correctable || lot.availableActions.length > 0 ? (
         <Card title={t('waste.actions.title')}>
@@ -142,9 +160,30 @@ function Summary({ lot }: { lot: WasteLotView }) {
         <Item label={t('waste.fields.storageLocation')}>{lot.storageLocation}</Item>
         {lot.notes ? <Item label={t('waste.fields.notes')}>{lot.notes}</Item> : null}
         {lot.statusChangedAt ? (
-          <Item label={t('waste.fields.statusChangedAt')}>{when(lot.statusChangedAt)}</Item>
+          <Item
+            label={
+              lot.status === 'REMOVED'
+                ? t('waste.fields.removedAt')
+                : t('waste.fields.statusChangedAt')
+            }
+          >
+            {when(lot.statusChangedAt)}
+          </Item>
         ) : null}
-        {lot.statusReason ? (
+        {lot.manifest ? (
+          <Item label={t('waste.fields.manifest')}>
+            <span className="flex flex-wrap items-center gap-2">
+              <Link
+                to={wasteManifestPath(lot.manifest.id)}
+                className="font-mono font-semibold text-primary underline underline-offset-4"
+              >
+                {lot.manifest.number}
+              </Link>
+              <WasteManifestStatusBadge status={lot.manifest.status} />
+            </span>
+          </Item>
+        ) : null}
+        {lot.statusReason && lot.status === 'CANCELLED' ? (
           <Item label={t('waste.fields.statusReason')}>{lot.statusReason}</Item>
         ) : null}
         <Item label={t('waste.fields.createdBy')}>
@@ -229,7 +268,7 @@ function TransitionDialog({
   );
 }
 
-const KNOWN_EVENTS = new Set(['created', 'corrected', 'cancelled']);
+const KNOWN_EVENTS = new Set(['created', 'corrected', 'cancelled', 'removed']);
 const FIELD_NAMES = new Set(['typeId', 'quantity', 'producedOn', 'storageLocation', 'notes']);
 const isStatus = (value: string | null): value is WasteLotStatus =>
   value !== null && (WASTE_LOT_STATUSES as readonly string[]).includes(value);

@@ -55,6 +55,7 @@ export const fr = {
     contractors: 'Sous-traitants',
     waste: 'Registre des déchets',
     wasteTypes: 'Types de déchets',
+    wasteManifests: 'Enlèvements de déchets',
   },
   language: {
     label: 'Langue',
@@ -4811,7 +4812,7 @@ export const fr = {
       M3: 'Mètre cube (m³)',
     },
     quantity: '{{quantity}} {{unit}}',
-    statuses: { IN_STOCK: 'En stock', CANCELLED: 'Annulé' },
+    statuses: { IN_STOCK: 'En stock', REMOVED: 'Enlevé', CANCELLED: 'Annulé' },
     hazardous: 'Dangereux',
     notHazardous: 'Non dangereux',
     errors: {
@@ -4828,6 +4829,22 @@ export const fr = {
       transition_not_allowed: 'Cette action n’est pas possible dans l’état actuel du lot.',
       transition_forbidden: 'Votre rôle ne permet pas cette action sur ce site.',
       reason_required: 'Indiquez le motif.',
+      in_manifest:
+        'Ce lot figure sur un bordereau d’enlèvement : retirez-le du brouillon avant de le modifier ou de l’annuler.',
+      lot_taken: 'Un des lots figure déjà sur un autre bordereau en cours.',
+      lot_not_in_stock: 'Un des lots n’est plus en stock.',
+      lot_mismatch: 'Les lots d’un bordereau sont du même site et du même type que lui.',
+      route_unknown: 'Ce type de déchet n’admet pas cette filière.',
+      collector_unknown: 'Ce collecteur n’est pas dans le registre des sous-traitants.',
+      collector_not_cleared:
+        'Le collecteur n’est pas en règle ce jour-là : qualification ou document exigé manquant.',
+      no_lots: 'Ajoutez au moins un lot avant l’enlèvement.',
+      receipt_missing: 'Enregistrez la réception (date, quantité et filière) d’abord.',
+      discrepancy_reason_required:
+        'La quantité reçue diffère de la quantité enlevée : indiquez la raison de l’écart.',
+      receipt_file_required: 'Joignez le justificatif de réception avant de clôturer.',
+      before_removal: 'La réception ne peut pas précéder l’enlèvement.',
+      not_editable: 'Ce bordereau ne se modifie plus dans son état actuel.',
     },
     types: {
       title: 'Types de déchets',
@@ -4938,6 +4955,8 @@ export const fr = {
       status: 'État',
       statusReason: 'Motif de l’annulation',
       statusChangedAt: 'Annulé le',
+      removedAt: 'Enlevé le',
+      manifest: 'Bordereau d’enlèvement',
       createdBy: 'Enregistré par',
       required: 'Champ obligatoire.',
     },
@@ -4955,6 +4974,9 @@ export const fr = {
     page: {
       title: 'Lot {{number}}',
       frozen: 'Ce lot est annulé : il reste dans le registre mais ne change plus.',
+      removed: 'Ce lot a été enlevé avec le bordereau {{number}} : il ne change plus.',
+      inManifest: 'Ce lot figure sur le bordereau {{number}}.',
+      openManifest: 'Ouvrir le bordereau {{number}}',
     },
     history: {
       title: 'Historique',
@@ -4962,6 +4984,7 @@ export const fr = {
       created: 'Lot enregistré',
       corrected: 'Lot corrigé',
       cancelled: 'Lot annulé',
+      removed: 'Lot enlevé',
       change: '{{from}} → {{to}}',
       reason: 'Motif : {{reason}}',
       changes: 'Champs corrigés : {{fields}}',
@@ -4973,6 +4996,156 @@ export const fr = {
         notes: 'observations',
       },
       system: 'Système',
+    },
+  },
+  wasteManifests: {
+    back: 'Retour aux enlèvements',
+    lotCount_one: '{{count}} lot',
+    lotCount_other: '{{count}} lots',
+    statuses: {
+      DRAFT: 'Brouillon',
+      REMOVED: 'Enlevé',
+      RECEIVED: 'Reçu',
+      CLOSED: 'Clôturé',
+      CANCELLED: 'Annulé',
+    },
+    errors: {
+      future_date:
+        'La date de réception ne peut pas être postérieure à aujourd’hui, au calendrier du site.',
+    },
+    list: {
+      title: 'Enlèvements de déchets',
+      description:
+        'Les bordereaux de suivi des déchets enlevés de vos sites : lots, collecteur, transporteur, destination, réception et justificatif. Le numéro est interne : aucun modèle réglementaire n’est fourni.',
+      search: 'Rechercher un numéro, un transporteur ou une destination',
+      filterStatus: 'État',
+      filterType: 'Type',
+      emptyTitle: 'Aucun bordereau',
+      emptyBody: 'Aucun bordereau ne correspond à ces critères.',
+      columns: {
+        number: 'Numéro',
+        type: 'Type',
+        quantity: 'Quantité',
+        collector: 'Collecteur',
+        site: 'Site',
+        removedOn: 'Enlevé le',
+        status: 'État',
+      },
+    },
+    create: {
+      open: 'Préparer un enlèvement',
+      title: 'Préparer un enlèvement',
+      description:
+        'Le bordereau est créé en brouillon ; ses lots s’ajoutent ensuite. Le numéro est attribué à la création.',
+    },
+    form: {
+      open: 'Modifier',
+      save: 'Enregistrer',
+      editTitle: 'Modifier le bordereau {{number}}',
+      editDescription:
+        'Le site et le type ne changent plus ; seuls les champs modifiés sont envoyés.',
+      choose: 'Choisir…',
+      typeHint: 'Un bordereau ne regroupe que des lots de ce type et de ce site.',
+      collectorHint:
+        'Pris dans le registre des sous-traitants ; il doit être en règle le jour de l’enlèvement.',
+      routeHint: 'Parmi les filières admises par le type.',
+    },
+    fields: {
+      collector: 'Collecteur',
+      carrier: 'Transporteur',
+      destination: 'Destination',
+      plannedRoute: 'Filière prévue',
+      actualRoute: 'Filière réelle',
+      quantity: 'Quantité des lots',
+      removedQuantity: 'Quantité enlevée',
+      removedOn: 'Enlevé le',
+      receivedOn: 'Date de réception',
+      receivedQuantity: 'Quantité reçue',
+      discrepancyReason: 'Raison de l’écart',
+      cancelReason: 'Motif de l’annulation',
+      statusChangedAt: 'Dernier changement d’état',
+      createdBy: 'Préparé par',
+    },
+    blockers: {
+      title: 'Avant l’étape suivante',
+      no_lots: 'Ajoutez au moins un lot.',
+      collector_not_cleared: 'Le collecteur n’est pas en règle aujourd’hui.',
+      receipt_missing: 'Enregistrez la réception : date, quantité et filière réelle.',
+      discrepancy_reason_required: 'Indiquez la raison de l’écart entre quantité enlevée et reçue.',
+      receipt_file_required: 'Joignez le justificatif de réception.',
+    },
+    lots: {
+      title: 'Lots',
+      empty: 'Aucun lot sur ce bordereau.',
+      edit: 'Choisir les lots',
+      save: 'Enregistrer les lots',
+      hint: 'Lots en stock du même site et du même type, que ne porte aucun autre bordereau en cours.',
+      noneFree: 'Aucun lot disponible',
+      line: '{{number}} — produit le {{day}}, {{place}}',
+      where: 'Produit le {{day}}, {{place}}',
+    },
+    receipt: {
+      title: 'Réception à destination',
+      description: 'Quantité enlevée : {{quantity}} {{unit}}. Un écart exige une raison.',
+      gapHint: 'La quantité reçue diffère de la quantité enlevée.',
+      save: 'Enregistrer la réception',
+    },
+    files: {
+      title: 'Justificatifs de réception',
+      empty: 'Aucun justificatif.',
+      add: 'Joindre un justificatif',
+      uploading: 'Envoi du justificatif',
+      download: 'Télécharger {{name}}',
+      meta: '{{size}} · {{who}}, le {{when}}',
+    },
+    actions: {
+      remove: {
+        label: 'Enregistrer l’enlèvement',
+        title: 'Enlèvement du bordereau {{number}}',
+        description:
+          'Les lots sortent du stock et la quantité enlevée est figée. Le collecteur doit être en règle aujourd’hui.',
+        confirm: 'Confirmer l’enlèvement',
+      },
+      receive: {
+        label: 'Confirmer la réception',
+        title: 'Réception du bordereau {{number}}',
+        description: 'La réception enregistrée ne change plus ensuite.',
+        confirm: 'Confirmer la réception',
+      },
+      close: {
+        label: 'Clôturer',
+        title: 'Clôturer le bordereau {{number}}',
+        description:
+          'Un bordereau clôturé ne change plus ; ses justificatifs restent consultables.',
+        confirm: 'Clôturer',
+      },
+      cancel: {
+        label: 'Annuler le bordereau',
+        title: 'Annuler le bordereau {{number}}',
+        description:
+          'Ses lots reviennent disponibles en stock. Le bordereau reste dans le registre.',
+        confirm: 'Annuler le bordereau',
+      },
+    },
+    page: {
+      title: 'Bordereau {{number}}',
+      frozen: {
+        CLOSED: 'Ce bordereau est clôturé : il ne change plus.',
+        CANCELLED: 'Ce bordereau est annulé : ses lots sont revenus en stock.',
+      },
+    },
+    history: {
+      created: 'Bordereau préparé',
+      updated: 'Bordereau modifié',
+      lots_changed: 'Lots modifiés',
+      receipt_recorded: 'Réception enregistrée',
+      removed: 'Enlèvement enregistré',
+      received: 'Réception confirmée',
+      closed: 'Bordereau clôturé',
+      cancelled: 'Bordereau annulé',
+      receipt_file_added: 'Justificatif joint',
+      receipt_file_link_issued: 'Justificatif téléchargé',
+      pdf_generated: 'PDF généré',
     },
   },
   compliance: {

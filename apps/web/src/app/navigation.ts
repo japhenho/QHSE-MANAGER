@@ -115,6 +115,8 @@ export const ROUTES = {
   waste: '/waste',
   wasteLot: '/waste/:id',
   wasteTypes: '/waste-types',
+  wasteManifests: '/waste-manifests',
+  wasteManifest: '/waste-manifests/:id',
   contractors: '/contractors',
   contractor: '/contractors/:id',
   permitTypes: '/permit-types',
@@ -189,6 +191,11 @@ export function taskAnalysisPath(id: string): string {
 /** Path of a waste lot's page. */
 export function wasteLotPath(id: string): string {
   return ROUTES.wasteLot.replace(':id', id);
+}
+
+/** Path of a waste removal manifest's page. */
+export function wasteManifestPath(id: string): string {
+  return ROUTES.wasteManifest.replace(':id', id);
 }
 
 /** Path of a piece of equipment's page. */
@@ -568,6 +575,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     id: 'waste',
     path: ROUTES.waste,
     labelKey: 'nav.waste',
+    icon: RecycleIcon,
+    permission: PERMISSIONS.WASTE_READ,
+    anyScope: true,
+  },
+  {
+    id: 'waste-manifests',
+    path: ROUTES.wasteManifests,
+    labelKey: 'nav.wasteManifests',
     icon: RecycleIcon,
     permission: PERMISSIONS.WASTE_READ,
     anyScope: true,

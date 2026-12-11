@@ -369,6 +369,14 @@ export const routes: RouteObject[] = [
                     path: ROUTES.wasteLot,
                     ...lazyPage(() => import('../features/waste/WasteLotPage')),
                   },
+                  {
+                    path: ROUTES.wasteManifests,
+                    ...lazyPage(() => import('../features/waste/WasteManifestsPage')),
+                  },
+                  {
+                    path: ROUTES.wasteManifest,
+                    ...lazyPage(() => import('../features/waste/WasteManifestPage')),
+                  },
                 ],
               },
               {

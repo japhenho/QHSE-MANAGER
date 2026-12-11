@@ -63,6 +63,7 @@ const SUMMARY: WasteLotSummary = {
   producedOn: '2026-12-08',
   storageLocation: 'DÉMO Aire de stockage 1',
   status: 'IN_STOCK',
+  manifest: null,
 };
 
 function lot(overrides: Partial<WasteLotView> = {}): WasteLotView {
