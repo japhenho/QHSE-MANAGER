@@ -8,7 +8,16 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
 
 ## Lot en cours
 
-Aucun : P4-04 livré, P4-05 à planifier.
+**P4-05 — Déchets : référentiel des types et registre de production** (D-18 option A provisoire : aucune nomenclature réglementaire, aucune valeur limite, aucun facteur d'émission dans le code, le seed ni les tests).
+
+Plan :
+
+1. `packages/shared/src/waste.ts` : unités (kg, t, L, m³), filières admises (code + libellés), schémas des types et des lots, quantité décimale exacte (3 décimales, > 0), statuts `IN_STOCK` / `CANCELLED` (l'état « enlevé » viendra avec P4-06), vues, raisons d'erreur ; permissions `waste:read`, `waste:manage`, `waste-type:manage`.
+2. Migration : `waste_types` (code, unité et « dangereux » immuables, filières JSON, archivage) et `waste_lots` (numéro `DEC-0001`, quantité `numeric(18,3)` > 0, date jamais future au fuseau du site, lot annulé figé, jamais supprimé) ; RLS et déclencheurs.
+3. Module API `src/waste` : référentiel (route de session, liste vide sans droit), registre (liste filtrable, options, stock par site × type, fiche, historique, création, correction motivée, annulation motivée) ; audit dans la même unité de travail.
+4. E2E : CC-1, CC-2, périmètre, règles (quantité, date, immuabilité, stock) ; revue d'isolation.
+5. Web FR/EN : types de déchets, registre (liste, création, stock), fiche du lot (correction, annulation, historique) ; tests.
+6. Seed DÉMO inventé, documentation, contrôles complets.
 
 ## Livré et vérifié
 

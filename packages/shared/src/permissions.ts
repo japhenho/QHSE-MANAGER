@@ -93,6 +93,9 @@ export const PERMISSIONS = {
   EQUIPMENT_CHECK: 'equipment:check',
   EQUIPMENT_CHECK_TYPE_MANAGE: 'equipment-check-type:manage',
   EQUIPMENT_CALIBRATE: 'equipment:calibrate',
+  WASTE_READ: 'waste:read',
+  WASTE_MANAGE: 'waste:manage',
+  WASTE_TYPE_MANAGE: 'waste-type:manage',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -282,6 +285,10 @@ export const PERMISSION_GROUPS: readonly {
       PERMISSIONS.EQUIPMENT_CALIBRATE,
     ],
   },
+  {
+    resource: 'waste',
+    permissions: [PERMISSIONS.WASTE_READ, PERMISSIONS.WASTE_MANAGE, PERMISSIONS.WASTE_TYPE_MANAGE],
+  },
 ];
 
 /** Stable keys of the roles installed with every tenant. */
@@ -312,7 +319,7 @@ export const REFERENCE_ROLES: readonly {
     key: 'qhse-manager',
     name: 'Responsable QHSE',
     description:
-      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; vérifie et approuve les versions de documents qui lui sont soumises ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists ; planifie, réalise et clôture les inspections ; exporte les listes d’incidents, d’actions, de risques et d’inspections ; saisit, importe et valide les heures travaillées ; configure les indicateurs et consulte leurs résultats ; tient le registre des intervenants ; configure les types d’habilitation, attribue et retire les habilitations (sans accès au statut d’aptitude) ; tient le catalogue des formations, planifie et valide les sessions ; rédige et valide les analyses de tâche ; tient le catalogue des EPI, enregistre les dotations, les retours et les pertes ; configure les types de permis de travail ; demande, approuve, active, suspend, prolonge et clôture les permis de travail ; pose, vérifie et retire les points de consignation ; tient les zones de travail et décide de la coactivité des permis ; programme, réalise et clôture les audits internes ; configure les référentiels de conformité et tient le registre de conformité des sites ; tient le registre des sous-traitants et leur préqualification ; configure les catégories d’équipement et tient le registre des équipements critiques, configure les types de contrôle, planifie et enregistre les contrôles.',
+      'Consulte l’organisation, les utilisateurs, les rôles, les documents et le journal d’audit ; vérifie et approuve les versions de documents qui lui sont soumises ; configure la classification des incidents ; consulte, déclare, qualifie et clôture les incidents ; ouvre et approuve les enquêtes ; crée, affecte et suit les actions correctives et préventives, vérifie leur efficacité et les clôture ; configure les matrices de risques ; tient le registre des risques et valide leurs évaluations ; conçoit et publie les modèles de checklists ; planifie, réalise et clôture les inspections ; exporte les listes d’incidents, d’actions, de risques et d’inspections ; saisit, importe et valide les heures travaillées ; configure les indicateurs et consulte leurs résultats ; tient le registre des intervenants ; configure les types d’habilitation, attribue et retire les habilitations (sans accès au statut d’aptitude) ; tient le catalogue des formations, planifie et valide les sessions ; rédige et valide les analyses de tâche ; tient le catalogue des EPI, enregistre les dotations, les retours et les pertes ; configure les types de permis de travail ; demande, approuve, active, suspend, prolonge et clôture les permis de travail ; pose, vérifie et retire les points de consignation ; tient les zones de travail et décide de la coactivité des permis ; programme, réalise et clôture les audits internes ; configure les référentiels de conformité et tient le registre de conformité des sites ; tient le registre des sous-traitants et leur préqualification ; configure les catégories d’équipement et tient le registre des équipements critiques, configure les types de contrôle, planifie et enregistre les contrôles, étalonne les instruments de mesure ; configure les types de déchets et tient le registre des déchets produits.',
     isSystem: false,
     permissions: [
       PERMISSIONS.ROLE_READ,
@@ -390,6 +397,9 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.EQUIPMENT_CHECK,
       PERMISSIONS.EQUIPMENT_CHECK_TYPE_MANAGE,
       PERMISSIONS.EQUIPMENT_CALIBRATE,
+      PERMISSIONS.WASTE_READ,
+      PERMISSIONS.WASTE_MANAGE,
+      PERMISSIONS.WASTE_TYPE_MANAGE,
     ],
   },
   {

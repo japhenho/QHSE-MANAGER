@@ -40,3 +40,4 @@ export * from './equipment';
 export * from './equipment-checks';
 export * from './equipment-calibrations';
 export * from './equipment-labels';
+export * from './waste';
