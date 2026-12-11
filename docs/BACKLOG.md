@@ -825,7 +825,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 | P4-03 | Étalonnages des instruments de mesure                             | P4-02            | —          | SEQ | Livré   |
 | P4-04 | QR codes et traçabilité des équipements                           | P4-01            | D-19       | A   | Livré   |
 | P4-05 | Déchets : référentiel des types et registre de production         | Phase 3 validée  | D-18       | B   | Livré   |
-| P4-06 | Déchets : enlèvements et bordereaux de suivi                      | P4-05            | D-18       | B   | À faire |
+| P4-06 | Déchets : enlèvements et bordereaux de suivi                      | P4-05            | D-18       | B   | Livré   |
 | P4-07 | Déversements                                                      | Phase 3 validée  | —          | C   | À faire |
 | P4-08 | Émissions et rejets : points de mesure, valeurs limites, relevés  | P4-03            | D-18       | SEQ | À faire |
 | P4-09 | Consommations : eau, énergie, carburant                           | Phase 3 validée  | D-18       | C   | À faire |
@@ -895,9 +895,9 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 - **Dépendances.** P4-05 ; registre des sous-traitants (P3-12).
 - **Contenu.** Bordereau (numéro tiré par le serveur) regroupant des lots en stock d'un même site et d'un même type ; collecteur choisi dans le registre des sous-traitants ; transporteur et destination ; workflow brouillon → enlevé → réceptionné → clôturé, annulation motivée avant l'enlèvement ; quantité reçue et filière effective à la réception, justificatif en fichier ; écart entre quantité enlevée et reçue motivé ; fiche PDF.
 - **Critères d'acceptation.**
-  - [ ] Un lot ne figure que dans un seul bordereau actif ; un collecteur non qualifié au jour de l'enlèvement est refusé.
-  - [ ] Un bordereau ne se clôt que réceptionné avec son justificatif.
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Un lot ne figure que dans un seul bordereau actif ; un collecteur non qualifié au jour de l'enlèvement est refusé.
+  - [x] Un bordereau ne se clôt que réceptionné avec son justificatif.
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-6. CC-7 : parcours non rejoué dans un navigateur (dit dans les preuves).
 
 ### P4-07 — Déversements
 

@@ -8,16 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
 
 ## Lot en cours
 
-**P4-06 — Déchets : enlèvements et bordereaux de suivi** (D-18 option A provisoire : aucun modèle de bordereau réglementaire ; le numéro `ENL-0001` est un numéro interne).
-
-Plan :
-
-1. `packages/shared` : statuts du bordereau `DRAFT` → `REMOVED` → `RECEIVED` → `CLOSED`, annulation motivée depuis `DRAFT` ; état `REMOVED` d'un lot ; schémas (création, modification du brouillon, réception, lots), manques avant enlèvement et avant réception, vues, raisons d'erreur.
-2. Migration : `waste_manifests` (site, type, collecteur, transporteur, destination, filière prévue, quantité enlevée calculée, réception : date, quantité, filière effective, motif d'écart), `waste_manifest_lots` (un lien actif par lot, index unique partiel), `waste_manifest_files` (justificatifs en ajout seul) ; RLS et déclencheurs (collecteur qualifié au jour de l'enlèvement par `contractor_cleared_on`, lots en stock du même site et du même type, clôture avec justificatif).
-3. Module API : liste, options, création, fiche, historique, modification, lots, transitions (`remove`, `receive`, `close`, `cancel`), justificatif et lien signé, fiche PDF ; le collecteur se lit par `ContractorsService`, jamais ses tables.
-4. E2E : CC-1, CC-2, périmètre ; un lot dans un seul bordereau actif ; collecteur non qualifié refusé ; clôture seulement réceptionné avec justificatif ; écart motivé.
-5. Web FR/EN : liste et fiche des bordereaux (lots, réception, justificatif, PDF, historique), lien depuis le lot ; tests.
-6. Seed DÉMO, documentation, contrôles complets.
+Aucun : P4-06 livré, P4-07 proposé.
 
 ## Livré et vérifié
 
@@ -159,6 +150,13 @@ Plan :
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P4-06** : déchets — enlèvements et bordereaux de suivi (module `waste`), sous l'hypothèse provisoire de D-18 (option A : aucun modèle de bordereau réglementaire, numéro interne `ENL-0001`) :
+  - tables `waste_manifests`, `waste_manifest_lots` (un lien actif par lot, index unique partiel) et `waste_manifest_files` (justificatifs en ajout seul) avec RLS et déclencheurs ; état `REMOVED` d'un lot, atteint seulement par l'enlèvement de son bordereau ;
+  - **critères** : un lot ne figure que dans un seul bordereau actif ; un collecteur qui n'est pas en règle le jour de l'enlèvement est refusé (service et base, `contractor_cleared_on`) ; un bordereau ne se clôt que reçu, avec un justificatif ; un écart entre quantité enlevée et reçue exige une raison ;
+  - brouillon → enlevé → reçu → clôturé, annulation motivée du brouillon (ses lots reviennent disponibles) ; quantité enlevée = somme exacte des lots, figée ; date d'enlèvement fixée par le serveur ; fiche PDF FR/EN ;
+  - collecteur lu par `ContractorsService` ; aucune permission nouvelle (`waste:read`, `waste:manage`) ; 12 routes, 357 à la revue d'isolation ;
+  - écrans FR/EN : « Enlèvements de déchets » (liste filtrable, préparation), fiche du bordereau (lots libres du site et du type, enlèvement, réception, justificatifs, PDF, historique), lien depuis la fiche du lot ;
+  - seed « DÉMO » : un collecteur qualifié et un brouillon sur S1. Règles : `docs/ROLES-PERMISSIONS.md`, § « Bordereaux d'enlèvement de déchets ».
 - **P4-05** : déchets — référentiel des types et registre de production (module `waste`), sous l'hypothèse provisoire de D-18 (option A) :
   - tables `waste_types` et `waste_lots` avec RLS et déclencheurs ; types du tenant (code, unité et « dangereux » immuables, filières admises en JSON, archivage) ;
   - **critères** : aucune nomenclature réglementaire dans le code ni le seed ; quantité décimale exacte strictement positive ; date de production jamais future au calendrier du site (service et déclencheur) ; un lot ne se supprime jamais, annulé il est figé ;
@@ -506,4 +504,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P4-06** (déchets : enlèvements et bordereaux de suivi). Le collecteur est choisi dans le registre des sous-traitants (`ContractorsService`) ; les lots se lisent par `WasteLotsService`. D-18 reste attendue avant le pilote. P3-14 reste bloqué par D-03.
+**P4-07** (déversements). Lien facultatif vers un incident par `IncidentsService`, photos comme les pièces jointes d'incident, source CAPA. D-18 reste attendue avant le pilote. P3-14 reste bloqué par D-03.
