@@ -36,6 +36,7 @@ import { UsersModule } from './users/users.module.js';
 import { OrganizationModule } from './organization/organization.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { TenancyModule } from './tenancy/tenancy.module.js';
+import { WasteModule } from './waste/waste.module.js';
 
 @Module({
   imports: [
@@ -71,6 +72,7 @@ import { TenancyModule } from './tenancy/tenancy.module.js';
     ComplianceModule,
     ContractorsModule,
     EquipmentModule,
+    WasteModule,
     DashboardModule,
     HealthModule,
   ],

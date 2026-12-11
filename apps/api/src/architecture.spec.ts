@@ -136,6 +136,8 @@ const FOREIGN_TABLES: Record<string, RegExp> = {
   contractors: /\btx\.(person\w*|workedHours\w*|contractorWorkedHours|permit\w*)\b/g,
   people: /\btx\.(contractor\w*)\b/g,
   'worked-hours': /\btx\.(contractor(?!WorkedHours)\w*)\b/g,
+  // Waste (P4-05): the collector of a removal (P4-06) is read through `ContractorsService`.
+  waste: /\btx\.(contractor\w*|person\w*)\b/g,
 };
 
 export function findForeignReads(module: string, source: string): string[] {

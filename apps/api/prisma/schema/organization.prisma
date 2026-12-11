@@ -78,6 +78,7 @@ model Site {
   taskAnalyses                 TaskAnalysis[]
   ppeIssues                    PpeIssue[]
   equipment                    Equipment[]
+  wasteLots                    WasteLot[]
 
   permits     Permit[]
   permitZones PermitZone[]

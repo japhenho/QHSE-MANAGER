@@ -274,6 +274,8 @@ describe('scopeArgs (barrier 1)', () => {
       'TrainingParticipant',
       'TrainingSession',
       'User',
+      'WasteLot',
+      'WasteType',
       'WorkedHours',
       'WorkedHoursPeriod',
     ]);

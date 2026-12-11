@@ -8616,6 +8616,320 @@
         ]
       }
     },
+    "/api/v1/waste-types": {
+      "get": {
+        "operationId": "WasteTypesController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Waste types of the tenant",
+        "tags": [
+          "waste"
+        ]
+      },
+      "post": {
+        "operationId": "WasteTypesController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a waste type (its code, unit and hazard never change)",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-types/{id}": {
+      "patch": {
+        "operationId": "WasteTypesController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the labels or the accepted routes of a waste type",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-types/{id}/archive": {
+      "post": {
+        "operationId": "WasteTypesController_archive_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-types/{id}/restore": {
+      "post": {
+        "operationId": "WasteTypesController_restore_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-lots": {
+      "get": {
+        "operationId": "WasteLotsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Waste lots of the sites of the caller’s scope",
+        "tags": [
+          "waste"
+        ]
+      },
+      "post": {
+        "operationId": "WasteLotsController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record a lot produced on a site (number given by the server)",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-lots/options": {
+      "get": {
+        "operationId": "WasteLotsController_options_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sites and types the caller may record lots with",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-lots/stock": {
+      "get": {
+        "operationId": "WasteLotsController_stock_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Waste in stock per site and type, summed exactly",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-lots/{id}": {
+      "get": {
+        "operationId": "WasteLotsController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "waste"
+        ]
+      },
+      "patch": {
+        "operationId": "WasteLotsController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Correct a lot in stock, with a reason and the version read",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-lots/{id}/history": {
+      "get": {
+        "operationId": "WasteLotsController_history_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "History of a lot, read from the audit log",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-lots/{id}/transitions": {
+      "post": {
+        "operationId": "WasteLotsController_transition_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel a lot in stock, with a reason",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
     "/api/v1/dashboard": {
       "get": {
         "operationId": "DashboardController_view_v1",

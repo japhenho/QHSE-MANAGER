@@ -1384,6 +1384,54 @@ function equipmentRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const WASTE = 'waste.e2e-spec.ts';
+const WASTE_CC1 = ref(
+  WASTE,
+  'CC-1: a user of another tenant gets the answer of an unknown lot or type',
+);
+const WASTE_CC2 = ref(WASTE, 'CC-2: waste routes need waste or waste type permissions');
+const WASTE_SCOPE = ref(
+  WASTE,
+  'scope: a holder of S1 neither sees, changes nor counts the waste of S2',
+);
+const WASTE_TYPES = ref(
+  WASTE,
+  'a type code is unique; code, unit and hazard never change; routes are edited; an archived type takes no lot',
+);
+
+/** Waste types and register of produced lots (lot P4-05). */
+function wasteRoutes(): Record<string, EndpointReview> {
+  const types = '/api/v1/waste-types';
+  const base = '/api/v1/waste-lots';
+  const typeManaged = {
+    access: tenantWide(PERMISSIONS.WASTE_TYPE_MANAGE),
+    isolation: [WASTE_CC1, WASTE_TYPES],
+    permission: [WASTE_CC2],
+  };
+  const review = { isolation: [WASTE_CC1, WASTE_SCOPE], permission: [WASTE_CC2] };
+  const read = { access: scoped(PERMISSIONS.WASTE_READ), ...review };
+  const manage = { access: scoped(PERMISSIONS.WASTE_MANAGE), ...review };
+  return {
+    [`GET ${types}`]: {
+      access: SESSION,
+      isolation: [WASTE_CC1],
+      permission: [WASTE_CC2, SESSION_ONLY],
+    },
+    [`POST ${types}`]: typeManaged,
+    [`PATCH ${types}/{id}`]: typeManaged,
+    [`POST ${types}/{id}/archive`]: typeManaged,
+    [`POST ${types}/{id}/restore`]: typeManaged,
+    [`GET ${base}`]: read,
+    [`GET ${base}/options`]: manage,
+    [`GET ${base}/stock`]: read,
+    [`POST ${base}`]: manage,
+    [`GET ${base}/{id}`]: read,
+    [`PATCH ${base}/{id}`]: manage,
+    [`GET ${base}/{id}/history`]: read,
+    [`POST ${base}/{id}/transitions`]: read,
+  };
+}
+
 const CONTRACTORS = 'contractors.e2e-spec.ts';
 const CONTRACTOR_CC1 = ref(
   CONTRACTORS,
@@ -1789,6 +1837,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...equipmentCheckRoutes(),
   ...equipmentCalibrationRoutes(),
   ...equipmentLabelRoutes(),
+  ...wasteRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

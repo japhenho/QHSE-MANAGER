@@ -85,6 +85,8 @@ model Tenant {
   equipmentChecks              EquipmentCheck[]
   equipmentCalibrations        EquipmentCalibration[]
   equipment                    Equipment[]
+  wasteTypes                   WasteType[]
+  wasteLots                    WasteLot[]
 
   permits               Permit[]
   permitApprovals       PermitApproval[]
@@ -207,6 +209,8 @@ model User {
   createdEquipmentCheckPlans    EquipmentCheckPlan[]          @relation("EquipmentCheckPlanCreator")
   recordedEquipmentChecks       EquipmentCheck[]              @relation("EquipmentCheckAuthor")
   recordedEquipmentCalibrations EquipmentCalibration[]        @relation("EquipmentCalibrationAuthor")
+  createdWasteTypes             WasteType[]                   @relation("WasteTypeCreator")
+  createdWasteLots              WasteLot[]                    @relation("WasteLotCreator")
 
   permitsCreated           Permit[]               @relation("PermitCreator")
   permitsSubmitted         Permit[]               @relation("PermitSubmitter")

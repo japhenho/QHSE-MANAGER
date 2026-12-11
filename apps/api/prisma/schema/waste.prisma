@@ -1,0 +1,67 @@
+// Waste: types and register of produced lots (lot P4-05).
+// Row-Level Security and guard triggers are written in SQL inside the migration.
+
+/// A type of waste, data of the tenant: no regulatory nomenclature in the code. Its
+/// code, unit and hazard flag never change; it is archived, never deleted.
+model WasteType {
+  id         String    @id @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  /// Stable identifier chosen by the tenant.
+  code       String
+  /// `{ "fr": "...", "en": "..." }`.
+  labels     Json      @db.JsonB
+  hazardous  Boolean
+  /// `KG`, `T`, `L` or `M3`: quantities of its lots are in this unit.
+  unit       String
+  /// Accepted treatment routes: `[{ "code": "...", "labels": { ... } }]`, at least one.
+  routes     Json      @db.JsonB
+  createdBy  String    @map("created_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version    Int       @default(1)
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
+  archivedBy String?   @map("archived_by") @db.Uuid
+
+  tenant  Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  creator User       @relation("WasteTypeCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  lots    WasteLot[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("waste_types")
+}
+
+/// A lot of waste produced on a site. Never deleted; cancelled, it is frozen.
+model WasteLot {
+  id              String    @id @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  /// `DEC-0001`, drawn by the server.
+  number          String
+  siteId          String    @map("site_id") @db.Uuid
+  typeId          String    @map("type_id") @db.Uuid
+  /// In the unit of the type, greater than zero.
+  quantity        Decimal   @db.Decimal(18, 3)
+  /// Day of the site calendar, never in the future.
+  producedOn      DateTime  @map("produced_on") @db.Date
+  storageLocation String    @map("storage_location")
+  notes           String?
+  /// `IN_STOCK` or `CANCELLED`.
+  status          String    @default("IN_STOCK")
+  statusReason    String?   @map("status_reason")
+  statusChangedAt DateTime? @map("status_changed_at") @db.Timestamptz(3)
+  createdBy       String    @map("created_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version         Int       @default(1)
+
+  tenant  Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site    Site      @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  type    WasteType @relation(fields: [tenantId, typeId], references: [tenantId, id], onDelete: Restrict)
+  creator User      @relation("WasteLotCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, siteId, status])
+  @@index([tenantId, typeId, status])
+  @@map("waste_lots")
+}

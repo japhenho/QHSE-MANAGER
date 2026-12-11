@@ -339,6 +339,12 @@ erDiagram
   sites ||--o{ training_sessions : "training_sessions_tenant_id_site_id_fkey"
   users ||--o{ training_sessions : "training_sessions_tenant_id_validated_by_fkey"
   tenants ||--o{ users : "users_tenant_id_fkey"
+  users ||--o{ waste_lots : "waste_lots_tenant_id_created_by_fkey"
+  tenants ||--o{ waste_lots : "waste_lots_tenant_id_fkey"
+  sites ||--o{ waste_lots : "waste_lots_tenant_id_site_id_fkey"
+  waste_types ||--o{ waste_lots : "waste_lots_tenant_id_type_id_fkey"
+  users ||--o{ waste_types : "waste_types_tenant_id_created_by_fkey"
+  tenants ||--o{ waste_types : "waste_types_tenant_id_fkey"
   users ||--o{ worked_hours : "worked_hours_tenant_id_created_by_fkey"
   tenants ||--o{ worked_hours : "worked_hours_tenant_id_fkey"
   sites ||--o{ worked_hours : "worked_hours_tenant_id_site_id_fkey"
@@ -2738,6 +2744,75 @@ Contraintes, index uniques et déclencheurs :
 - `users_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `users_pkey` : `PRIMARY KEY (id)`
 - `users_tenant_id_email_key` : `CREATE UNIQUE INDEX users_tenant_id_email_key ON public.users USING btree (tenant_id, email)`
+
+### `waste_lots`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | text | non |  |
+| `site_id` | uuid | non |  |
+| `type_id` | uuid | non |  |
+| `quantity` | numeric(18,3) | non |  |
+| `produced_on` | date | non |  |
+| `storage_location` | text | non |  |
+| `notes` | text | oui |  |
+| `status` | text | non | `'IN_STOCK'::text` |
+| `status_reason` | text | oui |  |
+| `status_changed_at` | timestamp(3) with time zone | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `waste_lots_quantity_check` : `CHECK ((quantity > (0)::numeric))`
+- `waste_lots_status_check` : `CHECK ((status = ANY (ARRAY['IN_STOCK'::text, 'CANCELLED'::text])))`
+- `waste_lots_status_reason_check` : `CHECK ((((status_changed_at IS NULL) AND (status_reason IS NULL) AND (status = 'IN_STOCK'::text)) OR ((status_changed_at IS NOT NULL) AND (status_reason IS NOT NULL) AND (length(btrim(status_reason)) > 0))))`
+- `waste_lots_storage_location_check` : `CHECK (((storage_location IS NOT NULL) AND (length(btrim(storage_location)) > 0)))`
+- `waste_lots_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_lots_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_lots_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_lots_tenant_id_type_id_fkey` : `FOREIGN KEY (tenant_id, type_id) REFERENCES waste_types(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_lots_pkey` : `PRIMARY KEY (id)`
+- `waste_lots_tenant_id_id_key` : `CREATE UNIQUE INDEX waste_lots_tenant_id_id_key ON public.waste_lots USING btree (tenant_id, id)`
+- `waste_lots_tenant_id_number_key` : `CREATE UNIQUE INDEX waste_lots_tenant_id_number_key ON public.waste_lots USING btree (tenant_id, number)`
+- déclencheur `waste_lots_guard` → `waste_lots_guard()`
+
+### `waste_types`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `code` | text | non |  |
+| `labels` | jsonb | non |  |
+| `hazardous` | boolean | non |  |
+| `unit` | text | non |  |
+| `routes` | jsonb | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `waste_types_labels_check` : `CHECK ((jsonb_typeof(labels) = 'object'::text))`
+- `waste_types_routes_check` : `CHECK (((jsonb_typeof(routes) = 'array'::text) AND (jsonb_array_length(routes) >= 1)))`
+- `waste_types_unit_check` : `CHECK ((unit = ANY (ARRAY['KG'::text, 'T'::text, 'L'::text, 'M3'::text])))`
+- `waste_types_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_types_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_types_pkey` : `PRIMARY KEY (id)`
+- `waste_types_tenant_id_code_key` : `CREATE UNIQUE INDEX waste_types_tenant_id_code_key ON public.waste_types USING btree (tenant_id, code)`
+- déclencheur `waste_types_guard` → `waste_types_guard()`
 
 ### `worked_hours`
 
