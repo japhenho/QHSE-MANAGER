@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
   type CreateEquipmentRequest,
@@ -14,6 +15,7 @@ import {
   type Paginated,
   type PermissionKey,
   PERMISSIONS,
+  type RegenerateEquipmentLabelRequest,
   type UpdateEquipmentRequest,
 } from '@qhse/shared';
 import { AuditService } from '../audit/index.js';
@@ -80,6 +82,7 @@ interface EquipmentRow {
   status: string;
   statusReason: string | null;
   statusChangedAt: Date | null;
+  label: string;
   createdBy: string;
   createdAt: Date;
   version: number;
@@ -94,7 +97,7 @@ const location = (site: { id: string; companyId: string }) => ({
 });
 
 /** A piece of equipment is seen by whoever reads or manages the equipment of its site. */
-function visibleTo(actor: Actor): object {
+export function visibleTo(actor: Actor): object {
   return {
     OR: [READ, MANAGE].map((permission) => ({
       site: { is: actor.scopeOf(permission).siteFilter() },
@@ -339,6 +342,37 @@ export class EquipmentService {
     });
   }
 
+  /**
+   * A new random label (lot P4-04), with a reason: the former one leads nowhere any
+   * more. Decommissioned equipment keeps its label (frozen). Audited on the equipment.
+   */
+  regenerateLabel(
+    actor: Actor,
+    id: string,
+    input: RegenerateEquipmentLabelRequest,
+  ): Promise<EquipmentView> {
+    return this.db.run(async (tx) => {
+      const row = await this.requireManaged(tx, actor, id);
+      if (row.status === 'DECOMMISSIONED') {
+        throw equipmentConflict('decommissioned', 'Decommissioned equipment changes no more');
+      }
+      if (row.version !== input.version) throw stale();
+      const { count } = await tx.equipment.updateMany({
+        where: { id, version: input.version, status: { not: 'DECOMMISSIONED' } },
+        data: { label: randomBytes(16).toString('base64url'), version: { increment: 1 } },
+      });
+      if (count === 0) throw stale();
+      // The label is kept out of the audit log: it is printed, not recorded.
+      await this.audit.record(tx, {
+        action: 'equipment.label_regenerated',
+        resource: { type: RESOURCE, id },
+        transition: { from: row.status, to: row.status, reason: input.reason },
+        metadata: { number: row.number },
+      });
+      return this.toView(actor, await this.requireVisible(tx, actor, id));
+    });
+  }
+
   // ---------------------------------------------------------------- helpers
 
   private holds(actor: Actor, row: EquipmentRow, permission: PermissionKey): boolean {
@@ -405,6 +439,7 @@ export class EquipmentService {
       createdAt: row.createdAt.toISOString(),
       createdBy: row.creator,
       version: row.version,
+      label: row.label,
       canManage,
       availableActions: EQUIPMENT_WORKFLOW.available(
         row.status as EquipmentStatus,

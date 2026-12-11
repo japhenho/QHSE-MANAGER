@@ -1128,11 +1128,13 @@ Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_i
 | `version` | integer | non | `1` |
 | `calibration_due_on` | date | oui |  |
 | `calibration_result` | text | oui |  |
+| `label` | text | non | `translate(encode(decode(replace((gen_random_uuid())::text, '-'::text, ''::text), 'hex'::text), 'base64'::text), '+/='::text, '-_'::text)` |
 
 Contraintes, index uniques et déclencheurs :
 
 - `equipment_calibration_result_check` : `CHECK (((calibration_result IS NULL) OR (calibration_result = ANY (ARRAY['WITHIN_TOLERANCE'::text, 'ADJUSTED'::text, 'OUT_OF_TOLERANCE'::text]))))`
 - `equipment_criticality_check` : `CHECK ((criticality = ANY (ARRAY['CRITICAL'::text, 'IMPORTANT'::text, 'STANDARD'::text])))`
+- `equipment_label_format` : `CHECK (((label IS NOT NULL) AND (label ~ '^[A-Za-z0-9_-]{22}$'::text)))`
 - `equipment_name_check` : `CHECK (((name IS NOT NULL) AND (length(btrim(name)) > 0)))`
 - `equipment_status_check` : `CHECK ((status = ANY (ARRAY['IN_SERVICE'::text, 'OUT_OF_SERVICE'::text, 'DECOMMISSIONED'::text])))`
 - `equipment_status_reason_check` : `CHECK ((((status_changed_at IS NULL) AND (status_reason IS NULL) AND (status = 'IN_SERVICE'::text)) OR ((status_changed_at IS NOT NULL) AND (status_reason IS NOT NULL) AND (length(btrim(status_reason)) > 0))))`
@@ -1141,6 +1143,7 @@ Contraintes, index uniques et déclencheurs :
 - `equipment_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `equipment_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `equipment_pkey` : `PRIMARY KEY (id)`
+- `equipment_tenant_id_label_key` : `CREATE UNIQUE INDEX equipment_tenant_id_label_key ON public.equipment USING btree (tenant_id, label)`
 - `equipment_tenant_id_number_key` : `CREATE UNIQUE INDEX equipment_tenant_id_number_key ON public.equipment USING btree (tenant_id, number)`
 - déclencheur `equipment_guard` → `equipment_guard()`
 

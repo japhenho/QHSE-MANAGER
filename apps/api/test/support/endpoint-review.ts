@@ -1260,6 +1260,40 @@ const CALIBRATION_DUE = ref(
   'the due list shows instruments never calibrated, out of tolerance, overdue or due within 30 days',
 );
 
+/** Labels of equipment (lot P4-04). */
+const EQUIPMENT_LABELS = 'equipment-labels.e2e-spec.ts';
+const LABEL_CC1 = ref(
+  EQUIPMENT_LABELS,
+  'CC-1: a label or equipment of another tenant answers like an unknown one',
+);
+const LABEL_CC2 = ref(
+  EQUIPMENT_LABELS,
+  'CC-2: label routes need equipment read or manage permissions',
+);
+const LABEL_SCOPE = ref(
+  EQUIPMENT_LABELS,
+  'scope: a holder of S1 neither reads, prints nor regenerates the labels of S2',
+);
+
+/** Labels of equipment (lot P4-04): read after signing in only (D-19, option A). */
+function equipmentLabelRoutes(): Record<string, EndpointReview> {
+  const review = { isolation: [LABEL_CC1, LABEL_SCOPE], permission: [LABEL_CC2] };
+  return {
+    ['GET /api/v1/equipment-labels/sheet']: {
+      access: scoped(PERMISSIONS.EQUIPMENT_READ),
+      ...review,
+    },
+    ['GET /api/v1/equipment-labels/{label}']: {
+      access: scoped(PERMISSIONS.EQUIPMENT_READ),
+      ...review,
+    },
+    ['POST /api/v1/equipment/{id}/label']: {
+      access: scoped(PERMISSIONS.EQUIPMENT_MANAGE),
+      ...review,
+    },
+  };
+}
+
 /** Calibrations of measuring instruments (lot P4-03). */
 function equipmentCalibrationRoutes(): Record<string, EndpointReview> {
   const base = '/api/v1/equipment';
@@ -1754,6 +1788,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...equipmentRoutes(),
   ...equipmentCheckRoutes(),
   ...equipmentCalibrationRoutes(),
+  ...equipmentLabelRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

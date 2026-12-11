@@ -54,7 +54,7 @@ const FONTS_DIR = path.join(import.meta.dirname, '../../assets/fonts');
 let fonts: { regular: Buffer; bold: Buffer } | undefined;
 
 /** Barlow (SIL OFL 1.1, `assets/fonts/OFL.txt`), read once. */
-function embeddedFonts(): { regular: Buffer; bold: Buffer } {
+export function embeddedFonts(): { regular: Buffer; bold: Buffer } {
   fonts ??= {
     regular: readFileSync(path.join(FONTS_DIR, 'Barlow-Regular.ttf')),
     bold: readFileSync(path.join(FONTS_DIR, 'Barlow-Bold.ttf')),

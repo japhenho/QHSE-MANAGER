@@ -5394,6 +5394,35 @@
         ]
       }
     },
+    "/api/v1/equipment/{id}/label": {
+      "post": {
+        "operationId": "EquipmentController_regenerateLabel_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Give the equipment a new label; the former one leads nowhere",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
     "/api/v1/equipment/{id}/checks": {
       "get": {
         "operationId": "EquipmentChecksController_view_v1",
@@ -5718,6 +5747,55 @@
           }
         ],
         "summary": "Measuring instruments to calibrate, on the sites of the caller’s scope",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment-labels/sheet": {
+      "get": {
+        "operationId": "EquipmentLabelsController_sheet_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A4 sheet of labels (QR code, number, name) of equipment (PDF)",
+        "tags": [
+          "equipment"
+        ]
+      }
+    },
+    "/api/v1/equipment-labels/{label}": {
+      "get": {
+        "operationId": "EquipmentLabelsController_resolve_v1",
+        "parameters": [
+          {
+            "name": "label",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The equipment a scanned label leads to",
         "tags": [
           "equipment"
         ]

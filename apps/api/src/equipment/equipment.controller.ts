@@ -13,6 +13,8 @@ import {
   type EquipmentView,
   type Paginated,
   PERMISSIONS,
+  type RegenerateEquipmentLabelRequest,
+  regenerateEquipmentLabelSchema,
   type UpdateEquipmentRequest,
   updateEquipmentSchema,
   uuidParamSchema,
@@ -98,5 +100,18 @@ export class EquipmentController {
     @Body(new ZodValidationPipe(equipmentTransitionSchema)) body: EquipmentTransitionRequest,
   ): Promise<EquipmentView> {
     return this.equipment.transition(actor, id, body);
+  }
+
+  @Post(':id/label')
+  @HttpCode(200)
+  @RequirePermission(MANAGE, { scoped: true })
+  @ApiOperation({ summary: 'Give the equipment a new label; the former one leads nowhere' })
+  regenerateLabel(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+    @Body(new ZodValidationPipe(regenerateEquipmentLabelSchema))
+    body: RegenerateEquipmentLabelRequest,
+  ): Promise<EquipmentView> {
+    return this.equipment.regenerateLabel(actor, id, body);
   }
 }

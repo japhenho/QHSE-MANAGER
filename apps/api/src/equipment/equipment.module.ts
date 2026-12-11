@@ -18,6 +18,8 @@ import {
   EquipmentChecksDueController,
 } from './equipment-checks.controller.js';
 import { EquipmentChecksService } from './equipment-checks.service.js';
+import { EquipmentLabelsController } from './equipment-labels.controller.js';
+import { EquipmentLabelsService } from './equipment-labels.service.js';
 import { EquipmentController } from './equipment.controller.js';
 import { EquipmentService } from './equipment.service.js';
 
@@ -58,6 +60,7 @@ function checkUploadOptions(env: Env) {
     EquipmentChecksDueController,
     EquipmentCalibrationsController,
     EquipmentCalibrationsDueController,
+    EquipmentLabelsController,
   ],
   providers: [
     EquipmentCategoriesService,
@@ -65,6 +68,7 @@ function checkUploadOptions(env: Env) {
     EquipmentService,
     EquipmentChecksService,
     EquipmentCalibrationsService,
+    EquipmentLabelsService,
   ],
   exports: [EquipmentService, EquipmentChecksService, EquipmentCalibrationsService],
 })

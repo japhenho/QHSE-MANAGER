@@ -52,6 +52,7 @@ const DOMAIN: Record<PdfDocumentKind, string> = {
   permit: 'permit',
   trainingAttestation: 'training_session',
   audit: 'audit',
+  equipmentLabels: 'equipment',
 };
 
 /** `<domain>.pdf_generated` on the file: it appears in the file's history. */

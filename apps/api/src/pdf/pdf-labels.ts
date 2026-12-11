@@ -15,10 +15,16 @@ import type {
 export const PDF_RECORDS = ['incident', 'investigation', 'capa'] as const;
 export type PdfRecordKind = (typeof PDF_RECORDS)[number];
 /**
- * Also printed: a work permit (lot P3-06) and an audit report (lot P3-09), their content
- * and access tested with their module.
+ * Also printed: a work permit (lot P3-06), an audit report (lot P3-09) and a sheet of
+ * equipment labels (lot P4-04), their content and access tested with their module.
  */
-export const PDF_DOCUMENTS = [...PDF_RECORDS, 'permit', 'trainingAttestation', 'audit'] as const;
+export const PDF_DOCUMENTS = [
+  ...PDF_RECORDS,
+  'permit',
+  'trainingAttestation',
+  'audit',
+  'equipmentLabels',
+] as const;
 export type PdfDocumentKind = (typeof PDF_DOCUMENTS)[number];
 
 /**
@@ -242,6 +248,12 @@ export interface PdfLabels {
     statuses: Record<AuditStatus, string>;
     history: Record<string, string>;
   };
+  equipmentLabels: {
+    /** Printed on each label of a demonstration tenant. */
+    demo: string;
+    /** Under the QR code: the page opens after signing in. */
+    scan: string;
+  };
 }
 
 export const PDF_LABELS: Record<Locale, PdfLabels> = {
@@ -253,6 +265,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       permit: 'Permis de travail',
       trainingAttestation: 'Attestation de formation',
       audit: 'Rapport d’audit',
+      equipmentLabels: 'Étiquettes d’équipements',
     },
     files: {
       incident: 'incident',
@@ -261,6 +274,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       permit: 'permis',
       trainingAttestation: 'attestation',
       audit: 'audit',
+      equipmentLabels: 'etiquettes',
     },
     frame: {
       status: 'Statut : {{status}}',
@@ -567,6 +581,10 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         pdf_generated: 'Rapport PDF généré',
       },
     },
+    equipmentLabels: {
+      demo: 'DÉMO',
+      scan: 'Scanner, puis se connecter',
+    },
   },
   en: {
     titles: {
@@ -576,6 +594,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       permit: 'Permit to work',
       trainingAttestation: 'Training attestation',
       audit: 'Audit report',
+      equipmentLabels: 'Equipment labels',
     },
     files: {
       incident: 'incident',
@@ -584,6 +603,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       permit: 'permit',
       trainingAttestation: 'training-attestation',
       audit: 'audit',
+      equipmentLabels: 'labels',
     },
     frame: {
       status: 'Status: {{status}}',
@@ -889,6 +909,10 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         finding_withdrawn: 'Finding withdrawn',
         pdf_generated: 'PDF report generated',
       },
+    },
+    equipmentLabels: {
+      demo: 'DEMO',
+      scan: 'Scan, then sign in',
     },
   },
 };

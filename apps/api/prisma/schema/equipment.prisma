@@ -51,6 +51,8 @@ model Equipment {
   calibrationDueOn  DateTime? @map("calibration_due_on") @db.Date
   /// Result of the calibration in force, kept by the database; never written.
   calibrationResult String?   @map("calibration_result")
+  /// Random label of the QR code (lot P4-04): 16 random bytes in base64url, no identifier.
+  label             String    @default(dbgenerated("translate(encode(decode(replace((gen_random_uuid())::text, '-'::text, ''::text), 'hex'::text), 'base64'::text), '+/='::text, '-_'::text)"))
   createdBy         String    @map("created_by") @db.Uuid
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -66,6 +68,7 @@ model Equipment {
 
   @@unique([tenantId, id])
   @@unique([tenantId, number])
+  @@unique([tenantId, label])
   @@index([tenantId, siteId, status])
   @@index([tenantId, categoryId])
   @@map("equipment")
