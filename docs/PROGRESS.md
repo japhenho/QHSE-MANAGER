@@ -306,6 +306,17 @@ Aucun : P4-03 livré, P4-04 à planifier.
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
 
+Preuves du 2026-12-11, lot P4-03 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                             |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                   |
+| `pnpm test`                                                      | OK — shared 357 (dont étalonnages 8), API 537, web 526 (dont étalonnages 4)                          |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 786, 49 suites (dont étalonnages 7)                                                             |
+| Migrations                                                       | 40, dont `20261211100000_equipment_calibrations` appliquée sur les bases de développement et de test |
+| Revue d'isolation                                                | 329 routes, dont 4 nouvelles                                                                         |
+| Parcours réel dans un navigateur                                 | Non fait pour ce lot                                                                                 |
+
 Preuves du 2026-12-10, lot P4-02 (commandes lancées à la racine) :
 
 | Commande                                                         | Résultat                                                                                       |
