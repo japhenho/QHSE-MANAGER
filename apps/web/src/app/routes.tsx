@@ -330,6 +330,10 @@ export const routes: RouteObject[] = [
                     path: ROUTES.equipmentChecksDue,
                     ...lazyPage(() => import('../features/equipment/EquipmentChecksDuePage')),
                   },
+                  {
+                    path: ROUTES.equipmentCalibrationsDue,
+                    ...lazyPage(() => import('../features/equipment/EquipmentCalibrationsDuePage')),
+                  },
                 ],
               },
               {

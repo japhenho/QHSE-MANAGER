@@ -1,5 +1,8 @@
 import type {
   ArchiveFilter,
+  EquipmentCalibrationDueFilter,
+  EquipmentCalibrationDueItem,
+  EquipmentCalibrationsView,
   EquipmentCheckDueFilter,
   EquipmentCheckDueItem,
   EquipmentCheckKind,
@@ -47,7 +50,17 @@ export const equipmentKeys = {
   checks: (id: string) => ['equipment', 'checks', id] as const,
   allDue: ['equipment', 'due'] as const,
   due: (params: EquipmentDueParams) => ['equipment', 'due', params] as const,
+  calibrations: (id: string) => ['equipment', 'calibrations', id] as const,
+  calibrationsDue: (params: CalibrationDueParams) =>
+    ['equipment', 'calibrations-due', params] as const,
 };
+
+export interface CalibrationDueParams {
+  page: number;
+  state: EquipmentCalibrationDueFilter;
+  /** Empty: every site of the caller's scope. */
+  siteId: string;
+}
 
 export interface EquipmentDueParams {
   page: number;
@@ -400,6 +413,82 @@ export function listDueChecks(params: EquipmentDueParams, signal?: AbortSignal) 
         throw new TypeError('paginated response');
       }
       return data as unknown as Paginated<EquipmentCheckDueItem>;
+    },
+  });
+}
+
+// ---------------------------------------------------------------- calibrations
+
+function parseCalibrations(data: unknown): EquipmentCalibrationsView {
+  if (!isRecord(data) || !Array.isArray(data['calibrations'])) {
+    throw new TypeError('equipment calibrations');
+  }
+  return data as unknown as EquipmentCalibrationsView;
+}
+
+export function getEquipmentCalibrations(id: string, signal?: AbortSignal) {
+  return apiFetch(`/equipment/${id}/calibrations`, { signal, parse: parseCalibrations });
+}
+
+export interface CalibrationRecord {
+  /** Client identifier: a retried upload records the calibration once. */
+  id: string;
+  performedOn: string;
+  performedBy: string;
+  quantity: string;
+  unit: string;
+  rangeMin?: string;
+  rangeMax?: string;
+  tolerance: string;
+  asFoundDeviation: string;
+  asLeftDeviation?: string;
+  intervalMonths: number;
+  observations?: string;
+  correctsCalibrationId?: string;
+  correctionReason?: string;
+  file?: File;
+  onProgress?: (fraction: number) => void;
+}
+
+export function recordEquipmentCalibration(id: string, record: CalibrationRecord) {
+  const form = new FormData();
+  const { file, onProgress, intervalMonths, ...fields } = record;
+  for (const [name, value] of Object.entries(fields)) {
+    if (value) form.append(name, value);
+  }
+  form.append('intervalMonths', String(intervalMonths));
+  if (file) form.append('file', file, file.name);
+  return apiUpload(`/equipment/${id}/calibrations`, {
+    form,
+    parse: parseCalibrations,
+    onProgress,
+  });
+}
+
+export function requestCalibrationReportLink(id: string, calibrationId: string) {
+  return apiFetch(`/equipment/${id}/calibrations/${calibrationId}/report/download-link`, {
+    method: 'POST',
+    parse: (data): FileDownloadLink => {
+      if (!isRecord(data) || typeof data['url'] !== 'string') throw new TypeError('link');
+      return data as unknown as FileDownloadLink;
+    },
+  });
+}
+
+export function listDueCalibrations(params: CalibrationDueParams, signal?: AbortSignal) {
+  const search = new URLSearchParams({
+    page: String(params.page),
+    pageSize: String(EQUIPMENT_PAGE_SIZE),
+    state: params.state,
+  });
+  if (params.siteId) search.set('siteId', params.siteId);
+  return apiFetch(`/equipment-calibrations/due?${search.toString()}`, {
+    signal,
+    parse: (data): Paginated<EquipmentCalibrationDueItem> => {
+      if (!isRecord(data) || !Array.isArray(data['items']) || typeof data['total'] !== 'number') {
+        throw new TypeError('paginated response');
+      }
+      return data as unknown as Paginated<EquipmentCalibrationDueItem>;
     },
   });
 }

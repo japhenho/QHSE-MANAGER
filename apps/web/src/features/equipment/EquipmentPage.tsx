@@ -27,6 +27,7 @@ import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { ListStates } from '../access/ListStates';
 import { equipmentKeys, getEquipment, getEquipmentHistory, transitionEquipment } from './api';
 import { CriticalityBadge, EquipmentStatusBadge } from './EquipmentBadges';
+import { EquipmentCalibrationsCard } from './EquipmentCalibrations';
 import { EquipmentChecksCard } from './EquipmentChecks';
 import { EquipmentFormDialog } from './EquipmentForm';
 import { describeEquipmentError } from './errors';
@@ -97,6 +98,9 @@ function EquipmentBody({ equipment }: { equipment: EquipmentView }) {
         </Card>
       ) : null}
       <EquipmentChecksCard equipment={equipment} />
+      {equipment.category.measuringInstrument ? (
+        <EquipmentCalibrationsCard equipment={equipment} />
+      ) : null}
       <HistoryCard equipment={equipment} />
       {transition ? (
         <TransitionDialog
@@ -262,6 +266,8 @@ const KNOWN_EVENTS = new Set([
   'check_plan_ended',
   'check_recorded',
   'check_report_link_issued',
+  'calibration_recorded',
+  'calibration_report_link_issued',
 ]);
 const isStatus = (value: string | null): value is EquipmentStatus =>
   value !== null && (EQUIPMENT_STATUSES as readonly string[]).includes(value);

@@ -21,6 +21,7 @@ const REASON_LABELS = {
   plan_ended: 'equipment.errors.plan_ended',
   date_in_future: 'equipment.errors.date_in_future',
   not_correctable: 'equipment.errors.not_correctable',
+  not_measuring_instrument: 'equipment.errors.not_measuring_instrument',
 } as const satisfies Record<EquipmentErrorReason | EquipmentCheckErrorReason, string>;
 type Reason = keyof typeof REASON_LABELS;
 

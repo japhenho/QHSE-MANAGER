@@ -79,6 +79,7 @@ export const PERMISSION_LABELS = {
   'equipment:check': 'access.permissions.equipment_check',
   'equipment-category:manage': 'access.permissions.equipment_category_manage',
   'equipment-check-type:manage': 'access.permissions.equipment_check_type_manage',
+  'equipment:calibrate': 'access.permissions.equipment_calibrate',
   'contractor:read': 'access.permissions.contractor_read',
   'contractor:manage': 'access.permissions.contractor_manage',
   'contractor:qualify': 'access.permissions.contractor_qualify',

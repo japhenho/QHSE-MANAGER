@@ -1,5 +1,8 @@
 import type {
   EquipmentAvailability,
+  EquipmentCalibrationDueState,
+  EquipmentCalibrationResult,
+  EquipmentCalibrationState,
   EquipmentCheckDueState,
   EquipmentCheckResult,
   EquipmentCriticality,
@@ -54,6 +57,51 @@ export function DueStateBadge({ state }: { state: EquipmentCheckDueState }) {
 export function CheckResultBadge({ result }: { result: EquipmentCheckResult }) {
   const { t } = useTranslation();
   return <Badge tone={RESULT_TONES[result]}>{t(`equipment.checkResults.${result}`)}</Badge>;
+}
+
+const CALIBRATION_RESULT_TONES = {
+  WITHIN_TOLERANCE: 'success',
+  ADJUSTED: 'warning',
+  OUT_OF_TOLERANCE: 'danger',
+} as const satisfies Record<EquipmentCalibrationResult, StatusTone>;
+
+const CALIBRATION_STATE_TONES = {
+  CALIBRATED: 'success',
+  UNDER_REVIEW: 'warning',
+  NEVER_CALIBRATED: 'danger',
+  OVERDUE: 'danger',
+  OUT_OF_TOLERANCE: 'danger',
+} as const satisfies Record<EquipmentCalibrationState, StatusTone>;
+
+const CALIBRATION_DUE_TONES = {
+  ...DUE_TONES,
+  NEVER_CALIBRATED: 'danger',
+  OUT_OF_TOLERANCE: 'danger',
+} as const satisfies Record<EquipmentCalibrationDueState, StatusTone>;
+
+export function CalibrationResultBadge({ result }: { result: EquipmentCalibrationResult }) {
+  const { t } = useTranslation();
+  return (
+    <Badge tone={CALIBRATION_RESULT_TONES[result]}>
+      {t(`equipment.calibrationResults.${result}`)}
+    </Badge>
+  );
+}
+
+export function CalibrationStateBadge({ state }: { state: EquipmentCalibrationState }) {
+  const { t } = useTranslation();
+  return (
+    <Badge tone={CALIBRATION_STATE_TONES[state]}>{t(`equipment.calibrationStates.${state}`)}</Badge>
+  );
+}
+
+export function CalibrationDueBadge({ state }: { state: EquipmentCalibrationDueState }) {
+  const { t } = useTranslation();
+  return (
+    <Badge tone={CALIBRATION_DUE_TONES[state]}>
+      {t(`equipment.calibrationDueStates.${state}`)}
+    </Badge>
+  );
 }
 
 /** Whether the equipment may be used today, with each reason when it may not. */
