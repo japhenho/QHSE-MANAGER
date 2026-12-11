@@ -441,7 +441,7 @@ Dernière mise à jour : 2026-12-10 (ouverture de la Phase 4).
 
 **Bloque.** Le contenu de P4-05, P4-06 et P4-08 à P4-10 (les moteurs se développent sous l'hypothèse provisoire).
 
-**Hypothèse provisoire.** Option A. Aucune nomenclature, aucune valeur limite légale ni aucun facteur d'émission dans le code, le seed ou les tests ; les exemples sont « DÉMO » et inventés.
+**Hypothèse provisoire.** Option A. Aucune nomenclature, aucune valeur limite légale ni aucun facteur d'émission dans le code, le seed ou les tests ; les exemples sont « DÉMO » et inventés. Appliquée par P4-05 : types de déchets, unités et filières sont des données du tenant ; le seed n'a que des types « DÉMO » et des filières « exemple ».
 
 ---
 

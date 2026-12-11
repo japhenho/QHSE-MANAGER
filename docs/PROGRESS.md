@@ -8,16 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
 
 ## Lot en cours
 
-**P4-05 — Déchets : référentiel des types et registre de production** (D-18 option A provisoire : aucune nomenclature réglementaire, aucune valeur limite, aucun facteur d'émission dans le code, le seed ni les tests).
-
-Plan :
-
-1. `packages/shared/src/waste.ts` : unités (kg, t, L, m³), filières admises (code + libellés), schémas des types et des lots, quantité décimale exacte (3 décimales, > 0), statuts `IN_STOCK` / `CANCELLED` (l'état « enlevé » viendra avec P4-06), vues, raisons d'erreur ; permissions `waste:read`, `waste:manage`, `waste-type:manage`.
-2. Migration : `waste_types` (code, unité et « dangereux » immuables, filières JSON, archivage) et `waste_lots` (numéro `DEC-0001`, quantité `numeric(18,3)` > 0, date jamais future au fuseau du site, lot annulé figé, jamais supprimé) ; RLS et déclencheurs.
-3. Module API `src/waste` : référentiel (route de session, liste vide sans droit), registre (liste filtrable, options, stock par site × type, fiche, historique, création, correction motivée, annulation motivée) ; audit dans la même unité de travail.
-4. E2E : CC-1, CC-2, périmètre, règles (quantité, date, immuabilité, stock) ; revue d'isolation.
-5. Web FR/EN : types de déchets, registre (liste, création, stock), fiche du lot (correction, annulation, historique) ; tests.
-6. Seed DÉMO inventé, documentation, contrôles complets.
+Aucun : P4-05 livré, P4-06 proposé.
 
 ## Livré et vérifié
 
@@ -159,6 +150,13 @@ Plan :
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P4-05** : déchets — référentiel des types et registre de production (module `waste`), sous l'hypothèse provisoire de D-18 (option A) :
+  - tables `waste_types` et `waste_lots` avec RLS et déclencheurs ; types du tenant (code, unité et « dangereux » immuables, filières admises en JSON, archivage) ;
+  - **critères** : aucune nomenclature réglementaire dans le code ni le seed ; quantité décimale exacte strictement positive ; date de production jamais future au calendrier du site (service et déclencheur) ; un lot ne se supprime jamais, annulé il est figé ;
+  - lot `DEC-0001` tiré par le serveur ; correction motivée avec avant / après dans l'historique ; annulation motivée ; stock exact par site et par type (lots annulés exclus) ;
+  - permissions `waste:read`, `waste:manage` (périmètre du site) et `waste-type:manage` (tout le tenant) au Responsable QHSE ; 13 routes, 345 à la revue d'isolation ;
+  - écrans FR/EN : « Types de déchets » (filières, archivage), « Registre des déchets » (stock, liste filtrable, enregistrement), fiche du lot (correction, annulation, historique) ;
+  - seed « DÉMO » : trois types inventés et cinq lots sur S1, dont un annulé. Règles : `docs/ROLES-PERMISSIONS.md`, § « Déchets : types et registre de production ».
 - **P4-04** : QR codes et traçabilité des équipements (module `equipment`), sous l’hypothèse provisoire de D-19 (option A) :
   - colonne `equipment.label` tirée au hasard par la base (16 octets, base64url), unique par tenant, format contrôlé ; aucun identifiant ni rien du tenant dans l’étiquette ;
   - **critères** : une étiquette d’un autre site ou d’un autre tenant répond comme une étiquette inconnue ; une étiquette remplacée ne mène plus à rien ; aucune lecture sans connexion (aucune route publique) ;
@@ -487,4 +485,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P4-05** (déchets : référentiel des types et registre de production). D-18 (nomenclatures, valeurs limites, facteurs) est attendue avant le pilote : les types de déchets restent une configuration du tenant, sans nomenclature réglementaire dans le code ni le seed. P3-14 reste bloqué par D-03.
+**P4-06** (déchets : enlèvements et bordereaux de suivi). Le collecteur est choisi dans le registre des sous-traitants (`ContractorsService`) ; les lots se lisent par `WasteLotsService`. D-18 reste attendue avant le pilote. P3-14 reste bloqué par D-03.

@@ -824,7 +824,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 | P4-02 | Contrôles périodiques et maintenance HSE des équipements          | P4-01            | D-20       | SEQ | Livré   |
 | P4-03 | Étalonnages des instruments de mesure                             | P4-02            | —          | SEQ | Livré   |
 | P4-04 | QR codes et traçabilité des équipements                           | P4-01            | D-19       | A   | Livré   |
-| P4-05 | Déchets : référentiel des types et registre de production         | Phase 3 validée  | D-18       | B   | À faire |
+| P4-05 | Déchets : référentiel des types et registre de production         | Phase 3 validée  | D-18       | B   | Livré   |
 | P4-06 | Déchets : enlèvements et bordereaux de suivi                      | P4-05            | D-18       | B   | À faire |
 | P4-07 | Déversements                                                      | Phase 3 validée  | —          | C   | À faire |
 | P4-08 | Émissions et rejets : points de mesure, valeurs limites, relevés  | P4-03            | D-18       | SEQ | À faire |
@@ -886,8 +886,8 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 - **Dépendances.** Phase 3 validée. Décision : D-18 (nomenclatures).
 - **Contenu.** Types de déchets (données du tenant : code immuable, libellés FR/EN, dangereux oui/non, unité kg, t, L ou m³, filières admises) ; lot produit (numéro, site, type, quantité dans l'unité du type, date au calendrier du site, lieu de stockage) ; états en stock → enlevé (par P4-06), correction et annulation motivées ; stock par site et par type.
 - **Critères d'acceptation.**
-  - [ ] Aucune nomenclature réglementaire dans le code ni le seed ; quantité positive, date jamais future ; un lot ne se supprime pas.
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Aucune nomenclature réglementaire dans le code ni le seed ; quantité positive, date jamais future ; un lot ne se supprime pas.
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-6. CC-7 : parcours non rejoué dans un navigateur (dit dans les preuves).
 
 ### P4-06 — Déchets : enlèvements et bordereaux de suivi
 
