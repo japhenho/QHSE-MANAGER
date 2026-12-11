@@ -8930,6 +8930,330 @@
         ]
       }
     },
+    "/api/v1/waste-manifests": {
+      "get": {
+        "operationId": "WasteManifestsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Waste removal manifests of the sites of the caller’s scope",
+        "tags": [
+          "waste"
+        ]
+      },
+      "post": {
+        "operationId": "WasteManifestsController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Prepare a removal manifest (number given by the server)",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-manifests/options": {
+      "get": {
+        "operationId": "WasteManifestsController_options_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sites, types and collectors the caller may prepare removals with",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-manifests/{id}": {
+      "get": {
+        "operationId": "WasteManifestsController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "waste"
+        ]
+      },
+      "patch": {
+        "operationId": "WasteManifestsController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit a draft manifest, with the version read",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-manifests/{id}/history": {
+      "get": {
+        "operationId": "WasteManifestsController_history_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "History of a manifest, read from the audit log",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-manifests/{id}/lots": {
+      "put": {
+        "operationId": "WasteManifestsController_setLots_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set the lots of a draft manifest (full list)",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-manifests/{id}/receipt": {
+      "put": {
+        "operationId": "WasteManifestsController_recordReceipt_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record what the destination received, while removed",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-manifests/{id}/transitions": {
+      "post": {
+        "operationId": "WasteManifestsController_transition_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove, receive, close or cancel a manifest",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-manifests/{id}/receipt-files": {
+      "post": {
+        "operationId": "WasteManifestsController_addReceiptFile_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a receipt file (multipart: \"file\", \"id\")",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-manifests/{id}/receipt-files/{fileId}/download-link": {
+      "post": {
+        "operationId": "WasteManifestsController_receiptFileLink_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Short-lived link to download a receipt file",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
+    "/api/v1/waste-manifests/{id}/pdf": {
+      "get": {
+        "operationId": "WasteManifestsController_pdf_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The manifest as a PDF, in the language asked (audited)",
+        "tags": [
+          "waste"
+        ]
+      }
+    },
     "/api/v1/dashboard": {
       "get": {
         "operationId": "DashboardController_view_v1",

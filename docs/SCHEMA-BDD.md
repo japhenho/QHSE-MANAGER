@@ -343,6 +343,19 @@ erDiagram
   tenants ||--o{ waste_lots : "waste_lots_tenant_id_fkey"
   sites ||--o{ waste_lots : "waste_lots_tenant_id_site_id_fkey"
   waste_types ||--o{ waste_lots : "waste_lots_tenant_id_type_id_fkey"
+  users ||--o{ waste_manifest_files : "waste_manifest_files_tenant_id_created_by_fkey"
+  stored_files ||--o{ waste_manifest_files : "waste_manifest_files_tenant_id_file_id_fkey"
+  tenants ||--o{ waste_manifest_files : "waste_manifest_files_tenant_id_fkey"
+  waste_manifests ||--o{ waste_manifest_files : "waste_manifest_files_tenant_id_manifest_id_fkey"
+  users ||--o{ waste_manifest_lots : "waste_manifest_lots_tenant_id_added_by_fkey"
+  tenants ||--o{ waste_manifest_lots : "waste_manifest_lots_tenant_id_fkey"
+  waste_lots ||--o{ waste_manifest_lots : "waste_manifest_lots_tenant_id_lot_id_fkey"
+  waste_manifests ||--o{ waste_manifest_lots : "waste_manifest_lots_tenant_id_manifest_id_fkey"
+  contractors ||--o{ waste_manifests : "waste_manifests_tenant_id_collector_id_fkey"
+  users ||--o{ waste_manifests : "waste_manifests_tenant_id_created_by_fkey"
+  tenants ||--o{ waste_manifests : "waste_manifests_tenant_id_fkey"
+  sites ||--o{ waste_manifests : "waste_manifests_tenant_id_site_id_fkey"
+  waste_types ||--o{ waste_manifests : "waste_manifests_tenant_id_type_id_fkey"
   users ||--o{ waste_types : "waste_types_tenant_id_created_by_fkey"
   tenants ||--o{ waste_types : "waste_types_tenant_id_fkey"
   users ||--o{ worked_hours : "worked_hours_tenant_id_created_by_fkey"
@@ -2771,7 +2784,7 @@ Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_i
 Contraintes, index uniques et déclencheurs :
 
 - `waste_lots_quantity_check` : `CHECK ((quantity > (0)::numeric))`
-- `waste_lots_status_check` : `CHECK ((status = ANY (ARRAY['IN_STOCK'::text, 'CANCELLED'::text])))`
+- `waste_lots_status_check` : `CHECK ((status = ANY (ARRAY['IN_STOCK'::text, 'REMOVED'::text, 'CANCELLED'::text])))`
 - `waste_lots_status_reason_check` : `CHECK ((((status_changed_at IS NULL) AND (status_reason IS NULL) AND (status = 'IN_STOCK'::text)) OR ((status_changed_at IS NOT NULL) AND (status_reason IS NOT NULL) AND (length(btrim(status_reason)) > 0))))`
 - `waste_lots_storage_location_check` : `CHECK (((storage_location IS NOT NULL) AND (length(btrim(storage_location)) > 0)))`
 - `waste_lots_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
@@ -2779,9 +2792,100 @@ Contraintes, index uniques et déclencheurs :
 - `waste_lots_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `waste_lots_tenant_id_type_id_fkey` : `FOREIGN KEY (tenant_id, type_id) REFERENCES waste_types(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `waste_lots_pkey` : `PRIMARY KEY (id)`
-- `waste_lots_tenant_id_id_key` : `CREATE UNIQUE INDEX waste_lots_tenant_id_id_key ON public.waste_lots USING btree (tenant_id, id)`
 - `waste_lots_tenant_id_number_key` : `CREATE UNIQUE INDEX waste_lots_tenant_id_number_key ON public.waste_lots USING btree (tenant_id, number)`
 - déclencheur `waste_lots_guard` → `waste_lots_guard()`
+
+### `waste_manifest_files`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `manifest_id` | uuid | non |  |
+| `file_id` | uuid | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `waste_manifest_files_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_manifest_files_tenant_id_file_id_fkey` : `FOREIGN KEY (tenant_id, file_id) REFERENCES stored_files(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_manifest_files_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_manifest_files_tenant_id_manifest_id_fkey` : `FOREIGN KEY (tenant_id, manifest_id) REFERENCES waste_manifests(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_manifest_files_pkey` : `PRIMARY KEY (id)`
+- `waste_manifest_files_tenant_id_file_id_key` : `CREATE UNIQUE INDEX waste_manifest_files_tenant_id_file_id_key ON public.waste_manifest_files USING btree (tenant_id, file_id)`
+- déclencheur `waste_manifest_files_guard` → `waste_manifest_files_guard()`
+
+### `waste_manifest_lots`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `manifest_id` | uuid | non |  |
+| `lot_id` | uuid | non |  |
+| `added_by` | uuid | non |  |
+| `added_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `released_at` | timestamp(3) with time zone | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `waste_manifest_lots_tenant_id_added_by_fkey` : `FOREIGN KEY (tenant_id, added_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_manifest_lots_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_manifest_lots_tenant_id_lot_id_fkey` : `FOREIGN KEY (tenant_id, lot_id) REFERENCES waste_lots(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_manifest_lots_tenant_id_manifest_id_fkey` : `FOREIGN KEY (tenant_id, manifest_id) REFERENCES waste_manifests(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_manifest_lots_pkey` : `PRIMARY KEY (id)`
+- `waste_manifest_lots_active_lot_key` : `CREATE UNIQUE INDEX waste_manifest_lots_active_lot_key ON public.waste_manifest_lots USING btree (tenant_id, lot_id) WHERE (released_at IS NULL)`
+- déclencheur `waste_manifest_lots_guard` → `waste_manifest_lots_guard()`
+
+### `waste_manifests`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | text | non |  |
+| `site_id` | uuid | non |  |
+| `type_id` | uuid | non |  |
+| `collector_id` | uuid | non |  |
+| `carrier` | text | non |  |
+| `destination` | text | non |  |
+| `planned_route_code` | text | non |  |
+| `notes` | text | oui |  |
+| `status` | text | non | `'DRAFT'::text` |
+| `removed_on` | date | oui |  |
+| `removed_quantity` | numeric(18,3) | oui |  |
+| `received_on` | date | oui |  |
+| `received_quantity` | numeric(18,3) | oui |  |
+| `actual_route_code` | text | oui |  |
+| `discrepancy_reason` | text | oui |  |
+| `status_reason` | text | oui |  |
+| `status_changed_at` | timestamp(3) with time zone | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `waste_manifests_quantities_check` : `CHECK ((((removed_quantity IS NULL) OR (removed_quantity > (0)::numeric)) AND ((received_quantity IS NULL) OR (received_quantity > (0)::numeric))))`
+- `waste_manifests_status_check` : `CHECK ((status = ANY (ARRAY['DRAFT'::text, 'REMOVED'::text, 'RECEIVED'::text, 'CLOSED'::text, 'CANCELLED'::text])))`
+- `waste_manifests_status_reason_check` : `CHECK ((((status_changed_at IS NULL) AND (status_reason IS NULL) AND (status = 'DRAFT'::text)) OR ((status_changed_at IS NOT NULL) AND (status_reason IS NOT NULL))))`
+- `waste_manifests_texts_check` : `CHECK (((carrier IS NOT NULL) AND (length(btrim(carrier)) > 0) AND (destination IS NOT NULL) AND (length(btrim(destination)) > 0) AND (planned_route_code IS NOT NULL) AND (length(btrim(planned_route_code)) > 0)))`
+- `waste_manifests_tenant_id_collector_id_fkey` : `FOREIGN KEY (tenant_id, collector_id) REFERENCES contractors(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_manifests_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_manifests_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_manifests_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_manifests_tenant_id_type_id_fkey` : `FOREIGN KEY (tenant_id, type_id) REFERENCES waste_types(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `waste_manifests_pkey` : `PRIMARY KEY (id)`
+- `waste_manifests_tenant_id_number_key` : `CREATE UNIQUE INDEX waste_manifests_tenant_id_number_key ON public.waste_manifests USING btree (tenant_id, number)`
+- déclencheur `waste_manifests_guard` → `waste_manifests_guard()`
 
 ### `waste_types`
 

@@ -17,6 +17,7 @@ import {
   type WasteLotSummary,
   type WasteLotTransitionRequest,
   type WasteLotView,
+  type WasteManifestStatus,
   type WasteSite,
   type WasteStock,
   type WasteStockQuery,
@@ -54,12 +55,14 @@ const futureDate = () =>
   );
 const idTaken = () => wasteConflict('id_taken', 'This identifier is already used');
 const stale = () => wasteConflict('stale_version', 'The lot was modified meanwhile; reload it');
-const cancelled = () => wasteConflict('cancelled', 'A cancelled lot changes no more');
+const cancelled = () => wasteConflict('cancelled', 'A cancelled or removed lot changes no more');
+const inManifest = () =>
+  wasteConflict('in_manifest', 'The lot is in a removal manifest: take it out of the draft first');
 
 const fromDay = (day: string) => new Date(`${day}T00:00:00.000Z`);
 const toDay = (date: Date) => date.toISOString().slice(0, 10);
 
-const SITE = {
+export const SITE = {
   select: {
     id: true,
     name: true,
@@ -69,16 +72,24 @@ const SITE = {
     company: { select: { name: true } },
   },
 } as const;
-const TYPE = {
+export const TYPE = {
   select: { id: true, code: true, labels: true, hazardous: true, unit: true },
 } as const;
-const INCLUDE = {
+/** The active removal manifest of a lot (lot P4-06), one at most. */
+const ACTIVE_MANIFEST = {
+  where: { releasedAt: null },
+  select: { manifest: { select: { id: true, number: true, status: true } } },
+  take: 1,
+} as const;
+export const LOT_INCLUDE = {
   site: SITE,
   type: TYPE,
   creator: { select: { id: true, email: true } },
+  manifestLinks: ACTIVE_MANIFEST,
 } as const;
+const INCLUDE = LOT_INCLUDE;
 
-interface SiteRow {
+export interface SiteRow {
   id: string;
   name: string;
   timeZone: string;
@@ -87,7 +98,7 @@ interface SiteRow {
   company: { name: string };
 }
 
-interface TypeRow {
+export interface TypeRow {
   id: string;
   code: string;
   labels: unknown;
@@ -95,11 +106,11 @@ interface TypeRow {
   unit: string;
 }
 
-interface DecimalValue {
+export interface DecimalValue {
   toString(): string;
 }
 
-interface LotRow {
+export interface LotRow {
   id: string;
   number: string;
   siteId: string;
@@ -117,6 +128,7 @@ interface LotRow {
   site: SiteRow;
   type: TypeRow;
   creator: { id: string; email: string };
+  manifestLinks: { manifest: { id: string; number: string; status: string } }[];
 }
 
 const location = (site: { id: string; companyId: string }) => ({
@@ -356,6 +368,7 @@ export class WasteLotsService {
         if (differs) changes[field] = value;
       }
       if (Object.keys(changes).length === 0) return this.toView(actor, row);
+      if (changes.typeId && row.manifestLinks.length > 0) throw inManifest();
       if (changes.typeId) await this.requireActiveType(tx, changes.typeId);
       // Never produced after the day it was recorded, on its site calendar.
       if (changes.producedOn && changes.producedOn > todayIn(row.site.timeZone, row.createdAt)) {
@@ -404,6 +417,7 @@ export class WasteLotsService {
         holds: (permission) => this.holds(actor, row, permission),
       });
       if (row.version !== input.version) throw stale();
+      if (row.manifestLinks.length > 0) throw inManifest();
       const { count } = await tx.wasteLot.updateMany({
         where: { id, version: row.version, status: row.status },
         data: {
@@ -435,6 +449,7 @@ export class WasteLotsService {
         query.status ? { status: query.status } : {},
         query.siteId ? { siteId: query.siteId } : {},
         query.typeId ? { typeId: query.typeId } : {},
+        query.unassigned ? { manifestLinks: { none: { releasedAt: null } } } : {},
         query.search
           ? {
               OR: ['number', 'storageLocation'].map((field) => ({
@@ -498,20 +513,21 @@ export class WasteLotsService {
       createdBy: row.creator,
       version: row.version,
       canManage: this.holds(actor, row, MANAGE),
-      availableActions: WASTE_LOT_WORKFLOW.available(
-        row.status as WasteLotStatus,
-        {},
-        (permission) => this.holds(actor, row, permission),
-      ),
+      availableActions:
+        row.manifestLinks.length > 0
+          ? []
+          : WASTE_LOT_WORKFLOW.available(row.status as WasteLotStatus, {}, (permission) =>
+              this.holds(actor, row, permission),
+            ),
     };
   }
 }
 
-function toSite(site: Pick<SiteRow, 'id' | 'name' | 'timeZone' | 'company'>): WasteSite {
+export function toSite(site: Pick<SiteRow, 'id' | 'name' | 'timeZone' | 'company'>): WasteSite {
   return { id: site.id, name: site.name, timeZone: site.timeZone, companyName: site.company.name };
 }
 
-function toType(type: TypeRow): WasteTypeSummary {
+export function toType(type: TypeRow): WasteTypeSummary {
   return {
     id: type.id,
     code: type.code,
@@ -521,7 +537,8 @@ function toType(type: TypeRow): WasteTypeSummary {
   };
 }
 
-function toSummary(row: LotRow): WasteLotSummary {
+export function toSummary(row: LotRow): WasteLotSummary {
+  const link = row.manifestLinks[0];
   return {
     id: row.id,
     number: row.number,
@@ -531,5 +548,12 @@ function toSummary(row: LotRow): WasteLotSummary {
     producedOn: toDay(row.producedOn),
     storageLocation: row.storageLocation,
     status: row.status as WasteLotStatus,
+    manifest: link
+      ? {
+          id: link.manifest.id,
+          number: link.manifest.number,
+          status: link.manifest.status as WasteManifestStatus,
+        }
+      : null,
   };
 }

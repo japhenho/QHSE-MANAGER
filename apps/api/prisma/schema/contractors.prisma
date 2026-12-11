@@ -29,11 +29,13 @@ model Contractor {
   updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   version         Int              @default(1)
 
-  tenant    Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  creator   User                    @relation("ContractorCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
-  documents ContractorDocument[]
-  people    Person[]
-  hours     ContractorWorkedHours[]
+  tenant         Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  creator        User                    @relation("ContractorCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  documents      ContractorDocument[]
+  people         Person[]
+  /// Removals where the contractor collects the waste (lot P4-06).
+  wasteManifests WasteManifest[]
+  hours          ContractorWorkedHours[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, number])

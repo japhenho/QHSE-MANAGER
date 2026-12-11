@@ -79,6 +79,7 @@ model Site {
   ppeIssues                    PpeIssue[]
   equipment                    Equipment[]
   wasteLots                    WasteLot[]
+  wasteManifests               WasteManifest[]
 
   permits     Permit[]
   permitZones PermitZone[]

@@ -15,8 +15,9 @@ import type {
 export const PDF_RECORDS = ['incident', 'investigation', 'capa'] as const;
 export type PdfRecordKind = (typeof PDF_RECORDS)[number];
 /**
- * Also printed: a work permit (lot P3-06), an audit report (lot P3-09) and a sheet of
- * equipment labels (lot P4-04), their content and access tested with their module.
+ * Also printed: a work permit (lot P3-06), an audit report (lot P3-09), a sheet of
+ * equipment labels (lot P4-04) and a waste removal manifest (lot P4-06), their content
+ * and access tested with their module.
  */
 export const PDF_DOCUMENTS = [
   ...PDF_RECORDS,
@@ -24,6 +25,7 @@ export const PDF_DOCUMENTS = [
   'trainingAttestation',
   'audit',
   'equipmentLabels',
+  'wasteManifest',
 ] as const;
 export type PdfDocumentKind = (typeof PDF_DOCUMENTS)[number];
 
@@ -254,6 +256,35 @@ export interface PdfLabels {
     /** Under the QR code: the page opens after signing in. */
     scan: string;
   };
+  wasteManifest: {
+    removal: string;
+    company: string;
+    site: string;
+    wasteType: string;
+    hazardous: string;
+    collector: string;
+    carrier: string;
+    destination: string;
+    plannedRoute: string;
+    notes: string;
+    createdBy: string;
+    lots: string;
+    noLot: string;
+    /** `{{quantity}}`, `{{date}}`, `{{location}}`. */
+    lotLine: string;
+    total: string;
+    removedOn: string;
+    reception: string;
+    receivedOn: string;
+    receivedQuantity: string;
+    actualRoute: string;
+    discrepancy: string;
+    receiptFiles: string;
+    notReceived: string;
+    units: Record<'KG' | 'T' | 'L' | 'M3', string>;
+    statuses: Record<'DRAFT' | 'REMOVED' | 'RECEIVED' | 'CLOSED' | 'CANCELLED', string>;
+    history: Record<string, string>;
+  };
 }
 
 export const PDF_LABELS: Record<Locale, PdfLabels> = {
@@ -266,6 +297,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       trainingAttestation: 'Attestation de formation',
       audit: 'Rapport d’audit',
       equipmentLabels: 'Étiquettes d’équipements',
+      wasteManifest: 'Bordereau d’enlèvement de déchets',
     },
     files: {
       incident: 'incident',
@@ -275,6 +307,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       trainingAttestation: 'attestation',
       audit: 'audit',
       equipmentLabels: 'etiquettes',
+      wasteManifest: 'bordereau-dechets',
     },
     frame: {
       status: 'Statut : {{status}}',
@@ -585,6 +618,52 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       demo: 'DÉMO',
       scan: 'Scanner, puis se connecter',
     },
+    wasteManifest: {
+      removal: 'Enlèvement',
+      company: 'Entreprise',
+      site: 'Site',
+      wasteType: 'Type de déchet',
+      hazardous: 'Dangereux',
+      collector: 'Collecteur',
+      carrier: 'Transporteur',
+      destination: 'Destination',
+      plannedRoute: 'Filière prévue',
+      notes: 'Observations',
+      createdBy: 'Préparé par',
+      lots: 'Lots enlevés',
+      noLot: 'Aucun lot',
+      lotLine: '{{quantity}}, produit le {{date}}, stocké : {{location}}',
+      total: 'Quantité totale',
+      removedOn: 'Enlevé le',
+      reception: 'Réception',
+      receivedOn: 'Réceptionné le',
+      receivedQuantity: 'Quantité reçue',
+      actualRoute: 'Filière effective',
+      discrepancy: 'Motif de l’écart',
+      receiptFiles: 'Justificatifs',
+      notReceived: 'Pas encore réceptionné',
+      units: { KG: 'kg', T: 't', L: 'L', M3: 'm³' },
+      statuses: {
+        DRAFT: 'Brouillon',
+        REMOVED: 'Enlevé',
+        RECEIVED: 'Réceptionné',
+        CLOSED: 'Clôturé',
+        CANCELLED: 'Annulé',
+      },
+      history: {
+        created: 'Bordereau créé',
+        updated: 'Bordereau modifié',
+        lots_changed: 'Lots modifiés',
+        removed: 'Déchets enlevés',
+        receipt_recorded: 'Réception enregistrée',
+        receipt_file_added: 'Justificatif ajouté',
+        receipt_file_link_issued: 'Justificatif téléchargé',
+        received: 'Bordereau réceptionné',
+        closed: 'Bordereau clôturé',
+        cancelled: 'Bordereau annulé',
+        pdf_generated: 'Fiche PDF générée',
+      },
+    },
   },
   en: {
     titles: {
@@ -595,6 +674,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       trainingAttestation: 'Training attestation',
       audit: 'Audit report',
       equipmentLabels: 'Equipment labels',
+      wasteManifest: 'Waste removal manifest',
     },
     files: {
       incident: 'incident',
@@ -604,6 +684,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       trainingAttestation: 'training-attestation',
       audit: 'audit',
       equipmentLabels: 'labels',
+      wasteManifest: 'waste-manifest',
     },
     frame: {
       status: 'Status: {{status}}',
@@ -913,6 +994,52 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
     equipmentLabels: {
       demo: 'DEMO',
       scan: 'Scan, then sign in',
+    },
+    wasteManifest: {
+      removal: 'Removal',
+      company: 'Company',
+      site: 'Site',
+      wasteType: 'Waste type',
+      hazardous: 'Hazardous',
+      collector: 'Collector',
+      carrier: 'Carrier',
+      destination: 'Destination',
+      plannedRoute: 'Planned route',
+      notes: 'Notes',
+      createdBy: 'Prepared by',
+      lots: 'Lots removed',
+      noLot: 'No lot',
+      lotLine: '{{quantity}}, produced on {{date}}, stored: {{location}}',
+      total: 'Total quantity',
+      removedOn: 'Removed on',
+      reception: 'Reception',
+      receivedOn: 'Received on',
+      receivedQuantity: 'Quantity received',
+      actualRoute: 'Actual route',
+      discrepancy: 'Reason for the gap',
+      receiptFiles: 'Receipt files',
+      notReceived: 'Not received yet',
+      units: { KG: 'kg', T: 't', L: 'L', M3: 'm³' },
+      statuses: {
+        DRAFT: 'Draft',
+        REMOVED: 'Removed',
+        RECEIVED: 'Received',
+        CLOSED: 'Closed',
+        CANCELLED: 'Cancelled',
+      },
+      history: {
+        created: 'Manifest created',
+        updated: 'Manifest edited',
+        lots_changed: 'Lots changed',
+        removed: 'Waste removed',
+        receipt_recorded: 'Receipt recorded',
+        receipt_file_added: 'Receipt file added',
+        receipt_file_link_issued: 'Receipt file downloaded',
+        received: 'Manifest received',
+        closed: 'Manifest closed',
+        cancelled: 'Manifest cancelled',
+        pdf_generated: 'PDF generated',
+      },
     },
   },
 };

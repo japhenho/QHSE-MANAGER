@@ -1429,6 +1429,43 @@ function wasteRoutes(): Record<string, EndpointReview> {
     [`PATCH ${base}/{id}`]: manage,
     [`GET ${base}/{id}/history`]: read,
     [`POST ${base}/{id}/transitions`]: read,
+    ...wasteManifestRoutes(),
+  };
+}
+
+const WASTE_MANIFESTS = 'waste-manifests.e2e-spec.ts';
+const MANIFEST_CC1 = ref(
+  WASTE_MANIFESTS,
+  'CC-1: a user of another tenant gets the answer of an unknown manifest',
+);
+const MANIFEST_CC2 = ref(
+  WASTE_MANIFESTS,
+  'CC-2: manifest routes need waste permissions; a reader changes nothing',
+);
+const MANIFEST_SCOPE = ref(
+  WASTE_MANIFESTS,
+  'scope: a holder of S1 neither sees nor changes the manifests of S2',
+);
+
+/** Waste removals and their manifests (lot P4-06). */
+function wasteManifestRoutes(): Record<string, EndpointReview> {
+  const base = '/api/v1/waste-manifests';
+  const review = { isolation: [MANIFEST_CC1, MANIFEST_SCOPE], permission: [MANIFEST_CC2] };
+  const read = { access: scoped(PERMISSIONS.WASTE_READ), ...review };
+  const manage = { access: scoped(PERMISSIONS.WASTE_MANAGE), ...review };
+  return {
+    [`GET ${base}`]: read,
+    [`GET ${base}/options`]: manage,
+    [`POST ${base}`]: manage,
+    [`GET ${base}/{id}`]: read,
+    [`GET ${base}/{id}/history`]: read,
+    [`GET ${base}/{id}/pdf`]: read,
+    [`PATCH ${base}/{id}`]: manage,
+    [`PUT ${base}/{id}/lots`]: manage,
+    [`PUT ${base}/{id}/receipt`]: manage,
+    [`POST ${base}/{id}/transitions`]: read,
+    [`POST ${base}/{id}/receipt-files`]: manage,
+    [`POST ${base}/{id}/receipt-files/{fileId}/download-link`]: read,
   };
 }
 

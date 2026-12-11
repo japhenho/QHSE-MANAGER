@@ -1,4 +1,4 @@
-// Waste: types and register of produced lots (lot P4-05).
+// Waste: types and register of produced lots (lot P4-05), removal manifests (lot P4-06).
 // Row-Level Security and guard triggers are written in SQL inside the migration.
 
 /// A type of waste, data of the tenant: no regulatory nomenclature in the code. Its
@@ -22,9 +22,10 @@ model WasteType {
   archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
   archivedBy String?   @map("archived_by") @db.Uuid
 
-  tenant  Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  creator User       @relation("WasteTypeCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
-  lots    WasteLot[]
+  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  creator   User            @relation("WasteTypeCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  lots      WasteLot[]
+  manifests WasteManifest[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, code])
@@ -45,7 +46,7 @@ model WasteLot {
   producedOn      DateTime  @map("produced_on") @db.Date
   storageLocation String    @map("storage_location")
   notes           String?
-  /// `IN_STOCK` or `CANCELLED`.
+  /// `IN_STOCK`, `REMOVED` (by a manifest, lot P4-06) or `CANCELLED`.
   status          String    @default("IN_STOCK")
   statusReason    String?   @map("status_reason")
   statusChangedAt DateTime? @map("status_changed_at") @db.Timestamptz(3)
@@ -54,14 +55,104 @@ model WasteLot {
   updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   version         Int       @default(1)
 
-  tenant  Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  site    Site      @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
-  type    WasteType @relation(fields: [tenantId, typeId], references: [tenantId, id], onDelete: Restrict)
-  creator User      @relation("WasteLotCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  tenant        Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site          Site               @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  type          WasteType          @relation(fields: [tenantId, typeId], references: [tenantId, id], onDelete: Restrict)
+  creator       User               @relation("WasteLotCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  manifestLinks WasteManifestLot[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, number])
   @@index([tenantId, siteId, status])
   @@index([tenantId, typeId, status])
   @@map("waste_lots")
+}
+
+/// A removal of lots of one site and one type, from the site to the treatment route
+/// (lot P4-06). Never deleted; closed or cancelled, it is frozen.
+model WasteManifest {
+  id                String    @id @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  /// `ENL-0001`, drawn by the server.
+  number            String
+  siteId            String    @map("site_id") @db.Uuid
+  typeId            String    @map("type_id") @db.Uuid
+  /// A contractor of the register, qualified on the day of removal.
+  collectorId       String    @map("collector_id") @db.Uuid
+  carrier           String
+  destination       String
+  /// Code of a route the type accepts.
+  plannedRouteCode  String    @map("planned_route_code")
+  notes             String?
+  /// `DRAFT`, `REMOVED`, `RECEIVED`, `CLOSED` or `CANCELLED`.
+  status            String    @default("DRAFT")
+  /// Day of the site calendar of the removal, and the exact sum of the lots: set by the
+  /// trigger at removal.
+  removedOn         DateTime? @map("removed_on") @db.Date
+  removedQuantity   Decimal?  @map("removed_quantity") @db.Decimal(18, 3)
+  receivedOn        DateTime? @map("received_on") @db.Date
+  receivedQuantity  Decimal?  @map("received_quantity") @db.Decimal(18, 3)
+  actualRouteCode   String?   @map("actual_route_code")
+  /// Required when the received quantity differs from the removed one.
+  discrepancyReason String?   @map("discrepancy_reason")
+  statusReason      String?   @map("status_reason")
+  statusChangedAt   DateTime? @map("status_changed_at") @db.Timestamptz(3)
+  createdBy         String    @map("created_by") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version           Int       @default(1)
+
+  tenant    Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site      Site                @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  type      WasteType           @relation(fields: [tenantId, typeId], references: [tenantId, id], onDelete: Restrict)
+  collector Contractor          @relation(fields: [tenantId, collectorId], references: [tenantId, id], onDelete: Restrict)
+  creator   User                @relation("WasteManifestCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  lots      WasteManifestLot[]
+  files     WasteManifestFile[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, siteId, status])
+  @@index([tenantId, collectorId])
+  @@map("waste_manifests")
+}
+
+/// A lot in a manifest. Released (never deleted) when taken out of a draft or when the
+/// draft is cancelled; a lot has one unreleased link at most (partial unique index).
+model WasteManifestLot {
+  id         String    @id @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  manifestId String    @map("manifest_id") @db.Uuid
+  lotId      String    @map("lot_id") @db.Uuid
+  addedBy    String    @map("added_by") @db.Uuid
+  addedAt    DateTime  @default(now()) @map("added_at") @db.Timestamptz(3)
+  releasedAt DateTime? @map("released_at") @db.Timestamptz(3)
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  manifest WasteManifest @relation(fields: [tenantId, manifestId], references: [tenantId, id], onDelete: Restrict)
+  lot      WasteLot      @relation(fields: [tenantId, lotId], references: [tenantId, id], onDelete: Restrict)
+  adder    User          @relation("WasteManifestLotAdder", fields: [tenantId, addedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@index([tenantId, manifestId])
+  @@index([tenantId, lotId])
+  @@map("waste_manifest_lots")
+}
+
+/// A receipt file of a manifest; added only, never changed nor deleted.
+model WasteManifestFile {
+  id         String   @id @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  manifestId String   @map("manifest_id") @db.Uuid
+  fileId     String   @map("file_id") @db.Uuid
+  createdBy  String   @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  manifest WasteManifest @relation(fields: [tenantId, manifestId], references: [tenantId, id], onDelete: Restrict)
+  file     StoredFile    @relation(fields: [tenantId, fileId], references: [tenantId, id], onDelete: Restrict)
+  author   User          @relation("WasteManifestFileAuthor", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, fileId])
+  @@index([tenantId, manifestId, createdAt])
+  @@map("waste_manifest_files")
 }

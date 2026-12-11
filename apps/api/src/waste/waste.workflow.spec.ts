@@ -17,6 +17,7 @@ describe('waste lot workflow', () => {
   it('cancels a lot in stock, and nothing once cancelled', () => {
     expect(WASTE_LOT_WORKFLOW.available('IN_STOCK', {}, manager)).toEqual(['cancel']);
     expect(WASTE_LOT_WORKFLOW.available('CANCELLED', {}, manager)).toEqual([]);
+    expect(WASTE_LOT_WORKFLOW.available('REMOVED', {}, manager)).toEqual([]);
   });
 
   it('offers nothing without waste:manage', () => {

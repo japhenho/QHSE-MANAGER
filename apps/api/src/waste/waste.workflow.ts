@@ -12,8 +12,9 @@ export type WasteLotTransitionContext = Record<string, never>;
 
 /**
  * Status of a waste lot (lot P4-05). The permission is checked on the lot's site.
- * Removal comes with the removal slips (lot P4-06). Cancelled, a lot accepts nothing
- * more (database trigger).
+ * Removal (`REMOVED`) is written by the removal of a manifest (lot P4-06), never by an
+ * action of the lot; a lot in an active manifest is not cancelled. Cancelled or
+ * removed, a lot accepts nothing more (database trigger).
  *
  * | From     | Action | To        | Permission     | Reason |
  * | -------- | ------ | --------- | -------------- | ------ |

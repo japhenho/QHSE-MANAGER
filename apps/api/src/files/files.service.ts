@@ -96,6 +96,7 @@ const STANDALONE = {
   contractorDocumentFile: { is: null },
   equipmentCheck: { is: null },
   equipmentCalibration: { is: null },
+  wasteManifestFile: { is: null },
 } as const;
 
 interface FileRow {
