@@ -75,7 +75,8 @@ const invalid = (reason: string, message: string) =>
     details: { reason },
   });
 const idTaken = () => wasteConflict('id_taken', 'This identifier is already used');
-const stale = () => wasteConflict('stale_version', 'The manifest was modified meanwhile; reload it');
+const stale = () =>
+  wasteConflict('stale_version', 'The manifest was modified meanwhile; reload it');
 const notEditable = () =>
   wasteConflict('not_editable', 'The manifest cannot be changed in its current status');
 const blocked = (blockers: WasteManifestBlocker[]) =>
