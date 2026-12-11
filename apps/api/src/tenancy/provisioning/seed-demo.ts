@@ -35,6 +35,7 @@ import {
   PPE_ISSUE_NUMBER_DEFAULTS,
   EQUIPMENT_NUMBER_DEFAULTS,
   WASTE_LOT_NUMBER_DEFAULTS,
+  WASTE_MANIFEST_NUMBER_DEFAULTS,
   CONTRACTOR_NUMBER_DEFAULTS,
   PERMIT_NUMBER_DEFAULTS,
   zonedLocalToUtc,
@@ -118,6 +119,7 @@ export interface DemoSeedResult {
     equipmentCalibrations: number;
     wasteTypes: number;
     wasteLots: number;
+    wasteManifests: number;
     contractors: number;
     permitTypes: number;
     permits: number;
@@ -584,8 +586,27 @@ const CONTRACTORS: readonly {
     status: 'SUSPENDED',
     hours: 360,
   },
+  {
+    name: `${DEMO_LABEL} Collecte et Valorisation`,
+    activity: `${DEMO_LABEL} Collecte de déchets (exemple)`,
+    documents: [],
+    status: 'QUALIFIED',
+  },
 ];
 const CONTRACTOR_WORKER = 4;
+
+/**
+ * A removal manifest (P4-06, D-18 provisional option A): a draft of S1 for the oldest lot
+ * of soiled rags, collected by the waste collector of the register. Carrier, destination
+ * and route are invented; the number is internal.
+ */
+const WASTE_MANIFEST = {
+  lot: 0,
+  collector: 3,
+  carrier: 'Transports du Littoral (exemple)',
+  destination: 'Centre de traitement (exemple)',
+  route: 'DEMO_ROUTE_INCINERATION',
+} as const;
 const CONTRACTOR_HOURS = { site: 'S3', monthsBack: 1 } as const;
 
 /**
@@ -2589,8 +2610,10 @@ async function insertDemo(
     );
     await audit('waste_type.created', 'waste_type', id);
   }
+  const wasteLotIds: string[] = [];
   for (const entry of WASTE_LOTS) {
     const id = uuidv7();
+    wasteLotIds.push(id);
     const number = await drawNumber('waste_lot', WASTE_LOT_NUMBER_DEFAULTS);
     const producedOn = new Date(
       new Date(`${checkToday}T00:00:00Z`).getTime() - entry.producedDaysAgo * 86_400_000,
@@ -2700,6 +2723,41 @@ async function insertDemo(
       );
       await audit('worked_hours.contractor_recorded', 'contractor_worked_hours', id);
     }
+  }
+
+  // A draft removal manifest (P4-06) with one lot in stock, traced like the API does.
+  {
+    const id = uuidv7();
+    const lot = WASTE_LOTS[WASTE_MANIFEST.lot];
+    const lotId = wasteLotIds[WASTE_MANIFEST.lot];
+    const collectorId = contractorIds[WASTE_MANIFEST.collector];
+    if (!lot || !lotId || !collectorId) throw new Error('The demo manifest has no lot');
+    const number = await drawNumber('waste_manifest', WASTE_MANIFEST_NUMBER_DEFAULTS);
+    await client.query(
+      `INSERT INTO waste_manifests
+         (id, tenant_id, number, site_id, type_id, collector_id, carrier, destination,
+          planned_route_code, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [
+        id,
+        tenantId,
+        number,
+        siteIds.S1,
+        wasteTypeIds.get(lot.type),
+        collectorId,
+        `${DEMO_LABEL} ${WASTE_MANIFEST.carrier}`,
+        `${DEMO_LABEL} ${WASTE_MANIFEST.destination}`,
+        WASTE_MANIFEST.route,
+        siteManager.id,
+      ],
+    );
+    await audit('waste_manifest.created', 'waste_manifest', id);
+    await client.query(
+      `INSERT INTO waste_manifest_lots (id, tenant_id, manifest_id, lot_id, added_by)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [uuidv7(), tenantId, id, lotId, siteManager.id],
+    );
+    await audit('waste_manifest.lots_changed', 'waste_manifest', id);
   }
 
   // Permit types (P3-05), of the tenant, written as a draft and then published.
@@ -2907,6 +2965,7 @@ async function insertDemo(
       equipmentCalibrations: EQUIPMENT_CALIBRATIONS.length,
       wasteTypes: WASTE_TYPES.length,
       wasteLots: WASTE_LOTS.length,
+      wasteManifests: 1,
       contractors: CONTRACTORS.length,
       permitTypes: PERMIT_TYPES.length,
       permits: 2,
