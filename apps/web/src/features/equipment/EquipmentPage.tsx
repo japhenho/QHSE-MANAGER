@@ -30,6 +30,7 @@ import { CriticalityBadge, EquipmentStatusBadge } from './EquipmentBadges';
 import { EquipmentCalibrationsCard } from './EquipmentCalibrations';
 import { EquipmentChecksCard } from './EquipmentChecks';
 import { EquipmentFormDialog } from './EquipmentForm';
+import { EquipmentLabelCard } from './EquipmentLabel';
 import { describeEquipmentError } from './errors';
 
 /** `/equipment/:id`: a piece of equipment, its status and its history. */
@@ -101,6 +102,7 @@ function EquipmentBody({ equipment }: { equipment: EquipmentView }) {
       {equipment.category.measuringInstrument ? (
         <EquipmentCalibrationsCard equipment={equipment} />
       ) : null}
+      <EquipmentLabelCard equipment={equipment} />
       <HistoryCard equipment={equipment} />
       {transition ? (
         <TransitionDialog
@@ -268,6 +270,8 @@ const KNOWN_EVENTS = new Set([
   'check_report_link_issued',
   'calibration_recorded',
   'calibration_report_link_issued',
+  'label_regenerated',
+  'label_printed',
 ]);
 const isStatus = (value: string | null): value is EquipmentStatus =>
   value !== null && (EQUIPMENT_STATUSES as readonly string[]).includes(value);

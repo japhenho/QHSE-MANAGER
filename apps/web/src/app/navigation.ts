@@ -109,6 +109,8 @@ export const ROUTES = {
   equipmentChecksDue: '/equipment-checks',
   equipmentCheckTypes: '/equipment-check-types',
   equipmentCalibrationsDue: '/equipment-calibrations',
+  /** Where the QR code of an equipment label leads (`EQUIPMENT_LABEL_ROUTE`). */
+  equipmentLabel: '/e/:label',
   contractors: '/contractors',
   contractor: '/contractors/:id',
   permitTypes: '/permit-types',

@@ -4463,6 +4463,27 @@ export const fr = {
         intervalInvalid: 'Saisissez un nombre de mois entre 1 et 120.',
       },
     },
+    labels: {
+      title: 'Étiquette QR',
+      description:
+        'Le QR code de l’étiquette ouvre cette fiche après connexion, selon les droits de la personne qui le scanne. Il ne contient ni numéro ni identifiant.',
+      address: 'Adresse de l’étiquette',
+      print: 'Imprimer l’étiquette',
+      printLabel: 'Télécharger l’étiquette de cet équipement en PDF',
+      printPage: 'Imprimer les étiquettes',
+      printPageLabel: 'Télécharger en PDF les étiquettes des équipements de cette page',
+      regenerate: 'Remplacer l’étiquette',
+      regenerateTitle: 'Remplacer l’étiquette de {{number}}',
+      regenerateDescription:
+        'Une nouvelle étiquette est tirée au hasard ; l’ancienne ne mène plus à rien. Imprimez et collez la nouvelle.',
+      regenerateConfirm: 'Remplacer',
+      regenerated: 'Étiquette remplacée. Imprimez la nouvelle étiquette.',
+      frozen: 'Un équipement réformé garde son étiquette.',
+      resolving: 'Recherche de l’équipement…',
+      unknownTitle: 'Étiquette inconnue',
+      unknownBody:
+        'Cette étiquette ne mène à aucun équipement que vous pouvez consulter : elle a peut-être été remplacée, ou l’équipement n’est pas dans votre périmètre.',
+    },
     calibrationsDue: {
       title: 'Étalonnages à faire',
       description:
@@ -4743,6 +4764,8 @@ export const fr = {
       check_report_link_issued: 'Rapport de contrôle téléchargé',
       calibration_recorded: 'Étalonnage enregistré',
       calibration_report_link_issued: 'Rapport d’étalonnage téléchargé',
+      label_regenerated: 'Étiquette remplacée',
+      label_printed: 'Étiquette imprimée',
       change: '{{from}} → {{to}}',
       reason: 'Motif : {{reason}}',
       system: 'Système',

@@ -4416,6 +4416,27 @@ export const en: Translation = {
         intervalInvalid: 'Enter a number of months between 1 and 120.',
       },
     },
+    labels: {
+      title: 'QR label',
+      description:
+        'The QR code of the label opens this page after signing in, according to the rights of whoever scans it. It holds neither number nor identifier.',
+      address: 'Address of the label',
+      print: 'Print the label',
+      printLabel: 'Download the label of this equipment as PDF',
+      printPage: 'Print labels',
+      printPageLabel: 'Download as PDF the labels of the equipment of this page',
+      regenerate: 'Replace the label',
+      regenerateTitle: 'Replace the label of {{number}}',
+      regenerateDescription:
+        'A new label is drawn at random; the former one leads nowhere any more. Print and stick the new one.',
+      regenerateConfirm: 'Replace',
+      regenerated: 'Label replaced. Print the new label.',
+      frozen: 'Decommissioned equipment keeps its label.',
+      resolving: 'Looking for the equipment…',
+      unknownTitle: 'Unknown label',
+      unknownBody:
+        'This label leads to no equipment you may read: it may have been replaced, or the equipment is outside your scope.',
+    },
     calibrationsDue: {
       title: 'Calibrations due',
       description:
@@ -4694,6 +4715,8 @@ export const en: Translation = {
       check_report_link_issued: 'Check report downloaded',
       calibration_recorded: 'Calibration recorded',
       calibration_report_link_issued: 'Calibration report downloaded',
+      label_regenerated: 'Label replaced',
+      label_printed: 'Label printed',
       change: '{{from}} → {{to}}',
       reason: 'Reason: {{reason}}',
       system: 'System',

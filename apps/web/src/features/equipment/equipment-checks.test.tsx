@@ -79,6 +79,7 @@ const EQUIPMENT_VIEW: EquipmentView = {
   createdAt: '2026-12-01T09:00:00.000Z',
   createdBy: ME,
   version: 1,
+  label: 'AdKPuCZdRdq0pQlapflzPA',
   canManage: true,
   availableActions: [],
 };

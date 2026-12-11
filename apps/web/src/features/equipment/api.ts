@@ -17,6 +17,7 @@ import type {
   EquipmentCriticality,
   EquipmentFormOptions,
   EquipmentHistoryEntry,
+  EquipmentLabelTarget,
   EquipmentStatus,
   EquipmentSummary,
   EquipmentView,
@@ -53,6 +54,7 @@ export const equipmentKeys = {
   calibrations: (id: string) => ['equipment', 'calibrations', id] as const,
   calibrationsDue: (params: CalibrationDueParams) =>
     ['equipment', 'calibrations-due', params] as const,
+  label: (label: string) => ['equipment', 'label', label] as const,
 };
 
 export interface CalibrationDueParams {
@@ -190,6 +192,34 @@ export function getEquipmentHistory(id: string, signal?: AbortSignal) {
       if (!Array.isArray(data)) throw new TypeError('equipment history');
       return data as EquipmentHistoryEntry[];
     },
+  });
+}
+
+// ------------------------------------------------------------------ labels
+
+/** The equipment a scanned label leads to (404 when unknown, replaced or out of reach). */
+export function resolveEquipmentLabel(label: string, signal?: AbortSignal) {
+  return apiFetch(`/equipment-labels/${encodeURIComponent(label)}`, {
+    signal,
+    parse: (data): EquipmentLabelTarget => {
+      if (!isRecord(data) || typeof data['equipmentId'] !== 'string') {
+        throw new TypeError('equipment label');
+      }
+      return { equipmentId: data['equipmentId'] };
+    },
+  });
+}
+
+export function regenerateEquipmentLabel(
+  id: string,
+  body: { version: number; reason: string },
+  idempotencyKey: string,
+) {
+  return apiFetch(`/equipment/${id}/label`, {
+    method: 'POST',
+    body,
+    idempotencyKey,
+    parse: parseEquipment,
   });
 }
 

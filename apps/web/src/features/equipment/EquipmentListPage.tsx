@@ -34,6 +34,7 @@ import {
 } from './api';
 import { CriticalityBadge, EquipmentStatusBadge } from './EquipmentBadges';
 import { EquipmentFormDialog } from './EquipmentForm';
+import { LabelSheetButton } from './EquipmentLabel';
 
 /**
  * `/equipment`: the equipment of the caller's sites. Decommissioned equipment shows only
@@ -190,6 +191,13 @@ export default function EquipmentListPage() {
           total={list.data?.total ?? 0}
           onChange={(page) => setParams({ ...params, page })}
         />
+        {list.data && list.data.items.length > 0 ? (
+          <LabelSheetButton
+            ids={list.data.items.map((item) => item.id)}
+            button={t('equipment.labels.printPage')}
+            label={t('equipment.labels.printPageLabel')}
+          />
+        ) : null}
       </ListStates>
       {registering ? (
         <EquipmentFormDialog

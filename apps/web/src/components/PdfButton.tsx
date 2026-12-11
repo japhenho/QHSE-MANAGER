@@ -16,8 +16,18 @@ type Outcome = { kind: 'done'; name: string } | { kind: 'failed'; message: strin
  *
  * @param path the record's path (`/incidents/<id>`); the PDF is `<path>/pdf`.
  * @param historyKey the query of the record's history.
+ * @param document another document than the record: its full path (`/equipment-labels/
+ *   sheet`), its query, and the words of its button.
  */
-export function PdfButton({ path, historyKey }: { path: string; historyKey: QueryKey }) {
+export function PdfButton({
+  path,
+  historyKey,
+  document,
+}: {
+  path: string;
+  historyKey: QueryKey;
+  document?: { path: string; query: Record<string, string>; button: string; label: string };
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -27,9 +37,10 @@ export function PdfButton({ path, historyKey }: { path: string; historyKey: Quer
     setBusy(true);
     setOutcome(undefined);
     try {
-      const query = new URLSearchParams({ locale: getCurrentLocale() });
+      const query = new URLSearchParams({ ...document?.query, locale: getCurrentLocale() });
+      const url = document?.path ?? `${path}/pdf`;
       // Laying out a long record takes the server longer than reading it.
-      const file = await apiDownload(`${path}/pdf?${query.toString()}`, { timeoutMs: 60_000 });
+      const file = await apiDownload(`${url}?${query.toString()}`, { timeoutMs: 60_000 });
       const name = file.fileName ?? 'record.pdf';
       browser.save(file.blob, name);
       setOutcome({ kind: 'done', name });
@@ -46,10 +57,10 @@ export function PdfButton({ path, historyKey }: { path: string; historyKey: Quer
       <Button
         variant="secondary"
         loading={busy}
-        aria-label={t('pdf.label')}
+        aria-label={document?.label ?? t('pdf.label')}
         onClick={() => void download()}
       >
-        {t('pdf.button')}
+        {document?.button ?? t('pdf.button')}
       </Button>
       <div role="status" aria-live="polite">
         {busy ? <span className="sr-only">{t('pdf.busy')}</span> : null}
