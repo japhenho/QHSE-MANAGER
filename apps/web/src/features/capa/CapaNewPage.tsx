@@ -30,6 +30,7 @@ import {
   inspectionPath,
   riskPath,
   ROUTES,
+  spillPath,
 } from '../../app/navigation';
 import { IdempotencyKeys, newClientId } from '../../lib/api';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
@@ -40,6 +41,7 @@ import { equipmentKeys, getEquipment, getEquipmentChecks } from '../equipment/ap
 import { getIncident, incidentKeys } from '../incidents/api';
 import { getInspection, inspectionKeys } from '../inspections/api';
 import { getRisk, riskKeys } from '../risks/api';
+import { getSpill, spillKeys } from '../spills/api';
 import { capaKeys, createAction, type CreateActionBody, getCreationSites } from './api';
 import { describeCapaError } from './errors';
 import { OwnerField } from './OwnerField';
@@ -56,7 +58,7 @@ interface Origin {
 /**
  * `/capa/new`: a standalone action on a site, or — with `?incidentId=`, `?riskId=` or
  * `?inspectionId=&findingId=`, `?auditId=&auditFindingId=` or
- * `?equipmentId=&equipmentCheckId=` — an action from that record, placed on its site (the
+ * `?equipmentId=&equipmentCheckId=` or `?spillId=` — an action from that record, placed on its site (the
  * server decides it again).
  */
 export default function CapaNewPage() {
@@ -77,6 +79,19 @@ export default function CapaNewPage() {
       ? search.get('equipmentCheckId')
       : null;
   const equipmentId = equipmentCheckId === null ? null : search.get('equipmentId');
+  const spillId =
+    incidentId === null &&
+    riskId === null &&
+    findingId === null &&
+    auditFindingId === null &&
+    equipmentCheckId === null
+      ? search.get('spillId')
+      : null;
+  const spill = useQuery({
+    queryKey: spillKeys.detail(spillId ?? ''),
+    queryFn: ({ signal }) => getSpill(spillId ?? '', signal),
+    enabled: spillId !== null,
+  });
   const equipment = useQuery({
     queryKey: equipmentKeys.detail(equipmentId ?? ''),
     queryFn: ({ signal }) => getEquipment(equipmentId ?? '', signal),
@@ -123,7 +138,9 @@ export default function CapaNewPage() {
           ? audit
           : equipmentId !== null
             ? equipmentChecks
-            : inspection;
+            : spillId !== null
+              ? spill
+              : inspection;
   const origin: Origin | undefined =
     incidentId !== null || riskId !== null
       ? (() => {
@@ -162,7 +179,15 @@ export default function CapaNewPage() {
                 siteId: equipment.data.site.id,
                 siteTimeZone: equipment.data.site.timeZone,
               }
-            : undefined;
+            : spill.data?.actionable
+              ? {
+                  type: 'SPILL',
+                  id: spill.data.id,
+                  number: spill.data.number,
+                  siteId: spill.data.site.id,
+                  siteTimeZone: spill.data.site.timeZone,
+                }
+              : undefined;
   const back = incidentId
     ? { to: incidentPath(incidentId), label: t('incidents.back') }
     : riskId
@@ -173,13 +198,16 @@ export default function CapaNewPage() {
           ? { to: auditPath(auditId), label: t('audits.backToAudit') }
           : equipmentId
             ? { to: equipmentPath(equipmentId), label: t('equipment.backToEquipment') }
-            : { to: ROUTES.capa, label: t('capa.back') };
+            : spillId
+              ? { to: spillPath(spillId), label: t('spills.back') }
+              : { to: ROUTES.capa, label: t('capa.back') };
   const fromRecord =
     incidentId !== null ||
     riskId !== null ||
     inspectionId !== null ||
     auditId !== null ||
-    equipmentId !== null;
+    equipmentId !== null ||
+    spillId !== null;
 
   return (
     <>
@@ -305,7 +333,9 @@ function NewActionForm({ origin }: { origin?: Origin }) {
                     ? 'capa.create.fromAuditFinding'
                     : origin.type === 'EQUIPMENT_CHECK'
                       ? 'capa.create.fromEquipmentCheck'
-                      : 'capa.create.fromFinding',
+                      : origin.type === 'SPILL'
+                        ? 'capa.create.fromSpill'
+                        : 'capa.create.fromFinding',
               { number: origin.number },
             )}
           </Notice>

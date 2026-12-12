@@ -56,7 +56,7 @@ export interface RecordFileSource {
 }
 
 /** Where the panel's texts live: same keys in both namespaces. */
-export type RecordFileLabels = 'incidents.attachments' | 'capa.evidence';
+export type RecordFileLabels = 'incidents.attachments' | 'capa.evidence' | 'spills.photos';
 
 /** Errors a retry of the same upload cannot fix. */
 const FINAL_REASONS = new Set([

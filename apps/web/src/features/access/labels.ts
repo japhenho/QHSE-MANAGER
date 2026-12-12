@@ -83,6 +83,9 @@ export const PERMISSION_LABELS = {
   'waste:read': 'access.permissions.waste_read',
   'waste:manage': 'access.permissions.waste_manage',
   'waste-type:manage': 'access.permissions.waste_type_manage',
+  'spill:read': 'access.permissions.spill_read',
+  'spill:report': 'access.permissions.spill_report',
+  'spill:manage': 'access.permissions.spill_manage',
   'contractor:read': 'access.permissions.contractor_read',
   'contractor:manage': 'access.permissions.contractor_manage',
   'contractor:qualify': 'access.permissions.contractor_qualify',
@@ -123,6 +126,7 @@ export const GROUP_LABELS = {
   ppe: 'access.groups.ppe',
   equipment: 'access.groups.equipment',
   waste: 'access.groups.waste',
+  spill: 'access.groups.spill',
   contractors: 'access.groups.contractors',
   permits: 'access.groups.permits',
 } as const;

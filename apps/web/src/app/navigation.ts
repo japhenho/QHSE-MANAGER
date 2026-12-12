@@ -117,6 +117,8 @@ export const ROUTES = {
   wasteTypes: '/waste-types',
   wasteManifests: '/waste-manifests',
   wasteManifest: '/waste-manifests/:id',
+  spills: '/spills',
+  spill: '/spills/:id',
   contractors: '/contractors',
   contractor: '/contractors/:id',
   permitTypes: '/permit-types',
@@ -191,6 +193,16 @@ export function taskAnalysisPath(id: string): string {
 /** Path of a waste lot's page. */
 export function wasteLotPath(id: string): string {
   return ROUTES.wasteLot.replace(':id', id);
+}
+
+/** Path of a spill's page. */
+export function spillPath(id: string): string {
+  return ROUTES.spill.replace(':id', id);
+}
+
+/** Path of the creation of an action from a spill. */
+export function capaFromSpillPath(spillId: string): string {
+  return `${ROUTES.capaNew}?${new URLSearchParams({ spillId }).toString()}`;
 }
 
 /** Path of a waste removal manifest's page. */
@@ -585,6 +597,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.wasteManifests',
     icon: RecycleIcon,
     permission: PERMISSIONS.WASTE_READ,
+    anyScope: true,
+  },
+  {
+    id: 'spills',
+    path: ROUTES.spills,
+    labelKey: 'nav.spills',
+    icon: AlertTriangleIcon,
+    permission: PERMISSIONS.SPILL_READ,
     anyScope: true,
   },
   {

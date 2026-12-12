@@ -380,6 +380,19 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.SPILL_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.spills,
+                    ...lazyPage(() => import('../features/spills/SpillsPage')),
+                  },
+                  {
+                    path: ROUTES.spill,
+                    ...lazyPage(() => import('../features/spills/SpillPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.WASTE_TYPE_MANAGE} />,
                 children: [
                   {
