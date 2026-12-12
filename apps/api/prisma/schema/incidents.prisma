@@ -104,6 +104,7 @@ model Incident {
   potentialSeverity  IncidentClassificationValue? @relation("IncidentPotentialSeverity", fields: [tenantId, potentialSeverityId], references: [tenantId, id], onDelete: Restrict)
   qualifier          User?                        @relation("IncidentQualifier", fields: [tenantId, qualifiedBy], references: [tenantId, id], onDelete: Restrict)
   attachments        IncidentAttachment[]
+  spills             Spill[]
   investigation      Investigation?
 
   @@unique([tenantId, id])

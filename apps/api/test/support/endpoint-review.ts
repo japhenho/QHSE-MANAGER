@@ -1469,6 +1469,34 @@ function wasteManifestRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const SPILLS = 'spills.e2e-spec.ts';
+const SPILL_CC1 = ref(SPILLS, 'CC-1: a user of another tenant gets the answer of an unknown spill');
+const SPILL_CC2 = ref(SPILLS, 'CC-2: spill routes need spill permissions');
+const SPILL_SCOPE = ref(SPILLS, 'scope: a holder of S1 neither sees nor changes the spills of S2');
+
+/** Spills, their response steps and photos (lot P4-07). */
+function spillRoutes(): Record<string, EndpointReview> {
+  const base = '/api/v1/spills';
+  const review = { isolation: [SPILL_CC1, SPILL_SCOPE], permission: [SPILL_CC2] };
+  const read = { access: scoped(PERMISSIONS.SPILL_READ), ...review };
+  const report = { access: scoped(PERMISSIONS.SPILL_REPORT), ...review };
+  const manage = { access: scoped(PERMISSIONS.SPILL_MANAGE), ...review };
+  return {
+    [`GET ${base}`]: read,
+    [`GET ${base}/options`]: report,
+    [`POST ${base}`]: report,
+    [`GET ${base}/{id}`]: read,
+    [`GET ${base}/{id}/history`]: read,
+    [`GET ${base}/{id}/pdf`]: read,
+    [`PATCH ${base}/{id}`]: manage,
+    [`POST ${base}/{id}/transitions`]: read,
+    [`GET ${base}/{id}/photos`]: read,
+    [`POST ${base}/{id}/photos`]: read,
+    [`POST ${base}/{id}/photos/{photoId}/archive`]: read,
+    [`POST ${base}/{id}/photos/{photoId}/download-link`]: read,
+  };
+}
+
 const CONTRACTORS = 'contractors.e2e-spec.ts';
 const CONTRACTOR_CC1 = ref(
   CONTRACTORS,
@@ -1875,6 +1903,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...equipmentCalibrationRoutes(),
   ...equipmentLabelRoutes(),
   ...wasteRoutes(),
+  ...spillRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

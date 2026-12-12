@@ -267,6 +267,8 @@ describe('scopeArgs (barrier 1)', () => {
       'RoleAssignment',
       'RolePermission',
       'Site',
+      'Spill',
+      'SpillPhoto',
       'StoredFile',
       'TaskAnalysis',
       'Tenant',

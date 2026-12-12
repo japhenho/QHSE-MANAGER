@@ -5801,6 +5801,337 @@
         ]
       }
     },
+    "/api/v1/spills": {
+      "get": {
+        "operationId": "SpillsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Spills of the sites of the caller’s scope",
+        "tags": [
+          "spills"
+        ]
+      },
+      "post": {
+        "operationId": "SpillsController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report a spill on a site (number given by the server)",
+        "tags": [
+          "spills"
+        ]
+      }
+    },
+    "/api/v1/spills/options": {
+      "get": {
+        "operationId": "SpillsController_options_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sites where the caller reports spills",
+        "tags": [
+          "spills"
+        ]
+      }
+    },
+    "/api/v1/spills/{id}": {
+      "get": {
+        "operationId": "SpillsController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A spill, with its blockers and the actions offered",
+        "tags": [
+          "spills"
+        ]
+      },
+      "patch": {
+        "operationId": "SpillsController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Complete or correct a spill until closed, with the version read",
+        "tags": [
+          "spills"
+        ]
+      }
+    },
+    "/api/v1/spills/{id}/history": {
+      "get": {
+        "operationId": "SpillsController_history_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "History of a spill, read from the audit log",
+        "tags": [
+          "spills"
+        ]
+      }
+    },
+    "/api/v1/spills/{id}/transitions": {
+      "post": {
+        "operationId": "SpillsController_transition_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Contain, clean up, close, or send back a step with a reason",
+        "tags": [
+          "spills"
+        ]
+      }
+    },
+    "/api/v1/spills/{id}/pdf": {
+      "get": {
+        "operationId": "SpillsController_pdf_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The spill as a PDF, in the language asked (audited)",
+        "tags": [
+          "spills"
+        ]
+      }
+    },
+    "/api/v1/spills/{id}/photos": {
+      "get": {
+        "operationId": "SpillPhotosController_list_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Photos of a spill, removed ones included",
+        "tags": [
+          "spills"
+        ]
+      },
+      "post": {
+        "operationId": "SpillPhotosController_add_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a photo (multipart: \"file\", optional \"id\", \"caption\", \"originalSize\")",
+        "tags": [
+          "spills"
+        ]
+      }
+    },
+    "/api/v1/spills/{id}/photos/{photoId}/archive": {
+      "post": {
+        "operationId": "SpillPhotosController_remove_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "photoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a photo (logical: it stays listed and traced)",
+        "tags": [
+          "spills"
+        ]
+      }
+    },
+    "/api/v1/spills/{id}/photos/{photoId}/download-link": {
+      "post": {
+        "operationId": "SpillPhotosController_downloadLink_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "photoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Short-lived link to download one photo",
+        "tags": [
+          "spills"
+        ]
+      }
+    },
     "/api/v1/worked-hours": {
       "get": {
         "operationId": "WorkedHoursController_year_v1",

@@ -190,6 +190,12 @@ export function incidentsVisibleTo(actor: Actor): object {
   };
 }
 
+/** An incident named by another module's record. */
+export interface IncidentLink {
+  id: string;
+  number: string;
+}
+
 /** An incident as a source of another module's record. */
 export interface IncidentActionSource {
   id: string;
@@ -563,6 +569,28 @@ export class IncidentsService {
         siteId: incident.siteId,
         settled: incident.status === 'CLOSED' || incident.status === 'REJECTED',
       };
+    });
+  }
+
+  /**
+   * Incidents another module's record may name (a spill, lot P4-07): submitted, seen by
+   * the caller, on the given site. Absent from the answer otherwise. Called inside the
+   * caller's unit of work.
+   */
+  async linkableOnSite(
+    actor: Actor,
+    siteId: string,
+    ids: readonly string[],
+  ): Promise<Map<string, IncidentLink>> {
+    if (ids.length === 0) return new Map();
+    return this.db.run(async (tx) => {
+      const rows = await tx.incident.findMany({
+        where: {
+          AND: [{ id: { in: [...ids] }, siteId, status: { not: 'DRAFT' } }, this.visibleTo(actor)],
+        },
+        select: { id: true, number: true },
+      });
+      return new Map(rows.map((row) => [row.id, row]));
     });
   }
 

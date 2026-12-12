@@ -80,6 +80,7 @@ model Site {
   equipment                    Equipment[]
   wasteLots                    WasteLot[]
   wasteManifests               WasteManifest[]
+  spills                       Spill[]
 
   permits     Permit[]
   permitZones PermitZone[]

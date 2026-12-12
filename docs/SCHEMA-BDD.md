@@ -313,6 +313,15 @@ erDiagram
   tenants ||--o{ roles : "roles_tenant_id_fkey"
   companies ||--o{ sites : "sites_tenant_id_company_id_fkey"
   tenants ||--o{ sites : "sites_tenant_id_fkey"
+  users ||--o{ spill_photos : "spill_photos_tenant_id_archived_by_fkey"
+  users ||--o{ spill_photos : "spill_photos_tenant_id_created_by_fkey"
+  stored_files ||--o{ spill_photos : "spill_photos_tenant_id_file_id_fkey"
+  tenants ||--o{ spill_photos : "spill_photos_tenant_id_fkey"
+  spills ||--o{ spill_photos : "spill_photos_tenant_id_spill_id_fkey"
+  users ||--o{ spills : "spills_tenant_id_created_by_fkey"
+  tenants ||--o{ spills : "spills_tenant_id_fkey"
+  incidents ||--o{ spills : "spills_tenant_id_incident_id_fkey"
+  sites ||--o{ spills : "spills_tenant_id_site_id_fkey"
   tenants ||--o{ stored_files : "stored_files_tenant_id_fkey"
   users ||--o{ stored_files : "stored_files_tenant_id_uploaded_by_fkey"
   task_analyses ||--o{ task_analyses : "task_analyses_tenant_id_copied_from_id_fkey"
@@ -2523,6 +2532,79 @@ Contraintes, index uniques et déclencheurs :
 - `sites_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `sites_pkey` : `PRIMARY KEY (id)`
 - `sites_tenant_id_code_key` : `CREATE UNIQUE INDEX sites_tenant_id_code_key ON public.sites USING btree (tenant_id, code)`
+
+### `spill_photos`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `spill_id` | uuid | non |  |
+| `file_id` | uuid | non |  |
+| `caption` | character varying(200) | oui |  |
+| `original_size_bytes` | integer | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `spill_photos_tenant_id_archived_by_fkey` : `FOREIGN KEY (tenant_id, archived_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `spill_photos_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `spill_photos_tenant_id_file_id_fkey` : `FOREIGN KEY (tenant_id, file_id) REFERENCES stored_files(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `spill_photos_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `spill_photos_tenant_id_spill_id_fkey` : `FOREIGN KEY (tenant_id, spill_id) REFERENCES spills(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `spill_photos_pkey` : `PRIMARY KEY (id)`
+- `spill_photos_tenant_id_file_id_key` : `CREATE UNIQUE INDEX spill_photos_tenant_id_file_id_key ON public.spill_photos USING btree (tenant_id, file_id)`
+- déclencheur `spill_photos_guard` → `spill_photos_guard()`
+
+### `spills`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | text | non |  |
+| `site_id` | uuid | non |  |
+| `occurred_at` | timestamp(3) with time zone | non |  |
+| `product` | text | non |  |
+| `estimated_quantity` | numeric(18,3) | non |  |
+| `unit` | text | non |  |
+| `media` | text[] | non |  |
+| `location` | text | oui |  |
+| `description` | text | oui |  |
+| `containment_measures` | text | oui |  |
+| `cleanup_measures` | text | oui |  |
+| `recovered_quantity` | numeric(18,3) | oui |  |
+| `incident_id` | uuid | oui |  |
+| `status` | text | non | `'DECLARED'::text` |
+| `status_reason` | text | oui |  |
+| `status_changed_at` | timestamp(3) with time zone | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `spills_estimated_quantity_check` : `CHECK ((estimated_quantity > (0)::numeric))`
+- `spills_media_check` : `CHECK (((cardinality(media) >= 1) AND (media <@ ARRAY['SOIL'::text, 'FRESHWATER'::text, 'SEA'::text])))`
+- `spills_product_check` : `CHECK (((product IS NOT NULL) AND (length(btrim(product)) > 0)))`
+- `spills_recovered_quantity_check` : `CHECK (((recovered_quantity IS NULL) OR (recovered_quantity >= (0)::numeric)))`
+- `spills_status_check` : `CHECK ((status = ANY (ARRAY['DECLARED'::text, 'CONTAINED'::text, 'CLEANED'::text, 'CLOSED'::text])))`
+- `spills_unit_check` : `CHECK ((unit = ANY (ARRAY['L'::text, 'M3'::text, 'KG'::text, 'T'::text])))`
+- `spills_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `spills_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `spills_tenant_id_incident_id_fkey` : `FOREIGN KEY (tenant_id, incident_id) REFERENCES incidents(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `spills_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `spills_pkey` : `PRIMARY KEY (id)`
+- `spills_tenant_id_number_key` : `CREATE UNIQUE INDEX spills_tenant_id_number_key ON public.spills USING btree (tenant_id, number)`
+- déclencheur `spills_guard` → `spills_guard()`
 
 ### `stored_files`
 

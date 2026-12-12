@@ -16,7 +16,8 @@ export const PDF_RECORDS = ['incident', 'investigation', 'capa'] as const;
 export type PdfRecordKind = (typeof PDF_RECORDS)[number];
 /**
  * Also printed: a work permit (lot P3-06), an audit report (lot P3-09), a sheet of
- * equipment labels (lot P4-04) and a waste removal manifest (lot P4-06), their content
+ * equipment labels (lot P4-04), a waste removal manifest (lot P4-06) and a spill record
+ * (lot P4-07), their content
  * and access tested with their module.
  */
 export const PDF_DOCUMENTS = [
@@ -26,6 +27,7 @@ export const PDF_DOCUMENTS = [
   'audit',
   'equipmentLabels',
   'wasteManifest',
+  'spill',
 ] as const;
 export type PdfDocumentKind = (typeof PDF_DOCUMENTS)[number];
 
@@ -285,6 +287,29 @@ export interface PdfLabels {
     statuses: Record<'DRAFT' | 'REMOVED' | 'RECEIVED' | 'CLOSED' | 'CANCELLED', string>;
     history: Record<string, string>;
   };
+  spill: {
+    spill: string;
+    company: string;
+    site: string;
+    occurredAt: string;
+    product: string;
+    estimatedQuantity: string;
+    media: string;
+    location: string;
+    description: string;
+    incident: string;
+    incidentHidden: string;
+    createdBy: string;
+    response: string;
+    containmentMeasures: string;
+    cleanupMeasures: string;
+    recoveredQuantity: string;
+    photos: string;
+    units: Record<'L' | 'M3' | 'KG' | 'T', string>;
+    mediaNames: Record<'SOIL' | 'FRESHWATER' | 'SEA', string>;
+    statuses: Record<'DECLARED' | 'CONTAINED' | 'CLEANED' | 'CLOSED', string>;
+    history: Record<string, string>;
+  };
 }
 
 export const PDF_LABELS: Record<Locale, PdfLabels> = {
@@ -298,6 +323,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       audit: 'Rapport d’audit',
       equipmentLabels: 'Étiquettes d’équipements',
       wasteManifest: 'Bordereau d’enlèvement de déchets',
+      spill: 'Fiche de déversement',
     },
     files: {
       incident: 'incident',
@@ -308,6 +334,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       audit: 'audit',
       equipmentLabels: 'etiquettes',
       wasteManifest: 'bordereau-dechets',
+      spill: 'deversement',
     },
     frame: {
       status: 'Statut : {{status}}',
@@ -409,6 +436,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         INSPECTION_FINDING: 'Constat d’inspection',
         AUDIT_FINDING: 'Constat d’audit',
         EQUIPMENT_CHECK: 'Contrôle d’équipement',
+        SPILL: 'Déversement',
       },
       standalone: 'Action autonome',
       owner: 'Responsable',
@@ -664,6 +692,45 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         pdf_generated: 'Fiche PDF générée',
       },
     },
+    spill: {
+      spill: 'Déversement',
+      company: 'Entreprise',
+      site: 'Site',
+      occurredAt: 'Survenu le',
+      product: 'Produit',
+      estimatedQuantity: 'Quantité estimée',
+      media: 'Milieux touchés',
+      location: 'Emplacement',
+      description: 'Description',
+      incident: 'Incident lié',
+      incidentHidden: 'Incident hors de votre périmètre',
+      createdBy: 'Déclaré par',
+      response: 'Réponse',
+      containmentMeasures: 'Mesures de confinement',
+      cleanupMeasures: 'Mesures de nettoyage',
+      recoveredQuantity: 'Quantité récupérée',
+      photos: 'Photos et documents',
+      units: { L: 'L', M3: 'm³', KG: 'kg', T: 't' },
+      mediaNames: { SOIL: 'Sol', FRESHWATER: 'Eau douce', SEA: 'Mer' },
+      statuses: {
+        DECLARED: 'Déclaré',
+        CONTAINED: 'Confiné',
+        CLEANED: 'Nettoyé',
+        CLOSED: 'Clôturé',
+      },
+      history: {
+        declared: 'Déversement déclaré',
+        updated: 'Déversement modifié',
+        contained: 'Déversement confiné',
+        cleaned: 'Déversement nettoyé',
+        closed: 'Déversement clôturé',
+        returned: 'Étape renvoyée',
+        photo_added: 'Photo ajoutée',
+        photo_removed: 'Photo retirée',
+        photo_download_link_issued: 'Photo téléchargée',
+        pdf_generated: 'Fiche PDF générée',
+      },
+    },
   },
   en: {
     titles: {
@@ -675,6 +742,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       audit: 'Audit report',
       equipmentLabels: 'Equipment labels',
       wasteManifest: 'Waste removal manifest',
+      spill: 'Spill record',
     },
     files: {
       incident: 'incident',
@@ -685,6 +753,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
       audit: 'audit',
       equipmentLabels: 'labels',
       wasteManifest: 'waste-manifest',
+      spill: 'spill',
     },
     frame: {
       status: 'Status: {{status}}',
@@ -786,6 +855,7 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         INSPECTION_FINDING: 'Inspection finding',
         AUDIT_FINDING: 'Audit finding',
         EQUIPMENT_CHECK: 'Equipment check',
+        SPILL: 'Spill',
       },
       standalone: 'Standalone action',
       owner: 'Owner',
@@ -1038,6 +1108,45 @@ export const PDF_LABELS: Record<Locale, PdfLabels> = {
         received: 'Manifest received',
         closed: 'Manifest closed',
         cancelled: 'Manifest cancelled',
+        pdf_generated: 'PDF generated',
+      },
+    },
+    spill: {
+      spill: 'Spill',
+      company: 'Company',
+      site: 'Site',
+      occurredAt: 'Occurred on',
+      product: 'Product',
+      estimatedQuantity: 'Estimated quantity',
+      media: 'Media reached',
+      location: 'Location',
+      description: 'Description',
+      incident: 'Related incident',
+      incidentHidden: 'Incident outside your scope',
+      createdBy: 'Reported by',
+      response: 'Response',
+      containmentMeasures: 'Containment measures',
+      cleanupMeasures: 'Clean-up measures',
+      recoveredQuantity: 'Recovered quantity',
+      photos: 'Photos and documents',
+      units: { L: 'L', M3: 'm³', KG: 'kg', T: 't' },
+      mediaNames: { SOIL: 'Soil', FRESHWATER: 'Fresh water', SEA: 'Sea' },
+      statuses: {
+        DECLARED: 'Reported',
+        CONTAINED: 'Contained',
+        CLEANED: 'Cleaned up',
+        CLOSED: 'Closed',
+      },
+      history: {
+        declared: 'Spill reported',
+        updated: 'Spill edited',
+        contained: 'Spill contained',
+        cleaned: 'Spill cleaned up',
+        closed: 'Spill closed',
+        returned: 'Step sent back',
+        photo_added: 'Photo added',
+        photo_removed: 'Photo removed',
+        photo_download_link_issued: 'Photo downloaded',
         pdf_generated: 'PDF generated',
       },
     },

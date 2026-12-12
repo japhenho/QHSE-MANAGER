@@ -90,6 +90,8 @@ model Tenant {
   wasteManifests               WasteManifest[]
   wasteManifestLots            WasteManifestLot[]
   wasteManifestFiles           WasteManifestFile[]
+  spills                       Spill[]
+  spillPhotos                  SpillPhoto[]
 
   permits               Permit[]
   permitApprovals       PermitApproval[]
@@ -217,6 +219,9 @@ model User {
   createdWasteManifests         WasteManifest[]               @relation("WasteManifestCreator")
   addedWasteManifestLots        WasteManifestLot[]            @relation("WasteManifestLotAdder")
   wasteManifestFiles            WasteManifestFile[]           @relation("WasteManifestFileAuthor")
+  createdSpills                 Spill[]                       @relation("SpillCreator")
+  spillPhotos                   SpillPhoto[]                  @relation("SpillPhotoAuthor")
+  removedSpillPhotos            SpillPhoto[]                  @relation("SpillPhotoRemover")
 
   permitsCreated           Permit[]               @relation("PermitCreator")
   permitsSubmitted         Permit[]               @relation("PermitSubmitter")

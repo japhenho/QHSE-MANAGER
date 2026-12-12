@@ -97,6 +97,7 @@ const STANDALONE = {
   equipmentCheck: { is: null },
   equipmentCalibration: { is: null },
   wasteManifestFile: { is: null },
+  spillPhoto: { is: null },
 } as const;
 
 interface FileRow {

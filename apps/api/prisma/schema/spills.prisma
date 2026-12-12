@@ -1,0 +1,73 @@
+// Spills (lot P4-07): declared, contained, cleaned up and closed on a site.
+// Row-Level Security and guard triggers are written in SQL inside the migration.
+
+/// A product released on a site. Never deleted; closed, it is frozen.
+model Spill {
+  id                  String    @id @db.Uuid
+  tenantId            String    @map("tenant_id") @db.Uuid
+  /// `DEV-0001`, drawn by the server.
+  number              String
+  siteId              String    @map("site_id") @db.Uuid
+  /// Instant of the spill, entered on the site's clocks; never in the future.
+  occurredAt          DateTime  @map("occurred_at") @db.Timestamptz(3)
+  product             String
+  /// Greater than zero, in `unit`.
+  estimatedQuantity   Decimal   @map("estimated_quantity") @db.Decimal(18, 3)
+  /// `L`, `M3`, `KG` or `T`.
+  unit                String
+  /// `SOIL`, `FRESHWATER`, `SEA`: one at least.
+  media               String[]
+  location            String?
+  description         String?
+  containmentMeasures String?   @map("containment_measures")
+  cleanupMeasures     String?   @map("cleanup_measures")
+  /// Zero or more, in `unit`; required to close.
+  recoveredQuantity   Decimal?  @map("recovered_quantity") @db.Decimal(18, 3)
+  /// An incident of the same site, optional.
+  incidentId          String?   @map("incident_id") @db.Uuid
+  /// `DECLARED`, `CONTAINED`, `CLEANED` or `CLOSED`.
+  status              String    @default("DECLARED")
+  statusReason        String?   @map("status_reason")
+  statusChangedAt     DateTime? @map("status_changed_at") @db.Timestamptz(3)
+  createdBy           String    @map("created_by") @db.Uuid
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version             Int       @default(1)
+
+  tenant   Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site     Site         @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  incident Incident?    @relation(fields: [tenantId, incidentId], references: [tenantId, id], onDelete: Restrict)
+  creator  User         @relation("SpillCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  photos   SpillPhoto[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, siteId, status])
+  @@index([tenantId, occurredAt])
+  @@map("spills")
+}
+
+/// A photo or document of a spill, like an incident attachment: removed logically only.
+model SpillPhoto {
+  id                String    @id @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  spillId           String    @map("spill_id") @db.Uuid
+  fileId            String    @map("file_id") @db.Uuid
+  caption           String?   @db.VarChar(200)
+  /// Weight declared by the client before it resized or compressed the file.
+  originalSizeBytes Int?      @map("original_size_bytes")
+  createdBy         String    @map("created_by") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  archivedAt        DateTime? @map("archived_at") @db.Timestamptz(3)
+  archivedBy        String?   @map("archived_by") @db.Uuid
+
+  tenant  Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  spill   Spill      @relation(fields: [tenantId, spillId], references: [tenantId, id], onDelete: Restrict)
+  file    StoredFile @relation(fields: [tenantId, fileId], references: [tenantId, id], onDelete: Restrict)
+  author  User       @relation("SpillPhotoAuthor", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  remover User?      @relation("SpillPhotoRemover", fields: [tenantId, archivedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, fileId])
+  @@index([tenantId, spillId, createdAt])
+  @@map("spill_photos")
+}

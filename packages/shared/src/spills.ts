@@ -173,6 +173,7 @@ export const SPILL_ERROR_REASONS = [
   'id_taken',
   'not_editable',
   'future_date',
+  'nonexistent_local_time',
   'site_archived',
   'invalid_reference',
   'outside_scope',
