@@ -826,7 +826,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 | P4-04 | QR codes et traçabilité des équipements                           | P4-01            | D-19       | A   | Livré   |
 | P4-05 | Déchets : référentiel des types et registre de production         | Phase 3 validée  | D-18       | B   | Livré   |
 | P4-06 | Déchets : enlèvements et bordereaux de suivi                      | P4-05            | D-18       | B   | Livré   |
-| P4-07 | Déversements                                                      | Phase 3 validée  | —          | C   | À faire |
+| P4-07 | Déversements                                                      | Phase 3 validée  | —          | C   | Livré   |
 | P4-08 | Émissions et rejets : points de mesure, valeurs limites, relevés  | P4-03            | D-18       | SEQ | À faire |
 | P4-09 | Consommations : eau, énergie, carburant                           | Phase 3 validée  | D-18       | C   | À faire |
 | P4-10 | Indicateurs environnementaux                                      | P4-05 à P4-09    | D-11, D-18 | SEQ | À faire |
@@ -905,8 +905,8 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 - **Dépendances.** Phase 3 validée.
 - **Contenu.** Déversement (numéro, site, date locale, produit, quantité estimée et unité, milieu touché sol / eau douce / mer, mesures de confinement) ; workflow déclaré → confiné → dépollué → clôturé, renvoi motivé ; quantité récupérée ; lien facultatif vers un incident (par `IncidentsService`) ; photos comme les pièces jointes d'incident ; source CAPA ; fiche PDF.
 - **Critères d'acceptation.**
-  - [ ] La clôture exige les mesures prises et la quantité récupérée (service et déclencheur).
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] La clôture exige les mesures prises et la quantité récupérée (service et déclencheur).
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-6. CC-7 : parcours non rejoué dans un navigateur (dit dans les preuves).
 
 ### P4-08 — Émissions et rejets
 

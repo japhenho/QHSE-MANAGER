@@ -8,16 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
 
 ## Lot en cours
 
-**P4-07 — Déversements** (aucun seuil réglementaire ni obligation de déclaration dans le code, D-18).
-
-Plan :
-
-1. `packages/shared` : statuts `DECLARED` → `CONTAINED` → `CLEANED` → `CLOSED`, renvoi motivé (`return`) ; milieux sol / eau douce / mer ; unités ; quantités exactes (estimée strictement positive, récupérée nulle permise) ; manques par étape (`spillBlockers`) ; permissions `spill:read`, `spill:report`, `spill:manage` (périmètre du site) ; source CAPA `SPILL`.
-2. Migration : `spills` (numéro `DEV-0001`, site, heure locale du site, produit, quantités, milieux, mesures, incident facultatif) et `spill_photos` (comme les pièces jointes d'incident) ; RLS ; déclencheurs (jamais de suppression, clôturé figé, manques refaits à chaque étape, date jamais future).
-3. Module API : liste, options, déclaration, fiche, historique, modification, transitions, photos (liste, ajout, retrait logique, lien signé), fiche PDF ; incident vérifié par `IncidentsService` (même site), source CAPA par `SpillsService.actionSource`.
-4. E2E : CC-1, CC-2, périmètre ; clôture refusée sans mesures ni quantité récupérée (service et base) ; renvoi motivé ; incident d'un autre site refusé ; action CAPA depuis un déversement.
-5. Web FR/EN : liste, déclaration, fiche (étapes, photos, PDF, historique, action corrective) ; tests.
-6. Seed DÉMO, documentation, contrôles complets.
+Aucun : P4-07 livré, P4-08 proposé.
 
 ## Livré et vérifié
 
@@ -159,6 +150,13 @@ Plan :
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P4-07** : déversements (nouveau module `spills`), sous l'hypothèse provisoire de D-18 (option A : aucun seuil réglementaire ni obligation de déclaration) :
+  - tables `spills` (numéro `DEV-0001`) et `spill_photos` avec RLS et déclencheurs ; heure saisie à l'heure locale du site, jamais future ; quantités décimales exactes (estimée strictement positive, récupérée nulle admise) ; milieux sol / eau douce / mer ;
+  - **critères** : la clôture exige les mesures de confinement et de dépollution et la quantité récupérée (service, `409` avec la liste des manques, et déclencheur `spills_guard`) ; clôturé, un déversement est figé, photos comprises ; jamais de suppression ;
+  - déclaré → confiné → dépollué → clôturé, renvoi motivé d'une étape ; incident lié facultatif, soumis, visible et du même site (`IncidentsService.linkableOnSite`) ; photos comme les pièces jointes d'incident ; source CAPA `SPILL` ; fiche PDF FR/EN ;
+  - permissions `spill:read`, `spill:report`, `spill:manage` (périmètre du site) au Responsable QHSE ; 12 routes, 369 à la revue d'isolation ;
+  - écrans FR/EN : « Déversements » (liste filtrable par statut et milieu, déclaration), fiche (étapes, manques, compléments, photos, PDF, historique, lien vers une action corrective) ;
+  - seed « DÉMO » : un déversement confiné sur S1, lié à l'incident du site. Règles : `docs/ROLES-PERMISSIONS.md`, § « Déversements ».
 - **P4-06** : déchets — enlèvements et bordereaux de suivi (module `waste`), sous l'hypothèse provisoire de D-18 (option A : aucun modèle de bordereau réglementaire, numéro interne `ENL-0001`) :
   - tables `waste_manifests`, `waste_manifest_lots` (un lien actif par lot, index unique partiel) et `waste_manifest_files` (justificatifs en ajout seul) avec RLS et déclencheurs ; état `REMOVED` d'un lot, atteint seulement par l'enlèvement de son bordereau ;
   - **critères** : un lot ne figure que dans un seul bordereau actif ; un collecteur qui n'est pas en règle le jour de l'enlèvement est refusé (service et base, `contractor_cleared_on`) ; un bordereau ne se clôt que reçu, avec un justificatif ; un écart entre quantité enlevée et reçue exige une raison ;
@@ -524,4 +522,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P4-07** (déversements). Lien facultatif vers un incident par `IncidentsService`, photos comme les pièces jointes d'incident, source CAPA. D-18 reste attendue avant le pilote. P3-14 reste bloqué par D-03.
+**P4-08** (émissions et rejets : points de mesure, paramètres, valeurs limites datées saisies par le client, relevés en ajout seul, dépassement figé, instrument non étalonné signalé par `EquipmentCalibrationsService.stateOn`). Aucune valeur limite légale dans le code ni le seed (D-18, option A provisoire). Autre possibilité : P4-09 (consommations). P3-14 reste bloqué par D-03.
