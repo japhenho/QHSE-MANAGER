@@ -36,6 +36,7 @@ import {
   EQUIPMENT_NUMBER_DEFAULTS,
   WASTE_LOT_NUMBER_DEFAULTS,
   WASTE_MANIFEST_NUMBER_DEFAULTS,
+  SPILL_NUMBER_DEFAULTS,
   CONTRACTOR_NUMBER_DEFAULTS,
   PERMIT_NUMBER_DEFAULTS,
   zonedLocalToUtc,
@@ -120,6 +121,7 @@ export interface DemoSeedResult {
     wasteTypes: number;
     wasteLots: number;
     wasteManifests: number;
+    spills: number;
     contractors: number;
     permitTypes: number;
     permits: number;
@@ -608,6 +610,21 @@ const WASTE_MANIFEST = {
   route: 'DEMO_ROUTE_INCINERATION',
 } as const;
 const CONTRACTOR_HOURS = { site: 'S3', monthsBack: 1 } as const;
+
+/**
+ * A spill (P4-07, D-18 provisional option A): a small leak of S1, contained and linked to
+ * the incident of the site. Product, quantity and measures are invented; no threshold.
+ */
+const SPILL = {
+  hoursAgo: 30,
+  product: 'Gazole (exemple)',
+  quantity: '120.000',
+  unit: 'L',
+  media: ['SOIL'],
+  location: 'Aire de dépotage, bac 2',
+  description: 'Fuite d’un flexible pendant un dépotage.',
+  containment: 'Vanne fermée, boudins absorbants posés autour de la flaque.',
+} as const;
 
 /**
  * Permit types (P3-05, D-15 option A, provisional): four generic types of the tenant,
@@ -2760,6 +2777,43 @@ async function insertDemo(
     await audit('waste_manifest.lots_changed', 'waste_manifest', id);
   }
 
+  // A contained spill (P4-07) of S1, linked to the incident of the site.
+  {
+    const id = uuidv7();
+    const incident = incidentRefs.find((candidate) => candidate.site === 'S1');
+    const occurredAt = new Date(Date.now() - SPILL.hoursAgo * 3600_000).toISOString();
+    await client.query(
+      `INSERT INTO spills
+         (id, tenant_id, number, site_id, occurred_at, product, estimated_quantity, unit, media,
+          location, description, incident_id, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+      [
+        id,
+        tenantId,
+        await drawNumber('spill', SPILL_NUMBER_DEFAULTS),
+        siteIds.S1,
+        occurredAt,
+        `${DEMO_LABEL} ${SPILL.product}`,
+        SPILL.quantity,
+        SPILL.unit,
+        [...SPILL.media],
+        `${DEMO_LABEL} ${SPILL.location}`,
+        `${DEMO_LABEL} ${SPILL.description}`,
+        incident?.id ?? null,
+        siteManager.id,
+      ],
+    );
+    await audit('spill.declared', 'spill', id);
+    await client.query(
+      `UPDATE spills
+          SET containment_measures = $2, status = 'CONTAINED', status_changed_at = now(),
+              version = version + 1
+        WHERE id = $1`,
+      [id, `${DEMO_LABEL} ${SPILL.containment}`],
+    );
+    await audit('spill.contained', 'spill', id, ['DECLARED', 'CONTAINED']);
+  }
+
   // Permit types (P3-05), of the tenant, written as a draft and then published.
   const permitTypeIds = new Map<string, { id: string; versionId: string }>();
   for (const [index, permitType] of PERMIT_TYPES.entries()) {
@@ -2966,6 +3020,7 @@ async function insertDemo(
       wasteTypes: WASTE_TYPES.length,
       wasteLots: WASTE_LOTS.length,
       wasteManifests: 1,
+      spills: 1,
       contractors: CONTRACTORS.length,
       permitTypes: PERMIT_TYPES.length,
       permits: 2,
