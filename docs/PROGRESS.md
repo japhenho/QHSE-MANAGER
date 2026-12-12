@@ -333,6 +333,17 @@ Aucun : P4-07 livré, P4-08 proposé.
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
 
+Preuves du 2026-12-15, lot P4-07 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                                                                                                                                                          |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                                                                                                                                                                                                |
+| `pnpm test`                                                      | OK — shared 371 (dont déversements 3), API 550 (dont machine des déversements 4), web 554 (dont déversements 5)                                                                                                                                                                   |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | Premier passage : 1 échec, le nombre de permissions du rôle de référence Responsable QHSE (78 attendu, 81 reçu : les trois permissions `spill:*` ajoutées volontairement) ; valeur attendue mise à jour comme aux lots précédents, puis OK — 814, 53 suites (dont déversements 9) |
+| Migrations                                                       | 44, dont `20261215090000_spills` appliquée sur les bases de développement et de test                                                                                                                                                                                              |
+| Revue d'isolation                                                | 369 routes, dont 12 nouvelles ; aucune route publique ajoutée                                                                                                                                                                                                                     |
+| Parcours réel dans un navigateur                                 | Non fait pour ce lot                                                                                                                                                                                                                                                              |
+
 Preuves du 2026-12-14, lot P4-06 (commandes lancées à la racine) :
 
 | Commande                                                         | Résultat                                                                                                  |
