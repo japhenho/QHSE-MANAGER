@@ -96,6 +96,9 @@ export const PERMISSIONS = {
   WASTE_READ: 'waste:read',
   WASTE_MANAGE: 'waste:manage',
   WASTE_TYPE_MANAGE: 'waste-type:manage',
+  SPILL_READ: 'spill:read',
+  SPILL_REPORT: 'spill:report',
+  SPILL_MANAGE: 'spill:manage',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -289,6 +292,10 @@ export const PERMISSION_GROUPS: readonly {
     resource: 'waste',
     permissions: [PERMISSIONS.WASTE_READ, PERMISSIONS.WASTE_MANAGE, PERMISSIONS.WASTE_TYPE_MANAGE],
   },
+  {
+    resource: 'spill',
+    permissions: [PERMISSIONS.SPILL_READ, PERMISSIONS.SPILL_REPORT, PERMISSIONS.SPILL_MANAGE],
+  },
 ];
 
 /** Stable keys of the roles installed with every tenant. */
@@ -400,6 +407,9 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.WASTE_READ,
       PERMISSIONS.WASTE_MANAGE,
       PERMISSIONS.WASTE_TYPE_MANAGE,
+      PERMISSIONS.SPILL_READ,
+      PERMISSIONS.SPILL_REPORT,
+      PERMISSIONS.SPILL_MANAGE,
     ],
   },
   {

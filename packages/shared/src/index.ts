@@ -42,3 +42,4 @@ export * from './equipment-calibrations';
 export * from './equipment-labels';
 export * from './waste';
 export * from './waste-manifests';
+export * from './spills';

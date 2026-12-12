@@ -88,6 +88,7 @@ export const CAPA_SOURCE_TYPES = [
   'INSPECTION_FINDING',
   'AUDIT_FINDING',
   'EQUIPMENT_CHECK',
+  'SPILL',
 ] as const;
 export type CapaSourceType = (typeof CAPA_SOURCE_TYPES)[number];
 

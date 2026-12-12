@@ -8,7 +8,16 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
 
 ## Lot en cours
 
-Aucun : P4-06 livré, P4-07 proposé.
+**P4-07 — Déversements** (aucun seuil réglementaire ni obligation de déclaration dans le code, D-18).
+
+Plan :
+
+1. `packages/shared` : statuts `DECLARED` → `CONTAINED` → `CLEANED` → `CLOSED`, renvoi motivé (`return`) ; milieux sol / eau douce / mer ; unités ; quantités exactes (estimée strictement positive, récupérée nulle permise) ; manques par étape (`spillBlockers`) ; permissions `spill:read`, `spill:report`, `spill:manage` (périmètre du site) ; source CAPA `SPILL`.
+2. Migration : `spills` (numéro `DEV-0001`, site, heure locale du site, produit, quantités, milieux, mesures, incident facultatif) et `spill_photos` (comme les pièces jointes d'incident) ; RLS ; déclencheurs (jamais de suppression, clôturé figé, manques refaits à chaque étape, date jamais future).
+3. Module API : liste, options, déclaration, fiche, historique, modification, transitions, photos (liste, ajout, retrait logique, lien signé), fiche PDF ; incident vérifié par `IncidentsService` (même site), source CAPA par `SpillsService.actionSource`.
+4. E2E : CC-1, CC-2, périmètre ; clôture refusée sans mesures ni quantité récupérée (service et base) ; renvoi motivé ; incident d'un autre site refusé ; action CAPA depuis un déversement.
+5. Web FR/EN : liste, déclaration, fiche (étapes, photos, PDF, historique, action corrective) ; tests.
+6. Seed DÉMO, documentation, contrôles complets.
 
 ## Livré et vérifié
 
