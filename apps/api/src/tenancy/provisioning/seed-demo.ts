@@ -37,6 +37,7 @@ import {
   WASTE_LOT_NUMBER_DEFAULTS,
   WASTE_MANIFEST_NUMBER_DEFAULTS,
   SPILL_NUMBER_DEFAULTS,
+  EMISSION_READING_NUMBER_DEFAULTS,
   CONTRACTOR_NUMBER_DEFAULTS,
   PERMIT_NUMBER_DEFAULTS,
   zonedLocalToUtc,
@@ -122,6 +123,9 @@ export interface DemoSeedResult {
     wasteLots: number;
     wasteManifests: number;
     spills: number;
+    emissionParameters: number;
+    emissionPoints: number;
+    emissionReadings: number;
     contractors: number;
     permitTypes: number;
     permits: number;
@@ -624,6 +628,25 @@ const SPILL = {
   location: 'Aire de dépotage, bac 2',
   description: 'Fuite d’un flexible pendant un dépotage.',
   containment: 'Vanne fermée, boudins absorbants posés autour de la flaque.',
+} as const;
+
+/**
+ * Emissions (P4-08, D-18 provisional option A): one discharge point of S1, two parameters,
+ * an internal limit of invented origin and three readings, the last over the limit. No
+ * legal limit value, no nomenclature, no emission factor: every number is an example.
+ */
+const EMISSIONS = {
+  parameters: [
+    { code: 'DEMO_PH', fr: 'pH (exemple)', en: 'pH (example)', unit: 'pH' },
+    { code: 'DEMO_HC', fr: 'Hydrocarbures (exemple)', en: 'Hydrocarbons (example)', unit: 'mg/L' },
+  ],
+  point: { code: 'REJ-01', name: 'Sortie du séparateur', kind: 'LIQUID' },
+  limit: { parameter: 'DEMO_HC', daysAgo: 120, maxValue: '10', origin: 'Seuil interne (exemple)' },
+  readings: [
+    { parameter: 'DEMO_HC', daysAgo: 60, value: '4.2' },
+    { parameter: 'DEMO_PH', daysAgo: 60, value: '7.1' },
+    { parameter: 'DEMO_HC', daysAgo: 5, value: '12.5' },
+  ],
 } as const;
 
 /**
@@ -2814,6 +2837,86 @@ async function insertDemo(
     await audit('spill.contained', 'spill', id, ['DECLARED', 'CONTAINED']);
   }
 
+  // Emissions (P4-08) of S1: parameters, a point, a dated limit and readings.
+  {
+    const parameterIds = new Map<string, string>();
+    for (const parameter of EMISSIONS.parameters) {
+      const id = uuidv7();
+      parameterIds.set(parameter.code, id);
+      await client.query(
+        `INSERT INTO emission_parameters (id, tenant_id, code, labels, unit, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [
+          id,
+          tenantId,
+          parameter.code,
+          JSON.stringify({ fr: `${DEMO_LABEL} ${parameter.fr}`, en: `DEMO ${parameter.en}` }),
+          parameter.unit,
+          siteManager.id,
+        ],
+      );
+      await audit('emission_parameter.created', 'emission_parameter', id);
+    }
+    const parameterId = (code: string): string => {
+      const id = parameterIds.get(code);
+      if (!id) throw new Error(`Unknown demo emission parameter ${code}`);
+      return id;
+    };
+    const pointId = uuidv7();
+    await client.query(
+      `INSERT INTO emission_points (id, tenant_id, site_id, code, name, kind, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        pointId,
+        tenantId,
+        siteIds.S1,
+        EMISSIONS.point.code,
+        `${DEMO_LABEL} ${EMISSIONS.point.name}`,
+        EMISSIONS.point.kind,
+        siteManager.id,
+      ],
+    );
+    await audit('emission_point.created', 'emission_point', pointId);
+    const dayAgo = (days: number): string =>
+      new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+    await client.query(
+      `INSERT INTO emission_limits
+         (id, tenant_id, point_id, parameter_id, effective_from, max_value, origin, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        uuidv7(),
+        tenantId,
+        pointId,
+        parameterId(EMISSIONS.limit.parameter),
+        dayAgo(EMISSIONS.limit.daysAgo),
+        EMISSIONS.limit.maxValue,
+        `${DEMO_LABEL} ${EMISSIONS.limit.origin}`,
+        siteManager.id,
+      ],
+    );
+    await audit('emission_point.limit_added', 'emission_point', pointId);
+    for (const reading of EMISSIONS.readings) {
+      const id = uuidv7();
+      // The trigger takes the limit in force on the day and rewrites the result.
+      await client.query(
+        `INSERT INTO emission_readings
+           (id, tenant_id, number, point_id, parameter_id, sampled_on, value, result, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'NO_LIMIT', $8)`,
+        [
+          id,
+          tenantId,
+          await drawNumber('emission_reading', EMISSION_READING_NUMBER_DEFAULTS),
+          pointId,
+          parameterId(reading.parameter),
+          dayAgo(reading.daysAgo),
+          reading.value,
+          siteManager.id,
+        ],
+      );
+      await audit('emission_point.reading_recorded', 'emission_point', pointId);
+    }
+  }
+
   // Permit types (P3-05), of the tenant, written as a draft and then published.
   const permitTypeIds = new Map<string, { id: string; versionId: string }>();
   for (const [index, permitType] of PERMIT_TYPES.entries()) {
@@ -3021,6 +3124,9 @@ async function insertDemo(
       wasteLots: WASTE_LOTS.length,
       wasteManifests: 1,
       spills: 1,
+      emissionParameters: EMISSIONS.parameters.length,
+      emissionPoints: 1,
+      emissionReadings: EMISSIONS.readings.length,
       contractors: CONTRACTORS.length,
       permitTypes: PERMIT_TYPES.length,
       permits: 2,
