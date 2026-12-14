@@ -827,7 +827,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 | P4-05 | Déchets : référentiel des types et registre de production         | Phase 3 validée  | D-18       | B   | Livré   |
 | P4-06 | Déchets : enlèvements et bordereaux de suivi                      | P4-05            | D-18       | B   | Livré   |
 | P4-07 | Déversements                                                      | Phase 3 validée  | —          | C   | Livré   |
-| P4-08 | Émissions et rejets : points de mesure, valeurs limites, relevés  | P4-03            | D-18       | SEQ | À faire |
+| P4-08 | Émissions et rejets : points de mesure, valeurs limites, relevés  | P4-03            | D-18       | SEQ | Livré   |
 | P4-09 | Consommations : eau, énergie, carburant                           | Phase 3 validée  | D-18       | C   | À faire |
 | P4-10 | Indicateurs environnementaux                                      | P4-05 à P4-09    | D-11, D-18 | SEQ | À faire |
 | P4-11 | Clôture de la Phase 4 : E2E équipements et environnement, rapport | Tous les lots P4 | —          | SEQ | À faire |
@@ -914,9 +914,9 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 - **Dépendances.** P4-03. Décision : D-18 (valeurs limites).
 - **Contenu.** Points de mesure par site (nature émission atmosphérique / rejet liquide / eaux souterraines) ; paramètres (données du tenant : code, libellés, unité) ; valeurs limites par point et paramètre, datées d'entrée en vigueur, avec leur origine saisie par le client ; relevés en ajout seul (date, valeur, méthode, laboratoire, instrument facultatif, rapport en fichier) ; dépassement calculé par le serveur avec la limite en vigueur à la date du relevé, figé ; un relevé en dépassement est une source CAPA ; un relevé fait avec un instrument non étalonné ce jour-là est signalé.
 - **Critères d'acceptation.**
-  - [ ] Une nouvelle valeur limite ne change pas les dépassements passés.
-  - [ ] Aucune valeur limite légale dans le code ni le seed.
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Une nouvelle valeur limite ne change pas les dépassements passés.
+  - [x] Aucune valeur limite légale dans le code ni le seed.
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
 
 ### P4-09 — Consommations
 
