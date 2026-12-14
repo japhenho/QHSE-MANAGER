@@ -1,6 +1,6 @@
 # État d'avancement — QHSE MANAGER
 
-Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
+Mis à jour à chaque itération. Dernière mise à jour : 2026-12-16.
 
 ## Phase en cours
 
@@ -8,16 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
 
 ## Lot en cours
 
-**P4-08 — Émissions et rejets** (aucune valeur limite légale dans le code, le seed ou les tests, D-18 option A provisoire).
-
-Plan :
-
-1. `packages/shared` : paramètres du tenant (code et unité immuables, libellés FR/EN) ; points de mesure par site (code immuable, nature émission atmosphérique / rejet liquide / eaux souterraines) ; valeurs limites par point et paramètre (minimum et/ou maximum décimaux exacts, date d'entrée en vigueur, origine saisie par le client) ; relevés (date au calendrier du site, valeur décimale exacte, méthode, laboratoire, instrument facultatif, correction motivée) ; résultat calculé (`emissionLimitResult`, limite en vigueur avec `emissionLimitInForce`) ; permissions `emission:read`, `emission:record`, `emission:manage` (périmètre du site) et `emission-parameter:manage` (tout le tenant) ; source CAPA `EMISSION_READING`.
-2. Migration : `emission_parameters`, `emission_points`, `emission_limits` (ajout seul), `emission_readings` (ajout seul, numéro `MES-0001`) ; RLS ; déclencheurs : la base choisit la limite en vigueur à la date du relevé, recopie ses bornes et calcule le résultat, figés ; jamais de suppression ; date jamais future ; instrument du même site.
-3. Module API : paramètres, points, limites, relevés (rapport en fichier, lien signé), état d'étalonnage de l'instrument au jour du relevé par `EquipmentCalibrationsService`, source CAPA.
-4. E2E : CC-1, CC-2, périmètre ; une nouvelle limite ne change pas un dépassement passé ; instrument non étalonné signalé ; correction motivée ; action CAPA depuis un dépassement.
-5. Web FR/EN : paramètres, points (limites, relevés), liste des relevés et fiche ; tests.
-6. Seed DÉMO (paramètres et limites inventés), documentation, contrôles complets.
+Aucun : P4-08 livré, en attente du choix du prochain lot.
 
 ## Livré et vérifié
 
@@ -159,6 +150,13 @@ Plan :
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P4-08** : émissions et rejets (nouveau module `emissions`), sous l'hypothèse provisoire de D-18 (option A : aucune valeur limite légale, nomenclature ni facteur d'émission) :
+  - tables `emission_parameters`, `emission_points`, `emission_limits` (ajout seul) et `emission_readings` (ajout seul, numéro `MES-0001`) avec RLS et déclencheurs ; valeurs décimales exactes ; date de prélèvement jamais future au fuseau du site ;
+  - **critères** : la base choisit la limite en vigueur le jour du prélèvement, recopie ses bornes et calcule le résultat, figés : une nouvelle limite ne change pas les dépassements passés (e2e) ; aucune valeur limite légale dans le code ni le seed ;
+  - instrument facultatif (instrument de mesure du site) : état d'étalonnage du jour figé par `EquipmentCalibrationsService.stateOn`, signalé s'il n'est pas étalonné ; correction = nouveau relevé motivé ; rapport en fichier exclu de `/files` ; un dépassement est une source CAPA `EMISSION_READING` ;
+  - permissions `emission:read`, `emission:record`, `emission:manage` (périmètre du site) et `emission-parameter:manage` (tout le tenant) au Responsable QHSE ; 19 routes, 388 à la revue d'isolation ;
+  - écrans FR/EN : « Paramètres d'émission », « Points de mesure » (fiche avec limites datées et relevés), « Relevés » (filtres résultat, instrument signalé, corrections) et fiche du relevé (limite figée, état de l'instrument ce jour-là et aujourd'hui, rapport, correction, lien vers une action corrective) ;
+  - seed « DÉMO » : deux paramètres « (exemple) », un point de rejet sur S1, une limite d'origine inventée et trois relevés dont un dépassement. Règles : `docs/ROLES-PERMISSIONS.md`, § « Émissions et rejets ».
 - **P4-07** : déversements (nouveau module `spills`), sous l'hypothèse provisoire de D-18 (option A : aucun seuil réglementaire ni obligation de déclaration) :
   - tables `spills` (numéro `DEV-0001`) et `spill_photos` avec RLS et déclencheurs ; heure saisie à l'heure locale du site, jamais future ; quantités décimales exactes (estimée strictement positive, récupérée nulle admise) ; milieux sol / eau douce / mer ;
   - **critères** : la clôture exige les mesures de confinement et de dépollution et la quantité récupérée (service, `409` avec la liste des manques, et déclencheur `spills_guard`) ; clôturé, un déversement est figé, photos comprises ; jamais de suppression ;
@@ -341,6 +339,17 @@ Plan :
   - `GET /kpi/records` et page « Enregistrements comptés » : enregistrements d'un numérateur ou d'un dénominateur, listés seulement sur les sites où l'on lit aussi le domaine, les autres comptés sans être montrés ;
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-16, lot P4-08 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                     |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                                                           |
+| `pnpm test`                                                      | OK — shared 377 (dont émissions 6), API 551, web 560 (dont émissions 6)                                                                      |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 825, 54 suites (dont émissions 11) ; le nombre de permissions du Responsable QHSE (81 → 85) a été mis à jour volontairement avec le lot |
+| Migrations                                                       | 45, dont `20261216090000_emissions` appliquée sur les bases de développement et de test                                                      |
+| Revue d'isolation                                                | 388 routes, dont 19 nouvelles ; aucune route publique ajoutée                                                                                |
+| Parcours réel dans un navigateur                                 | Non fait pour ce lot                                                                                                                         |
 
 Preuves du 2026-12-15, lot P4-07 (commandes lancées à la racine) :
 
@@ -542,4 +551,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P4-08** (émissions et rejets : points de mesure, paramètres, valeurs limites datées saisies par le client, relevés en ajout seul, dépassement figé, instrument non étalonné signalé par `EquipmentCalibrationsService.stateOn`). Aucune valeur limite légale dans le code ni le seed (D-18, option A provisoire). Autre possibilité : P4-09 (consommations). P3-14 reste bloqué par D-03.
+**P4-09** (consommations : postes du tenant, une case par site × mois × poste comme les heures travaillées, « non saisi » jamais zéro, validation mensuelle, correction motivée, import CSV tout ou rien). Ensuite P4-10 (indicateurs environnementaux). P3-14 reste bloqué par D-03.
