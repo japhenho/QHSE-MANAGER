@@ -25,6 +25,7 @@ import { UnsavedChangesDialog } from '../../components/UnsavedChangesDialog';
 import {
   auditPath,
   capaPath,
+  emissionReadingPath,
   equipmentPath,
   incidentPath,
   inspectionPath,
@@ -41,6 +42,7 @@ import { equipmentKeys, getEquipment, getEquipmentChecks } from '../equipment/ap
 import { getIncident, incidentKeys } from '../incidents/api';
 import { getInspection, inspectionKeys } from '../inspections/api';
 import { getRisk, riskKeys } from '../risks/api';
+import { emissionKeys, getEmissionReading } from '../emissions/api';
 import { getSpill, spillKeys } from '../spills/api';
 import { capaKeys, createAction, type CreateActionBody, getCreationSites } from './api';
 import { describeCapaError } from './errors';
@@ -58,7 +60,7 @@ interface Origin {
 /**
  * `/capa/new`: a standalone action on a site, or — with `?incidentId=`, `?riskId=` or
  * `?inspectionId=&findingId=`, `?auditId=&auditFindingId=` or
- * `?equipmentId=&equipmentCheckId=` or `?spillId=` — an action from that record, placed on its site (the
+ * `?equipmentId=&equipmentCheckId=`, `?spillId=` or `?emissionReadingId=` — an action from that record, placed on its site (the
  * server decides it again).
  */
 export default function CapaNewPage() {
@@ -87,6 +89,20 @@ export default function CapaNewPage() {
     equipmentCheckId === null
       ? search.get('spillId')
       : null;
+  const emissionReadingId =
+    incidentId === null &&
+    riskId === null &&
+    findingId === null &&
+    auditFindingId === null &&
+    equipmentCheckId === null &&
+    spillId === null
+      ? search.get('emissionReadingId')
+      : null;
+  const emissionReading = useQuery({
+    queryKey: emissionKeys.reading(emissionReadingId ?? ''),
+    queryFn: ({ signal }) => getEmissionReading(emissionReadingId ?? '', signal),
+    enabled: emissionReadingId !== null,
+  });
   const spill = useQuery({
     queryKey: spillKeys.detail(spillId ?? ''),
     queryFn: ({ signal }) => getSpill(spillId ?? '', signal),
@@ -140,7 +156,9 @@ export default function CapaNewPage() {
             ? equipmentChecks
             : spillId !== null
               ? spill
-              : inspection;
+              : emissionReadingId !== null
+                ? emissionReading
+                : inspection;
   const origin: Origin | undefined =
     incidentId !== null || riskId !== null
       ? (() => {
@@ -187,7 +205,15 @@ export default function CapaNewPage() {
                   siteId: spill.data.site.id,
                   siteTimeZone: spill.data.site.timeZone,
                 }
-              : undefined;
+              : emissionReading.data?.actionable
+                ? {
+                    type: 'EMISSION_READING',
+                    id: emissionReading.data.id,
+                    number: emissionReading.data.number,
+                    siteId: emissionReading.data.site.id,
+                    siteTimeZone: emissionReading.data.site.timeZone,
+                  }
+                : undefined;
   const back = incidentId
     ? { to: incidentPath(incidentId), label: t('incidents.back') }
     : riskId
@@ -200,14 +226,20 @@ export default function CapaNewPage() {
             ? { to: equipmentPath(equipmentId), label: t('equipment.backToEquipment') }
             : spillId
               ? { to: spillPath(spillId), label: t('spills.back') }
-              : { to: ROUTES.capa, label: t('capa.back') };
+              : emissionReadingId
+                ? {
+                    to: emissionReadingPath(emissionReadingId),
+                    label: t('emissions.reading.backToReading'),
+                  }
+                : { to: ROUTES.capa, label: t('capa.back') };
   const fromRecord =
     incidentId !== null ||
     riskId !== null ||
     inspectionId !== null ||
     auditId !== null ||
     equipmentId !== null ||
-    spillId !== null;
+    spillId !== null ||
+    emissionReadingId !== null;
 
   return (
     <>
@@ -335,7 +367,9 @@ function NewActionForm({ origin }: { origin?: Origin }) {
                       ? 'capa.create.fromEquipmentCheck'
                       : origin.type === 'SPILL'
                         ? 'capa.create.fromSpill'
-                        : 'capa.create.fromFinding',
+                        : origin.type === 'EMISSION_READING'
+                          ? 'capa.create.fromEmissionReading'
+                          : 'capa.create.fromFinding',
               { number: origin.number },
             )}
           </Notice>

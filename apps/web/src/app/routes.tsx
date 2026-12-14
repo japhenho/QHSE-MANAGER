@@ -393,6 +393,36 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.EMISSION_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.emissionPoints,
+                    ...lazyPage(() => import('../features/emissions/EmissionPointsPage')),
+                  },
+                  {
+                    path: ROUTES.emissionPoint,
+                    ...lazyPage(() => import('../features/emissions/EmissionPointPage')),
+                  },
+                  {
+                    path: ROUTES.emissionReadings,
+                    ...lazyPage(() => import('../features/emissions/EmissionReadingsPage')),
+                  },
+                  {
+                    path: ROUTES.emissionReading,
+                    ...lazyPage(() => import('../features/emissions/EmissionReadingPage')),
+                  },
+                ],
+              },
+              {
+                element: <RequirePermission permission={PERMISSIONS.EMISSION_PARAMETER_MANAGE} />,
+                children: [
+                  {
+                    path: ROUTES.emissionParameters,
+                    ...lazyPage(() => import('../features/emissions/EmissionParametersPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.WASTE_TYPE_MANAGE} />,
                 children: [
                   {

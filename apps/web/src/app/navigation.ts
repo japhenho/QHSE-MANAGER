@@ -119,6 +119,11 @@ export const ROUTES = {
   wasteManifest: '/waste-manifests/:id',
   spills: '/spills',
   spill: '/spills/:id',
+  emissionParameters: '/emission-parameters',
+  emissionPoints: '/emission-points',
+  emissionPoint: '/emission-points/:id',
+  emissionReadings: '/emission-readings',
+  emissionReading: '/emission-readings/:id',
   contractors: '/contractors',
   contractor: '/contractors/:id',
   permitTypes: '/permit-types',
@@ -203,6 +208,26 @@ export function spillPath(id: string): string {
 /** Path of the creation of an action from a spill. */
 export function capaFromSpillPath(spillId: string): string {
   return `${ROUTES.capaNew}?${new URLSearchParams({ spillId }).toString()}`;
+}
+
+/** Path of an emission point's page. */
+export function emissionPointPath(id: string): string {
+  return ROUTES.emissionPoint.replace(':id', id);
+}
+
+/** Path of an emission reading's page. */
+export function emissionReadingPath(id: string): string {
+  return ROUTES.emissionReading.replace(':id', id);
+}
+
+/** Path of the readings of one emission point. */
+export function emissionReadingsOfPointPath(pointId: string): string {
+  return `${ROUTES.emissionReadings}?${new URLSearchParams({ pointId }).toString()}`;
+}
+
+/** Path of the creation of an action from an emission reading that exceeded its limit. */
+export function capaFromEmissionReadingPath(emissionReadingId: string): string {
+  return `${ROUTES.capaNew}?${new URLSearchParams({ emissionReadingId }).toString()}`;
 }
 
 /** Path of a waste removal manifest's page. */
@@ -606,6 +631,21 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: AlertTriangleIcon,
     permission: PERMISSIONS.SPILL_READ,
     anyScope: true,
+  },
+  {
+    id: 'emissions',
+    path: ROUTES.emissionPoints,
+    labelKey: 'nav.emissions',
+    icon: ActivityIcon,
+    permission: PERMISSIONS.EMISSION_READ,
+    anyScope: true,
+  },
+  {
+    id: 'emission-parameters',
+    path: ROUTES.emissionParameters,
+    labelKey: 'nav.emissionParameters',
+    icon: ActivityIcon,
+    permission: PERMISSIONS.EMISSION_PARAMETER_MANAGE,
   },
   {
     id: 'waste-types',

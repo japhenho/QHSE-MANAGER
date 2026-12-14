@@ -32,7 +32,13 @@ import {
 import { PdfButton } from '../../components/PdfButton';
 import { RecordAttachments, type RecordFileSource } from '../../components/RecordAttachments';
 import { UnsavedChangesDialog } from '../../components/UnsavedChangesDialog';
-import { incidentPath, riskPath, ROUTES, spillPath } from '../../app/navigation';
+import {
+  emissionReadingPath,
+  incidentPath,
+  riskPath,
+  ROUTES,
+  spillPath,
+} from '../../app/navigation';
 import { getCurrentLocale } from '../../i18n';
 import { IdempotencyKeys } from '../../lib/api';
 import { usePermissions } from '../../lib/auth';
@@ -190,11 +196,17 @@ function SourceLink({ source }: { source: CapaSource }) {
             spillPath(source.id),
             can(PERMISSIONS.SPILL_READ, { anywhere: true }),
           ]
-        : [
-            t('capa.fields.riskSource', { number: source.reference }),
-            riskPath(source.id),
-            can(PERMISSIONS.RISK_READ, { anywhere: true }),
-          ];
+        : source.type === 'EMISSION_READING'
+          ? [
+              t('capa.fields.emissionReadingSource', { number: source.reference }),
+              emissionReadingPath(source.id),
+              can(PERMISSIONS.EMISSION_READ, { anywhere: true }),
+            ]
+          : [
+              t('capa.fields.riskSource', { number: source.reference }),
+              riskPath(source.id),
+              can(PERMISSIONS.RISK_READ, { anywhere: true }),
+            ];
   return readable ? (
     <Link to={path} className="font-semibold text-primary underline underline-offset-4">
       {label}
