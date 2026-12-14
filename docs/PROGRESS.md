@@ -8,7 +8,16 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-10.
 
 ## Lot en cours
 
-Aucun : P4-07 livré, P4-08 proposé.
+**P4-08 — Émissions et rejets** (aucune valeur limite légale dans le code, le seed ou les tests, D-18 option A provisoire).
+
+Plan :
+
+1. `packages/shared` : paramètres du tenant (code et unité immuables, libellés FR/EN) ; points de mesure par site (code immuable, nature émission atmosphérique / rejet liquide / eaux souterraines) ; valeurs limites par point et paramètre (minimum et/ou maximum décimaux exacts, date d'entrée en vigueur, origine saisie par le client) ; relevés (date au calendrier du site, valeur décimale exacte, méthode, laboratoire, instrument facultatif, correction motivée) ; résultat calculé (`emissionLimitResult`, limite en vigueur avec `emissionLimitInForce`) ; permissions `emission:read`, `emission:record`, `emission:manage` (périmètre du site) et `emission-parameter:manage` (tout le tenant) ; source CAPA `EMISSION_READING`.
+2. Migration : `emission_parameters`, `emission_points`, `emission_limits` (ajout seul), `emission_readings` (ajout seul, numéro `MES-0001`) ; RLS ; déclencheurs : la base choisit la limite en vigueur à la date du relevé, recopie ses bornes et calcule le résultat, figés ; jamais de suppression ; date jamais future ; instrument du même site.
+3. Module API : paramètres, points, limites, relevés (rapport en fichier, lien signé), état d'étalonnage de l'instrument au jour du relevé par `EquipmentCalibrationsService`, source CAPA.
+4. E2E : CC-1, CC-2, périmètre ; une nouvelle limite ne change pas un dépassement passé ; instrument non étalonné signalé ; correction motivée ; action CAPA depuis un dépassement.
+5. Web FR/EN : paramètres, points (limites, relevés), liste des relevés et fiche ; tests.
+6. Seed DÉMO (paramètres et limites inventés), documentation, contrôles complets.
 
 ## Livré et vérifié
 

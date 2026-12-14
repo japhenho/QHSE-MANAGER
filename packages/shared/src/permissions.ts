@@ -99,6 +99,10 @@ export const PERMISSIONS = {
   SPILL_READ: 'spill:read',
   SPILL_REPORT: 'spill:report',
   SPILL_MANAGE: 'spill:manage',
+  EMISSION_READ: 'emission:read',
+  EMISSION_RECORD: 'emission:record',
+  EMISSION_MANAGE: 'emission:manage',
+  EMISSION_PARAMETER_MANAGE: 'emission-parameter:manage',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -296,6 +300,15 @@ export const PERMISSION_GROUPS: readonly {
     resource: 'spill',
     permissions: [PERMISSIONS.SPILL_READ, PERMISSIONS.SPILL_REPORT, PERMISSIONS.SPILL_MANAGE],
   },
+  {
+    resource: 'emission',
+    permissions: [
+      PERMISSIONS.EMISSION_READ,
+      PERMISSIONS.EMISSION_RECORD,
+      PERMISSIONS.EMISSION_MANAGE,
+      PERMISSIONS.EMISSION_PARAMETER_MANAGE,
+    ],
+  },
 ];
 
 /** Stable keys of the roles installed with every tenant. */
@@ -410,6 +423,10 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.SPILL_READ,
       PERMISSIONS.SPILL_REPORT,
       PERMISSIONS.SPILL_MANAGE,
+      PERMISSIONS.EMISSION_READ,
+      PERMISSIONS.EMISSION_RECORD,
+      PERMISSIONS.EMISSION_MANAGE,
+      PERMISSIONS.EMISSION_PARAMETER_MANAGE,
     ],
   },
   {
