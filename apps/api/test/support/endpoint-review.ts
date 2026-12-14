@@ -1497,6 +1497,62 @@ function spillRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const EMISSIONS = 'emissions.e2e-spec.ts';
+const EMISSION_CC1 = ref(
+  EMISSIONS,
+  'CC-1: a user of another tenant gets the answer of an unknown emission record',
+);
+const EMISSION_CC2 = ref(EMISSIONS, 'CC-2: emission routes need emission permissions');
+const EMISSION_SCOPE = ref(
+  EMISSIONS,
+  'scope: a holder of S1 neither sees nor changes the emissions of S2',
+);
+const EMISSION_PARAMETERS = ref(
+  EMISSIONS,
+  'a parameter code is unique; code and unit never change; an archived parameter takes nothing',
+);
+
+/** Emission parameters, points, dated limits and readings (lot P4-08). */
+function emissionRoutes(): Record<string, EndpointReview> {
+  const parameters = '/api/v1/emission-parameters';
+  const points = '/api/v1/emission-points';
+  const readings = '/api/v1/emission-readings';
+  const parameterManaged = {
+    access: tenantWide(PERMISSIONS.EMISSION_PARAMETER_MANAGE),
+    isolation: [EMISSION_CC1, EMISSION_PARAMETERS],
+    permission: [EMISSION_CC2],
+  };
+  const review = { isolation: [EMISSION_CC1, EMISSION_SCOPE], permission: [EMISSION_CC2] };
+  const read = { access: scoped(PERMISSIONS.EMISSION_READ), ...review };
+  const record = { access: scoped(PERMISSIONS.EMISSION_RECORD), ...review };
+  const manage = { access: scoped(PERMISSIONS.EMISSION_MANAGE), ...review };
+  return {
+    [`GET ${parameters}`]: {
+      access: SESSION,
+      isolation: [EMISSION_CC1],
+      permission: [EMISSION_CC2, SESSION_ONLY],
+    },
+    [`POST ${parameters}`]: parameterManaged,
+    [`PATCH ${parameters}/{id}`]: parameterManaged,
+    [`POST ${parameters}/{id}/archive`]: parameterManaged,
+    [`POST ${parameters}/{id}/restore`]: parameterManaged,
+    [`GET ${points}`]: read,
+    [`GET ${points}/options`]: manage,
+    [`POST ${points}`]: manage,
+    [`GET ${points}/{id}`]: read,
+    [`GET ${points}/{id}/history`]: read,
+    [`PATCH ${points}/{id}`]: manage,
+    [`POST ${points}/{id}/archive`]: manage,
+    [`POST ${points}/{id}/restore`]: manage,
+    [`POST ${points}/{id}/limits`]: manage,
+    [`GET ${readings}`]: read,
+    [`GET ${readings}/options`]: record,
+    [`POST ${readings}`]: record,
+    [`GET ${readings}/{id}`]: read,
+    [`POST ${readings}/{id}/report/download-link`]: read,
+  };
+}
+
 const CONTRACTORS = 'contractors.e2e-spec.ts';
 const CONTRACTOR_CC1 = ref(
   CONTRACTORS,
@@ -1904,6 +1960,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...equipmentLabelRoutes(),
   ...wasteRoutes(),
   ...spillRoutes(),
+  ...emissionRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

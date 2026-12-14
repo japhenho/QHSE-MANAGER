@@ -109,7 +109,7 @@ describe('architecture: database access', () => {
  * module never reads the checklist tables (it asks `ChecklistsService`).
  */
 const FOREIGN_TABLES: Record<string, RegExp> = {
-  capa: /\btx\.(incident\w*|investigation\w*|risk\w*|inspection\w*|auditFinding\w*|equipment\w*|spill\w*)\b/g,
+  capa: /\btx\.(incident\w*|investigation\w*|risk\w*|inspection\w*|auditFinding\w*|equipment\w*|spill\w*|emission\w*)\b/g,
   inspections: /\btx\.(checklist\w*|capa\w*)\b/g,
   kpi: /\btx\.(incident\w*|capa\w*|inspection\w*|workedHours\w*)\b/g,
   dashboard: /\btx\.(incident\w*|capa\w*|inspection\w*|kpi\w*|workedHours\w*)\b/g,
@@ -140,6 +140,9 @@ const FOREIGN_TABLES: Record<string, RegExp> = {
   waste: /\btx\.(contractor\w*|person\w*)\b/g,
   // Spills (P4-07): the incident named is read through `IncidentsService`.
   spills: /\btx\.(incident\w*|capa\w*)\b/g,
+  // Emissions (P4-08): the instrument of a reading is read through
+  // `EquipmentCalibrationsService`.
+  emissions: /\btx\.(equipment\w*|capa\w*)\b/g,
 };
 
 export function findForeignReads(module: string, source: string): string[] {

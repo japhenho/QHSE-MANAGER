@@ -196,6 +196,8 @@ describe('access control (RBAC)', () => {
         'GET /api/v1/equipment-check-types',
         // Whoever deals with waste anywhere, and type managers, read the types (lot P4-05).
         'GET /api/v1/waste-types',
+        // The same for the emission parameters (lot P4-08).
+        'GET /api/v1/emission-parameters',
       ]);
 
       const document = SwaggerModule.createDocument(app, new DocumentBuilder().build());

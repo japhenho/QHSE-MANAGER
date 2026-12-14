@@ -180,6 +180,26 @@ export class EquipmentCalibrationsService {
     });
   }
 
+  /**
+   * Measuring instruments of a site still in use, for the readings of lot P4-08. Not
+   * filtered by the caller's scope: the calling module checks the visibility of its own
+   * record on the same site.
+   */
+  instrumentsOnSite(siteId: string): Promise<{ id: string; number: string; name: string }[]> {
+    return this.db.run((tx) =>
+      tx.equipment.findMany({
+        where: {
+          siteId,
+          status: { not: 'DECOMMISSIONED' },
+          category: { is: { measuringInstrument: true } },
+        },
+        select: { id: true, number: true, name: true },
+        orderBy: [{ number: 'asc' }, { id: 'asc' }],
+        take: EQUIPMENT_CALIBRATIONS_LIMIT,
+      }),
+    );
+  }
+
   async record(
     actor: Actor,
     equipmentId: string,

@@ -6132,6 +6132,473 @@
         ]
       }
     },
+    "/api/v1/emission-parameters": {
+      "get": {
+        "operationId": "EmissionParametersController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Emission parameters of the tenant",
+        "tags": [
+          "emissions"
+        ]
+      },
+      "post": {
+        "operationId": "EmissionParametersController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a parameter (its code and unit never change)",
+        "tags": [
+          "emissions"
+        ]
+      }
+    },
+    "/api/v1/emission-parameters/{id}": {
+      "patch": {
+        "operationId": "EmissionParametersController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the labels of a parameter",
+        "tags": [
+          "emissions"
+        ]
+      }
+    },
+    "/api/v1/emission-parameters/{id}/archive": {
+      "post": {
+        "operationId": "EmissionParametersController_archive_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "emissions"
+        ]
+      }
+    },
+    "/api/v1/emission-parameters/{id}/restore": {
+      "post": {
+        "operationId": "EmissionParametersController_restore_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "emissions"
+        ]
+      }
+    },
+    "/api/v1/emission-points": {
+      "get": {
+        "operationId": "EmissionPointsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Measuring points of emissions and discharges",
+        "tags": [
+          "emissions"
+        ]
+      },
+      "post": {
+        "operationId": "EmissionPointsController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a measuring point to a site (its site and code never change)",
+        "tags": [
+          "emissions"
+        ]
+      }
+    },
+    "/api/v1/emission-points/options": {
+      "get": {
+        "operationId": "EmissionPointsController_options_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sites where the caller adds measuring points",
+        "tags": [
+          "emissions"
+        ]
+      }
+    },
+    "/api/v1/emission-points/{id}": {
+      "get": {
+        "operationId": "EmissionPointsController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A measuring point, its limits and its latest readings",
+        "tags": [
+          "emissions"
+        ]
+      },
+      "patch": {
+        "operationId": "EmissionPointsController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the name, kind or description of a point",
+        "tags": [
+          "emissions"
+        ]
+      }
+    },
+    "/api/v1/emission-points/{id}/history": {
+      "get": {
+        "operationId": "EmissionPointsController_history_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "History of a point: changes, limits and readings",
+        "tags": [
+          "emissions"
+        ]
+      }
+    },
+    "/api/v1/emission-points/{id}/archive": {
+      "post": {
+        "operationId": "EmissionPointsController_archive_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "emissions"
+        ]
+      }
+    },
+    "/api/v1/emission-points/{id}/restore": {
+      "post": {
+        "operationId": "EmissionPointsController_restore_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "emissions"
+        ]
+      }
+    },
+    "/api/v1/emission-points/{id}/limits": {
+      "post": {
+        "operationId": "EmissionPointsController_addLimit_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set a limit of a parameter from a day, with its origin (recorded once)",
+        "tags": [
+          "emissions"
+        ]
+      }
+    },
+    "/api/v1/emission-readings": {
+      "get": {
+        "operationId": "EmissionReadingsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Readings of emissions and discharges, corrected ones left out",
+        "tags": [
+          "emissions"
+        ]
+      },
+      "post": {
+        "operationId": "EmissionReadingsController_record_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record a reading (multipart: its fields and an optional \"file\", the report)",
+        "tags": [
+          "emissions"
+        ]
+      }
+    },
+    "/api/v1/emission-readings/options": {
+      "get": {
+        "operationId": "EmissionReadingsController_options_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Parameters, limits and instruments for a reading of a point",
+        "tags": [
+          "emissions"
+        ]
+      }
+    },
+    "/api/v1/emission-readings/{id}": {
+      "get": {
+        "operationId": "EmissionReadingsController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A reading, its frozen limit and result, its instrument",
+        "tags": [
+          "emissions"
+        ]
+      }
+    },
+    "/api/v1/emission-readings/{id}/report/download-link": {
+      "post": {
+        "operationId": "EmissionReadingsController_reportLink_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Signed link to the report of a reading (traced)",
+        "tags": [
+          "emissions"
+        ]
+      }
+    },
     "/api/v1/worked-hours": {
       "get": {
         "operationId": "WorkedHoursController_year_v1",

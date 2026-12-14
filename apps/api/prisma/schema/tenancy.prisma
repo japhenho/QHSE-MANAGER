@@ -92,6 +92,10 @@ model Tenant {
   wasteManifestFiles           WasteManifestFile[]
   spills                       Spill[]
   spillPhotos                  SpillPhoto[]
+  emissionParameters           EmissionParameter[]
+  emissionPoints               EmissionPoint[]
+  emissionLimits               EmissionLimit[]
+  emissionReadings             EmissionReading[]
 
   permits               Permit[]
   permitApprovals       PermitApproval[]
@@ -222,6 +226,10 @@ model User {
   createdSpills                 Spill[]                       @relation("SpillCreator")
   spillPhotos                   SpillPhoto[]                  @relation("SpillPhotoAuthor")
   removedSpillPhotos            SpillPhoto[]                  @relation("SpillPhotoRemover")
+  createdEmissionParameters     EmissionParameter[]           @relation("EmissionParameterCreator")
+  createdEmissionPoints         EmissionPoint[]               @relation("EmissionPointCreator")
+  createdEmissionLimits         EmissionLimit[]               @relation("EmissionLimitCreator")
+  emissionReadings              EmissionReading[]             @relation("EmissionReadingAuthor")
 
   permitsCreated           Permit[]               @relation("PermitCreator")
   permitsSubmitted         Permit[]               @relation("PermitSubmitter")

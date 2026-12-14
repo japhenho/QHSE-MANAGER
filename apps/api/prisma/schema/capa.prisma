@@ -36,6 +36,7 @@ enum CapaSourceType {
   AUDIT_FINDING
   EQUIPMENT_CHECK
   SPILL
+  EMISSION_READING
 
   @@map("capa_source_type")
 }

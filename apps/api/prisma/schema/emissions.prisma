@@ -1,0 +1,138 @@
+// Emissions and discharges (lot P4-08, decision D-18 provisional option A).
+// Row-Level Security and guard triggers are written in SQL inside the migration.
+
+/// A measured parameter, data of the tenant: no legal limit value in the code. Its code
+/// and unit never change; it is archived, never deleted.
+model EmissionParameter {
+  id         String    @id @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  /// Stable identifier chosen by the tenant.
+  code       String
+  /// `{ "fr": "...", "en": "..." }`.
+  labels     Json      @db.JsonB
+  /// Free text of the tenant (`mg/Nm3`, `pH`…): values of its readings are in this unit.
+  unit       String
+  createdBy  String    @map("created_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version    Int       @default(1)
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
+  archivedBy String?   @map("archived_by") @db.Uuid
+
+  tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  creator  User              @relation("EmissionParameterCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  limits   EmissionLimit[]
+  readings EmissionReading[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("emission_parameters")
+}
+
+/// A measuring point of a site: an air emission, a liquid discharge or a groundwater
+/// well. Its site and code never change; it is archived, never deleted.
+model EmissionPoint {
+  id          String    @id @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  siteId      String    @map("site_id") @db.Uuid
+  /// Unique on its site.
+  code        String
+  name        String
+  /// `AIR`, `LIQUID` or `GROUNDWATER`.
+  kind        String
+  description String?
+  createdBy   String    @map("created_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version     Int       @default(1)
+  archivedAt  DateTime? @map("archived_at") @db.Timestamptz(3)
+  archivedBy  String?   @map("archived_by") @db.Uuid
+
+  tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site     Site              @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  creator  User              @relation("EmissionPointCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  limits   EmissionLimit[]
+  readings EmissionReading[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, siteId, code])
+  @@index([tenantId, siteId])
+  @@map("emission_points")
+}
+
+/// A limit of a parameter at a point, in force from a day of the site calendar until a
+/// later one. Recorded once, never changed nor deleted.
+model EmissionLimit {
+  id            String   @id @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  pointId       String   @map("point_id") @db.Uuid
+  parameterId   String   @map("parameter_id") @db.Uuid
+  /// Day of the site calendar (midnight UTC).
+  effectiveFrom DateTime @map("effective_from") @db.Date
+  minValue      Decimal? @map("min_value") @db.Decimal(18, 6)
+  maxValue      Decimal? @map("max_value") @db.Decimal(18, 6)
+  /// What the client relies on (its permit, a decision), entered by the client.
+  origin        String
+  createdBy     String   @map("created_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  point     EmissionPoint     @relation(fields: [tenantId, pointId], references: [tenantId, id], onDelete: Restrict)
+  parameter EmissionParameter @relation(fields: [tenantId, parameterId], references: [tenantId, id], onDelete: Restrict)
+  creator   User              @relation("EmissionLimitCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  readings  EmissionReading[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, pointId, parameterId, effectiveFrom])
+  @@map("emission_limits")
+}
+
+/// A reading of a parameter at a point. Recorded once: the database picks the limit in
+/// force on its day, copies its bounds and computes the result, frozen. A mistake is
+/// corrected by a new reading that names it.
+model EmissionReading {
+  id                String   @id @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  /// `MES-0001`, drawn by the server.
+  number            String
+  pointId           String   @map("point_id") @db.Uuid
+  parameterId       String   @map("parameter_id") @db.Uuid
+  /// Day of the site calendar (midnight UTC); never in the future.
+  sampledOn         DateTime @map("sampled_on") @db.Date
+  value             Decimal  @db.Decimal(18, 6)
+  method            String?
+  laboratory        String?
+  equipmentId       String?  @map("equipment_id") @db.Uuid
+  /// Calibration state of the instrument on the day, at recording.
+  instrumentState   String?  @map("instrument_state")
+  /// Written by the database: the limit in force on the day and its bounds.
+  limitId           String?  @map("limit_id") @db.Uuid
+  limitMin          Decimal? @map("limit_min") @db.Decimal(18, 6)
+  limitMax          Decimal? @map("limit_max") @db.Decimal(18, 6)
+  /// `WITHIN`, `EXCEEDED` or `NO_LIMIT`, written by the database.
+  result            String
+  notes             String?
+  correctsReadingId String?  @map("corrects_reading_id") @db.Uuid
+  correctionReason  String?  @map("correction_reason")
+  reportFileId      String?  @map("report_file_id") @db.Uuid
+  createdBy         String   @map("created_by") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant     Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  point      EmissionPoint     @relation(fields: [tenantId, pointId], references: [tenantId, id], onDelete: Restrict)
+  parameter  EmissionParameter @relation(fields: [tenantId, parameterId], references: [tenantId, id], onDelete: Restrict)
+  equipment  Equipment?        @relation(fields: [tenantId, equipmentId], references: [tenantId, id], onDelete: Restrict)
+  limit      EmissionLimit?    @relation(fields: [tenantId, limitId], references: [tenantId, id], onDelete: Restrict)
+  corrects   EmissionReading?  @relation("EmissionReadingCorrection", fields: [tenantId, correctsReadingId], references: [tenantId, id], onDelete: Restrict)
+  correction EmissionReading?  @relation("EmissionReadingCorrection")
+  report     StoredFile?       @relation(fields: [tenantId, reportFileId], references: [tenantId, id], onDelete: Restrict)
+  author     User              @relation("EmissionReadingAuthor", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@unique([tenantId, correctsReadingId])
+  @@unique([tenantId, reportFileId])
+  @@index([tenantId, pointId, sampledOn])
+  @@index([tenantId, result])
+  @@map("emission_readings")
+}

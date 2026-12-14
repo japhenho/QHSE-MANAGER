@@ -40,7 +40,6 @@ export const EMISSION_UNIT_MAX_LENGTH = 30;
 /** Parameters listed at most; a tenant keeps a short list. */
 export const EMISSION_PARAMETERS_LIMIT = 500;
 /** Points of a list page at most. */
-export const EMISSION_POINTS_LIMIT = 500;
 /** Readings shown on a point page, latest first. */
 export const EMISSION_POINT_READINGS_LIMIT = 50;
 
@@ -142,12 +141,8 @@ export const updateEmissionPointSchema = z
   .refine((value) => Object.keys(value).length > 1, { message: 'Nothing to change' });
 export type UpdateEmissionPointRequest = z.infer<typeof updateEmissionPointSchema>;
 
-/** `POST /emission-points/:id/archive|restore`. */
-export const emissionPointArchiveSchema = z.strictObject({ version });
-export type EmissionPointArchiveRequest = z.infer<typeof emissionPointArchiveSchema>;
-
 /** `GET /emission-points`. */
-export const emissionPointListQuerySchema = z.strictObject({
+export const emissionPointListQuerySchema = paginationQuerySchema.extend({
   siteId: z.uuid().optional(),
   kind: z.enum(EMISSION_POINT_KINDS).optional(),
   status: z.enum(ARCHIVE_FILTERS).default('active'),

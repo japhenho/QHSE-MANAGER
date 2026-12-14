@@ -144,6 +144,23 @@ erDiagram
   sites ||--o{ documents : "documents_tenant_id_company_id_site_id_fkey"
   users ||--o{ documents : "documents_tenant_id_created_by_fkey"
   tenants ||--o{ documents : "documents_tenant_id_fkey"
+  users ||--o{ emission_limits : "emission_limits_tenant_id_created_by_fkey"
+  tenants ||--o{ emission_limits : "emission_limits_tenant_id_fkey"
+  emission_parameters ||--o{ emission_limits : "emission_limits_tenant_id_parameter_id_fkey"
+  emission_points ||--o{ emission_limits : "emission_limits_tenant_id_point_id_fkey"
+  users ||--o{ emission_parameters : "emission_parameters_tenant_id_created_by_fkey"
+  tenants ||--o{ emission_parameters : "emission_parameters_tenant_id_fkey"
+  users ||--o{ emission_points : "emission_points_tenant_id_created_by_fkey"
+  tenants ||--o{ emission_points : "emission_points_tenant_id_fkey"
+  sites ||--o{ emission_points : "emission_points_tenant_id_site_id_fkey"
+  emission_readings ||--o{ emission_readings : "emission_readings_tenant_id_corrects_reading_id_fkey"
+  users ||--o{ emission_readings : "emission_readings_tenant_id_created_by_fkey"
+  equipment ||--o{ emission_readings : "emission_readings_tenant_id_equipment_id_fkey"
+  tenants ||--o{ emission_readings : "emission_readings_tenant_id_fkey"
+  emission_limits ||--o{ emission_readings : "emission_readings_tenant_id_limit_id_fkey"
+  emission_parameters ||--o{ emission_readings : "emission_readings_tenant_id_parameter_id_fkey"
+  emission_points ||--o{ emission_readings : "emission_readings_tenant_id_point_id_fkey"
+  stored_files ||--o{ emission_readings : "emission_readings_tenant_id_report_file_id_fkey"
   equipment_categories ||--o{ equipment : "equipment_tenant_id_category_id_fkey"
   users ||--o{ equipment : "equipment_tenant_id_created_by_fkey"
   tenants ||--o{ equipment : "equipment_tenant_id_fkey"
@@ -1129,6 +1146,141 @@ Contraintes, index uniques et déclencheurs :
 - `documents_pkey` : `PRIMARY KEY (id)`
 - `documents_tenant_id_number_key` : `CREATE UNIQUE INDEX documents_tenant_id_number_key ON public.documents USING btree (tenant_id, number)`
 - déclencheur `documents_identity_immutable` → `documents_refuse_change()`
+
+### `emission_limits`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `point_id` | uuid | non |  |
+| `parameter_id` | uuid | non |  |
+| `effective_from` | date | non |  |
+| `min_value` | numeric(18,6) | oui |  |
+| `max_value` | numeric(18,6) | oui |  |
+| `origin` | text | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `emission_limits_bound_check` : `CHECK (((min_value IS NOT NULL) OR (max_value IS NOT NULL)))`
+- `emission_limits_order_check` : `CHECK (((min_value IS NULL) OR (max_value IS NULL) OR (min_value <= max_value)))`
+- `emission_limits_origin_check` : `CHECK (((origin IS NOT NULL) AND (length(btrim(origin)) > 0)))`
+- `emission_limits_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `emission_limits_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `emission_limits_tenant_id_parameter_id_fkey` : `FOREIGN KEY (tenant_id, parameter_id) REFERENCES emission_parameters(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `emission_limits_tenant_id_point_id_fkey` : `FOREIGN KEY (tenant_id, point_id) REFERENCES emission_points(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `emission_limits_pkey` : `PRIMARY KEY (id)`
+- `emission_limits_tenant_id_point_id_parameter_id_effective_f_key` : `CREATE UNIQUE INDEX emission_limits_tenant_id_point_id_parameter_id_effective_f_key ON public.emission_limits USING btree (tenant_id, point_id, parameter_id, effective_from)`
+- déclencheur `emission_limits_guard` → `emission_limits_guard()`
+
+### `emission_parameters`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `code` | text | non |  |
+| `labels` | jsonb | non |  |
+| `unit` | text | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `emission_parameters_unit_check` : `CHECK (((unit IS NOT NULL) AND (length(btrim(unit)) > 0)))`
+- `emission_parameters_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `emission_parameters_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `emission_parameters_pkey` : `PRIMARY KEY (id)`
+- `emission_parameters_tenant_id_code_key` : `CREATE UNIQUE INDEX emission_parameters_tenant_id_code_key ON public.emission_parameters USING btree (tenant_id, code)`
+- déclencheur `emission_parameters_guard` → `emission_parameters_guard()`
+
+### `emission_points`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `site_id` | uuid | non |  |
+| `code` | text | non |  |
+| `name` | text | non |  |
+| `kind` | text | non |  |
+| `description` | text | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `emission_points_kind_check` : `CHECK ((kind = ANY (ARRAY['AIR'::text, 'LIQUID'::text, 'GROUNDWATER'::text])))`
+- `emission_points_name_check` : `CHECK (((name IS NOT NULL) AND (length(btrim(name)) > 0)))`
+- `emission_points_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `emission_points_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `emission_points_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `emission_points_pkey` : `PRIMARY KEY (id)`
+- `emission_points_tenant_id_site_id_code_key` : `CREATE UNIQUE INDEX emission_points_tenant_id_site_id_code_key ON public.emission_points USING btree (tenant_id, site_id, code)`
+- déclencheur `emission_points_guard` → `emission_points_guard()`
+
+### `emission_readings`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `number` | text | non |  |
+| `point_id` | uuid | non |  |
+| `parameter_id` | uuid | non |  |
+| `sampled_on` | date | non |  |
+| `value` | numeric(18,6) | non |  |
+| `method` | text | oui |  |
+| `laboratory` | text | oui |  |
+| `equipment_id` | uuid | oui |  |
+| `instrument_state` | text | oui |  |
+| `limit_id` | uuid | oui |  |
+| `limit_min` | numeric(18,6) | oui |  |
+| `limit_max` | numeric(18,6) | oui |  |
+| `result` | text | non |  |
+| `notes` | text | oui |  |
+| `corrects_reading_id` | uuid | oui |  |
+| `correction_reason` | text | oui |  |
+| `report_file_id` | uuid | oui |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `emission_readings_correction_check` : `CHECK ((((corrects_reading_id IS NULL) AND (correction_reason IS NULL)) OR ((corrects_reading_id IS NOT NULL) AND (correction_reason IS NOT NULL) AND (length(btrim(correction_reason)) > 0))))`
+- `emission_readings_instrument_state_check` : `CHECK ((((equipment_id IS NULL) AND (instrument_state IS NULL)) OR ((equipment_id IS NOT NULL) AND (instrument_state = ANY (ARRAY['NEVER_CALIBRATED'::text, 'OUT_OF_TOLERANCE'::text, 'OVERDUE'::text, 'UNDER_REVIEW'::text, 'CALIBRATED'::text])))))`
+- `emission_readings_result_check` : `CHECK ((result = ANY (ARRAY['WITHIN'::text, 'EXCEEDED'::text, 'NO_LIMIT'::text])))`
+- `emission_readings_tenant_id_corrects_reading_id_fkey` : `FOREIGN KEY (tenant_id, corrects_reading_id) REFERENCES emission_readings(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `emission_readings_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `emission_readings_tenant_id_equipment_id_fkey` : `FOREIGN KEY (tenant_id, equipment_id) REFERENCES equipment(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `emission_readings_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `emission_readings_tenant_id_limit_id_fkey` : `FOREIGN KEY (tenant_id, limit_id) REFERENCES emission_limits(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `emission_readings_tenant_id_parameter_id_fkey` : `FOREIGN KEY (tenant_id, parameter_id) REFERENCES emission_parameters(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `emission_readings_tenant_id_point_id_fkey` : `FOREIGN KEY (tenant_id, point_id) REFERENCES emission_points(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `emission_readings_tenant_id_report_file_id_fkey` : `FOREIGN KEY (tenant_id, report_file_id) REFERENCES stored_files(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `emission_readings_pkey` : `PRIMARY KEY (id)`
+- `emission_readings_tenant_id_corrects_reading_id_key` : `CREATE UNIQUE INDEX emission_readings_tenant_id_corrects_reading_id_key ON public.emission_readings USING btree (tenant_id, corrects_reading_id)`
+- `emission_readings_tenant_id_number_key` : `CREATE UNIQUE INDEX emission_readings_tenant_id_number_key ON public.emission_readings USING btree (tenant_id, number)`
+- `emission_readings_tenant_id_report_file_id_key` : `CREATE UNIQUE INDEX emission_readings_tenant_id_report_file_id_key ON public.emission_readings USING btree (tenant_id, report_file_id)`
+- déclencheur `emission_readings_guard` → `emission_readings_guard()`
 
 ### `equipment`
 

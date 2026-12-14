@@ -45,6 +45,7 @@ import { IncidentsService } from '../incidents/incidents.service.js';
 import { AuditsService } from '../audits/audits.service.js';
 import { EquipmentChecksService } from '../equipment/equipment-checks.service.js';
 import { SpillsService } from '../spills/spills.service.js';
+import { EmissionReadingsService } from '../emissions/emission-readings.service.js';
 import { InspectionsService } from '../inspections/inspections.service.js';
 import { RisksService } from '../risks/risks.service.js';
 import { NumberingService } from '../numbering/numbering.service.js';
@@ -213,6 +214,7 @@ export class CapaService {
     private readonly audits: AuditsService,
     private readonly equipmentChecks: EquipmentChecksService,
     private readonly spills: SpillsService,
+    private readonly emissionReadings: EmissionReadingsService,
   ) {}
 
   /**
@@ -669,6 +671,8 @@ export class CapaService {
         return this.equipmentChecks.actionSource(actor, id);
       case 'SPILL':
         return this.spills.actionSource(actor, id);
+      case 'EMISSION_READING':
+        return this.emissionReadings.actionSource(actor, id);
     }
   }
 
