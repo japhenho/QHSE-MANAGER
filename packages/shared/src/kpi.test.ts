@@ -4,7 +4,9 @@ import {
   computeKpi,
   createKpiDefinitionSchema,
   type KpiDefinitionContent,
+  kpiDefinitionContentSchema,
   kpiDefinitionGaps,
+  kpiMeasureHasRecords,
   kpiResultsQuerySchema,
   monthsBetween,
 } from './kpi';
@@ -113,5 +115,77 @@ describe('periods and versions', () => {
     expect(applicableVersion(versions, '2025-12')).toBeUndefined();
     expect(applicableVersion(versions, '2026-06')?.number).toBe(1);
     expect(applicableVersion(versions, '2026-07')?.number).toBe(3);
+  });
+});
+
+describe('environmental measures', () => {
+  const total = (numerator: KpiDefinitionContent['numerator']): KpiDefinitionContent => ({
+    ...RATE,
+    formula: 'COUNT',
+    numerator,
+    denominator: null,
+    factor: null,
+  });
+
+  it('accepts each measure with its options and refuses unknown ones', () => {
+    for (const numerator of [
+      { source: 'WASTE_PRODUCED', wasteType: 'DEMO_HUILES' },
+      { source: 'SPILLS', media: ['SOIL', 'SEA'] },
+      { source: 'SPILLED_QUANTITY', unit: 'L', media: [] },
+      { source: 'EMISSION_READINGS', parameters: ['DEMO_PH'], exceededOnly: true },
+      { source: 'CONSUMPTION', item: 'DEMO_EAU' },
+    ] satisfies KpiDefinitionContent['numerator'][]) {
+      expect(kpiDefinitionContentSchema.safeParse(total(numerator)).success).toBe(true);
+    }
+    const parse = (numerator: unknown) =>
+      kpiDefinitionContentSchema.safeParse({ ...total({ source: 'SPILLS', media: [] }), numerator })
+        .success;
+    expect(parse({ source: 'SPILLED_QUANTITY', unit: 'GAL', media: [] })).toBe(false);
+    expect(parse({ source: 'SPILLS', media: ['SOIL', 'SOIL'] })).toBe(false);
+    expect(
+      parse({
+        source: 'EMISSION_READINGS',
+        parameters: ['DEMO_PH', 'DEMO_PH'],
+        exceededOnly: false,
+      }),
+    ).toBe(false);
+    expect(parse({ source: 'WASTE_PRODUCED', wasteType: '' })).toBe(false);
+    expect(parse({ source: 'CONSUMPTION', item: 'DEMO_EAU', factor: 2 })).toBe(false);
+  });
+
+  it('an unknown consumption is never zero, on either side', () => {
+    const share: Parameters<typeof computeKpi>[0] = {
+      formula: 'PERCENTAGE',
+      factor: null,
+      denominator: { source: 'CONSUMPTION', item: 'DEMO_EAU' },
+    };
+    expect(computeKpi(share, null, 10)).toEqual({ value: null, reason: 'consumption_missing' });
+    expect(computeKpi(share, 2, null)).toEqual({ value: null, reason: 'consumption_missing' });
+    expect(computeKpi({ formula: 'COUNT', factor: null }, null, null)).toEqual({
+      value: null,
+      reason: 'consumption_missing',
+    });
+    expect(computeKpi(share, 2.5, 10)).toEqual({ value: 25, reason: null });
+    // A rate on hours still names the hours.
+    expect(computeKpi(RATE, 4, null)).toEqual({ value: null, reason: 'hours_missing' });
+  });
+
+  it('lists records for counted records only', () => {
+    expect(kpiMeasureHasRecords({ source: 'SPILLED_QUANTITY', unit: 'L', media: [] })).toBe(true);
+    expect(kpiMeasureHasRecords({ source: 'WASTE_PRODUCED', wasteType: 'DEMO_HUILES' })).toBe(true);
+    expect(kpiMeasureHasRecords({ source: 'CONSUMPTION', item: 'DEMO_EAU' })).toBe(false);
+    expect(kpiMeasureHasRecords({ source: 'WORKED_HOURS', population: 'ALL' })).toBe(false);
+  });
+
+  it('never puts hours as a numerator, whatever the denominator', () => {
+    expect(
+      kpiDefinitionGaps({
+        ...RATE,
+        formula: 'PERCENTAGE',
+        numerator: { source: 'WORKED_HOURS', population: 'ALL' },
+        denominator: { source: 'CONSUMPTION', item: 'DEMO_EAU' },
+        factor: null,
+      }),
+    ).toEqual(['hours_as_numerator']);
   });
 });

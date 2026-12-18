@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { localizedLabelsSchema } from './incident-classification';
+import { qualificationTypeCodeSchema } from './qualifications';
+import { SPILL_MEDIA, SPILL_UNITS } from './spills';
 import { PERIOD_PATTERN, periodSchema, WORKED_HOURS_CATEGORIES } from './worked-hours';
 
 /**
@@ -36,12 +38,30 @@ export type KpiFormula = (typeof KPI_FORMULAS)[number];
  * - `INSPECTIONS_PLANNED`: inspections planned in the period, not cancelled; `completed`
  *   keeps those completed.
  * - `WORKED_HOURS`: the hours of the population; a denominator only.
+ *
+ * Environmental measures (lot P4-10, decision D-18): quantities are summed in the unit
+ * the tenant gave them, never converted (no conversion or emission factor in the code).
+ * - `WASTE_PRODUCED`: the quantity of the lots of one waste type produced in the period,
+ *   not cancelled (in the unit of the type).
+ * - `SPILLS`: spills that occurred in the period, touching one of the media named (none
+ *   named: all).
+ * - `SPILLED_QUANTITY`: the estimated quantity of those spills declared in `unit`; spills
+ *   declared in another unit are not added.
+ * - `EMISSION_READINGS`: readings sampled in the period and not corrected since, of the
+ *   parameters named (none named: all); `exceededOnly` keeps the exceedances.
+ * - `CONSUMPTION`: the monthly cells of one consumption item; a cell not entered makes the
+ *   measure unknown (`consumption_missing`), never zero.
  */
 export const KPI_SOURCES = [
   'INCIDENTS',
   'ACTIONS_DUE',
   'INSPECTIONS_PLANNED',
   'WORKED_HOURS',
+  'WASTE_PRODUCED',
+  'SPILLS',
+  'SPILLED_QUANTITY',
+  'EMISSION_READINGS',
+  'CONSUMPTION',
 ] as const;
 export type KpiSource = (typeof KPI_SOURCES)[number];
 
@@ -60,6 +80,16 @@ const classificationCodes = z
   .max(20)
   .refine((codes) => new Set(codes).size === codes.length, { message: 'duplicate code' });
 
+const referenceCodes = z
+  .array(qualificationTypeCodeSchema)
+  .max(20)
+  .refine((codes) => new Set(codes).size === codes.length, { message: 'duplicate code' });
+
+const spillMedia = z
+  .array(z.enum(SPILL_MEDIA))
+  .max(SPILL_MEDIA.length)
+  .refine((media) => new Set(media).size === media.length, { message: 'duplicate medium' });
+
 export const kpiMeasureSchema = z.discriminatedUnion('source', [
   z.strictObject({
     source: z.literal('INCIDENTS'),
@@ -69,8 +99,40 @@ export const kpiMeasureSchema = z.discriminatedUnion('source', [
   z.strictObject({ source: z.literal('ACTIONS_DUE'), completedOnTime: z.boolean() }),
   z.strictObject({ source: z.literal('INSPECTIONS_PLANNED'), completed: z.boolean() }),
   z.strictObject({ source: z.literal('WORKED_HOURS'), population: z.enum(KPI_POPULATIONS) }),
+  z.strictObject({ source: z.literal('WASTE_PRODUCED'), wasteType: qualificationTypeCodeSchema }),
+  z.strictObject({ source: z.literal('SPILLS'), media: spillMedia }),
+  z.strictObject({
+    source: z.literal('SPILLED_QUANTITY'),
+    unit: z.enum(SPILL_UNITS),
+    media: spillMedia,
+  }),
+  z.strictObject({
+    source: z.literal('EMISSION_READINGS'),
+    parameters: referenceCodes,
+    exceededOnly: z.boolean(),
+  }),
+  z.strictObject({ source: z.literal('CONSUMPTION'), item: qualificationTypeCodeSchema }),
 ]);
 export type KpiMeasure = z.infer<typeof kpiMeasureSchema>;
+
+/** Measures that add quantities up rather than count records. */
+export const KPI_QUANTITY_SOURCES = [
+  'WORKED_HOURS',
+  'WASTE_PRODUCED',
+  'SPILLED_QUANTITY',
+  'CONSUMPTION',
+] as const satisfies readonly KpiSource[];
+
+/** Measures whose value is a sum of monthly cells: a cell not entered leaves it unknown. */
+export const KPI_ENTERED_SOURCES = [
+  'WORKED_HOURS',
+  'CONSUMPTION',
+] as const satisfies readonly KpiSource[];
+
+/** Whether the records behind a measure can be listed (`GET /kpi/records`). */
+export function kpiMeasureHasRecords(measure: KpiMeasure): boolean {
+  return !(KPI_ENTERED_SOURCES as readonly KpiSource[]).includes(measure.source);
+}
 
 /** Why a definition is incomplete or incoherent (`kpiDefinitionGaps`). */
 export const KPI_DEFINITION_GAPS = [
@@ -205,23 +267,36 @@ export const KPI_NOT_COMPUTABLE_REASONS = [
   'hours_missing',
   /** The denominator is zero. */
   'denominator_zero',
+  /** A consumption cell is not entered for some site and month (`missingConsumptions`). */
+  'consumption_missing',
 ] as const;
 export type KpiNotComputableReason = (typeof KPI_NOT_COMPUTABLE_REASONS)[number];
 
 export type KpiComputation =
-  { value: number; reason: null } | { value: null; reason: 'hours_missing' | 'denominator_zero' };
+  | { value: number; reason: null }
+  | { value: null; reason: 'hours_missing' | 'consumption_missing' | 'denominator_zero' };
 
 /**
- * The value of an indicator from its numerator and denominator. A denominator not
- * measured (`null`: hours missing) or zero gives no value, never zero.
+ * The value of an indicator from its numerator and denominator. A measure not known
+ * (`null`: hours or a consumption not entered) or a zero denominator gives no value,
+ * never zero. Only a consumption can leave the numerator unknown.
  */
 export function computeKpi(
-  content: Pick<KpiDefinitionContent, 'formula' | 'factor'>,
-  numerator: number,
+  content: Pick<KpiDefinitionContent, 'formula' | 'factor'> & {
+    denominator?: KpiMeasure | null;
+  },
+  numerator: number | null,
   denominator: number | null,
 ): KpiComputation {
+  if (numerator === null) return { value: null, reason: 'consumption_missing' };
   if (content.formula === 'COUNT') return { value: numerator, reason: null };
-  if (denominator === null) return { value: null, reason: 'hours_missing' };
+  if (denominator === null) {
+    return {
+      value: null,
+      reason:
+        content.denominator?.source === 'CONSUMPTION' ? 'consumption_missing' : 'hours_missing',
+    };
+  }
   if (denominator === 0) return { value: null, reason: 'denominator_zero' };
   const multiplier = content.formula === 'RATE' ? (content.factor ?? Number.NaN) : 100;
   return { value: (numerator * multiplier) / denominator, reason: null };
@@ -237,7 +312,12 @@ export const KPI_ERROR_REASONS = [
   'effective_before_previous',
   /** A classification code named by the definition does not exist (`details.codes`). */
   'unknown_classification',
-  /** Records are listed for a count only, never for worked hours. */
+  /**
+   * A waste type, emission parameter or consumption item named by the definition does not
+   * exist (`details.codes`).
+   */
+  'unknown_reference',
+  /** Records are listed for counted records only, never for worked hours or consumptions. */
   'not_a_count',
   /** The definition has no denominator to list. */
   'no_denominator',
@@ -276,6 +356,14 @@ export interface KpiMissingHours {
   categories: (typeof WORKED_HOURS_CATEGORIES)[number][];
 }
 
+/** A consumption cell not entered: site, month and the code of the item. */
+export interface KpiMissingConsumption {
+  siteId: string;
+  siteCode: string;
+  period: string;
+  item: string;
+}
+
 /** One month of a result, computed with the version in force that month. */
 export interface KpiMonthResult {
   period: string;
@@ -306,6 +394,8 @@ export interface KpiResult {
   reason: KpiNotComputableReason | null;
   /** With `hours_missing`: what is not entered (at most `KPI_MISSING_LIMIT`). */
   missing: KpiMissingHours[];
+  /** With `consumption_missing`: the cells not entered (at most `KPI_MISSING_LIMIT`). */
+  missingConsumptions: KpiMissingConsumption[];
   /**
    * Month by month, each with its own version; empty when the whole period is not
    * computable for a reason that is not the month's own (no site, period not over).
@@ -347,7 +437,14 @@ export type KpiRecordsQuery = z.infer<typeof kpiRecordsQuerySchema>;
 /** At most this many records are listed; the total is always given. */
 export const KPI_RECORDS_LIMIT = 100;
 
-export const KPI_RECORD_TYPES = ['INCIDENT', 'CAPA', 'INSPECTION'] as const;
+export const KPI_RECORD_TYPES = [
+  'INCIDENT',
+  'CAPA',
+  'INSPECTION',
+  'WASTE_LOT',
+  'SPILL',
+  'EMISSION_READING',
+] as const;
 export type KpiRecordType = (typeof KPI_RECORD_TYPES)[number];
 
 /** A record counted by an indicator, enough to find it. */
@@ -358,7 +455,10 @@ export interface KpiRecord {
   title: string | null;
   status: string;
   siteCode: string;
-  /** When it counts: occurrence (date and time), due date or planned date (`AAAA-MM-JJ`). */
+  /**
+   * When it counts: occurrence (date and time: incidents, spills), or a day (`AAAA-MM-JJ`):
+   * due date, planned date, production day of a waste lot, sampling day of a reading.
+   */
   date: string;
   timeZone: string;
 }
@@ -369,7 +469,10 @@ export interface KpiRecordsView {
   version: KpiResult['version'];
   measure: KpiRecordMeasure;
   period: { from: string; to: string };
-  /** How many the indicator counts on the caller's scope; `null` when none is in force. */
+  /**
+   * How many records the measure takes on the caller's scope (for a quantity, the records
+   * added up); `null` when no version is in force.
+   */
   counted: number | null;
   /**
    * The records the caller may also read in their own domain (at most

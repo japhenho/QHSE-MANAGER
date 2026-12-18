@@ -8,7 +8,21 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-18.
 
 ## Lot en cours
 
-Aucun : P4-09 est livré. Prochain lot ci-dessous.
+**P4-10 — Indicateurs environnementaux** (aucun facteur d'émission ni de conversion dans le code, D-18 option A provisoire ; aucune migration : une définition est un JSON validé par son schéma).
+
+Plan :
+
+1. `packages/shared` : cinq mesures nouvelles pour les définitions d'indicateurs :
+   - `WASTE_PRODUCED` (quantité des lots produits dans la période, non annulés, d'un type de déchet nommé par son code) ;
+   - `SPILLS` (nombre de déversements survenus, milieux facultatifs) ;
+   - `SPILLED_QUANTITY` (quantité estimée des déversements déclarés dans une unité donnée ; les autres unités ne sont jamais converties) ;
+   - `EMISSION_READINGS` (relevés en vigueur, non corrigés, prélevés dans la période ; paramètres facultatifs ; dépassements seulement en option) ;
+   - `CONSUMPTION` (somme des cases d'un poste ; une case non saisie rend l'indicateur « non calculable », raison `consumption_missing`, avec la liste des cases manquantes, jamais 0).
+     Types d'enregistrements listables : lots de déchets, déversements, relevés.
+2. API : méthodes publiques `…ForIndicator` dans les services des domaines (déchets, déversements, émissions, consommations), branchées dans le moteur KPI ; codes inconnus refusés (`unknown_reference`) par les services de ces domaines ; liste des enregistrements restreinte aux sites où l'on lit le domaine.
+3. E2E : valeur exacte de chaque mesure, mois dans le calendrier du site, « non calculable » quand une consommation manque, CC-1, CC-2, périmètre.
+4. Web FR/EN : formulaire de définition (nouvelles mesures et leurs options), cases de consommation manquantes, enregistrements ; tests.
+5. Seed DÉMO : définitions « (à valider) » (déchets, déversements, part des relevés en dépassement, consommation d'eau), `docs/KPI.md`, documentation, contrôles complets.
 
 ## Livré et vérifié
 
