@@ -328,6 +328,9 @@ export class EmissionReadingsService {
             correctionReason: fields.correctionReason ?? null,
             reportFileId: stored?.fileId ?? null,
             createdBy: actor.userId,
+            // The server clock, as the service's own "not in the future" check: the
+            // database repeats that check against this instant (`emission_readings_guard`).
+            createdAt: this.clock.now(),
           },
         });
         const written = await this.requireVisible(tx, actor, id);
