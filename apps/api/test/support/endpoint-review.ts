@@ -501,6 +501,20 @@ const EXIT3_REPLAY = [
   ),
 ];
 
+const EXIT4 = 'phase4-exit.e2e-spec.ts';
+/** Phase 4 exit: the equipment, manifest and reading replayed from another tenant and site. */
+const EXIT4_REPLAY = [
+  ref(EXIT4, 'replayed by a user of another tenant holding every permission, reaches nothing'),
+  ref(
+    EXIT4,
+    'replayed by a user of another site of the same tenant holding every permission, reaches nothing',
+  ),
+];
+/** The same review, with the Phase 4 exit replay as further isolation evidence. */
+function exit4(review: EndpointReview): EndpointReview {
+  return { ...review, isolation: [...review.isolation, ...EXIT4_REPLAY] };
+}
+
 function permitRoutes(): Record<string, EndpointReview> {
   const read = scoped(PERMISSIONS.PERMIT_READ);
   const manage = scoped(PERMISSIONS.PERMIT_MANAGE);
@@ -1283,14 +1297,14 @@ function equipmentLabelRoutes(): Record<string, EndpointReview> {
       access: scoped(PERMISSIONS.EQUIPMENT_READ),
       ...review,
     },
-    ['GET /api/v1/equipment-labels/{label}']: {
+    ['GET /api/v1/equipment-labels/{label}']: exit4({
       access: scoped(PERMISSIONS.EQUIPMENT_READ),
       ...review,
-    },
-    ['POST /api/v1/equipment/{id}/label']: {
+    }),
+    ['POST /api/v1/equipment/{id}/label']: exit4({
       access: scoped(PERMISSIONS.EQUIPMENT_MANAGE),
       ...review,
-    },
+    }),
   };
 }
 
@@ -1303,7 +1317,7 @@ function equipmentCalibrationRoutes(): Record<string, EndpointReview> {
   };
   const read = { access: scoped(PERMISSIONS.EQUIPMENT_READ), ...review };
   return {
-    [`GET ${base}/{id}/calibrations`]: read,
+    [`GET ${base}/{id}/calibrations`]: exit4(read),
     [`POST ${base}/{id}/calibrations`]: {
       access: scoped(PERMISSIONS.EQUIPMENT_CALIBRATE),
       ...review,
@@ -1338,17 +1352,17 @@ function equipmentCheckRoutes(): Record<string, EndpointReview> {
     [`PATCH ${types}/{id}`]: typeManaged,
     [`POST ${types}/{id}/archive`]: typeManaged,
     [`POST ${types}/{id}/restore`]: typeManaged,
-    [`GET ${base}/{id}/checks`]: read,
+    [`GET ${base}/{id}/checks`]: exit4(read),
     [`POST ${base}/{id}/check-plans`]: manage,
     [`PATCH ${base}/{id}/check-plans/{planId}`]: manage,
     [`POST ${base}/{id}/check-plans/{planId}/end`]: manage,
     [`POST ${base}/{id}/checks`]: { access: scoped(PERMISSIONS.EQUIPMENT_CHECK), ...review },
     [`POST ${base}/{id}/checks/{checkId}/report/download-link`]: read,
-    ['GET /api/v1/equipment-checks/due']: {
+    ['GET /api/v1/equipment-checks/due']: exit4({
       access: scoped(PERMISSIONS.EQUIPMENT_READ),
       isolation: [CHECK_CC1, CHECK_SCOPE, CHECK_DUE],
       permission: [CHECK_CC2],
-    },
+    }),
   };
 }
 
@@ -1374,13 +1388,13 @@ function equipmentRoutes(): Record<string, EndpointReview> {
     [`PATCH ${categories}/{id}`]: categoryManaged,
     [`POST ${categories}/{id}/archive`]: categoryManaged,
     [`POST ${categories}/{id}/restore`]: categoryManaged,
-    [`GET ${base}`]: read,
+    [`GET ${base}`]: exit4(read),
     [`GET ${base}/options`]: manage,
     [`POST ${base}`]: manage,
-    [`GET ${base}/{id}`]: read,
-    [`PATCH ${base}/{id}`]: manage,
-    [`GET ${base}/{id}/history`]: read,
-    [`POST ${base}/{id}/transitions`]: read,
+    [`GET ${base}/{id}`]: exit4(read),
+    [`PATCH ${base}/{id}`]: exit4(manage),
+    [`GET ${base}/{id}/history`]: exit4(read),
+    [`POST ${base}/{id}/transitions`]: exit4(read),
   };
 }
 
@@ -1421,11 +1435,11 @@ function wasteRoutes(): Record<string, EndpointReview> {
     [`PATCH ${types}/{id}`]: typeManaged,
     [`POST ${types}/{id}/archive`]: typeManaged,
     [`POST ${types}/{id}/restore`]: typeManaged,
-    [`GET ${base}`]: read,
+    [`GET ${base}`]: exit4(read),
     [`GET ${base}/options`]: manage,
     [`GET ${base}/stock`]: read,
     [`POST ${base}`]: manage,
-    [`GET ${base}/{id}`]: read,
+    [`GET ${base}/{id}`]: exit4(read),
     [`PATCH ${base}/{id}`]: manage,
     [`GET ${base}/{id}/history`]: read,
     [`POST ${base}/{id}/transitions`]: read,
@@ -1454,18 +1468,18 @@ function wasteManifestRoutes(): Record<string, EndpointReview> {
   const read = { access: scoped(PERMISSIONS.WASTE_READ), ...review };
   const manage = { access: scoped(PERMISSIONS.WASTE_MANAGE), ...review };
   return {
-    [`GET ${base}`]: read,
+    [`GET ${base}`]: exit4(read),
     [`GET ${base}/options`]: manage,
     [`POST ${base}`]: manage,
-    [`GET ${base}/{id}`]: read,
-    [`GET ${base}/{id}/history`]: read,
-    [`GET ${base}/{id}/pdf`]: read,
+    [`GET ${base}/{id}`]: exit4(read),
+    [`GET ${base}/{id}/history`]: exit4(read),
+    [`GET ${base}/{id}/pdf`]: exit4(read),
     [`PATCH ${base}/{id}`]: manage,
     [`PUT ${base}/{id}/lots`]: manage,
     [`PUT ${base}/{id}/receipt`]: manage,
-    [`POST ${base}/{id}/transitions`]: read,
+    [`POST ${base}/{id}/transitions`]: exit4(read),
     [`POST ${base}/{id}/receipt-files`]: manage,
-    [`POST ${base}/{id}/receipt-files/{fileId}/download-link`]: read,
+    [`POST ${base}/{id}/receipt-files/{fileId}/download-link`]: exit4(read),
   };
 }
 
@@ -1536,19 +1550,19 @@ function emissionRoutes(): Record<string, EndpointReview> {
     [`PATCH ${parameters}/{id}`]: parameterManaged,
     [`POST ${parameters}/{id}/archive`]: parameterManaged,
     [`POST ${parameters}/{id}/restore`]: parameterManaged,
-    [`GET ${points}`]: read,
+    [`GET ${points}`]: exit4(read),
     [`GET ${points}/options`]: manage,
     [`POST ${points}`]: manage,
-    [`GET ${points}/{id}`]: read,
+    [`GET ${points}/{id}`]: exit4(read),
     [`GET ${points}/{id}/history`]: read,
     [`PATCH ${points}/{id}`]: manage,
     [`POST ${points}/{id}/archive`]: manage,
     [`POST ${points}/{id}/restore`]: manage,
-    [`POST ${points}/{id}/limits`]: manage,
-    [`GET ${readings}`]: read,
+    [`POST ${points}/{id}/limits`]: exit4(manage),
+    [`GET ${readings}`]: exit4(read),
     [`GET ${readings}/options`]: record,
     [`POST ${readings}`]: record,
-    [`GET ${readings}/{id}`]: read,
+    [`GET ${readings}/{id}`]: exit4(read),
     [`POST ${readings}/{id}/report/download-link`]: read,
   };
 }
