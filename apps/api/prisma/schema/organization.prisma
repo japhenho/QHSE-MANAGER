@@ -82,6 +82,8 @@ model Site {
   wasteManifests               WasteManifest[]
   spills                       Spill[]
   emissionPoints               EmissionPoint[]
+  consumptions                 Consumption[]
+  consumptionPeriods           ConsumptionPeriod[]
 
   permits     Permit[]
   permitZones PermitZone[]

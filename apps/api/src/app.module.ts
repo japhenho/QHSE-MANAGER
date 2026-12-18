@@ -38,6 +38,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { TenancyModule } from './tenancy/tenancy.module.js';
 import { WasteModule } from './waste/waste.module.js';
 import { SpillsModule } from './spills/spills.module.js';
+import { ConsumptionsModule } from './consumptions/consumptions.module.js';
 import { EmissionsModule } from './emissions/emissions.module.js';
 
 @Module({
@@ -77,6 +78,7 @@ import { EmissionsModule } from './emissions/emissions.module.js';
     WasteModule,
     SpillsModule,
     EmissionsModule,
+    ConsumptionsModule,
     DashboardModule,
     HealthModule,
   ],

@@ -1,0 +1,77 @@
+// Consumptions (lot P4-09, decision D-18 provisional option A). Row-Level Security and
+// guard triggers are written in SQL inside the migration.
+
+/// A consumption item (water, electricity, a fuel…), data of the tenant: no nomenclature
+/// and no emission factor in the code. Its code and unit never change; it is archived,
+/// never deleted.
+model ConsumptionItem {
+  id         String    @id @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  /// Stable identifier chosen by the tenant, used by imports.
+  code       String
+  /// `{ "fr": "...", "en": "..." }`.
+  labels     Json      @db.JsonB
+  /// Free text of the tenant (`m3`, `kWh`, `L`…): quantities of its cells are in this unit.
+  unit       String
+  createdBy  String    @map("created_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version    Int       @default(1)
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
+  archivedBy String?   @map("archived_by") @db.Uuid
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  creator      User          @relation("ConsumptionItemCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  consumptions Consumption[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("consumption_items")
+}
+
+/// The quantity of an item used on a site during a month. One row per site, month and
+/// item: a second entry corrects the first. No row means "not entered", which is not
+/// zero. Never deleted (trigger).
+model Consumption {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  siteId    String   @map("site_id") @db.Uuid
+  /// `2026-11`, a month of the site's calendar.
+  period    String   @db.VarChar(7)
+  itemId    String   @map("item_id") @db.Uuid
+  quantity  Decimal  @db.Decimal(18, 3)
+  createdBy String   @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedBy String   @map("updated_by") @db.Uuid
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version   Int      @default(1)
+
+  tenant  Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site    Site            @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  item    ConsumptionItem @relation(fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict)
+  creator User            @relation("ConsumptionCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict)
+  updater User            @relation("ConsumptionUpdater", fields: [tenantId, updatedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, siteId, period, itemId])
+  @@index([tenantId, period])
+  @@map("consumptions")
+}
+
+/// A month of a site whose consumptions were validated: they are locked, and a
+/// correction then needs `consumption:validate` and a reason. Written once, never
+/// changed nor deleted (trigger); validating needs every active item entered.
+model ConsumptionPeriod {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  siteId      String   @map("site_id") @db.Uuid
+  period      String   @db.VarChar(7)
+  validatedBy String   @map("validated_by") @db.Uuid
+  validatedAt DateTime @default(now()) @map("validated_at") @db.Timestamptz(3)
+
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  site      Site   @relation(fields: [tenantId, siteId], references: [tenantId, id], onDelete: Restrict)
+  validator User   @relation("ConsumptionValidator", fields: [tenantId, validatedBy], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, siteId, period])
+  @@map("consumption_periods")
+}

@@ -10052,6 +10052,209 @@
         ]
       }
     },
+    "/api/v1/consumption-items": {
+      "get": {
+        "operationId": "ConsumptionItemsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consumption items of the tenant",
+        "tags": [
+          "consumptions"
+        ]
+      },
+      "post": {
+        "operationId": "ConsumptionItemsController_create_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add an item (its code and unit never change)",
+        "tags": [
+          "consumptions"
+        ]
+      }
+    },
+    "/api/v1/consumption-items/{id}": {
+      "patch": {
+        "operationId": "ConsumptionItemsController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the labels of an item",
+        "tags": [
+          "consumptions"
+        ]
+      }
+    },
+    "/api/v1/consumption-items/{id}/archive": {
+      "post": {
+        "operationId": "ConsumptionItemsController_archive_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "consumptions"
+        ]
+      }
+    },
+    "/api/v1/consumption-items/{id}/restore": {
+      "post": {
+        "operationId": "ConsumptionItemsController_restore_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "consumptions"
+        ]
+      }
+    },
+    "/api/v1/consumptions": {
+      "get": {
+        "operationId": "ConsumptionsController_year_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The twelve months of a year for every site read, cells and validations",
+        "tags": [
+          "consumptions"
+        ]
+      }
+    },
+    "/api/v1/consumptions/entries": {
+      "put": {
+        "operationId": "ConsumptionsController_record_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enter or correct the quantity of a site, a month and an item",
+        "tags": [
+          "consumptions"
+        ]
+      }
+    },
+    "/api/v1/consumptions/import": {
+      "post": {
+        "operationId": "ConsumptionsController_import_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Import a CSV file of consumptions, all or nothing",
+        "tags": [
+          "consumptions"
+        ]
+      }
+    },
+    "/api/v1/consumptions/validations": {
+      "post": {
+        "operationId": "ConsumptionsController_validate_v1",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Validate a month of a site: its consumptions are then locked",
+        "tags": [
+          "consumptions"
+        ]
+      }
+    },
     "/api/v1/dashboard": {
       "get": {
         "operationId": "DashboardController_view_v1",

@@ -126,6 +126,8 @@ export interface DemoSeedResult {
     emissionParameters: number;
     emissionPoints: number;
     emissionReadings: number;
+    consumptionItems: number;
+    consumptions: number;
     contractors: number;
     permitTypes: number;
     permits: number;
@@ -648,6 +650,29 @@ const EMISSIONS = {
     { parameter: 'DEMO_HC', daysAgo: 5, value: '12.5' },
   ],
 } as const;
+
+/**
+ * Consumptions (P4-09, D-18 provisional option A): three invented items and the months of
+ * S1, counted back from its clock. Two months ago is complete and validated; last month
+ * lacks its fuel, so that the screen shows a month to finish. No emission factor.
+ */
+const CONSUMPTION_ITEMS = [
+  { code: 'DEMO_EAU', fr: 'Eau (exemple)', en: 'Water (example)', unit: 'm3' },
+  { code: 'DEMO_ELEC', fr: 'Électricité (exemple)', en: 'Electricity (example)', unit: 'kWh' },
+  { code: 'DEMO_GAZOLE', fr: 'Gazole (exemple)', en: 'Diesel (example)', unit: 'L' },
+] as const;
+const CONSUMPTIONS: readonly {
+  monthsBack: number;
+  quantities: Partial<Record<(typeof CONSUMPTION_ITEMS)[number]['code'], string>>;
+  validated: boolean;
+}[] = [
+  {
+    monthsBack: 2,
+    quantities: { DEMO_EAU: '412.5', DEMO_ELEC: '18250', DEMO_GAZOLE: '3400' },
+    validated: true,
+  },
+  { monthsBack: 1, quantities: { DEMO_EAU: '398', DEMO_ELEC: '17980' }, validated: false },
+];
 
 /**
  * Permit types (P3-05, D-15 option A, provisional): four generic types of the tenant,
@@ -2917,6 +2942,52 @@ async function insertDemo(
     }
   }
 
+  // Consumptions (P4-09) of S1: invented items, two months, the oldest validated.
+  {
+    const s1 = SITES.find((candidate) => candidate.key === 'S1');
+    if (!s1) throw new Error('The demonstration has no S1');
+    const itemIds = new Map<string, string>();
+    for (const item of CONSUMPTION_ITEMS) {
+      const id = uuidv7();
+      itemIds.set(item.code, id);
+      await client.query(
+        `INSERT INTO consumption_items (id, tenant_id, code, labels, unit, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [
+          id,
+          tenantId,
+          item.code,
+          JSON.stringify({ fr: `${DEMO_LABEL} ${item.fr}`, en: `DEMO ${item.en}` }),
+          item.unit,
+          qhseManager.id,
+        ],
+      );
+      await audit('consumption_item.created', 'consumption_item', id);
+    }
+    for (const month of CONSUMPTIONS) {
+      const period = periodBefore(currentPeriod(s1.timeZone, new Date()), month.monthsBack);
+      for (const [code, quantity] of Object.entries(month.quantities)) {
+        const id = uuidv7();
+        await client.query(
+          `INSERT INTO consumptions
+             (id, tenant_id, site_id, period, item_id, quantity, created_by, updated_by)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $7)`,
+          [id, tenantId, siteIds.S1, period, itemIds.get(code), quantity, qhseManager.id],
+        );
+        await audit('consumption.recorded', 'consumption', id);
+      }
+      if (month.validated) {
+        const id = uuidv7();
+        await client.query(
+          `INSERT INTO consumption_periods (id, tenant_id, site_id, period, validated_by)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [id, tenantId, siteIds.S1, period, qhseManager.id],
+        );
+        await audit('consumption.period_validated', 'consumption_period', id);
+      }
+    }
+  }
+
   // Permit types (P3-05), of the tenant, written as a draft and then published.
   const permitTypeIds = new Map<string, { id: string; versionId: string }>();
   for (const [index, permitType] of PERMIT_TYPES.entries()) {
@@ -3127,6 +3198,11 @@ async function insertDemo(
       emissionParameters: EMISSIONS.parameters.length,
       emissionPoints: 1,
       emissionReadings: EMISSIONS.readings.length,
+      consumptionItems: CONSUMPTION_ITEMS.length,
+      consumptions: CONSUMPTIONS.reduce(
+        (sum, month) => sum + Object.keys(month.quantities).length,
+        0,
+      ),
       contractors: CONTRACTORS.length,
       permitTypes: PERMIT_TYPES.length,
       permits: 2,

@@ -143,6 +143,8 @@ const FOREIGN_TABLES: Record<string, RegExp> = {
   // Emissions (P4-08): the instrument of a reading is read through
   // `EquipmentCalibrationsService`.
   emissions: /\btx\.(equipment\w*|capa\w*)\b/g,
+  // Consumptions (P4-09) share the calendar rules of the worked hours, never their tables.
+  consumptions: /\btx\.(workedHours\w*|waste\w*|emission\w*)\b/g,
 };
 
 export function findForeignReads(module: string, source: string): string[] {

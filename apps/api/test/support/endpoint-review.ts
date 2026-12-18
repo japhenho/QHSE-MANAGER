@@ -1553,6 +1553,48 @@ function emissionRoutes(): Record<string, EndpointReview> {
   };
 }
 
+const CONSUMPTIONS = 'consumptions.e2e-spec.ts';
+const CONSUMPTION_CC1 = ref(
+  CONSUMPTIONS,
+  'CC-1: a user of another tenant neither sees nor changes the consumptions of tenant A',
+);
+const CONSUMPTION_CC2 = ref(CONSUMPTIONS, 'CC-2: consumption routes need consumption permissions');
+const CONSUMPTION_SCOPE = ref(
+  CONSUMPTIONS,
+  'scope: a holder of S1 neither sees nor enters nor imports the consumptions of S2',
+);
+const CONSUMPTION_ITEMS = ref(
+  CONSUMPTIONS,
+  'an item code is unique; code and unit never change; an archived item takes no new cell',
+);
+
+/** Consumption items and monthly cells per site (lot P4-09). */
+function consumptionRoutes(): Record<string, EndpointReview> {
+  const items = '/api/v1/consumption-items';
+  const cells = '/api/v1/consumptions';
+  const itemManaged = {
+    access: tenantWide(PERMISSIONS.CONSUMPTION_ITEM_MANAGE),
+    isolation: [CONSUMPTION_CC1, CONSUMPTION_ITEMS],
+    permission: [CONSUMPTION_CC2],
+  };
+  const review = { isolation: [CONSUMPTION_CC1, CONSUMPTION_SCOPE], permission: [CONSUMPTION_CC2] };
+  return {
+    [`GET ${items}`]: {
+      access: SESSION,
+      isolation: [CONSUMPTION_CC1],
+      permission: [CONSUMPTION_CC2, SESSION_ONLY],
+    },
+    [`POST ${items}`]: itemManaged,
+    [`PATCH ${items}/{id}`]: itemManaged,
+    [`POST ${items}/{id}/archive`]: itemManaged,
+    [`POST ${items}/{id}/restore`]: itemManaged,
+    [`GET ${cells}`]: { access: scoped(PERMISSIONS.CONSUMPTION_READ), ...review },
+    [`PUT ${cells}/entries`]: { access: scoped(PERMISSIONS.CONSUMPTION_MANAGE), ...review },
+    [`POST ${cells}/import`]: { access: scoped(PERMISSIONS.CONSUMPTION_MANAGE), ...review },
+    [`POST ${cells}/validations`]: { access: scoped(PERMISSIONS.CONSUMPTION_VALIDATE), ...review },
+  };
+}
+
 const CONTRACTORS = 'contractors.e2e-spec.ts';
 const CONTRACTOR_CC1 = ref(
   CONTRACTORS,
@@ -1961,6 +2003,7 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   ...wasteRoutes(),
   ...spillRoutes(),
   ...emissionRoutes(),
+  ...consumptionRoutes(),
 };
 
 const ACCESS_LABEL: Record<Access['kind'], string> = {

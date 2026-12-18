@@ -109,6 +109,16 @@ erDiagram
   compliance_frameworks ||--o{ compliance_site_frameworks : "compliance_site_frameworks_tenant_id_framework_id_fkey"
   sites ||--o{ compliance_site_frameworks : "compliance_site_frameworks_tenant_id_site_id_fkey"
   users ||--o{ compliance_site_frameworks : "compliance_site_frameworks_tenant_id_withdrawn_by_fkey"
+  users ||--o{ consumption_items : "consumption_items_tenant_id_created_by_fkey"
+  tenants ||--o{ consumption_items : "consumption_items_tenant_id_fkey"
+  tenants ||--o{ consumption_periods : "consumption_periods_tenant_id_fkey"
+  sites ||--o{ consumption_periods : "consumption_periods_tenant_id_site_id_fkey"
+  users ||--o{ consumption_periods : "consumption_periods_tenant_id_validated_by_fkey"
+  users ||--o{ consumptions : "consumptions_tenant_id_created_by_fkey"
+  tenants ||--o{ consumptions : "consumptions_tenant_id_fkey"
+  consumption_items ||--o{ consumptions : "consumptions_tenant_id_item_id_fkey"
+  sites ||--o{ consumptions : "consumptions_tenant_id_site_id_fkey"
+  users ||--o{ consumptions : "consumptions_tenant_id_updated_by_fkey"
   users ||--o{ contractor_document_files : "contractor_document_files_tenant_id_created_by_fkey"
   contractor_documents ||--o{ contractor_document_files : "contractor_document_files_tenant_id_document_id_fkey"
   stored_files ||--o{ contractor_document_files : "contractor_document_files_tenant_id_file_id_fkey"
@@ -879,6 +889,87 @@ Contraintes, index uniques et déclencheurs :
 - `compliance_site_frameworks_in_force_idx` : `CREATE UNIQUE INDEX compliance_site_frameworks_in_force_idx ON public.compliance_site_frameworks USING btree (site_id, framework_id) WHERE (withdrawn_at IS NULL)`
 - `compliance_site_frameworks_tenant_id_id_key` : `CREATE UNIQUE INDEX compliance_site_frameworks_tenant_id_id_key ON public.compliance_site_frameworks USING btree (tenant_id, id)`
 - déclencheur `compliance_site_frameworks_guard` → `compliance_site_frameworks_guard()`
+
+### `consumption_items`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `code` | text | non |  |
+| `labels` | jsonb | non |  |
+| `unit` | text | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+| `archived_at` | timestamp(3) with time zone | oui |  |
+| `archived_by` | uuid | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `consumption_items_text_check` : `CHECK (((length(btrim(code)) > 0) AND (length(btrim(unit)) > 0)))`
+- `consumption_items_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `consumption_items_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `consumption_items_pkey` : `PRIMARY KEY (id)`
+- `consumption_items_tenant_id_code_key` : `CREATE UNIQUE INDEX consumption_items_tenant_id_code_key ON public.consumption_items USING btree (tenant_id, code)`
+- déclencheur `consumption_items_guard` → `consumption_items_guard()`
+
+### `consumption_periods`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `site_id` | uuid | non |  |
+| `period` | character varying(7) | non |  |
+| `validated_by` | uuid | non |  |
+| `validated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `consumption_periods_period_check` : `CHECK (((period)::text ~ '^\d{4}-(0[1-9]\|1[0-2])$'::text))`
+- `consumption_periods_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `consumption_periods_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `consumption_periods_tenant_id_validated_by_fkey` : `FOREIGN KEY (tenant_id, validated_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `consumption_periods_pkey` : `PRIMARY KEY (id)`
+- `consumption_periods_tenant_id_site_id_period_key` : `CREATE UNIQUE INDEX consumption_periods_tenant_id_site_id_period_key ON public.consumption_periods USING btree (tenant_id, site_id, period)`
+- déclencheur `consumption_periods_guard` → `consumption_periods_guard()`
+
+### `consumptions`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `site_id` | uuid | non |  |
+| `period` | character varying(7) | non |  |
+| `item_id` | uuid | non |  |
+| `quantity` | numeric(18,3) | non |  |
+| `created_by` | uuid | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_by` | uuid | non |  |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `consumptions_period_check` : `CHECK (((period)::text ~ '^\d{4}-(0[1-9]\|1[0-2])$'::text))`
+- `consumptions_quantity_check` : `CHECK ((quantity >= (0)::numeric))`
+- `consumptions_tenant_id_created_by_fkey` : `FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `consumptions_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `consumptions_tenant_id_item_id_fkey` : `FOREIGN KEY (tenant_id, item_id) REFERENCES consumption_items(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `consumptions_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `consumptions_tenant_id_updated_by_fkey` : `FOREIGN KEY (tenant_id, updated_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `consumptions_pkey` : `PRIMARY KEY (id)`
+- `consumptions_tenant_id_site_id_period_item_id_key` : `CREATE UNIQUE INDEX consumptions_tenant_id_site_id_period_item_id_key ON public.consumptions USING btree (tenant_id, site_id, period, item_id)`
+- déclencheur `consumptions_guard` → `consumptions_guard()`
 
 ### `contractor_document_files`
 

@@ -96,6 +96,9 @@ model Tenant {
   emissionPoints               EmissionPoint[]
   emissionLimits               EmissionLimit[]
   emissionReadings             EmissionReading[]
+  consumptionItems             ConsumptionItem[]
+  consumptions                 Consumption[]
+  consumptionPeriods           ConsumptionPeriod[]
 
   permits               Permit[]
   permitApprovals       PermitApproval[]
@@ -230,6 +233,10 @@ model User {
   createdEmissionPoints         EmissionPoint[]               @relation("EmissionPointCreator")
   createdEmissionLimits         EmissionLimit[]               @relation("EmissionLimitCreator")
   emissionReadings              EmissionReading[]             @relation("EmissionReadingAuthor")
+  createdConsumptionItems       ConsumptionItem[]             @relation("ConsumptionItemCreator")
+  createdConsumptions           Consumption[]                 @relation("ConsumptionCreator")
+  updatedConsumptions           Consumption[]                 @relation("ConsumptionUpdater")
+  validatedConsumptionPeriods   ConsumptionPeriod[]           @relation("ConsumptionValidator")
 
   permitsCreated           Permit[]               @relation("PermitCreator")
   permitsSubmitted         Permit[]               @relation("PermitSubmitter")
