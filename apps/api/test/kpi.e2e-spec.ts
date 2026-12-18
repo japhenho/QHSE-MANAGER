@@ -305,12 +305,17 @@ describe('Indicators (lot P2-13)', () => {
       latest: { number: number; content: KpiDefinitionContent };
     }[];
     const demo = list.filter((item) => item.code.startsWith('DEMO-'));
+    // P4-10 added four environmental candidates; none of them carries a factor.
     expect(demo.map((item) => item.code).sort()).toEqual([
       'DEMO-CAPA-ONTIME',
+      'DEMO-EXCEEDANCES',
       'DEMO-INSPECTIONS',
       'DEMO-NEARMISS',
+      'DEMO-SPILLS',
       'DEMO-TF',
       'DEMO-TF200K',
+      'DEMO-USED-OIL',
+      'DEMO-WATER',
     ]);
     for (const item of demo) {
       expect(item.latest.number).toBe(1);
@@ -324,7 +329,7 @@ describe('Indicators (lot P2-13)', () => {
       (await auditOf('kpi.definition_created')).filter(
         (item) => item.metadata['via'] === 'demo-seed',
       ),
-    ).toHaveLength(5);
+    ).toHaveLength(9);
   });
 
   // ------------------------------------------------------------------ CC-2

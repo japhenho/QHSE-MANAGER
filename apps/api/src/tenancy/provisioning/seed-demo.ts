@@ -1295,6 +1295,71 @@ const KPI_DEFINITIONS: readonly { code: string; content: KpiDefinitionContent }[
       decimals: 1,
     },
   },
+  // Environmental measures (P4-10): quantities in the tenant's own unit, never converted.
+  {
+    code: 'DEMO-USED-OIL',
+    content: {
+      name: {
+        fr: `${DEMO_LABEL} Huiles usagées produites (à valider)`,
+        en: `${DEMO_LABEL} Used oil produced (to be validated)`,
+      },
+      unit: { fr: 'unité du type de déchet', en: 'unit of the waste type' },
+      kind: 'LAGGING',
+      formula: 'COUNT',
+      numerator: { source: 'WASTE_PRODUCED', wasteType: 'DEMO_USED_OIL' },
+      denominator: null,
+      factor: null,
+      decimals: 1,
+    },
+  },
+  {
+    code: 'DEMO-SPILLS',
+    content: {
+      name: {
+        fr: `${DEMO_LABEL} Déversements survenus (à valider)`,
+        en: `${DEMO_LABEL} Spills that occurred (to be validated)`,
+      },
+      unit: { fr: 'déversements', en: 'spills' },
+      kind: 'LAGGING',
+      formula: 'COUNT',
+      numerator: { source: 'SPILLS', media: [] },
+      denominator: null,
+      factor: null,
+      decimals: 0,
+    },
+  },
+  {
+    code: 'DEMO-EXCEEDANCES',
+    content: {
+      name: {
+        fr: `${DEMO_LABEL} Relevés en dépassement (à valider)`,
+        en: `${DEMO_LABEL} Readings exceeding a limit (to be validated)`,
+      },
+      unit: { fr: '%', en: '%' },
+      kind: 'LAGGING',
+      formula: 'PERCENTAGE',
+      numerator: { source: 'EMISSION_READINGS', parameters: [], exceededOnly: true },
+      denominator: { source: 'EMISSION_READINGS', parameters: [], exceededOnly: false },
+      factor: null,
+      decimals: 1,
+    },
+  },
+  {
+    code: 'DEMO-WATER',
+    content: {
+      name: {
+        fr: `${DEMO_LABEL} Eau consommée (à valider)`,
+        en: `${DEMO_LABEL} Water consumed (to be validated)`,
+      },
+      unit: { fr: 'unité du poste', en: 'unit of the item' },
+      kind: 'LAGGING',
+      formula: 'COUNT',
+      numerator: { source: 'CONSUMPTION', item: 'DEMO_EAU' },
+      denominator: null,
+      factor: null,
+      decimals: 1,
+    },
+  },
 ];
 
 /** The month `count` months before `period`: `2026-01` minus 2 is `2025-11`. */
