@@ -423,6 +423,24 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.CONSUMPTION_READ} anyScope />,
+                children: [
+                  {
+                    path: ROUTES.consumptions,
+                    ...lazyPage(() => import('../features/consumptions/ConsumptionsPage')),
+                  },
+                ],
+              },
+              {
+                element: <RequirePermission permission={PERMISSIONS.CONSUMPTION_ITEM_MANAGE} />,
+                children: [
+                  {
+                    path: ROUTES.consumptionItems,
+                    ...lazyPage(() => import('../features/consumptions/ConsumptionItemsPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.WASTE_TYPE_MANAGE} />,
                 children: [
                   {

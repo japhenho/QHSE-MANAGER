@@ -90,6 +90,10 @@ export const PERMISSION_LABELS = {
   'emission:record': 'access.permissions.emission_record',
   'emission:manage': 'access.permissions.emission_manage',
   'emission-parameter:manage': 'access.permissions.emission_parameter_manage',
+  'consumption:read': 'access.permissions.consumption_read',
+  'consumption:manage': 'access.permissions.consumption_manage',
+  'consumption:validate': 'access.permissions.consumption_validate',
+  'consumption-item:manage': 'access.permissions.consumption_item_manage',
   'contractor:read': 'access.permissions.contractor_read',
   'contractor:manage': 'access.permissions.contractor_manage',
   'contractor:qualify': 'access.permissions.contractor_qualify',
@@ -132,6 +136,7 @@ export const GROUP_LABELS = {
   waste: 'access.groups.waste',
   spill: 'access.groups.spill',
   emission: 'access.groups.emission',
+  consumption: 'access.groups.consumption',
   contractors: 'access.groups.contractors',
   permits: 'access.groups.permits',
 } as const;
