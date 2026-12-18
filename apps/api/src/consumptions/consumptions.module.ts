@@ -11,5 +11,6 @@ import { ConsumptionsService } from './consumptions.service.js';
 @Module({
   controllers: [ConsumptionItemsController, ConsumptionsController],
   providers: [ConsumptionItemsService, ConsumptionsService],
+  exports: [ConsumptionItemsService, ConsumptionsService],
 })
 export class ConsumptionsModule {}

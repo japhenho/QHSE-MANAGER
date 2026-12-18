@@ -13,6 +13,8 @@ import {
   type KpiDefinitionView,
   type KpiErrorReason,
   type KpiMeasure,
+  kpiMeasureHasRecords,
+  type KpiMissingConsumption,
   type KpiMonthResult,
   type KpiRecordsQuery,
   type KpiRecordsView,
@@ -30,13 +32,20 @@ import {
 import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
 import { CapaService } from '../capa/capa.service.js';
+import { ConsumptionItemsService } from '../consumptions/consumption-items.service.js';
+import { ConsumptionsService } from '../consumptions/consumptions.service.js';
+import { EmissionParametersService } from '../emissions/emission-parameters.service.js';
+import { EmissionReadingsService } from '../emissions/emission-readings.service.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
 import type { IndicatorRecords, IndicatorScope } from '../common/indicator.js';
 import { IncidentClassificationService } from '../incident-classification/incident-classification.service.js';
 import { IncidentsService } from '../incidents/incidents.service.js';
 import { InspectionsService } from '../inspections/inspections.service.js';
+import { SpillsService } from '../spills/spills.service.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
+import { WasteLotsService } from '../waste/waste-lots.service.js';
+import { WasteTypesService } from '../waste/waste-types.service.js';
 import { WorkedHoursService } from '../worked-hours/worked-hours.service.js';
 
 const READ = PERMISSIONS.KPI_READ;
@@ -50,17 +59,27 @@ const DOMAIN_READ = {
   INCIDENTS: PERMISSIONS.INCIDENT_READ,
   ACTIONS_DUE: PERMISSIONS.CAPA_READ,
   INSPECTIONS_PLANNED: PERMISSIONS.INSPECTION_READ,
-} as const;
+  WASTE_PRODUCED: PERMISSIONS.WASTE_READ,
+  SPILLS: PERMISSIONS.SPILL_READ,
+  SPILLED_QUANTITY: PERMISSIONS.SPILL_READ,
+  EMISSION_READINGS: PERMISSIONS.EMISSION_READ,
+} as const satisfies Record<RecordedMeasure['source'], string>;
 
-interface Measured {
-  numerator: Map<string, number>;
-  denominator: number | null;
-  denominatorOf: (period: string) => number | null;
-  missing: { siteId: string; period: string; categories: WorkedHoursCategory[] }[];
+/** A measure whose records can be listed: not a sum of entered cells. */
+type RecordedMeasure = Exclude<KpiMeasure, { source: 'WORKED_HOURS' | 'CONSUMPTION' }>;
+
+/** A measure taken over the period: its total and month by month (`null`: unknown). */
+interface Taken {
+  total: number | null;
+  monthly: Map<string, number | null>;
+  missingHours: { siteId: string; period: string; categories: WorkedHoursCategory[] }[];
+  missingConsumptions: Omit<KpiMissingConsumption, 'siteCode'>[];
 }
 
-const sum = (counts: ReadonlyMap<string, number>) =>
-  [...counts.values()].reduce((total, count) => total + count, 0);
+interface Measured {
+  numerator: Taken;
+  denominator: Taken | null;
+}
 
 const notFound = () => new AppException(ERROR_CODES.NOT_FOUND, 'Indicator not found');
 const siteNotFound = () => new AppException(ERROR_CODES.NOT_FOUND, 'Site not found');
@@ -154,6 +173,10 @@ function summaryOf(row: DefinitionRow): KpiDefinitionSummary {
   };
 }
 
+function isRecorded(measure: KpiMeasure): measure is RecordedMeasure {
+  return kpiMeasureHasRecords(measure);
+}
+
 function categoriesOf(measure: KpiMeasure): readonly WorkedHoursCategory[] {
   if (measure.source !== 'WORKED_HOURS') return [];
   return measure.population === 'ALL' ? WORKED_HOURS_CATEGORIES : [measure.population];
@@ -177,6 +200,13 @@ export class KpiService {
     private readonly capa: CapaService,
     private readonly inspections: InspectionsService,
     private readonly workedHours: WorkedHoursService,
+    private readonly wasteTypes: WasteTypesService,
+    private readonly wasteLots: WasteLotsService,
+    private readonly spills: SpillsService,
+    private readonly emissionParameters: EmissionParametersService,
+    private readonly emissionReadings: EmissionReadingsService,
+    private readonly consumptionItems: ConsumptionItemsService,
+    private readonly consumptions: ConsumptionsService,
   ) {}
 
   /** Every indicator of the tenant, archived ones last. */
@@ -391,8 +421,8 @@ export class KpiService {
     if (!measure) {
       throw failure('no_denominator', 'The indicator has no denominator', HttpStatus.BAD_REQUEST);
     }
-    if (measure.source === 'WORKED_HOURS') {
-      throw failure('not_a_count', 'Worked hours have no records', HttpStatus.BAD_REQUEST);
+    if (!isRecorded(measure)) {
+      throw failure('not_a_count', 'This measure has no records', HttpStatus.BAD_REQUEST);
     }
     const scope: IndicatorScope = {
       siteIds: measured.map((site) => site.id),
@@ -409,11 +439,12 @@ export class KpiService {
       }),
     );
     const visibleScope = { ...scope, siteIds: readable.map((site) => site.id) };
-    const [byMonth, visible] = await Promise.all([
-      this.countByMonth(scope, measure),
-      this.recordsOf(visibleScope, measure),
+    // Every record the measure takes, then those the caller may also read.
+    const [all, visible] = await Promise.all([
+      this.recordsOf(scope, measure, 1),
+      this.recordsOf(visibleScope, measure, KPI_RECORDS_LIMIT),
     ]);
-    const counted = sum(byMonth);
+    const counted = all.total;
     return {
       ...base,
       version: versionOf(row),
@@ -451,7 +482,14 @@ export class KpiService {
       period: { from: scope.from, to: scope.to },
       siteIds: scope.siteIds,
     };
-    const empty = { numerator: null, denominator: null, value: null, missing: [], months: [] };
+    const empty = {
+      numerator: null,
+      denominator: null,
+      value: null,
+      missing: [],
+      missingConsumptions: [],
+      months: [],
+    };
     const blocked = scope.siteIds.length === 0 ? 'no_site' : future ? 'future_period' : null;
     if (blocked) {
       return row
@@ -481,8 +519,8 @@ export class KpiService {
           reason: 'no_version',
         };
       }
-      const numerator = taken.numerator.get(period) ?? 0;
-      const denominator = taken.denominatorOf(period);
+      const numerator = taken.numerator.monthly.get(period) ?? null;
+      const denominator = taken.denominator?.monthly.get(period) ?? null;
       const computed = computeKpi(contentOf(monthRow), numerator, denominator);
       return {
         period,
@@ -497,9 +535,10 @@ export class KpiService {
     const content = contentOf(row);
     const taken = measures.get(row.id);
     if (!taken) throw new Error('The version of the period was not measured');
-    const numerator = sum(taken.numerator);
-    const denominator = taken.denominator;
+    const numerator = taken.numerator.total;
+    const denominator = taken.denominator?.total ?? null;
     const computed = computeKpi(content, numerator, denominator);
+    const sides = [taken.numerator, ...(taken.denominator ? [taken.denominator] : [])];
     return {
       ...base,
       version: versionOf(row),
@@ -507,43 +546,53 @@ export class KpiService {
       denominator,
       value: computed.value,
       reason: computed.reason,
-      missing: taken.missing.slice(0, KPI_MISSING_LIMIT).map((item) => ({
-        ...item,
-        siteCode: siteCodes.get(item.siteId) ?? '',
-      })),
+      missing: sides
+        .flatMap((side) => side.missingHours)
+        .slice(0, KPI_MISSING_LIMIT)
+        .map((item) => ({ ...item, siteCode: siteCodes.get(item.siteId) ?? '' })),
+      missingConsumptions: sides
+        .flatMap((side) => side.missingConsumptions)
+        .slice(0, KPI_MISSING_LIMIT)
+        .map((item) => ({ ...item, siteCode: siteCodes.get(item.siteId) ?? '' })),
       months,
     };
   }
 
-  /** The numerator by month and the denominator, over the period and by month. */
+  /** The numerator and the denominator, over the period and month by month. */
   private async measure(scope: IndicatorScope, content: KpiDefinitionContent): Promise<Measured> {
-    const numerator = await this.countByMonth(scope, content.numerator);
-    if (content.denominator?.source === 'WORKED_HOURS') {
-      const hours = await this.workedHours.totalForIndicator(
-        scope,
-        categoriesOf(content.denominator),
-      );
-      return {
-        numerator,
-        denominator: hours.total,
-        denominatorOf: (period) => hours.monthly.get(period) ?? null,
-        missing: hours.missing,
-      };
-    }
-    if (content.denominator) {
-      const counts = await this.countByMonth(scope, content.denominator);
-      return {
-        numerator,
-        denominator: sum(counts),
-        denominatorOf: (period) => counts.get(period) ?? 0,
-        missing: [],
-      };
-    }
-    return { numerator, denominator: null, denominatorOf: () => null, missing: [] };
+    const [numerator, denominator] = await Promise.all([
+      this.take(scope, content.numerator),
+      content.denominator ? this.take(scope, content.denominator) : Promise.resolve(null),
+    ]);
+    return { numerator, denominator };
   }
 
-  /** A count measure by month, taken by the service of its domain. */
-  private countByMonth(scope: IndicatorScope, measure: KpiMeasure): Promise<Map<string, number>> {
+  /** A measure, taken by the service of its domain. */
+  private async take(scope: IndicatorScope, measure: KpiMeasure): Promise<Taken> {
+    const months = monthsBetween(scope.from, scope.to);
+    const none = { missingHours: [], missingConsumptions: [] };
+    if (measure.source === 'WORKED_HOURS') {
+      const hours = await this.workedHours.totalForIndicator(scope, categoriesOf(measure));
+      return { ...none, total: hours.total, monthly: hours.monthly, missingHours: hours.missing };
+    }
+    if (measure.source === 'CONSUMPTION') {
+      const cells = await this.consumptions.totalForIndicator(scope, measure.item);
+      return {
+        ...none,
+        total: cells.total,
+        monthly: cells.monthly,
+        missingConsumptions: cells.missing,
+      };
+    }
+    // Records counted or added up: a month without any is a true zero.
+    const values = await this.byMonth(scope, measure);
+    const monthly = new Map(months.map((period) => [period, values.get(period) ?? 0]));
+    const total = [...values.values()].reduce((sum, value) => sum + value, 0);
+    return { ...none, total, monthly };
+  }
+
+  /** A measure of records by month, counted or added up by the service of its domain. */
+  private byMonth(scope: IndicatorScope, measure: RecordedMeasure): Promise<Map<string, number>> {
     switch (measure.source) {
       case 'INCIDENTS':
         return this.incidents.countByMonthForIndicator(scope, {
@@ -556,59 +605,115 @@ export class KpiService {
         });
       case 'INSPECTIONS_PLANNED':
         return this.inspections.countByMonthForIndicator(scope, { completed: measure.completed });
-      case 'WORKED_HOURS':
-        // Refused by `kpiDefinitionGaps`: hours are never counted as a numerator.
-        throw new Error('Worked hours are not a count');
+      case 'WASTE_PRODUCED':
+        return this.wasteLots.quantityByMonthForIndicator(scope, { wasteType: measure.wasteType });
+      case 'SPILLS':
+        return this.spills.measureByMonthForIndicator(scope, { media: measure.media, unit: null });
+      case 'SPILLED_QUANTITY':
+        return this.spills.measureByMonthForIndicator(scope, {
+          media: measure.media,
+          unit: measure.unit,
+        });
+      case 'EMISSION_READINGS':
+        return this.emissionReadings.countByMonthForIndicator(scope, {
+          parameters: measure.parameters,
+          exceededOnly: measure.exceededOnly,
+        });
     }
   }
 
-  /** The records a count measure counts, listed by the service of its domain. */
+  /** The records a measure takes, listed by the service of its domain. */
   private recordsOf(
     scope: IndicatorScope,
-    measure: Exclude<KpiMeasure, { source: 'WORKED_HOURS' }>,
+    measure: RecordedMeasure,
+    limit: number,
   ): Promise<IndicatorRecords> {
     switch (measure.source) {
       case 'INCIDENTS':
         return this.incidents.recordsForIndicator(
           scope,
           { eventTypes: measure.eventTypes, severities: measure.severities },
-          KPI_RECORDS_LIMIT,
+          limit,
         );
       case 'ACTIONS_DUE':
         return this.capa.recordsForIndicator(
           scope,
           { completedOnTime: measure.completedOnTime },
-          KPI_RECORDS_LIMIT,
+          limit,
         );
       case 'INSPECTIONS_PLANNED':
-        return this.inspections.recordsForIndicator(
+        return this.inspections.recordsForIndicator(scope, { completed: measure.completed }, limit);
+      case 'WASTE_PRODUCED':
+        return this.wasteLots.recordsForIndicator(scope, { wasteType: measure.wasteType }, limit);
+      case 'SPILLS':
+        return this.spills.recordsForIndicator(scope, { media: measure.media, unit: null }, limit);
+      case 'SPILLED_QUANTITY':
+        return this.spills.recordsForIndicator(
           scope,
-          { completed: measure.completed },
-          KPI_RECORDS_LIMIT,
+          { media: measure.media, unit: measure.unit },
+          limit,
+        );
+      case 'EMISSION_READINGS':
+        return this.emissionReadings.recordsForIndicator(
+          scope,
+          { parameters: measure.parameters, exceededOnly: measure.exceededOnly },
+          limit,
         );
     }
   }
 
-  /** Every classification code named by the definition must exist in the tenant. */
+  /**
+   * Every code named by the definition must exist in the tenant: classification codes,
+   * waste types, emission parameters, consumption items (archived ones exist).
+   */
   private async assertKnownCodes(content: KpiDefinitionContent): Promise<void> {
     const measures = [content.numerator, content.denominator].filter(
-      (measure): measure is Extract<KpiMeasure, { source: 'INCIDENTS' }> =>
-        measure?.source === 'INCIDENTS',
+      (measure): measure is KpiMeasure => measure !== null,
     );
-    const unknown = (
+    const classification = (
       await Promise.all(
-        measures.flatMap((measure) => [
-          this.classification.unknownCodes('EVENT_TYPE', measure.eventTypes),
-          this.classification.unknownCodes('SEVERITY', measure.severities),
-        ]),
+        measures.flatMap((measure) =>
+          measure.source === 'INCIDENTS'
+            ? [
+                this.classification.unknownCodes('EVENT_TYPE', measure.eventTypes),
+                this.classification.unknownCodes('SEVERITY', measure.severities),
+              ]
+            : [],
+        ),
       )
     ).flat();
-    if (unknown.length > 0) {
+    if (classification.length > 0) {
       throw failure(
         'unknown_classification',
         'A classification code does not exist',
         HttpStatus.BAD_REQUEST,
-        { codes: [...new Set(unknown)] },
+        { codes: [...new Set(classification)] },
+      );
+    }
+    const references = (
+      await Promise.all(
+        measures.map((measure) => {
+          switch (measure.source) {
+            case 'WASTE_PRODUCED':
+              return this.wasteTypes.unknownCodes([measure.wasteType]);
+            case 'EMISSION_READINGS':
+              return this.emissionParameters.unknownCodes(measure.parameters);
+            case 'CONSUMPTION':
+              return this.consumptionItems.unknownCodes([measure.item]);
+            default:
+              return Promise.resolve([]);
+          }
+        }),
+      )
+    ).flat();
+    if (references.length > 0) {
+      throw failure(
+        'unknown_reference',
+        'A referenced code does not exist',
+        HttpStatus.BAD_REQUEST,
+        {
+          codes: [...new Set(references)],
+        },
       );
     }
   }

@@ -37,6 +37,7 @@ import { renderRecordPdf } from '../pdf/record-pdf.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
 import { spillPdf } from './spill-pdf.js';
 import { SPILL_WORKFLOW } from './spill.workflow.js';
+import type { IndicatorRecords, IndicatorScope } from '../common/indicator.js';
 
 const READ = PERMISSIONS.SPILL_READ;
 const REPORT = PERMISSIONS.SPILL_REPORT;
@@ -187,6 +188,78 @@ export class SpillsService {
     private readonly numbering: NumberingService,
     private readonly incidents: IncidentsService,
   ) {}
+
+  /**
+   * Indicators (lot P4-10): spills that occurred each month on the sites of the scope (on
+   * the site's calendar), touching one of `media` (none named: all). With `unit`, the
+   * estimated quantity of those declared in that unit, never converted from another.
+   */
+  async measureByMonthForIndicator(
+    scope: IndicatorScope,
+    filter: { media: readonly string[]; unit: string | null },
+  ): Promise<Map<string, number>> {
+    if (scope.siteIds.length === 0) return new Map();
+    return this.db.run(async (tx) => {
+      const rows = await tx.$queryRaw<{ period: string; value: number }[]>`
+        SELECT to_char(sp.occurred_at AT TIME ZONE s.time_zone, 'YYYY-MM') AS period,
+               (CASE WHEN ${filter.unit}::text IS NULL THEN count(*)::float8
+                     ELSE sum(sp.estimated_quantity)::float8 END) AS value
+          FROM spills sp
+          JOIN sites s ON s.tenant_id = sp.tenant_id AND s.id = sp.site_id
+         WHERE sp.site_id = ANY(${scope.siteIds}::uuid[])
+           AND to_char(sp.occurred_at AT TIME ZONE s.time_zone, 'YYYY-MM') BETWEEN ${scope.from} AND ${scope.to}
+           AND (cardinality(${[...filter.media]}::text[]) = 0 OR sp.media && ${[...filter.media]}::text[])
+           AND (${filter.unit}::text IS NULL OR sp.unit = ${filter.unit}::text)
+         GROUP BY 1`;
+      return new Map(rows.map((row) => [row.period, row.value]));
+    });
+  }
+
+  /** The spills `measureByMonthForIndicator` takes, oldest first, at most `limit`. */
+  async recordsForIndicator(
+    scope: IndicatorScope,
+    filter: { media: readonly string[]; unit: string | null },
+    limit: number,
+  ): Promise<IndicatorRecords> {
+    if (scope.siteIds.length === 0) return { total: 0, items: [] };
+    return this.db.run(async (tx) => {
+      const rows = await tx.$queryRaw<
+        {
+          id: string;
+          number: string;
+          product: string;
+          status: string;
+          site_code: string;
+          time_zone: string;
+          at: Date;
+          total: number;
+        }[]
+      >`
+        SELECT sp.id, sp.number, sp.product, sp.status, s.code AS site_code, s.time_zone,
+               sp.occurred_at AS at, (count(*) OVER ())::int AS total
+          FROM spills sp
+          JOIN sites s ON s.tenant_id = sp.tenant_id AND s.id = sp.site_id
+         WHERE sp.site_id = ANY(${scope.siteIds}::uuid[])
+           AND to_char(sp.occurred_at AT TIME ZONE s.time_zone, 'YYYY-MM') BETWEEN ${scope.from} AND ${scope.to}
+           AND (cardinality(${[...filter.media]}::text[]) = 0 OR sp.media && ${[...filter.media]}::text[])
+           AND (${filter.unit}::text IS NULL OR sp.unit = ${filter.unit}::text)
+         ORDER BY sp.occurred_at, sp.number
+         LIMIT ${limit}`;
+      return {
+        total: rows[0]?.total ?? 0,
+        items: rows.map((row) => ({
+          type: 'SPILL' as const,
+          id: row.id,
+          number: row.number,
+          title: row.product,
+          status: row.status,
+          siteCode: row.site_code,
+          date: row.at.toISOString(),
+          timeZone: row.time_zone,
+        })),
+      };
+    });
+  }
 
   list(actor: Actor, query: SpillListQuery): Promise<Paginated<SpillSummary>> {
     const where = this.listWhere(actor, query);

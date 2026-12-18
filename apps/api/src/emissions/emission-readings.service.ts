@@ -45,6 +45,7 @@ import {
   toPointSummary,
   toReadingSummary,
 } from './emission-views.js';
+import type { IndicatorRecords, IndicatorScope } from '../common/indicator.js';
 
 const UNIQUE_VIOLATION = 'P2002';
 const RESOURCE = 'emission_reading';
@@ -116,6 +117,10 @@ const readingsVisibleTo = (actor: Actor) => ({ point: { is: pointsVisibleTo(acto
  * `EquipmentCalibrationsService`; its calibration state on the day is kept. A reading
  * that exceeds its limit and is not corrected is a source of corrective actions.
  */
+/** A decimal read as text (`12.500000`) without its trailing zeros (`12.5`). */
+const trimDecimal = (value: string) =>
+  value.includes('.') ? value.replace(/0+$/, '').replace(/\.$/, '') : value;
+
 @Injectable()
 export class EmissionReadingsService {
   constructor(
@@ -127,6 +132,86 @@ export class EmissionReadingsService {
     private readonly parameters: EmissionParametersService,
     private readonly calibrations: EquipmentCalibrationsService,
   ) {}
+
+  /**
+   * Indicators (lot P4-10): readings sampled each month on the sites of the scope (the
+   * sampling day is a day of the site calendar) and not corrected since, of `parameters`
+   * (none named: all); `exceededOnly` keeps the exceedances.
+   */
+  async countByMonthForIndicator(
+    scope: IndicatorScope,
+    filter: { parameters: readonly string[]; exceededOnly: boolean },
+  ): Promise<Map<string, number>> {
+    if (scope.siteIds.length === 0) return new Map();
+    return this.db.run(async (tx) => {
+      const rows = await tx.$queryRaw<{ period: string; count: number }[]>`
+        SELECT to_char(r.sampled_on, 'YYYY-MM') AS period, count(*)::int AS count
+          FROM emission_readings r
+          JOIN emission_points p ON p.tenant_id = r.tenant_id AND p.id = r.point_id
+          JOIN emission_parameters m ON m.tenant_id = r.tenant_id AND m.id = r.parameter_id
+         WHERE p.site_id = ANY(${scope.siteIds}::uuid[])
+           AND to_char(r.sampled_on, 'YYYY-MM') BETWEEN ${scope.from} AND ${scope.to}
+           AND NOT EXISTS (SELECT 1 FROM emission_readings c
+                            WHERE c.tenant_id = r.tenant_id AND c.corrects_reading_id = r.id)
+           AND (cardinality(${[...filter.parameters]}::text[]) = 0 OR m.code = ANY(${[...filter.parameters]}::text[]))
+           AND (NOT ${filter.exceededOnly} OR r.result = 'EXCEEDED')
+         GROUP BY 1`;
+      return new Map(rows.map((row) => [row.period, row.count]));
+    });
+  }
+
+  /** The readings `countByMonthForIndicator` counts, oldest first, at most `limit`. */
+  async recordsForIndicator(
+    scope: IndicatorScope,
+    filter: { parameters: readonly string[]; exceededOnly: boolean },
+    limit: number,
+  ): Promise<IndicatorRecords> {
+    if (scope.siteIds.length === 0) return { total: 0, items: [] };
+    return this.db.run(async (tx) => {
+      const rows = await tx.$queryRaw<
+        {
+          id: string;
+          number: string;
+          code: string;
+          value: string;
+          unit: string;
+          result: string;
+          site_code: string;
+          time_zone: string;
+          day: string;
+          total: number;
+        }[]
+      >`
+        SELECT r.id, r.number, m.code, r.value::text AS value, m.unit, r.result,
+               s.code AS site_code, s.time_zone, to_char(r.sampled_on, 'YYYY-MM-DD') AS day,
+               (count(*) OVER ())::int AS total
+          FROM emission_readings r
+          JOIN emission_points p ON p.tenant_id = r.tenant_id AND p.id = r.point_id
+          JOIN emission_parameters m ON m.tenant_id = r.tenant_id AND m.id = r.parameter_id
+          JOIN sites s ON s.tenant_id = p.tenant_id AND s.id = p.site_id
+         WHERE p.site_id = ANY(${scope.siteIds}::uuid[])
+           AND to_char(r.sampled_on, 'YYYY-MM') BETWEEN ${scope.from} AND ${scope.to}
+           AND NOT EXISTS (SELECT 1 FROM emission_readings c
+                            WHERE c.tenant_id = r.tenant_id AND c.corrects_reading_id = r.id)
+           AND (cardinality(${[...filter.parameters]}::text[]) = 0 OR m.code = ANY(${[...filter.parameters]}::text[]))
+           AND (NOT ${filter.exceededOnly} OR r.result = 'EXCEEDED')
+         ORDER BY r.sampled_on, r.number
+         LIMIT ${limit}`;
+      return {
+        total: rows[0]?.total ?? 0,
+        items: rows.map((row) => ({
+          type: 'EMISSION_READING' as const,
+          id: row.id,
+          number: row.number,
+          title: `${row.code} ${trimDecimal(row.value)} ${row.unit}`,
+          status: row.result,
+          siteCode: row.site_code,
+          date: row.day,
+          timeZone: row.time_zone,
+        })),
+      };
+    });
+  }
 
   list(actor: Actor, query: EmissionReadingListQuery): Promise<Paginated<EmissionReadingSummary>> {
     const where = {

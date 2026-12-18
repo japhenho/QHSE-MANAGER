@@ -25,6 +25,6 @@ import { WasteTypesService } from './waste-types.service.js';
   ],
   controllers: [WasteTypesController, WasteLotsController, WasteManifestsController],
   providers: [WasteTypesService, WasteLotsService, WasteManifestsService],
-  exports: [WasteLotsService],
+  exports: [WasteLotsService, WasteTypesService],
 })
 export class WasteModule {}

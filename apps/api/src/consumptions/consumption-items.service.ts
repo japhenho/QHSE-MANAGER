@@ -76,6 +76,15 @@ export class ConsumptionItemsService {
     private readonly clock: Clock,
   ) {}
 
+  /** The codes among `codes` that name no item of the tenant (archived ones exist). */
+  async unknownCodes(codes: readonly string[]): Promise<string[]> {
+    if (codes.length === 0) return [];
+    const known = await this.db.run((tx) =>
+      tx.consumptionItem.findMany({ where: { code: { in: [...codes] } }, select: { code: true } }),
+    );
+    return codes.filter((code) => !known.some((item) => item.code === code));
+  }
+
   list(actor: Actor, query: ConsumptionItemListQuery): Promise<ConsumptionItemList> {
     const canManage = actor.permissions.has(MANAGE_ITEMS);
     const reads = CONSUMPTION_PERMISSIONS.some((permission) => !actor.scopeOf(permission).isEmpty);

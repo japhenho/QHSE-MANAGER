@@ -42,6 +42,6 @@ function readingUploadOptions(env: Env) {
   ],
   controllers: [EmissionParametersController, EmissionPointsController, EmissionReadingsController],
   providers: [EmissionParametersService, EmissionPointsService, EmissionReadingsService],
-  exports: [EmissionReadingsService],
+  exports: [EmissionReadingsService, EmissionParametersService],
 })
 export class EmissionsModule {}

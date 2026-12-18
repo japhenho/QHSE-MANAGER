@@ -76,6 +76,18 @@ export class EmissionParametersService {
     private readonly clock: Clock,
   ) {}
 
+  /** The codes among `codes` that name no parameter of the tenant (archived ones exist). */
+  async unknownCodes(codes: readonly string[]): Promise<string[]> {
+    if (codes.length === 0) return [];
+    const known = await this.db.run((tx) =>
+      tx.emissionParameter.findMany({
+        where: { code: { in: [...codes] } },
+        select: { code: true },
+      }),
+    );
+    return codes.filter((code) => !known.some((parameter) => parameter.code === code));
+  }
+
   list(actor: Actor, query: EmissionParameterListQuery): Promise<EmissionParameterList> {
     const canManage = actor.permissions.has(MANAGE_PARAMETERS);
     const reads = EMISSION_PERMISSIONS.some((permission) => !actor.scopeOf(permission).isEmpty);

@@ -76,6 +76,15 @@ export class WasteTypesService {
     private readonly clock: Clock,
   ) {}
 
+  /** The codes among `codes` that name no waste type of the tenant (archived ones exist). */
+  async unknownCodes(codes: readonly string[]): Promise<string[]> {
+    if (codes.length === 0) return [];
+    const known = await this.db.run((tx) =>
+      tx.wasteType.findMany({ where: { code: { in: [...codes] } }, select: { code: true } }),
+    );
+    return codes.filter((code) => !known.some((type) => type.code === code));
+  }
+
   list(actor: Actor, query: WasteTypeListQuery): Promise<WasteTypeList> {
     const canManage = actor.permissions.has(MANAGE_TYPES);
     const reads = WASTE_PERMISSIONS.some((permission) => !actor.scopeOf(permission).isEmpty);

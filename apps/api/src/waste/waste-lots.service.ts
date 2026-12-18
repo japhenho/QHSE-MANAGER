@@ -23,6 +23,7 @@ import {
   type WasteStockQuery,
   type WasteTypeSummary,
   type WasteUnit,
+  formatWasteQuantityUnits,
   wasteQuantityUnits,
 } from '@qhse/shared';
 import { AuditService } from '../audit/index.js';
@@ -33,6 +34,7 @@ import { NumberingService } from '../numbering/numbering.service.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
 import { WasteTypesService, wasteConflict } from './waste-types.service.js';
 import { WASTE_LOT_WORKFLOW } from './waste.workflow.js';
+import type { IndicatorRecords, IndicatorScope } from '../common/indicator.js';
 
 const READ = PERMISSIONS.WASTE_READ;
 const MANAGE = PERMISSIONS.WASTE_MANAGE;
@@ -166,6 +168,79 @@ export class WasteLotsService {
     private readonly numbering: NumberingService,
     private readonly types: WasteTypesService,
   ) {}
+
+  /**
+   * Indicators (lot P4-10): the quantity of the lots of one waste type produced each month
+   * on the sites of the scope, not cancelled, in the unit of the type. The production day
+   * is already a day of the site calendar.
+   */
+  async quantityByMonthForIndicator(
+    scope: IndicatorScope,
+    filter: { wasteType: string },
+  ): Promise<Map<string, number>> {
+    if (scope.siteIds.length === 0) return new Map();
+    return this.db.run(async (tx) => {
+      const rows = await tx.$queryRaw<{ period: string; quantity: number }[]>`
+        SELECT to_char(l.produced_on, 'YYYY-MM') AS period, sum(l.quantity)::float8 AS quantity
+          FROM waste_lots l
+          JOIN waste_types t ON t.tenant_id = l.tenant_id AND t.id = l.type_id
+         WHERE l.site_id = ANY(${scope.siteIds}::uuid[])
+           AND l.status <> 'CANCELLED'
+           AND t.code = ${filter.wasteType}
+           AND to_char(l.produced_on, 'YYYY-MM') BETWEEN ${scope.from} AND ${scope.to}
+         GROUP BY 1`;
+      return new Map(rows.map((row) => [row.period, row.quantity]));
+    });
+  }
+
+  /** The lots `quantityByMonthForIndicator` adds up, oldest first, at most `limit`. */
+  async recordsForIndicator(
+    scope: IndicatorScope,
+    filter: { wasteType: string },
+    limit: number,
+  ): Promise<IndicatorRecords> {
+    if (scope.siteIds.length === 0) return { total: 0, items: [] };
+    return this.db.run(async (tx) => {
+      const rows = await tx.$queryRaw<
+        {
+          id: string;
+          number: string;
+          quantity: string;
+          unit: string;
+          status: string;
+          site_code: string;
+          time_zone: string;
+          day: string;
+          total: number;
+        }[]
+      >`
+        SELECT l.id, l.number, l.quantity::text AS quantity, t.unit, l.status, s.code AS site_code,
+               s.time_zone, to_char(l.produced_on, 'YYYY-MM-DD') AS day,
+               (count(*) OVER ())::int AS total
+          FROM waste_lots l
+          JOIN waste_types t ON t.tenant_id = l.tenant_id AND t.id = l.type_id
+          JOIN sites s ON s.tenant_id = l.tenant_id AND s.id = l.site_id
+         WHERE l.site_id = ANY(${scope.siteIds}::uuid[])
+           AND l.status <> 'CANCELLED'
+           AND t.code = ${filter.wasteType}
+           AND to_char(l.produced_on, 'YYYY-MM') BETWEEN ${scope.from} AND ${scope.to}
+         ORDER BY l.produced_on, l.number
+         LIMIT ${limit}`;
+      return {
+        total: rows[0]?.total ?? 0,
+        items: rows.map((row) => ({
+          type: 'WASTE_LOT' as const,
+          id: row.id,
+          number: row.number,
+          title: `${formatWasteQuantityUnits(wasteQuantityUnits(row.quantity))} ${row.unit}`,
+          status: row.status,
+          siteCode: row.site_code,
+          date: row.day,
+          timeZone: row.time_zone,
+        })),
+      };
+    });
+  }
 
   list(actor: Actor, query: WasteLotListQuery): Promise<Paginated<WasteLotSummary>> {
     const where = this.listWhere(actor, query);

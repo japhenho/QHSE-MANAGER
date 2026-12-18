@@ -474,6 +474,7 @@ describe('Indicators (lot P2-13)', () => {
       value: 12,
       reason: null,
       missing: [],
+      missingConsumptions: [],
       // Month by month, by the site's calendar: the accident of 2024-12-31T23:30Z is
       // January; the one of 2025-03-31T23:30Z is April.
       months: [

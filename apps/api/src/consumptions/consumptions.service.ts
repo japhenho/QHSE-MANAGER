@@ -19,6 +19,7 @@ import {
   parseConsumptionCsv,
   PERMISSIONS,
   periodsOfYear,
+  monthsBetween,
 } from '@qhse/shared';
 import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
@@ -26,6 +27,7 @@ import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
 import { toConsumptionItemView } from './consumption-items.service.js';
+import type { IndicatorScope } from '../common/indicator.js';
 
 const READ = PERMISSIONS.CONSUMPTION_READ;
 const MANAGE = PERMISSIONS.CONSUMPTION_MANAGE;
@@ -96,6 +98,51 @@ export class ConsumptionsService {
     private readonly audit: AuditService,
     private readonly clock: Clock,
   ) {}
+
+  /**
+   * Indicators (lot P4-10): the cells of one item on the sites and months of the scope. A
+   * cell not entered leaves the total unknown (`null`), never zero; `missing` names it.
+   */
+  async totalForIndicator(
+    scope: IndicatorScope,
+    item: string,
+  ): Promise<{
+    total: number | null;
+    /** Month by month, `null` for a month where a cell is missing. */
+    monthly: Map<string, number | null>;
+    missing: { siteId: string; period: string; item: string }[];
+  }> {
+    const months = monthsBetween(scope.from, scope.to);
+    const rows =
+      scope.siteIds.length === 0
+        ? []
+        : await this.db.run((tx) =>
+            tx.consumption.findMany({
+              where: {
+                siteId: { in: scope.siteIds },
+                period: { in: months },
+                item: { code: item },
+              },
+              select: { siteId: true, period: true, quantity: true },
+            }),
+          );
+    const missing = scope.siteIds.flatMap((siteId) =>
+      months
+        .filter((period) => !rows.some((row) => row.siteId === siteId && row.period === period))
+        .map((period) => ({ siteId, period, item })),
+    );
+    const add = (selected: typeof rows) =>
+      selected.reduce((sum, row) => sum + Number(row.quantity), 0);
+    const monthly = new Map(
+      months.map((period) => [
+        period,
+        missing.some((cell) => cell.period === period)
+          ? null
+          : add(rows.filter((row) => row.period === period)),
+      ]),
+    );
+    return { total: missing.length > 0 ? null : add(rows), monthly, missing };
+  }
 
   /** Every site the caller reads, with the twelve months of the year asked. */
   year(actor: Actor, query: ConsumptionQuery): Promise<ConsumptionYearView> {
