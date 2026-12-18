@@ -464,7 +464,7 @@ Le dictionnaire, les mesures et les définitions candidates sont décrits dans `
 
 - **Définitions** : configuration du tenant entier. Lues avec `kpi:read` détenue sur n'importe quel périmètre ; créées, versionnées, archivées et restaurées avec `kpi:manage` **sur tout le tenant** (`403` sinon, même pour un détenteur limité à un site).
 - **Code** unique dans le tenant (`409` `code_taken`), immuable. **Une modification crée une version**, avec la `version` lue (`409` `stale_version`), applicable à partir de son mois, jamais avant la précédente (`400` `effective_before_previous`). Une définition archivée ne prend pas de version (`409` `not_editable`). Un code de classification inconnu est refusé (`400` `unknown_classification`, `details.codes`). Rien ne se supprime, une version ne se modifie jamais (déclencheurs).
-- **Résultats** (`GET /kpi/results?from=&to=&siteId=&definitionId=`) : période de 1 à 24 mois ; mesurés sur les sites non archivés où l'on détient `kpi:read`, éventuellement restreints au site demandé (`404` hors périmètre, comme un site inconnu). Chaque résultat donne la version utilisée, la période, les sites, le numérateur et le dénominateur ; sans valeur, sa raison (`no_version`, `no_site`, `future_period`, `hours_missing` avec les cases manquantes, `denominator_zero`) — jamais `0`.
+- **Résultats** (`GET /kpi/results?from=&to=&siteId=&definitionId=`) : période de 1 à 24 mois ; mesurés sur les sites non archivés où l'on détient `kpi:read`, éventuellement restreints au site demandé (`404` hors périmètre, comme un site inconnu). Chaque résultat donne la version utilisée, la période, les sites, le numérateur et le dénominateur ; sans valeur, sa raison (`no_version`, `no_site`, `future_period`, `hours_missing` avec les cases manquantes, `denominator_zero`, `consumption_missing` avec les cases de consommation manquantes) — jamais `0`.
 - **Audit** : `kpi.definition_created`, `kpi.version_created` (numéro et mois d'entrée en vigueur), `kpi.definition_archived`, `kpi.definition_restored` ; ressource `kpi_definition`. Lire un résultat n'est pas tracé.
 - **Tenant neuf** : aucune définition. Cinq candidates « DÉMO … (à valider) » ne sont écrites que par `pnpm demo:seed`.
 
@@ -482,7 +482,7 @@ Le dictionnaire, les mesures et les définitions candidates sont décrits dans `
 ## Enregistrements d'un indicateur (lot P2-14)
 
 - `GET /kpi/records?definitionId=&from=&to=&siteId=&measure=numerator|denominator` : `kpi:read` (périmètre). Donne les enregistrements comptés par le numérateur ou le dénominateur sur la période (100 au plus, avec le total).
-- Seuls sont **listés** les enregistrements des sites où l'on lit aussi le domaine (`incident:read`, `capa:read`, `inspection:read`) ; les autres sont **comptés** (`hidden`), jamais montrés. Les heures travaillées n'ont pas d'enregistrement à lister.
+- Seuls sont **listés** les enregistrements des sites où l'on lit aussi le domaine (`incident:read`, `capa:read`, `inspection:read`, `waste:read`, `spill:read` ou `spill:manage`, `emission:read`) ; les autres sont **comptés** (`hidden`), jamais montrés. Les heures travaillées et les consommations n'ont pas d'enregistrement à lister (lot P4-10).
 - Chaque résultat d'indicateur porte aussi ses **mois** : chaque mois est calculé avec la version alors en vigueur ; la période entière, avec la version de son dernier mois.
 
 ## Exports (lot P2-15, ADR 0009)

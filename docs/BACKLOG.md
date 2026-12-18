@@ -829,7 +829,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 | P4-07 | Déversements                                                      | Phase 3 validée  | —          | C   | Livré   |
 | P4-08 | Émissions et rejets : points de mesure, valeurs limites, relevés  | P4-03            | D-18       | SEQ | Livré   |
 | P4-09 | Consommations : eau, énergie, carburant                           | Phase 3 validée  | D-18       | C   | Livré   |
-| P4-10 | Indicateurs environnementaux                                      | P4-05 à P4-09    | D-11, D-18 | SEQ | À faire |
+| P4-10 | Indicateurs environnementaux                                      | P4-05 à P4-09    | D-11, D-18 | SEQ | Livré   |
 | P4-11 | Clôture de la Phase 4 : E2E équipements et environnement, rapport | Tous les lots P4 | —          | SEQ | À faire |
 
 ### Parallélisation de la Phase 4
@@ -933,8 +933,8 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 - **Dépendances.** P4-05 à P4-09.
 - **Contenu.** Mesures publiées par chaque domaine (`…ForIndicator`) : quantités de déchets par catégorie, déversements et quantités, dépassements, consommations ; définitions « DÉMO (à valider) » ; aucun facteur d'émission dans le code (D-18).
 - **Critères d'acceptation.**
-  - [ ] Une donnée manquante donne « non calculable » avec sa raison, jamais 0.
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Une donnée manquante donne « non calculable » avec sa raison, jamais 0 (`consumption_missing` et les cases manquantes).
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7 (aucune route nouvelle : les routes `/kpi` existantes gardent leurs tests).
 
 ### P4-11 — Clôture de la Phase 4
 

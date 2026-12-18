@@ -8,21 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-18.
 
 ## Lot en cours
 
-**P4-10 — Indicateurs environnementaux** (aucun facteur d'émission ni de conversion dans le code, D-18 option A provisoire ; aucune migration : une définition est un JSON validé par son schéma).
-
-Plan :
-
-1. `packages/shared` : cinq mesures nouvelles pour les définitions d'indicateurs :
-   - `WASTE_PRODUCED` (quantité des lots produits dans la période, non annulés, d'un type de déchet nommé par son code) ;
-   - `SPILLS` (nombre de déversements survenus, milieux facultatifs) ;
-   - `SPILLED_QUANTITY` (quantité estimée des déversements déclarés dans une unité donnée ; les autres unités ne sont jamais converties) ;
-   - `EMISSION_READINGS` (relevés en vigueur, non corrigés, prélevés dans la période ; paramètres facultatifs ; dépassements seulement en option) ;
-   - `CONSUMPTION` (somme des cases d'un poste ; une case non saisie rend l'indicateur « non calculable », raison `consumption_missing`, avec la liste des cases manquantes, jamais 0).
-     Types d'enregistrements listables : lots de déchets, déversements, relevés.
-2. API : méthodes publiques `…ForIndicator` dans les services des domaines (déchets, déversements, émissions, consommations), branchées dans le moteur KPI ; codes inconnus refusés (`unknown_reference`) par les services de ces domaines ; liste des enregistrements restreinte aux sites où l'on lit le domaine.
-3. E2E : valeur exacte de chaque mesure, mois dans le calendrier du site, « non calculable » quand une consommation manque, CC-1, CC-2, périmètre.
-4. Web FR/EN : formulaire de définition (nouvelles mesures et leurs options), cases de consommation manquantes, enregistrements ; tests.
-5. Seed DÉMO : définitions « (à valider) » (déchets, déversements, part des relevés en dépassement, consommation d'eau), `docs/KPI.md`, documentation, contrôles complets.
+**P4-11 — Clôture de la Phase 4** : scénario E2E de sortie de phase (équipements et environnement), revue d'isolation, rapport de phase ; arrêt pour validation humaine.
 
 ## Livré et vérifié
 
@@ -164,6 +150,13 @@ Plan :
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P4-10** : indicateurs environnementaux (moteur KPI de P2-13), sous l'hypothèse provisoire de D-18 (option A : aucune conversion d'unité ni aucun facteur d'émission) ; aucune migration ni route nouvelle :
+  - cinq mesures nouvelles pour les définitions : `WASTE_PRODUCED` (quantité des lots non annulés d'un type), `SPILLS` (nombre, milieux facultatifs), `SPILLED_QUANTITY` (quantité estimée dans une seule unité, jamais convertie), `EMISSION_READINGS` (relevés en vigueur, dépassements seulement en option), `CONSUMPTION` (cases d'un poste) ;
+  - chaque mesure prise par une méthode publique de son domaine (`…ForIndicator`), jamais par ses tables ; mois lus dans le calendrier du site ; codes inconnus refusés (`unknown_reference`) ;
+  - **critère** : une consommation non saisie donne « non calculable » (`consumption_missing`) avec la liste des cases manquantes, jamais 0, au numérateur comme au dénominateur (e2e) ;
+  - enregistrements listés pour les lots, déversements et relevés, seulement sur les sites où l'on lit aussi leur domaine ; les cases de consommation ne sont pas des enregistrements ; CC-1, CC-2 et périmètre (e2e `environmental-kpi`, 8 tests) ;
+  - écrans FR/EN : formulaire de définition (nouvelles mesures et leurs options), cases de consommation manquantes sur la carte de résultat, liens vers les lots, déversements et relevés ;
+  - seed « DÉMO » : quatre définitions « (à valider) » (huiles usagées produites, déversements, part des relevés en dépassement, eau consommée). Règles : `docs/KPI.md`.
 - **P4-09** : consommations (nouveau module `consumptions`), sous l'hypothèse provisoire de D-18 (option A : aucune nomenclature ni aucun facteur de conversion ou d'émission) :
   - tables `consumption_items`, `consumptions` (une ligne par case site × mois × poste, jamais supprimée) et `consumption_periods` (ajout seul) avec RLS et déclencheurs ; quantités décimales exactes (trois décimales, zéro admis) ;
   - **critères** : une saisie ne s'efface pas (« non saisi » n'est jamais zéro) ; un mois validé ne change qu'avec `consumption:validate` et un motif (e2e) ; mois futur refusé au fuseau du site (service et base) ; validation refusée tant qu'un poste actif manque (service et base) ;
@@ -360,6 +353,17 @@ Plan :
   - `GET /kpi/records` et page « Enregistrements comptés » : enregistrements d'un numérateur ou d'un dénominateur, listés seulement sur les sites où l'on lit aussi le domaine, les autres comptés sans être montrés ;
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-18, lot P4-10 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `pnpm test`                                                      | OK — shared 388 (dont mesures environnementales 4), API 552, web 577 (dont indicateurs environnementaux 2)                                                                                                                                                                                                                                                                                                                                   |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | 842 sur 843, 56 suites (dont indicateurs environnementaux 8) : seul `generated-docs` a échoué, `docs/api/openapi.json` n'étant pas régénéré après le changement du schéma des définitions ; régénéré (`docs:generate`), `generated-docs` et `endpoint-review` repassés verts (7 tests). La liste des définitions « DÉMO » (5 → 9) et le résultat exact d'un indicateur (`missingConsumptions`) ont été mis à jour volontairement avec le lot |
+| Migrations                                                       | 46, aucune nouvelle                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Revue d'isolation                                                | 397 routes, aucune nouvelle                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Parcours réel dans un navigateur                                 | Non fait pour ce lot                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 Preuves du 2026-12-18, lot P4-09 (commandes lancées à la racine) :
 
@@ -583,4 +587,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P4-10** (indicateurs environnementaux : mesures des déchets, déversements, émissions et consommations proposées aux définitions d'indicateurs par les services publics de leurs modules, sans aucun facteur dans le code). Ensuite P4-11 (clôture de la Phase 4). P3-14 reste bloqué par D-03.
+**P4-11** (clôture de la Phase 4 : scénario de sortie de phase, revue d'isolation, rapport) ; arrêt ensuite pour validation humaine. P3-14 reste bloqué par D-03.
