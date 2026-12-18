@@ -4,11 +4,11 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-18.
 
 ## Phase en cours
 
-**Phase 4 — Environnement et équipements**, ouverte le 2026-12-10 après validation de la Phase 3 (`docs/rapports/RAPPORT-PHASE-3.md`, § 8). Lots P4-01 à P4-11 dans `docs/BACKLOG.md`, avec un critère de sortie proposé (le prompt maître n'en fixe pas). Relecture des workflows par un praticien QHSE reportée avant le premier pilote. Nouvelles décisions D-18 à D-20, sans réponse : leurs hypothèses provisoires s'appliquent (aucun contenu réglementaire, étiquettes QR après connexion seulement, aucune GMAO). Restent ouvertes : D-03 (P3-14 bloqué), D-04, D-09 (P1-09), D-10, D-14 à D-17.
+**Phase 4 — Environnement et équipements**, livrée le 2026-12-18 et **en attente de validation humaine** (`docs/rapports/RAPPORT-PHASE-4.md`). Ouverte le 2026-12-10 après validation de la Phase 3 (`docs/rapports/RAPPORT-PHASE-3.md`, § 8). Lots P4-01 à P4-11 dans `docs/BACKLOG.md`, avec un critère de sortie proposé (le prompt maître n'en fixe pas). Relecture des workflows par un praticien QHSE reportée avant le premier pilote. Nouvelles décisions D-18 à D-20, sans réponse : leurs hypothèses provisoires s'appliquent (aucun contenu réglementaire, étiquettes QR après connexion seulement, aucune GMAO). Restent ouvertes : D-03 (P3-14 bloqué), D-04, D-09 (P1-09), D-10, D-14 à D-17.
 
 ## Lot en cours
 
-**P4-11 — Clôture de la Phase 4** : scénario E2E de sortie de phase (équipements et environnement), revue d'isolation, rapport de phase ; arrêt pour validation humaine.
+Aucun : arrêt pour validation de la Phase 4 (`docs/rapports/RAPPORT-PHASE-4.md`, § 7). Aucun lot de la Phase 5 n'est ouvert.
 
 ## Livré et vérifié
 
@@ -150,6 +150,10 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-18.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P4-11** : clôture de la Phase 4 :
+  - scénario de sortie de bout en bout (`phase4-exit.e2e-spec.ts`, 8 tests, horloge de serveur factice) : pompe critique indisponible quand son contrôle obligatoire est échu puis non conforme, sans que rien soit écrit, disponible après un contrôle conforme ; instrument indisponible jusqu'à un étalonnage dans la tolérance ; étiquette QR résolue pour le site, réponse d'une étiquette inconnue ailleurs ; bordereau enlevé seulement par un collecteur qualifié, clôturé seulement reçu avec son justificatif ; relevé en dépassement de la limite du jour, source d'une action ; rejeu de 18 routes par le tenant B et par le site S2 avec toutes les permissions : `404` partout, rien dans les listes, rien de changé en base ;
+  - correction trouvée par le scénario : la date de création d'un relevé d'émission vient désormais de l'horloge du serveur, comme celle des lots de déchets et des déversements (le déclencheur refait le contrôle « pas dans le futur » sur cette date) ;
+  - revue d'isolation : constats de la Phase 4, scénario cité sur 23 routes ; rapport de phase.
 - **P4-10** : indicateurs environnementaux (moteur KPI de P2-13), sous l'hypothèse provisoire de D-18 (option A : aucune conversion d'unité ni aucun facteur d'émission) ; aucune migration ni route nouvelle :
   - cinq mesures nouvelles pour les définitions : `WASTE_PRODUCED` (quantité des lots non annulés d'un type), `SPILLS` (nombre, milieux facultatifs), `SPILLED_QUANTITY` (quantité estimée dans une seule unité, jamais convertie), `EMISSION_READINGS` (relevés en vigueur, dépassements seulement en option), `CONSUMPTION` (cases d'un poste) ;
   - chaque mesure prise par une méthode publique de son domaine (`…ForIndicator`), jamais par ses tables ; mois lus dans le calendrier du site ; codes inconnus refusés (`unknown_reference`) ;
@@ -353,6 +357,18 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-18.
   - `GET /kpi/records` et page « Enregistrements comptés » : enregistrements d'un numérateur ou d'un dénominateur, listés seulement sur les sites où l'on lit aussi le domaine, les autres comptés sans être montrés ;
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-18, lot P4-11 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK (un premier passage a échoué sur le typage de `exit4` dans `endpoint-review.ts`, puis sur le format du rapport : corrigés, repassés) |
+| `pnpm test`                                                      | OK — shared 388, API 552, web 577                                                                                                       |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 851, 57 suites (dont sortie de Phase 4 : 8)                                                                                        |
+| `pnpm --filter @qhse/api docs:generate`                          | OK — revue d'isolation régénérée ; OpenAPI et schéma inchangés                                                                          |
+| Migrations                                                       | 46, aucune nouvelle                                                                                                                     |
+| Revue d'isolation                                                | 396 lignes dans la table (les preuves de P4-09 et P4-10 écrivaient 397 : erreur de compte), aucune route nouvelle                       |
+| Parcours réel dans un navigateur                                 | Non fait                                                                                                                                |
 
 Preuves du 2026-12-18, lot P4-10 (commandes lancées à la racine) :
 
@@ -587,4 +603,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P4-11** (clôture de la Phase 4 : scénario de sortie de phase, revue d'isolation, rapport) ; arrêt ensuite pour validation humaine. P3-14 reste bloqué par D-03.
+Aucun avant la validation humaine de la Phase 4 (critère de sortie proposé à confirmer, relecture des workflows, D-18 à D-20). Ensuite, découpage de la Phase 5 (mobile et hors ligne) en lots. P3-14 reste bloqué par D-03.

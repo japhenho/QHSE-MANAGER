@@ -512,6 +512,7 @@ const EXIT4_REPLAY = [
 ];
 /** The same review, with the Phase 4 exit replay as further isolation evidence. */
 function exit4(review: EndpointReview): EndpointReview {
+  if ('none' in review.isolation) return review;
   return { ...review, isolation: [...review.isolation, ...EXIT4_REPLAY] };
 }
 

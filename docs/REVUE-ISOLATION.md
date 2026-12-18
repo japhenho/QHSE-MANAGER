@@ -1,4 +1,4 @@
-# Revue d'isolation des endpoints (Phases 1 à 3, lots P1-15, P2-18 et P3-15)
+# Revue d'isolation des endpoints (Phases 1 à 4, lots P1-15, P2-18, P3-15 et P4-11)
 
 Cette revue recense **chaque route de l'API** avec sa règle d'accès et les tests qui
 prouvent :
@@ -95,6 +95,32 @@ pnpm --filter @qhse/api docs:generate
 - L'aptitude médicale n'apparaît ni dans le journal d'audit ni pour un lecteur
   d'habilitations (seulement « apte ce jour ») ; les preuves d'habilitation, fichiers de
   sous-traitants et versions de documents ne passent jamais par `/files`.
+
+### Phase 4 (lot P4-11, 2026-12-18)
+
+- **396 routes** dans la table : 9 publiques, 19 de session, 75 exigeant une permission
+  sur tout le tenant, 293 limitées au périmètre ; 96 ajoutées par la Phase 4. Toutes ont
+  un test de permission ; toutes sauf les 3 mêmes exceptions ont un test d'isolation.
+- Les référentiels du tenant (catégories d'équipement, types de contrôle, types de
+  déchets, paramètres d'émission, postes de consommation) sont des routes de session lues
+  comme une liste vide par qui n'a aucun droit ; leur gestion exige le droit sur tout le
+  tenant.
+- **Étiquettes QR** : aucune route publique ; `GET /equipment-labels/{label}` répond pour
+  un autre tenant ou un autre site exactement comme pour une étiquette inconnue
+  (identifiant de requête mis à part), vérifié par le scénario de sortie. Une étiquette ne
+  contient ni identifiant ni numéro.
+- La disponibilité d'un équipement n'est jamais écrite : le scénario de sortie vérifie
+  qu'un équipement indisponible (contrôle échu puis non conforme) garde en base son statut
+  et sa version, et que les rejeux refusés n'y changent rien.
+- Le scénario de sortie (`phase4-exit`) est cité sur les 23 routes d'équipement,
+  d'étiquette, de contrôle, d'étalonnage, de déchets, de bordereau et d'émission qu'il
+  rejoue depuis le tenant B et depuis le site S2 avec toutes les permissions.
+- Les modules de la Phase 4 se lisent entre eux et lisent ceux des phases précédentes
+  (sous-traitants, incidents, étalonnages) par leurs services publics, jamais par leurs
+  tables (`FOREIGN_TABLES`). Les justificatifs, rapports et photos ne passent jamais par
+  `/files`.
+- Les indicateurs environnementaux (P4-10) ne listent un lot, un déversement ou un relevé
+  que sur les sites où l'on lit aussi son domaine ; les autres sont seulement comptés.
 
 ## Table
 

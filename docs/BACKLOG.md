@@ -818,19 +818,19 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 
 ## Synthèse et ordonnancement
 
-| ID    | Titre                                                             | Dépend de        | Décisions  | //  | Statut  |
-| ----- | ----------------------------------------------------------------- | ---------------- | ---------- | --- | ------- |
-| P4-01 | Registre des équipements critiques                                | Phase 3 validée  | D-20       | SEQ | Livré   |
-| P4-02 | Contrôles périodiques et maintenance HSE des équipements          | P4-01            | D-20       | SEQ | Livré   |
-| P4-03 | Étalonnages des instruments de mesure                             | P4-02            | —          | SEQ | Livré   |
-| P4-04 | QR codes et traçabilité des équipements                           | P4-01            | D-19       | A   | Livré   |
-| P4-05 | Déchets : référentiel des types et registre de production         | Phase 3 validée  | D-18       | B   | Livré   |
-| P4-06 | Déchets : enlèvements et bordereaux de suivi                      | P4-05            | D-18       | B   | Livré   |
-| P4-07 | Déversements                                                      | Phase 3 validée  | —          | C   | Livré   |
-| P4-08 | Émissions et rejets : points de mesure, valeurs limites, relevés  | P4-03            | D-18       | SEQ | Livré   |
-| P4-09 | Consommations : eau, énergie, carburant                           | Phase 3 validée  | D-18       | C   | Livré   |
-| P4-10 | Indicateurs environnementaux                                      | P4-05 à P4-09    | D-11, D-18 | SEQ | Livré   |
-| P4-11 | Clôture de la Phase 4 : E2E équipements et environnement, rapport | Tous les lots P4 | —          | SEQ | À faire |
+| ID    | Titre                                                             | Dépend de        | Décisions  | //  | Statut |
+| ----- | ----------------------------------------------------------------- | ---------------- | ---------- | --- | ------ |
+| P4-01 | Registre des équipements critiques                                | Phase 3 validée  | D-20       | SEQ | Livré  |
+| P4-02 | Contrôles périodiques et maintenance HSE des équipements          | P4-01            | D-20       | SEQ | Livré  |
+| P4-03 | Étalonnages des instruments de mesure                             | P4-02            | —          | SEQ | Livré  |
+| P4-04 | QR codes et traçabilité des équipements                           | P4-01            | D-19       | A   | Livré  |
+| P4-05 | Déchets : référentiel des types et registre de production         | Phase 3 validée  | D-18       | B   | Livré  |
+| P4-06 | Déchets : enlèvements et bordereaux de suivi                      | P4-05            | D-18       | B   | Livré  |
+| P4-07 | Déversements                                                      | Phase 3 validée  | —          | C   | Livré  |
+| P4-08 | Émissions et rejets : points de mesure, valeurs limites, relevés  | P4-03            | D-18       | SEQ | Livré  |
+| P4-09 | Consommations : eau, énergie, carburant                           | Phase 3 validée  | D-18       | C   | Livré  |
+| P4-10 | Indicateurs environnementaux                                      | P4-05 à P4-09    | D-11, D-18 | SEQ | Livré  |
+| P4-11 | Clôture de la Phase 4 : E2E équipements et environnement, rapport | Tous les lots P4 | —          | SEQ | Livré  |
 
 ### Parallélisation de la Phase 4
 
@@ -941,9 +941,9 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 - **Objectif.** Démontrer le critère de sortie et obtenir la validation humaine.
 - **Dépendances.** Tous les lots P4.
 - **Critères d'acceptation.**
-  - [ ] Test E2E du critère de sortie proposé ci-dessus.
-  - [ ] Le même scénario, rejoué par un autre tenant et un autre site, n'atteint rien.
-  - [ ] Revue d'isolation à jour ; rapport de phase ; **arrêt et attente de validation**.
+  - [x] Test E2E du critère de sortie proposé ci-dessus (`phase4-exit.e2e-spec.ts`).
+  - [x] Le même scénario, rejoué par un autre tenant et un autre site, n'atteint rien.
+  - [x] Revue d'isolation à jour ; rapport de phase (`docs/rapports/RAPPORT-PHASE-4.md`) ; **arrêt et attente de validation**.
 
 ---
 
