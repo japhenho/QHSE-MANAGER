@@ -2871,6 +2871,8 @@ export const fr = {
       hours_missing:
         'Des heures travaillées ne sont pas saisies : le taux n’est pas calculé sur une partie des heures.',
       denominator_zero: 'Le dénominateur vaut zéro : une division par zéro n’a pas de valeur.',
+      consumption_missing:
+        'Une consommation n’est pas saisie : le total n’est pas connu, il n’est jamais compté comme zéro.',
     },
     records: {
       title: 'Enregistrements comptés',
@@ -2900,7 +2902,14 @@ export const fr = {
         date: 'Date retenue',
         status: 'Statut',
       },
-      types: { INCIDENT: 'Incident', CAPA: 'Action', INSPECTION: 'Inspection' },
+      types: {
+        INCIDENT: 'Incident',
+        CAPA: 'Action',
+        INSPECTION: 'Inspection',
+        WASTE_LOT: 'Lot de déchets',
+        SPILL: 'Déversement',
+        EMISSION_READING: 'Relevé d’émission',
+      },
     },
     trend: {
       title: 'Évolution mois par mois',
@@ -2917,6 +2926,8 @@ export const fr = {
     missingItem: '{{site}} — {{month}} : {{categories}}',
     missingMore_one: 'et {{count}} autre mois',
     missingMore_other: 'et {{count}} autres mois',
+    missingConsumptionsTitle: 'Consommations non saisies',
+    missingConsumptionItem: '{{site}} — {{month}} : {{item}}',
     period: {
       label: 'Période',
       range: 'de {{from}} à {{to}}',
@@ -2944,6 +2955,7 @@ export const fr = {
       unknown_classification: 'Ces codes de classification n’existent pas : {{codes}}.',
       not_a_count: 'Les heures travaillées ne sont pas des enregistrements à lister.',
       no_denominator: 'Cet indicateur n’a pas de dénominateur.',
+      unknown_reference: 'Ces codes n’existent pas dans votre organisation : {{codes}}.',
     },
     kinds: {
       LEADING: 'Indicateur avancé (prévention)',
@@ -2969,6 +2981,11 @@ export const fr = {
       ACTIONS_DUE: 'Actions CAPA échues dans la période (non annulées)',
       INSPECTIONS_PLANNED: 'Inspections planifiées dans la période (non annulées)',
       WORKED_HOURS: 'Heures travaillées',
+      WASTE_PRODUCED: 'Quantité de déchets produite (lots non annulés)',
+      SPILLS: 'Déversements survenus',
+      SPILLED_QUANTITY: 'Quantité estimée déversée',
+      EMISSION_READINGS: 'Relevés d’émission en vigueur',
+      CONSUMPTION: 'Consommation saisie',
     },
     populations: {
       ALL: 'Personnel propre et sous-traitants',
@@ -2981,6 +2998,13 @@ export const fr = {
       actionsOnTime: '{{source}}, réalisées au plus tard à leur échéance',
       inspectionsCompleted: '{{source}}, réalisées',
       hours: '{{source}} — {{population}}',
+      allMedia: 'tous milieux',
+      waste: '{{source}} — type : {{code}}',
+      spills: '{{source}} — milieux : {{media}}',
+      spilledQuantity: '{{source}} — en {{unit}} seulement ; milieux : {{media}}',
+      readings: '{{source}} — paramètres : {{parameters}}',
+      readingsExceeded: '{{source}} en dépassement — paramètres : {{parameters}}',
+      consumption: '{{source}} — poste : {{code}}',
     },
     gaps: {
       count_with_denominator: 'Un nombre n’a pas de dénominateur.',
@@ -3056,6 +3080,18 @@ export const fr = {
       codesHint: 'Codes de la classification, séparés par des virgules ; vide = tous.',
       completedOnTime: 'Seulement celles réalisées au plus tard à leur échéance',
       completed: 'Seulement celles réalisées',
+      wasteType: 'Type de déchet',
+      wasteTypeHint: 'Code du type ; la quantité est additionnée dans son unité.',
+      media: 'Milieux touchés (aucun coché = tous)',
+      unit: 'Unité',
+      unitHint:
+        'Seuls les déversements estimés dans cette unité sont additionnés : aucune conversion.',
+      parameters: 'Paramètres',
+      parametersHint: 'Codes des paramètres, séparés par des virgules ; vide = tous.',
+      exceededOnly: 'Seulement les relevés en dépassement',
+      item: 'Poste de consommation',
+      itemHint: 'Code du poste ; un mois non saisi rend l’indicateur non calculable.',
+      codeRequired: 'Code attendu.',
       create: 'Créer l’indicateur',
       saveVersion: 'Enregistrer la version',
       cancel: 'Annuler',

@@ -55,6 +55,7 @@ const INDICATOR: KpiResult = {
   value: 75,
   reason: null,
   missing: [],
+  missingConsumptions: [],
   months: [month('2026-01', 50, 1, 2), month('2026-02', null, 0, 0), month('2026-03', 100, 2, 2)],
 };
 

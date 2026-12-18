@@ -9,6 +9,7 @@ import {
   type KpiPopulation,
   type KpiSource,
   type Locale,
+  type SpillMedium,
   type WorkedHoursCategory,
 } from '@qhse/shared';
 import type { TFunction } from 'i18next';
@@ -29,6 +30,11 @@ export const SOURCE_LABELS = {
   ACTIONS_DUE: 'kpi.sources.ACTIONS_DUE',
   INSPECTIONS_PLANNED: 'kpi.sources.INSPECTIONS_PLANNED',
   WORKED_HOURS: 'kpi.sources.WORKED_HOURS',
+  WASTE_PRODUCED: 'kpi.sources.WASTE_PRODUCED',
+  SPILLS: 'kpi.sources.SPILLS',
+  SPILLED_QUANTITY: 'kpi.sources.SPILLED_QUANTITY',
+  EMISSION_READINGS: 'kpi.sources.EMISSION_READINGS',
+  CONSUMPTION: 'kpi.sources.CONSUMPTION',
 } as const satisfies Record<KpiSource, string>;
 
 export const POPULATION_LABELS = {
@@ -48,6 +54,7 @@ export const NOT_COMPUTABLE_LABELS = {
   future_period: 'kpi.notComputable.future_period',
   hours_missing: 'kpi.notComputable.hours_missing',
   denominator_zero: 'kpi.notComputable.denominator_zero',
+  consumption_missing: 'kpi.notComputable.consumption_missing',
 } as const satisfies Record<KpiNotComputableReason, string>;
 
 export const GAP_LABELS = {
@@ -79,6 +86,12 @@ export function formatKpiValue(
   }).format(value);
 }
 
+function mediaOf(media: readonly SpillMedium[], t: TFunction): string {
+  return media.length > 0
+    ? media.map((medium) => t(`spills.media.${medium}`)).join(', ')
+    : t('kpi.measure.allMedia');
+}
+
 /** What a measure counts, in words: "Incidents — types : ACCIDENT ; gravités : toutes". */
 export function describeMeasure(measure: KpiMeasure, t: TFunction): string {
   const source = t(SOURCE_LABELS[measure.source]);
@@ -100,6 +113,24 @@ export function describeMeasure(measure: KpiMeasure, t: TFunction): string {
         source,
         population: t(POPULATION_LABELS[measure.population]),
       });
+    case 'WASTE_PRODUCED':
+      return t('kpi.measure.waste', { source, code: measure.wasteType });
+    case 'SPILLS':
+      return t('kpi.measure.spills', { source, media: mediaOf(measure.media, t) });
+    case 'SPILLED_QUANTITY':
+      return t('kpi.measure.spilledQuantity', {
+        source,
+        unit: t(`spills.units.${measure.unit}`),
+        media: mediaOf(measure.media, t),
+      });
+    case 'EMISSION_READINGS':
+      return t(measure.exceededOnly ? 'kpi.measure.readingsExceeded' : 'kpi.measure.readings', {
+        source,
+        parameters:
+          measure.parameters.length > 0 ? measure.parameters.join(', ') : t('kpi.measure.all'),
+      });
+    case 'CONSUMPTION':
+      return t('kpi.measure.consumption', { source, code: measure.item });
   }
 }
 

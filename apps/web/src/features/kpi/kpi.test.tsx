@@ -5,6 +5,7 @@ import {
   type KpiResultsView,
   type KpiVersionView,
   PERMISSIONS,
+  type SpillMedium,
 } from '@qhse/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -79,6 +80,7 @@ function result(overrides: Partial<KpiResult> = {}): KpiResult {
     value: 12,
     reason: null,
     missing: [],
+    missingConsumptions: [],
     months: [],
     ...overrides,
   };
@@ -135,6 +137,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const MEASURE = {
+  source: 'INCIDENTS' as const,
+  eventTypes: '',
+  severities: '',
+  done: false,
+  code: '',
+  media: [] as SpillMedium[],
+  unit: 'L' as const,
+  parameters: '',
+};
+
 describe('indicator helpers', () => {
   it('reads classification codes typed with commas or spaces, in any case', () => {
     expect(parseCodes(' accident, near_miss  ACCIDENT;spill ')).toEqual([
@@ -164,13 +177,8 @@ describe('indicator helpers', () => {
       unitEn: 'u',
       kind: 'LAGGING' as const,
       formula: 'RATE' as const,
-      numerator: {
-        source: 'INCIDENTS' as const,
-        eventTypes: 'accident',
-        severities: '',
-        done: false,
-      },
-      denominator: { source: 'ACTIONS_DUE' as const, eventTypes: '', severities: '', done: false },
+      numerator: { ...MEASURE, source: 'INCIDENTS' as const, eventTypes: 'accident' },
+      denominator: { ...MEASURE, source: 'ACTIONS_DUE' as const },
       population: 'OWN_STAFF' as const,
       factor: '',
       decimals: '2',
@@ -186,6 +194,54 @@ describe('indicator helpers', () => {
       denominator: null,
       factor: null,
     });
+  });
+
+  it('builds environmental measures: codes upper-cased, media in a fixed order, a unit, never a factor', () => {
+    const draft = {
+      code: '',
+      effectiveFrom: '2026-01',
+      nameFr: 'Nom',
+      nameEn: 'Name',
+      unitFr: '%',
+      unitEn: '%',
+      kind: 'LEADING' as const,
+      formula: 'PERCENTAGE' as const,
+      numerator: {
+        ...MEASURE,
+        source: 'EMISSION_READINGS' as const,
+        parameters: 'ph, dco ph',
+        done: true,
+      },
+      denominator: { ...MEASURE, source: 'EMISSION_READINGS' as const, parameters: 'ph dco' },
+      population: 'ALL' as const,
+      factor: '1000',
+      decimals: '1',
+    };
+    expect(contentOf(draft)).toMatchObject({
+      numerator: { source: 'EMISSION_READINGS', parameters: ['PH', 'DCO'], exceededOnly: true },
+      denominator: { source: 'EMISSION_READINGS', parameters: ['PH', 'DCO'], exceededOnly: false },
+      factor: null,
+    });
+    const count = { ...draft, formula: 'COUNT' as const };
+    expect(
+      contentOf({
+        ...count,
+        numerator: {
+          ...MEASURE,
+          source: 'SPILLED_QUANTITY',
+          unit: 'M3',
+          media: ['SEA', 'SOIL'],
+        },
+      }).numerator,
+    ).toEqual({ source: 'SPILLED_QUANTITY', unit: 'M3', media: ['SOIL', 'SEA'] });
+    expect(
+      contentOf({ ...count, numerator: { ...MEASURE, source: 'WASTE_PRODUCED', code: ' huiles ' } })
+        .numerator,
+    ).toEqual({ source: 'WASTE_PRODUCED', wasteType: 'HUILES' });
+    expect(
+      contentOf({ ...count, numerator: { ...MEASURE, source: 'CONSUMPTION', code: 'eau' } })
+        .numerator,
+    ).toEqual({ source: 'CONSUMPTION', item: 'EAU' });
   });
 });
 
@@ -249,6 +305,67 @@ describe('indicator results page', () => {
       'PNR — février 2026 : Sous-traitants',
     );
     expect(missing).toHaveTextContent('2 sites');
+  });
+
+  it('a consumption not entered is never zero: not computable, with the cells missing and no records', async () => {
+    const WATER: KpiDefinitionContent = {
+      name: { fr: 'DÉMO Eau consommée', en: 'DEMO Water consumed' },
+      unit: { fr: 'm³', en: 'm³' },
+      kind: 'LAGGING',
+      formula: 'COUNT',
+      numerator: { source: 'CONSUMPTION', item: 'DEMO_EAU' },
+      denominator: null,
+      factor: null,
+      decimals: 0,
+    };
+    const SPILLS: KpiDefinitionContent = {
+      ...WATER,
+      name: { fr: 'DÉMO Déversements', en: 'DEMO Spills' },
+      unit: { fr: 'déversements', en: 'spills' },
+      numerator: { source: 'SPILLS', media: ['SEA'] },
+    };
+    stubApi({
+      'GET /kpi/results': () =>
+        jsonResponse(
+          resultsView([
+            result({
+              code: 'EAU',
+              version: { id: 'v', number: 1, effectiveFrom: '2026-01', content: WATER },
+              numerator: null,
+              denominator: null,
+              value: null,
+              reason: 'consumption_missing',
+              missingConsumptions: [
+                { siteId: S1, siteCode: 'LBV', period: '2026-03', item: 'DEMO_EAU' },
+              ],
+            }),
+            result({
+              definitionId: DEF2,
+              code: 'DEV',
+              version: { id: 'w', number: 1, effectiveFrom: '2026-01', content: SPILLS },
+              numerator: 2,
+              denominator: null,
+              value: 2,
+            }),
+          ]),
+        ),
+    });
+    renderApp('/kpi', { status: 'authenticated', identity: READER });
+
+    const list = await screen.findByRole('list', { name: k.resultsLabel });
+    const [water, spills] = Array.from(list.children) as HTMLElement[];
+    expect(within(water!).getByText(k.notComputable.label)).toBeInTheDocument();
+    expect(water).toHaveTextContent(k.notComputable.consumption_missing);
+    expect(water).toHaveTextContent('Consommation saisie — poste : DEMO_EAU');
+    expect(
+      within(water!).getByRole('list', { name: k.missingConsumptionsTitle }),
+    ).toHaveTextContent('mars 2026 : DEMO_EAU');
+    expect(within(water!).queryByRole('link', { name: k.records.numeratorLink })).toBeNull();
+
+    expect(spills).toHaveTextContent('Déversements survenus — milieux : Mer');
+    expect(
+      within(spills!).getByRole('link', { name: k.records.numeratorLink }),
+    ).toBeInTheDocument();
   });
 
   it('asks for one site, and refuses a period in the wrong order without calling', async () => {

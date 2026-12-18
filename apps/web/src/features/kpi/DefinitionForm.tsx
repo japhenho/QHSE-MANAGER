@@ -12,6 +12,11 @@ import {
   type KpiMeasure,
   type KpiPopulation,
   PERIOD_PATTERN,
+  qualificationTypeCodeSchema,
+  SPILL_MEDIA,
+  SPILL_UNITS,
+  type SpillMedium,
+  type SpillUnit,
 } from '@qhse/shared';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,16 +31,30 @@ import {
   SOURCE_LABELS,
 } from './labels';
 
-/** What a count can measure: worked hours are a denominator only. */
-const COUNT_SOURCES = ['INCIDENTS', 'ACTIONS_DUE', 'INSPECTIONS_PLANNED'] as const;
+/** What a numerator or a percentage's denominator can measure: worked hours are a rate's only. */
+const COUNT_SOURCES = [
+  'INCIDENTS',
+  'ACTIONS_DUE',
+  'INSPECTIONS_PLANNED',
+  'WASTE_PRODUCED',
+  'SPILLS',
+  'SPILLED_QUANTITY',
+  'EMISSION_READINGS',
+  'CONSUMPTION',
+] as const;
 type CountSource = (typeof COUNT_SOURCES)[number];
 
 interface MeasureDraft {
   source: CountSource;
   eventTypes: string;
   severities: string;
-  /** `completedOnTime` of actions, `completed` of inspections. */
+  /** `completedOnTime` of actions, `completed` of inspections, `exceededOnly` of readings. */
   done: boolean;
+  /** Waste type or consumption item code. */
+  code: string;
+  media: SpillMedium[];
+  unit: SpillUnit;
+  parameters: string;
 }
 
 interface Draft {
@@ -59,21 +78,44 @@ const EMPTY_MEASURE: MeasureDraft = {
   eventTypes: '',
   severities: '',
   done: false,
+  code: '',
+  media: [],
+  unit: 'L',
+  parameters: '',
 };
 
 function measureDraft(measure: KpiMeasure | null | undefined): MeasureDraft {
   switch (measure?.source) {
     case 'INCIDENTS':
       return {
-        source: 'INCIDENTS',
+        ...EMPTY_MEASURE,
         eventTypes: measure.eventTypes.join(', '),
         severities: measure.severities.join(', '),
-        done: false,
       };
     case 'ACTIONS_DUE':
       return { ...EMPTY_MEASURE, source: 'ACTIONS_DUE', done: measure.completedOnTime };
     case 'INSPECTIONS_PLANNED':
       return { ...EMPTY_MEASURE, source: 'INSPECTIONS_PLANNED', done: measure.completed };
+    case 'WASTE_PRODUCED':
+      return { ...EMPTY_MEASURE, source: 'WASTE_PRODUCED', code: measure.wasteType };
+    case 'SPILLS':
+      return { ...EMPTY_MEASURE, source: 'SPILLS', media: [...measure.media] };
+    case 'SPILLED_QUANTITY':
+      return {
+        ...EMPTY_MEASURE,
+        source: 'SPILLED_QUANTITY',
+        unit: measure.unit,
+        media: [...measure.media],
+      };
+    case 'EMISSION_READINGS':
+      return {
+        ...EMPTY_MEASURE,
+        source: 'EMISSION_READINGS',
+        parameters: measure.parameters.join(', '),
+        done: measure.exceededOnly,
+      };
+    case 'CONSUMPTION':
+      return { ...EMPTY_MEASURE, source: 'CONSUMPTION', code: measure.item };
     default:
       return EMPTY_MEASURE;
   }
@@ -123,7 +165,33 @@ function measureOf(draft: MeasureDraft): KpiMeasure {
       return { source: 'ACTIONS_DUE', completedOnTime: draft.done };
     case 'INSPECTIONS_PLANNED':
       return { source: 'INSPECTIONS_PLANNED', completed: draft.done };
+    case 'WASTE_PRODUCED':
+      return { source: 'WASTE_PRODUCED', wasteType: draft.code.trim().toUpperCase() };
+    case 'SPILLS':
+      return { source: 'SPILLS', media: orderedMedia(draft.media) };
+    case 'SPILLED_QUANTITY':
+      return { source: 'SPILLED_QUANTITY', unit: draft.unit, media: orderedMedia(draft.media) };
+    case 'EMISSION_READINGS':
+      return {
+        source: 'EMISSION_READINGS',
+        parameters: parseCodes(draft.parameters),
+        exceededOnly: draft.done,
+      };
+    case 'CONSUMPTION':
+      return { source: 'CONSUMPTION', item: draft.code.trim().toUpperCase() };
   }
+}
+
+function orderedMedia(media: SpillMedium[]): SpillMedium[] {
+  return SPILL_MEDIA.filter((medium) => media.includes(medium));
+}
+
+/** The code a waste or consumption measure names, if it is not a valid one. */
+function codeMissing(draft: MeasureDraft): boolean {
+  return (
+    (draft.source === 'WASTE_PRODUCED' || draft.source === 'CONSUMPTION') &&
+    !qualificationTypeCodeSchema.safeParse(draft.code.trim().toUpperCase()).success
+  );
 }
 
 /** Whole number typed with optional spaces between thousands; `null` if not one. */
@@ -212,6 +280,11 @@ export function DefinitionForm({
         ? t('kpi.form.factorInvalid')
         : undefined,
     decimals: decimals === null || decimals > 4 ? t('kpi.form.decimalsInvalid') : undefined,
+    numeratorCode: codeMissing(draft.numerator) ? t('kpi.form.codeRequired') : undefined,
+    denominatorCode:
+      draft.formula === 'PERCENTAGE' && codeMissing(draft.denominator)
+        ? t('kpi.form.codeRequired')
+        : undefined,
   };
   const gaps = kpiDefinitionGaps(content).filter((gap) => gap !== 'rate_needs_factor');
   const invalid =
@@ -314,12 +387,14 @@ export function DefinitionForm({
       <MeasureFields
         legend={t('kpi.numerator')}
         draft={draft.numerator}
+        codeError={shownError(errors.numeratorCode)}
         onChange={(numerator) => set({ numerator })}
       />
       {draft.formula === 'PERCENTAGE' ? (
         <MeasureFields
           legend={t('kpi.denominator')}
           draft={draft.denominator}
+          codeError={shownError(errors.denominatorCode)}
           onChange={(denominator) => set({ denominator })}
         />
       ) : null}
@@ -377,14 +452,35 @@ export function DefinitionForm({
 function MeasureFields({
   legend,
   draft,
+  codeError,
   onChange,
 }: {
   legend: string;
   draft: MeasureDraft;
+  codeError: string | undefined;
   onChange: (draft: MeasureDraft) => void;
 }) {
   const { t } = useTranslation();
   const set = (patch: Partial<MeasureDraft>) => onChange({ ...draft, ...patch });
+  const mediaFields = (
+    <fieldset className="flex flex-col gap-2 sm:col-span-2">
+      <legend className="mb-1 text-sm font-medium text-fg">{t('kpi.form.media')}</legend>
+      {SPILL_MEDIA.map((medium) => (
+        <Checkbox
+          key={medium}
+          label={t(`spills.media.${medium}`)}
+          checked={draft.media.includes(medium)}
+          onChange={(event) =>
+            set({
+              media: event.target.checked
+                ? [...draft.media, medium]
+                : draft.media.filter((other) => other !== medium),
+            })
+          }
+        />
+      ))}
+    </fieldset>
+  );
   return (
     <fieldset className="grid gap-4 rounded-card border border-line p-4 sm:grid-cols-2">
       <legend className="px-1 font-semibold text-fg">{legend}</legend>
@@ -414,7 +510,8 @@ function MeasureFields({
             onChange={(event) => set({ severities: event.target.value })}
           />
         </>
-      ) : (
+      ) : null}
+      {draft.source === 'ACTIONS_DUE' || draft.source === 'INSPECTIONS_PLANNED' ? (
         <Checkbox
           label={
             draft.source === 'ACTIONS_DUE' ? t('kpi.form.completedOnTime') : t('kpi.form.completed')
@@ -422,7 +519,51 @@ function MeasureFields({
           checked={draft.done}
           onChange={(event) => set({ done: event.target.checked })}
         />
-      )}
+      ) : null}
+      {draft.source === 'WASTE_PRODUCED' || draft.source === 'CONSUMPTION' ? (
+        <TextField
+          label={draft.source === 'WASTE_PRODUCED' ? t('kpi.form.wasteType') : t('kpi.form.item')}
+          hint={
+            draft.source === 'WASTE_PRODUCED' ? t('kpi.form.wasteTypeHint') : t('kpi.form.itemHint')
+          }
+          value={draft.code}
+          maxLength={32}
+          autoCapitalize="characters"
+          required
+          onChange={(event) => set({ code: event.target.value })}
+          error={codeError}
+        />
+      ) : null}
+      {draft.source === 'SPILLED_QUANTITY' ? (
+        <SelectField
+          label={t('kpi.form.unit')}
+          hint={t('kpi.form.unitHint')}
+          value={draft.unit}
+          onChange={(event) => set({ unit: event.target.value as SpillUnit })}
+        >
+          {SPILL_UNITS.map((unit) => (
+            <option key={unit} value={unit}>
+              {t(`spills.units.${unit}`)}
+            </option>
+          ))}
+        </SelectField>
+      ) : null}
+      {draft.source === 'SPILLS' || draft.source === 'SPILLED_QUANTITY' ? mediaFields : null}
+      {draft.source === 'EMISSION_READINGS' ? (
+        <>
+          <TextField
+            label={t('kpi.form.parameters')}
+            hint={t('kpi.form.parametersHint')}
+            value={draft.parameters}
+            onChange={(event) => set({ parameters: event.target.value })}
+          />
+          <Checkbox
+            label={t('kpi.form.exceededOnly')}
+            checked={draft.done}
+            onChange={(event) => set({ done: event.target.checked })}
+          />
+        </>
+      ) : null}
     </fieldset>
   );
 }

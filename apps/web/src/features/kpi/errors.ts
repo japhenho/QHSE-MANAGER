@@ -12,6 +12,7 @@ const REASON_LABELS = {
   unknown_classification: 'kpi.errors.unknown_classification',
   not_a_count: 'kpi.errors.not_a_count',
   no_denominator: 'kpi.errors.no_denominator',
+  unknown_reference: 'kpi.errors.unknown_reference',
 } as const satisfies Record<KpiErrorReason, string>;
 
 function detailsOf(error: unknown): Record<string, unknown> | undefined {
@@ -33,7 +34,7 @@ export function kpiErrorReason(error: unknown): KpiErrorReason | undefined {
 /** Translated explanation of a failed indicator request. */
 export function describeKpiError(error: unknown, t: TFunction): string {
   const reason = kpiErrorReason(error);
-  if (reason === 'unknown_classification') {
+  if (reason === 'unknown_classification' || reason === 'unknown_reference') {
     const codes = detailsOf(error)?.['codes'];
     const list = Array.isArray(codes) ? codes.filter((code) => typeof code === 'string') : [];
     return t(REASON_LABELS[reason], { codes: list.join(', ') });

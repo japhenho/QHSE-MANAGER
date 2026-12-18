@@ -1,4 +1,4 @@
-import { formatNumber, type KpiResult } from '@qhse/shared';
+import { formatNumber, type KpiResult, kpiMeasureHasRecords } from '@qhse/shared';
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -95,6 +95,29 @@ export function ResultCard({
           ) : null}
         </div>
       ) : null}
+      {result.missingConsumptions.length > 0 ? (
+        <div className="mt-3 text-sm text-fg">
+          <p className="font-medium">{t('kpi.missingConsumptionsTitle')}</p>
+          <ul className="mt-1 list-disc pl-5" aria-label={t('kpi.missingConsumptionsTitle')}>
+            {result.missingConsumptions.slice(0, MISSING_SHOWN).map((item) => (
+              <li key={`${item.siteId}-${item.period}-${item.item}`}>
+                {t('kpi.missingConsumptionItem', {
+                  site: item.siteCode,
+                  month: monthLabel(item.period, locale),
+                  item: item.item,
+                })}
+              </li>
+            ))}
+          </ul>
+          {result.missingConsumptions.length > MISSING_SHOWN ? (
+            <p className="mt-1 text-fg-muted">
+              {t('kpi.missingMore', {
+                count: result.missingConsumptions.length - MISSING_SHOWN,
+              })}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <dl className="mt-4 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
         <dt className="text-fg-muted">{t('kpi.period.label')}</dt>
         <dd>
@@ -145,12 +168,14 @@ export function ResultCard({
       {result.months.length > 0 && content ? <MonthlyTrend result={result} name={name} /> : null}
       {content ? (
         <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          <li>
-            <Link to={kpiRecordsPath({ ...records, measure: 'numerator' })} className={LINK}>
-              {t('kpi.records.numeratorLink')}
-            </Link>
-          </li>
-          {content.denominator && content.denominator.source !== 'WORKED_HOURS' ? (
+          {kpiMeasureHasRecords(content.numerator) ? (
+            <li>
+              <Link to={kpiRecordsPath({ ...records, measure: 'numerator' })} className={LINK}>
+                {t('kpi.records.numeratorLink')}
+              </Link>
+            </li>
+          ) : null}
+          {content.denominator && kpiMeasureHasRecords(content.denominator) ? (
             <li>
               <Link to={kpiRecordsPath({ ...records, measure: 'denominator' })} className={LINK}>
                 {t('kpi.records.denominatorLink')}
