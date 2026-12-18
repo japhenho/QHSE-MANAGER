@@ -44,3 +44,4 @@ export * from './waste';
 export * from './waste-manifests';
 export * from './spills';
 export * from './emissions';
+export * from './consumptions';

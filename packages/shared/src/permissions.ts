@@ -103,6 +103,10 @@ export const PERMISSIONS = {
   EMISSION_RECORD: 'emission:record',
   EMISSION_MANAGE: 'emission:manage',
   EMISSION_PARAMETER_MANAGE: 'emission-parameter:manage',
+  CONSUMPTION_READ: 'consumption:read',
+  CONSUMPTION_MANAGE: 'consumption:manage',
+  CONSUMPTION_VALIDATE: 'consumption:validate',
+  CONSUMPTION_ITEM_MANAGE: 'consumption-item:manage',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -309,6 +313,15 @@ export const PERMISSION_GROUPS: readonly {
       PERMISSIONS.EMISSION_PARAMETER_MANAGE,
     ],
   },
+  {
+    resource: 'consumption',
+    permissions: [
+      PERMISSIONS.CONSUMPTION_READ,
+      PERMISSIONS.CONSUMPTION_MANAGE,
+      PERMISSIONS.CONSUMPTION_VALIDATE,
+      PERMISSIONS.CONSUMPTION_ITEM_MANAGE,
+    ],
+  },
 ];
 
 /** Stable keys of the roles installed with every tenant. */
@@ -427,6 +440,10 @@ export const REFERENCE_ROLES: readonly {
       PERMISSIONS.EMISSION_RECORD,
       PERMISSIONS.EMISSION_MANAGE,
       PERMISSIONS.EMISSION_PARAMETER_MANAGE,
+      PERMISSIONS.CONSUMPTION_READ,
+      PERMISSIONS.CONSUMPTION_MANAGE,
+      PERMISSIONS.CONSUMPTION_VALIDATE,
+      PERMISSIONS.CONSUMPTION_ITEM_MANAGE,
     ],
   },
   {

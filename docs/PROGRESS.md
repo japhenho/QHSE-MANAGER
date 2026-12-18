@@ -8,7 +8,16 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-16.
 
 ## Lot en cours
 
-Aucun : P4-08 livré, en attente du choix du prochain lot.
+**P4-09 — Consommations** (aucune nomenclature ni aucun facteur d'émission dans le code, le seed ou les tests, D-18 option A provisoire).
+
+Plan :
+
+1. `packages/shared` : postes du tenant (code et unité immuables, libellés FR/EN, archivage) ; une case par site × mois × poste, quantité décimale exacte (trois décimales, zéro admis) ; « non saisi » n'est jamais zéro ; validation d'un mois quand chaque poste actif est saisi (`consumptionPeriodMissing`) ; import CSV tout ou rien (`parseConsumptionCsv`, virgule décimale avec `;`) ; permissions `consumption:read`, `consumption:manage`, `consumption:validate` (périmètre du site) et `consumption-item:manage` (tout le tenant).
+2. Migration : `consumption_items`, `consumptions` (une ligne par case, jamais supprimée), `consumption_periods` (ajout seul) ; RLS ; déclencheurs : mois futur refusé au fuseau du site, aucune case nouvelle sur un mois validé ni sur un poste archivé, validation refusée s'il manque un poste actif, code et unité immuables.
+3. Module API : postes (liste de session vide sans droit), vue annuelle par site, saisie et correction (version, motif après validation), validation, import.
+4. E2E : CC-1, CC-2, périmètre ; une saisie ne s'efface pas ; un mois validé ne change qu'avec `consumption:validate` et un motif ; import tout ou rien et rejouable.
+5. Web FR/EN : postes de consommation, saisie mensuelle par site (comme les heures travaillées), import ; tests.
+6. Seed DÉMO (postes « (exemple) »), documentation, contrôles complets.
 
 ## Livré et vérifié
 
