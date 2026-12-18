@@ -1,6 +1,6 @@
 # État d'avancement — QHSE MANAGER
 
-Mis à jour à chaque itération. Dernière mise à jour : 2026-12-16.
+Mis à jour à chaque itération. Dernière mise à jour : 2026-12-18.
 
 ## Phase en cours
 
@@ -8,16 +8,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-16.
 
 ## Lot en cours
 
-**P4-09 — Consommations** (aucune nomenclature ni aucun facteur d'émission dans le code, le seed ou les tests, D-18 option A provisoire).
-
-Plan :
-
-1. `packages/shared` : postes du tenant (code et unité immuables, libellés FR/EN, archivage) ; une case par site × mois × poste, quantité décimale exacte (trois décimales, zéro admis) ; « non saisi » n'est jamais zéro ; validation d'un mois quand chaque poste actif est saisi (`consumptionPeriodMissing`) ; import CSV tout ou rien (`parseConsumptionCsv`, virgule décimale avec `;`) ; permissions `consumption:read`, `consumption:manage`, `consumption:validate` (périmètre du site) et `consumption-item:manage` (tout le tenant).
-2. Migration : `consumption_items`, `consumptions` (une ligne par case, jamais supprimée), `consumption_periods` (ajout seul) ; RLS ; déclencheurs : mois futur refusé au fuseau du site, aucune case nouvelle sur un mois validé ni sur un poste archivé, validation refusée s'il manque un poste actif, code et unité immuables.
-3. Module API : postes (liste de session vide sans droit), vue annuelle par site, saisie et correction (version, motif après validation), validation, import.
-4. E2E : CC-1, CC-2, périmètre ; une saisie ne s'efface pas ; un mois validé ne change qu'avec `consumption:validate` et un motif ; import tout ou rien et rejouable.
-5. Web FR/EN : postes de consommation, saisie mensuelle par site (comme les heures travaillées), import ; tests.
-6. Seed DÉMO (postes « (exemple) »), documentation, contrôles complets.
+Aucun : P4-09 est livré. Prochain lot ci-dessous.
 
 ## Livré et vérifié
 
@@ -159,6 +150,13 @@ Plan :
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P4-09** : consommations (nouveau module `consumptions`), sous l'hypothèse provisoire de D-18 (option A : aucune nomenclature ni aucun facteur de conversion ou d'émission) :
+  - tables `consumption_items`, `consumptions` (une ligne par case site × mois × poste, jamais supprimée) et `consumption_periods` (ajout seul) avec RLS et déclencheurs ; quantités décimales exactes (trois décimales, zéro admis) ;
+  - **critères** : une saisie ne s'efface pas (« non saisi » n'est jamais zéro) ; un mois validé ne change qu'avec `consumption:validate` et un motif (e2e) ; mois futur refusé au fuseau du site (service et base) ; validation refusée tant qu'un poste actif manque (service et base) ;
+  - import CSV tout ou rien (en-têtes FR ou EN, virgule décimale), lignes fautives nommées, n'écrit que les valeurs changées, rejouable ; un poste archivé ne reçoit plus de case nouvelle ;
+  - permissions `consumption:read`, `consumption:manage`, `consumption:validate` (périmètre du site) et `consumption-item:manage` (tout le tenant) au Responsable QHSE ; 9 routes, 397 à la revue d'isolation ;
+  - écrans FR/EN : « Postes de consommation » et « Consommations » (année, site, un mois par ligne avec un champ par poste, validation, correction motivée, import) ;
+  - seed « DÉMO » : trois postes « (exemple) » et deux mois de S1, le plus ancien validé. Règles : `docs/ROLES-PERMISSIONS.md`, § « Consommations ».
 - **P4-08** : émissions et rejets (nouveau module `emissions`), sous l'hypothèse provisoire de D-18 (option A : aucune valeur limite légale, nomenclature ni facteur d'émission) :
   - tables `emission_parameters`, `emission_points`, `emission_limits` (ajout seul) et `emission_readings` (ajout seul, numéro `MES-0001`) avec RLS et déclencheurs ; valeurs décimales exactes ; date de prélèvement jamais future au fuseau du site ;
   - **critères** : la base choisit la limite en vigueur le jour du prélèvement, recopie ses bornes et calcule le résultat, figés : une nouvelle limite ne change pas les dépassements passés (e2e) ; aucune valeur limite légale dans le code ni le seed ;
@@ -348,6 +346,17 @@ Plan :
   - `GET /kpi/records` et page « Enregistrements comptés » : enregistrements d'un numérateur ou d'un dénominateur, listés seulement sur les sites où l'on lit aussi le domaine, les autres comptés sans être montrés ;
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-18, lot P4-09 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                         |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                                                               |
+| `pnpm test`                                                      | OK — shared 384 (dont consommations 7), API 552, web 575 (dont consommations 15)                                                                 |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 835, 55 suites (dont consommations 10) ; le nombre de permissions du Responsable QHSE (85 → 89) a été mis à jour volontairement avec le lot |
+| Migrations                                                       | 46, dont `20261218090000_consumptions` appliquée sur les bases de développement et de test                                                       |
+| Revue d'isolation                                                | 397 routes, dont 9 nouvelles ; aucune route publique ajoutée                                                                                     |
+| Parcours réel dans un navigateur                                 | Non fait pour ce lot                                                                                                                             |
 
 Preuves du 2026-12-16, lot P4-08 (commandes lancées à la racine) :
 
@@ -560,4 +569,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-**P4-09** (consommations : postes du tenant, une case par site × mois × poste comme les heures travaillées, « non saisi » jamais zéro, validation mensuelle, correction motivée, import CSV tout ou rien). Ensuite P4-10 (indicateurs environnementaux). P3-14 reste bloqué par D-03.
+**P4-10** (indicateurs environnementaux : mesures des déchets, déversements, émissions et consommations proposées aux définitions d'indicateurs par les services publics de leurs modules, sans aucun facteur dans le code). Ensuite P4-11 (clôture de la Phase 4). P3-14 reste bloqué par D-03.

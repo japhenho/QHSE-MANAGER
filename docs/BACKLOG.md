@@ -828,7 +828,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 | P4-06 | Déchets : enlèvements et bordereaux de suivi                      | P4-05            | D-18       | B   | Livré   |
 | P4-07 | Déversements                                                      | Phase 3 validée  | —          | C   | Livré   |
 | P4-08 | Émissions et rejets : points de mesure, valeurs limites, relevés  | P4-03            | D-18       | SEQ | Livré   |
-| P4-09 | Consommations : eau, énergie, carburant                           | Phase 3 validée  | D-18       | C   | À faire |
+| P4-09 | Consommations : eau, énergie, carburant                           | Phase 3 validée  | D-18       | C   | Livré   |
 | P4-10 | Indicateurs environnementaux                                      | P4-05 à P4-09    | D-11, D-18 | SEQ | À faire |
 | P4-11 | Clôture de la Phase 4 : E2E équipements et environnement, rapport | Tous les lots P4 | —          | SEQ | À faire |
 
@@ -924,8 +924,8 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 - **Dépendances.** Phase 3 validée.
 - **Contenu.** Postes de consommation (données du tenant : code, libellés, unité) ; une case par site × mois × poste, comme les heures travaillées (P2-12) : « non saisi » n'est jamais zéro, mois futur refusé dans le fuseau du site, validation mensuelle, correction motivée après validation, import CSV tout ou rien.
 - **Critères d'acceptation.**
-  - [ ] Une saisie ne s'efface pas ; un mois validé ne change qu'avec un motif.
-  - [ ] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
+  - [x] Une saisie ne s'efface pas ; un mois validé ne change qu'avec un motif.
+  - [x] **CC-1, CC-2 et test de périmètre** ; CC-3 à CC-7.
 
 ### P4-10 — Indicateurs environnementaux
 
