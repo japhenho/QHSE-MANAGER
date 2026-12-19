@@ -73,6 +73,19 @@ const E2E_LISTS = ref(
   'no list of tenant A mentions S2 or tenant B, whatever the filter asked',
 );
 const E2E_WRITES = ref('phase1-exit.e2e-spec.ts', 'writes stay inside S1');
+const DEVICES = 'devices.e2e-spec.ts';
+const DEVICES_CC1 = ref(
+  DEVICES,
+  'CC-1: a device of tenant A does not exist for a device manager of tenant B',
+);
+const DEVICES_CC2 = ref(
+  DEVICES,
+  'CC-2: the device routes refuse an anonymous caller and a caller without device:manage',
+);
+const DEVICES_MINE = ref(
+  DEVICES,
+  "my devices: the owner lists and revokes their own; another account's device is 404",
+);
 const EXIT2 = 'phase2-exit.e2e-spec.ts';
 /** Phase 2 exit: the finished chain replayed from another tenant and another site. */
 const EXIT2_REPLAY = [
@@ -1782,6 +1795,72 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
       ref('users.e2e-spec.ts', 'every unusable link gets the same answer'),
     ],
     permission: [PUBLIC_LIST],
+  },
+
+  // Field devices (lot P5-01, ADR 0011).
+  'POST /api/v1/auth/device/login': {
+    access: PUBLIC,
+    isolation: [
+      ref(
+        DEVICES,
+        'device login answers identically for an unknown organisation, an unknown account and a wrong password',
+      ),
+      ref(
+        DEVICES,
+        'the same device id under another account or another tenant gives the same device_conflict',
+      ),
+    ],
+    permission: [PUBLIC_LIST],
+  },
+  'POST /api/v1/auth/device/refresh': {
+    access: PUBLIC,
+    isolation: [
+      ref(
+        DEVICES,
+        'a device refresh rotates the token; replaying a used token later revokes the session and is audited',
+      ),
+      ref(
+        DEVICES,
+        'a browser token is refused by the device refresh, and a device token by the browser refresh',
+      ),
+    ],
+    permission: [PUBLIC_LIST],
+  },
+  'POST /api/v1/auth/device/logout': {
+    access: PUBLIC,
+    isolation: [
+      ref(DEVICES, 'a device logout ends that session only; the device stays registered'),
+      ref(
+        DEVICES,
+        'a browser token is refused by the device refresh, and a device token by the browser refresh',
+      ),
+    ],
+    permission: [PUBLIC_LIST],
+  },
+  'GET /api/v1/devices/mine': {
+    access: SESSION,
+    isolation: [DEVICES_MINE, DEVICES_CC1],
+    permission: [DEVICES_CC2, SESSION_ONLY],
+  },
+  'POST /api/v1/devices/mine/{id}/revoke': {
+    access: SESSION,
+    isolation: [DEVICES_MINE],
+    permission: [DEVICES_CC2, SESSION_ONLY],
+  },
+  'GET /api/v1/devices': {
+    access: tenantWide(PERMISSIONS.DEVICE_MANAGE),
+    isolation: [DEVICES_CC1],
+    permission: [DEVICES_CC2],
+  },
+  'GET /api/v1/devices/{id}': {
+    access: tenantWide(PERMISSIONS.DEVICE_MANAGE),
+    isolation: [DEVICES_CC1],
+    permission: [DEVICES_CC2],
+  },
+  'POST /api/v1/devices/{id}/revoke': {
+    access: tenantWide(PERMISSIONS.DEVICE_MANAGE),
+    isolation: [DEVICES_CC1],
+    permission: [DEVICES_CC2],
   },
 
   // Users and roles.

@@ -12,13 +12,17 @@ model AuthSession {
   revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(3)
   /// "logout", "reuse_detected", "user_disabled"...
   revokedReason String?   @map("revoked_reason")
+  /// Field device the session was opened on (ADR 0011); NULL for a browser session.
+  deviceId      String?   @map("device_id") @db.Uuid
 
   tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   user          User           @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict)
+  device        Device?        @relation(fields: [tenantId, deviceId], references: [tenantId, id], onDelete: Restrict)
   refreshTokens RefreshToken[]
 
   @@unique([tenantId, id])
   @@index([tenantId, userId])
+  @@index([tenantId, deviceId])
   @@map("auth_sessions")
 }
 
@@ -82,4 +86,35 @@ model AccountToken {
 
   @@index([tenantId, userId, purpose])
   @@map("account_tokens")
+}
+
+enum DevicePlatform {
+  ANDROID
+}
+
+/// A field device of one account (ADR 0011). Its id is drawn by the device; revoking it
+/// ends all its sessions and freezes the row (trigger `devices_guard`).
+model Device {
+  id            String         @id @db.Uuid
+  tenantId      String         @map("tenant_id") @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  label         String
+  platform      DevicePlatform
+  appVersion    String         @map("app_version")
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lastSeenAt    DateTime       @map("last_seen_at") @db.Timestamptz(3)
+  revokedAt     DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  revokedBy     String?        @map("revoked_by") @db.Uuid
+  revokedReason String?        @map("revoked_reason")
+  version       Int            @default(1)
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user     User          @relation("DeviceOwner", fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict)
+  revoker  User?         @relation("DeviceRevoker", fields: [tenantId, revokedBy], references: [tenantId, id], onDelete: Restrict)
+  sessions AuthSession[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, userId])
+  @@map("devices")
 }

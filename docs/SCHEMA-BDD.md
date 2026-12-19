@@ -73,6 +73,7 @@ erDiagram
   users ||--o{ audits : "audits_tenant_id_lead_auditor_id_fkey"
   sites ||--o{ audits : "audits_tenant_id_site_id_fkey"
   checklist_templates ||--o{ audits : "audits_tenant_id_template_id_fkey"
+  devices ||--o{ auth_sessions : "auth_sessions_tenant_id_device_id_fkey"
   tenants ||--o{ auth_sessions : "auth_sessions_tenant_id_fkey"
   users ||--o{ auth_sessions : "auth_sessions_tenant_id_user_id_fkey"
   users ||--o{ capa_actions : "capa_actions_tenant_id_created_by_fkey"
@@ -135,6 +136,9 @@ erDiagram
   tenants ||--o{ contractors : "contractors_tenant_id_fkey"
   tenants ||--o{ departments : "departments_tenant_id_fkey"
   sites ||--o{ departments : "departments_tenant_id_site_id_fkey"
+  tenants ||--o{ devices : "devices_tenant_id_fkey"
+  users ||--o{ devices : "devices_tenant_id_revoked_by_fkey"
+  users ||--o{ devices : "devices_tenant_id_user_id_fkey"
   documents ||--o{ document_acknowledgements : "document_acknowledgements_tenant_id_document_id_fkey"
   document_versions ||--o{ document_acknowledgements : "document_acknowledgements_tenant_id_document_id_version_id_fkey"
   tenants ||--o{ document_acknowledgements : "document_acknowledgements_tenant_id_fkey"
@@ -583,12 +587,15 @@ Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_i
 | `expires_at` | timestamp(3) with time zone | non |  |
 | `revoked_at` | timestamp(3) with time zone | oui |  |
 | `revoked_reason` | text | oui |  |
+| `device_id` | uuid | oui |  |
 
 Contraintes, index uniques et déclencheurs :
 
+- `auth_sessions_tenant_id_device_id_fkey` : `FOREIGN KEY (tenant_id, device_id) REFERENCES devices(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `auth_sessions_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `auth_sessions_tenant_id_user_id_fkey` : `FOREIGN KEY (tenant_id, user_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `auth_sessions_pkey` : `PRIMARY KEY (id)`
+- déclencheur `auth_sessions_device_guard` → `auth_sessions_device_guard()`
 
 ### `capa_actions`
 
@@ -1111,6 +1118,37 @@ Contraintes, index uniques et déclencheurs :
 - `departments_tenant_id_site_id_fkey` : `FOREIGN KEY (tenant_id, site_id) REFERENCES sites(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - `departments_pkey` : `PRIMARY KEY (id)`
 - `departments_tenant_id_site_id_name_key` : `CREATE UNIQUE INDEX departments_tenant_id_site_id_name_key ON public.departments USING btree (tenant_id, site_id, name)`
+
+### `devices`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `user_id` | uuid | non |  |
+| `label` | text | non |  |
+| `platform` | "DevicePlatform" | non |  |
+| `app_version` | text | non |  |
+| `created_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `updated_at` | timestamp(3) with time zone | non | `CURRENT_TIMESTAMP` |
+| `last_seen_at` | timestamp(3) with time zone | non |  |
+| `revoked_at` | timestamp(3) with time zone | oui |  |
+| `revoked_by` | uuid | oui |  |
+| `revoked_reason` | text | oui |  |
+| `version` | integer | non | `1` |
+
+Contraintes, index uniques et déclencheurs :
+
+- `devices_app_version_check` : `CHECK (((app_version IS NOT NULL) AND ((length(btrim(app_version)) >= 1) AND (length(btrim(app_version)) <= 40))))`
+- `devices_label_check` : `CHECK (((label IS NOT NULL) AND ((length(btrim(label)) >= 1) AND (length(btrim(label)) <= 80))))`
+- `devices_revocation_check` : `CHECK ((((revoked_at IS NULL) AND (revoked_by IS NULL) AND (revoked_reason IS NULL)) OR ((revoked_at IS NOT NULL) AND (revoked_by IS NOT NULL) AND (revoked_reason IS NOT NULL) AND (length(btrim(revoked_reason)) > 0))))`
+- `devices_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `devices_tenant_id_revoked_by_fkey` : `FOREIGN KEY (tenant_id, revoked_by) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `devices_tenant_id_user_id_fkey` : `FOREIGN KEY (tenant_id, user_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `devices_pkey` : `PRIMARY KEY (id)`
+- déclencheur `devices_guard` → `devices_guard()`
 
 ### `document_acknowledgements`
 

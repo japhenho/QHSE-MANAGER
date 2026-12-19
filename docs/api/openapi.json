@@ -66,6 +66,51 @@
         ]
       }
     },
+    "/api/v1/auth/device/login": {
+      "post": {
+        "operationId": "AuthController_deviceLogin_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Log a field device in and register it for the account",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/device/refresh": {
+      "post": {
+        "operationId": "AuthController_deviceRefresh_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Exchange a device refresh token for a new pair (rotation)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/device/logout": {
+      "post": {
+        "operationId": "AuthController_deviceLogout_v1",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "End the device session of a refresh token",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/me": {
       "get": {
         "operationId": "AuthController_me_v1",
@@ -10252,6 +10297,133 @@
         "summary": "The assessments of a requirement on the site, newest first",
         "tags": [
           "compliance"
+        ]
+      }
+    },
+    "/api/v1/devices/mine": {
+      "get": {
+        "operationId": "DevicesController_mine_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The devices of the signed-in user",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/devices/mine/{id}/revoke": {
+      "post": {
+        "operationId": "DevicesController_revokeMine_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoke one of my devices (ends all its sessions)",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/devices": {
+      "get": {
+        "operationId": "DevicesController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Devices of the tenant",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/devices/{id}": {
+      "get": {
+        "operationId": "DevicesController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One device of the tenant",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/api/v1/devices/{id}/revoke": {
+      "post": {
+        "operationId": "DevicesController_revoke_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoke a device of the tenant (ends all its sessions)",
+        "tags": [
+          "devices"
         ]
       }
     },

@@ -2,6 +2,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   type AuthSessionResponse,
   type CurrentUserResponse,
+  type DeviceDescription,
+  type DeviceLoginRequest,
+  type DeviceSessionResponse,
   isLocale,
   type LoginRequest,
   type UpdateProfileRequest,
@@ -20,7 +23,13 @@ import {
   uuidv7,
 } from '../tenancy/index.js';
 import { AccessTokenService, type AccessTokenClaims } from './access-token.service.js';
-import { invalidCredentials, tooManyAttempts, unauthenticated } from './auth.errors.js';
+import {
+  deviceConflict,
+  deviceRevoked,
+  invalidCredentials,
+  tooManyAttempts,
+  unauthenticated,
+} from './auth.errors.js';
 import { DEFAULT_LOCKOUT_POLICY, lockSecondsAfter, MemoryLoginThrottle } from './login-throttle.js';
 import { PasswordService } from './password.service.js';
 import {
@@ -39,8 +48,24 @@ export interface IssuedSession {
   refreshCookieMaxAgeSeconds: number;
 }
 
+/** A browser session (refresh cookie) or a field-device session (ADR 0011). */
+type SessionKind = 'web' | 'device';
+
+const UNIQUE_VIOLATION = 'P2002';
+const isUniqueViolation = (error: unknown) =>
+  typeof error === 'object' &&
+  error !== null &&
+  (error as { code?: unknown }).code === UNIQUE_VIOLATION;
+
 type RefreshOutcome =
-  | { kind: 'ok'; userId: string; sessionId: string; token: string; identity: CurrentUserResponse }
+  | {
+      kind: 'ok';
+      userId: string;
+      sessionId: string;
+      deviceId: string | null;
+      token: string;
+      identity: CurrentUserResponse;
+    }
   | { kind: 'rejected' };
 
 @Injectable()
@@ -61,6 +86,54 @@ export class AuthService {
   // ------------------------------------------------------------------ login
 
   async login(input: LoginRequest, origin: RequestOrigin): Promise<IssuedSession> {
+    const { tenantId, userId, now } = await this.authenticate(input, origin);
+    return runInTenantContext({ tenantId, userId, request: origin }, () =>
+      this.db.run(async (tx) => {
+        const sessionId = await this.openSession(tx, tenantId, userId, now, null);
+        const token = await this.issueRefreshToken(tx, tenantId, sessionId, now, 'web');
+        const identity = await this.loadIdentity(tx, tenantId, userId);
+        return this.toIssuedSession(identity, { tenantId, userId, sessionId }, token);
+      }),
+    );
+  }
+
+  /**
+   * Login of a field device (ADR 0011): same credential checks and same answers as the
+   * browser login, then the device is registered (or refreshed) for this account and the
+   * session is bound to it. A device id already used by another account, here or in
+   * another tenant, gives the same `device_conflict`; a revoked device never logs in
+   * again (the application draws a new id).
+   */
+  async deviceLogin(
+    input: DeviceLoginRequest,
+    origin: RequestOrigin,
+  ): Promise<DeviceSessionResponse> {
+    const { tenantId, userId, now } = await this.authenticate(input, origin);
+    const issued = await runInTenantContext({ tenantId, userId, request: origin }, () =>
+      this.db.run(async (tx) => {
+        await this.registerDevice(tx, tenantId, userId, input.device, now);
+        const sessionId = await this.openSession(tx, tenantId, userId, now, input.device.id);
+        const token = await this.issueRefreshToken(tx, tenantId, sessionId, now, 'device');
+        const identity = await this.loadIdentity(tx, tenantId, userId);
+        return { identity, sessionId, token };
+      }),
+    );
+    return this.toDeviceSession(
+      issued.identity,
+      { tenantId, userId, sessionId: issued.sessionId },
+      issued.token,
+      input.device.id,
+    );
+  }
+
+  /**
+   * Checks the credentials and the lockout. Every failure gives the same answer; the
+   * failure counter and its audit event are committed before the error is thrown.
+   */
+  private async authenticate(
+    input: LoginRequest,
+    origin: RequestOrigin,
+  ): Promise<{ tenantId: string; userId: string; now: Date }> {
     const { organization, email, password } = input;
     const now = this.clock.now();
 
@@ -110,32 +183,78 @@ export class AuthService {
       );
       throw invalidCredentials();
     }
+    return { tenantId, userId: user.id, now };
+  }
 
-    // Unit of work 2 (success).
-    return runInTenantContext({ tenantId, userId: user.id, request: origin }, () =>
-      this.db.run(async (tx) => {
-        await tx.loginThrottle.deleteMany({ where: { email } });
+  /** Opens a session (and resets the failure counter) in the login unit of work. */
+  private async openSession(
+    tx: TenantTransaction,
+    tenantId: string,
+    userId: string,
+    now: Date,
+    deviceId: string | null,
+  ): Promise<string> {
+    const user = await tx.user.findUnique({ where: { id: userId } });
+    if (user) await tx.loginThrottle.deleteMany({ where: { email: user.email } });
+    const sessionId = uuidv7();
+    const maxDays =
+      deviceId === null ? this.env.AUTH_SESSION_MAX_DAYS : this.env.AUTH_DEVICE_SESSION_MAX_DAYS;
+    await tx.authSession.create({
+      data: {
+        id: sessionId,
+        tenantId,
+        userId,
+        deviceId,
+        expiresAt: new Date(now.getTime() + maxDays * DAY_MS),
+      },
+    });
+    await this.audit.record(tx, {
+      action: 'auth.login_succeeded',
+      resource: { type: 'user', id: userId },
+      metadata: deviceId === null ? { sessionId } : { sessionId, deviceId },
+    });
+    return sessionId;
+  }
 
-        const sessionId = uuidv7();
-        await tx.authSession.create({
-          data: {
-            id: sessionId,
-            tenantId,
-            userId: user.id,
-            expiresAt: new Date(now.getTime() + this.env.AUTH_SESSION_MAX_DAYS * DAY_MS),
-          },
-        });
-        const token = await this.issueRefreshToken(tx, tenantId, sessionId, now);
-        await this.audit.record(tx, {
-          action: 'auth.login_succeeded',
-          resource: { type: 'user', id: user.id },
-          metadata: { sessionId },
-        });
-
-        const identity = await this.loadIdentity(tx, tenantId, user.id);
-        return this.toIssuedSession(identity, { tenantId, userId: user.id, sessionId }, token);
-      }),
-    );
+  private async registerDevice(
+    tx: TenantTransaction,
+    tenantId: string,
+    userId: string,
+    device: DeviceDescription,
+    now: Date,
+  ): Promise<void> {
+    const existing = await tx.device.findUnique({ where: { id: device.id } });
+    if (existing) {
+      if (existing.userId !== userId) throw deviceConflict();
+      if (existing.revokedAt !== null) throw deviceRevoked();
+      await tx.device.update({
+        where: { id: device.id },
+        data: { label: device.label, appVersion: device.appVersion, lastSeenAt: now },
+      });
+      return;
+    }
+    try {
+      await tx.device.create({
+        data: {
+          id: device.id,
+          tenantId,
+          userId,
+          label: device.label,
+          platform: device.platform,
+          appVersion: device.appVersion,
+          lastSeenAt: now,
+        },
+      });
+    } catch (error) {
+      // The id exists in another tenant (invisible here): same answer as above.
+      if (isUniqueViolation(error)) throw deviceConflict();
+      throw error;
+    }
+    await this.audit.record(tx, {
+      action: 'device.registered',
+      resource: { type: 'device', id: device.id },
+      metadata: { platform: device.platform, appVersion: device.appVersion },
+    });
   }
 
   private async registerFailure(
@@ -184,7 +303,7 @@ export class AuthService {
     const now = this.clock.now();
 
     const outcome = await runInTenantContext({ tenantId, request: origin }, () =>
-      this.db.run((tx) => this.rotate(tx, tenantId, token, now)),
+      this.db.run((tx) => this.rotate(tx, tenantId, token, now, 'web')),
     );
     if (outcome.kind !== 'ok') throw unauthenticated();
 
@@ -195,12 +314,32 @@ export class AuthService {
     );
   }
 
+  /** Rotation of a device refresh token, sent in the body (ADR 0011). */
+  async deviceRefresh(refreshToken: string, origin: RequestOrigin): Promise<DeviceSessionResponse> {
+    const parsed = parseRefreshCookie(refreshToken);
+    if (!parsed) throw unauthenticated();
+    const { tenantId, token } = parsed;
+    const now = this.clock.now();
+
+    const outcome = await runInTenantContext({ tenantId, request: origin }, () =>
+      this.db.run((tx) => this.rotate(tx, tenantId, token, now, 'device')),
+    );
+    if (outcome.kind !== 'ok' || outcome.deviceId === null) throw unauthenticated();
+    return this.toDeviceSession(
+      outcome.identity,
+      { tenantId, userId: outcome.userId, sessionId: outcome.sessionId },
+      outcome.token,
+      outcome.deviceId,
+    );
+  }
+
   /** Runs in one transaction; every rejection path COMMITS what it wrote (revocation, audit). */
   private async rotate(
     tx: TenantTransaction,
     tenantId: string,
     token: string,
     now: Date,
+    kind: SessionKind,
   ): Promise<RefreshOutcome> {
     const tokenHash = hashRefreshToken(token);
     // Row lock: two requests presenting the same token are processed one after the other.
@@ -214,6 +353,8 @@ export class AuthService {
     const session = await tx.authSession.findUnique({ where: { id: current.sessionId } });
     if (!session || session.revokedAt !== null || session.expiresAt <= now)
       return { kind: 'rejected' };
+    // A browser token is not a device token, and the other way round.
+    if ((session.deviceId === null) !== (kind === 'web')) return { kind: 'rejected' };
 
     const user = await tx.user.findUnique({ where: { id: session.userId } });
     if (!user || user.status !== 'ACTIVE' || user.archivedAt !== null) {
@@ -243,15 +384,39 @@ export class AuthService {
       await tx.refreshToken.update({ where: { id: current.id }, data: { usedAt: now } });
     }
 
-    const successor = await this.issueRefreshToken(tx, tenantId, session.id, now);
+    if (session.deviceId !== null) {
+      // The device sessions were revoked with the device; its last activity is kept.
+      await tx.device.update({ where: { id: session.deviceId }, data: { lastSeenAt: now } });
+    }
+    const successor = await this.issueRefreshToken(tx, tenantId, session.id, now, kind);
     const identity = await this.loadIdentity(tx, tenantId, user.id);
-    return { kind: 'ok', userId: user.id, sessionId: session.id, token: successor, identity };
+    return {
+      kind: 'ok',
+      userId: user.id,
+      sessionId: session.id,
+      deviceId: session.deviceId,
+      token: successor,
+      identity,
+    };
   }
 
   // ----------------------------------------------------------------- logout
 
   /** Idempotent: an unknown, expired or already revoked token is simply ignored. */
-  async logout(cookieValue: string | undefined, origin: RequestOrigin): Promise<void> {
+  logout(cookieValue: string | undefined, origin: RequestOrigin): Promise<void> {
+    return this.endSession(cookieValue, origin, 'web');
+  }
+
+  /** Logout of a device session: the device stays registered. */
+  deviceLogout(refreshToken: string, origin: RequestOrigin): Promise<void> {
+    return this.endSession(refreshToken, origin, 'device');
+  }
+
+  private async endSession(
+    cookieValue: string | undefined,
+    origin: RequestOrigin,
+    kind: SessionKind,
+  ): Promise<void> {
     const parsed = parseRefreshCookie(cookieValue);
     if (!parsed) return;
     const { tenantId, token } = parsed;
@@ -266,6 +431,7 @@ export class AuthService {
       }),
     );
     if (!session || session.revokedAt !== null) return;
+    if ((session.deviceId === null) !== (kind === 'web')) return;
 
     await runInTenantContext({ tenantId, userId: session.userId, request: origin }, () =>
       this.db.run(async (tx) => {
@@ -334,6 +500,7 @@ export class AuthService {
     tenantId: string,
     sessionId: string,
     now: Date,
+    kind: SessionKind,
   ): Promise<string> {
     const token = generateRefreshToken();
     await tx.refreshToken.create({
@@ -342,10 +509,16 @@ export class AuthService {
         tenantId,
         sessionId,
         tokenHash: hashRefreshToken(token),
-        expiresAt: new Date(now.getTime() + this.env.AUTH_REFRESH_IDLE_DAYS * DAY_MS),
+        expiresAt: new Date(now.getTime() + this.idleDays(kind) * DAY_MS),
       },
     });
     return token;
+  }
+
+  private idleDays(kind: SessionKind): number {
+    return kind === 'web'
+      ? this.env.AUTH_REFRESH_IDLE_DAYS
+      : this.env.AUTH_DEVICE_REFRESH_IDLE_DAYS;
   }
 
   private async revokeSession(
@@ -393,6 +566,22 @@ export class AuthService {
       },
       refreshCookie: formatRefreshCookie(claims.tenantId, refreshToken),
       refreshCookieMaxAgeSeconds: this.env.AUTH_REFRESH_IDLE_DAYS * 24 * 3600,
+    };
+  }
+
+  private async toDeviceSession(
+    identity: CurrentUserResponse,
+    claims: AccessTokenClaims,
+    refreshToken: string,
+    deviceId: string,
+  ): Promise<DeviceSessionResponse> {
+    return {
+      accessToken: await this.accessTokens.sign(claims),
+      expiresIn: this.accessTokens.ttlSeconds,
+      ...identity,
+      refreshToken: formatRefreshCookie(claims.tenantId, refreshToken),
+      refreshExpiresIn: this.idleDays('device') * 24 * 3600,
+      deviceId,
     };
   }
 }

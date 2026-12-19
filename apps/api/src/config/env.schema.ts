@@ -91,6 +91,16 @@ export const envSchema = z
       emptyToUndefined,
       z.coerce.number().int().min(1).max(365).default(7),
     ),
+    /** Absolute lifetime of a field-device session (ADR 0011): covers an offshore rotation. */
+    AUTH_DEVICE_SESSION_MAX_DAYS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(365).default(45),
+    ),
+    /** A field-device session ends after this many days without refresh. */
+    AUTH_DEVICE_REFRESH_IDLE_DAYS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(365).default(35),
+    ),
     /** Seconds during which replaying the previous refresh token is tolerated (0 disables). */
     AUTH_REFRESH_GRACE_SECONDS: z.preprocess(
       emptyToUndefined,
@@ -234,6 +244,8 @@ export interface Env {
   readonly AUTH_ACCESS_TOKEN_TTL_SECONDS: number;
   readonly AUTH_SESSION_MAX_DAYS: number;
   readonly AUTH_REFRESH_IDLE_DAYS: number;
+  readonly AUTH_DEVICE_SESSION_MAX_DAYS: number;
+  readonly AUTH_DEVICE_REFRESH_IDLE_DAYS: number;
   readonly AUTH_REFRESH_GRACE_SECONDS: number;
   readonly AUTH_COOKIE_SECURE: boolean;
   readonly IDEMPOTENCY_KEY_TTL_DAYS: number;
@@ -295,6 +307,8 @@ export function validateEnv(raw: Record<string, string | undefined>): Env {
     AUTH_ACCESS_TOKEN_TTL_SECONDS: parsed.AUTH_ACCESS_TOKEN_TTL_SECONDS,
     AUTH_SESSION_MAX_DAYS: parsed.AUTH_SESSION_MAX_DAYS,
     AUTH_REFRESH_IDLE_DAYS: parsed.AUTH_REFRESH_IDLE_DAYS,
+    AUTH_DEVICE_SESSION_MAX_DAYS: parsed.AUTH_DEVICE_SESSION_MAX_DAYS,
+    AUTH_DEVICE_REFRESH_IDLE_DAYS: parsed.AUTH_DEVICE_REFRESH_IDLE_DAYS,
     AUTH_REFRESH_GRACE_SECONDS: parsed.AUTH_REFRESH_GRACE_SECONDS,
     AUTH_COOKIE_SECURE: parsed.AUTH_COOKIE_SECURE ?? parsed.NODE_ENV === 'production',
     IDEMPOTENCY_KEY_TTL_DAYS: parsed.IDEMPOTENCY_KEY_TTL_DAYS,

@@ -156,6 +156,9 @@ describe('access control (RBAC)', () => {
         'POST /api/v1/auth/login',
         'POST /api/v1/auth/refresh',
         'POST /api/v1/auth/logout',
+        'POST /api/v1/auth/device/login',
+        'POST /api/v1/auth/device/refresh',
+        'POST /api/v1/auth/device/logout',
         'POST /api/v1/auth/activate',
         'POST /api/v1/auth/password/forgot',
         'POST /api/v1/auth/password/reset',
@@ -200,6 +203,9 @@ describe('access control (RBAC)', () => {
         'GET /api/v1/emission-parameters',
         // The same for the consumption items (lot P4-09).
         'GET /api/v1/consumption-items',
+        // One's own field devices (lot P5-01): the service never shows another account's.
+        'GET /api/v1/devices/mine',
+        'POST /api/v1/devices/mine/{id}/revoke',
       ]);
 
       const document = SwaggerModule.createDocument(app, new DocumentBuilder().build());

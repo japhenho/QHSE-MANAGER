@@ -3,6 +3,11 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type AuthSessionResponse,
   type CurrentUserResponse,
+  type DeviceLoginRequest,
+  deviceLoginRequestSchema,
+  type DeviceRefreshRequest,
+  deviceRefreshRequestSchema,
+  type DeviceSessionResponse,
   type LoginRequest,
   loginRequestSchema,
   type UpdateProfileRequest,
@@ -80,6 +85,51 @@ export class AuthController {
     this.clearRefreshCookie(response);
   }
 
+  // ---------------------------------------------------- field devices (ADR 0011)
+  // A native application has no browser origin and no cookie jar: the refresh token
+  // travels in the body. The same rate limits and the same indiscernible answers apply.
+
+  @Public()
+  @Post('device/login')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Log a field device in and register it for the account' })
+  async deviceLogin(
+    @Body(new ZodValidationPipe(deviceLoginRequestSchema)) body: DeviceLoginRequest,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<DeviceSessionResponse> {
+    return this.answerDevice(response, () => {
+      this.limit(LOGIN_LIMIT, request);
+      return this.auth.deviceLogin(body, originOf(request));
+    });
+  }
+
+  @Public()
+  @Post('device/refresh')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Exchange a device refresh token for a new pair (rotation)' })
+  async deviceRefresh(
+    @Body(new ZodValidationPipe(deviceRefreshRequestSchema)) body: DeviceRefreshRequest,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<DeviceSessionResponse> {
+    return this.answerDevice(response, () => {
+      this.limit(REFRESH_LIMIT, request);
+      return this.auth.deviceRefresh(body.refreshToken, originOf(request));
+    });
+  }
+
+  @Public()
+  @Post('device/logout')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'End the device session of a refresh token' })
+  async deviceLogout(
+    @Body(new ZodValidationPipe(deviceRefreshRequestSchema)) body: DeviceRefreshRequest,
+    @Req() request: Request,
+  ): Promise<void> {
+    await this.auth.deviceLogout(body.refreshToken, originOf(request));
+  }
+
   @Get('me')
   @AuthenticatedOnly()
   @ApiBearerAuth()
@@ -114,6 +164,21 @@ export class AuthController {
       // Tokens must never be stored by a proxy or by the browser cache.
       response.setHeader('Cache-Control', 'no-store');
       return session.body;
+    } catch (error) {
+      const retryAfter = retryAfterOf(error);
+      if (retryAfter !== undefined) response.setHeader('Retry-After', String(retryAfter));
+      throw error;
+    }
+  }
+
+  private async answerDevice(
+    response: Response,
+    issue: () => Promise<DeviceSessionResponse>,
+  ): Promise<DeviceSessionResponse> {
+    try {
+      const session = await issue();
+      response.setHeader('Cache-Control', 'no-store');
+      return session;
     } catch (error) {
       const retryAfter = retryAfterOf(error);
       if (retryAfter !== undefined) response.setHeader('Retry-After', String(retryAfter));

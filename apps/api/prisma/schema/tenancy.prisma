@@ -31,6 +31,7 @@ model Tenant {
   users                        User[]
   auditEvents                  AuditEvent[]
   authSessions                 AuthSession[]
+  devices                      Device[]
   refreshTokens                RefreshToken[]
   loginThrottles               LoginThrottle[]
   roles                        Role[]
@@ -145,6 +146,8 @@ model User {
   tenant                        Tenant                        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   auditEvents                   AuditEvent[]
   authSessions                  AuthSession[]
+  devices                       Device[]                      @relation("DeviceOwner")
+  revokedDevices                Device[]                      @relation("DeviceRevoker")
   roleAssignments               RoleAssignment[]
   accountTokens                 AccountToken[]
   storedFiles                   StoredFile[]
