@@ -12,7 +12,6 @@ import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
-import type { Prisma } from '../generated/prisma/client.js';
 import { TenantDatabase, type TenantTransaction } from '../tenancy/index.js';
 
 const notFound = () => new AppException(ERROR_CODES.NOT_FOUND, 'Device not found');
@@ -80,30 +79,28 @@ export class DevicesService {
   }
 
   list(query: DeviceListQuery): Promise<Paginated<DeviceView>> {
-    const where: Prisma.DeviceWhereInput = {
+    const where = {
       ...(query.userId ? { userId: query.userId } : {}),
       ...(query.status === 'ACTIVE' ? { revokedAt: null } : {}),
       ...(query.status === 'REVOKED' ? { revokedAt: { not: null } } : {}),
       ...(query.search
         ? {
             OR: [
-              { label: { contains: query.search, mode: 'insensitive' } },
-              { user: { email: { contains: query.search, mode: 'insensitive' } } },
+              { label: { contains: query.search, mode: 'insensitive' as const } },
+              { user: { email: { contains: query.search, mode: 'insensitive' as const } } },
             ],
           }
         : {}),
     };
     return this.db.run(async (tx) => {
-      const [total, rows] = [
-        await tx.device.count({ where }),
-        await tx.device.findMany({
-          where,
-          include: WITH_USER,
-          orderBy: [{ lastSeenAt: 'desc' }, { id: 'asc' }],
-          skip: (query.page - 1) * query.pageSize,
-          take: query.pageSize,
-        }),
-      ];
+      const total = await tx.device.count({ where });
+      const rows = await tx.device.findMany({
+        where,
+        include: WITH_USER,
+        orderBy: [{ lastSeenAt: 'desc' }, { id: 'asc' }],
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      });
       return { items: rows.map(toView), page: query.page, pageSize: query.pageSize, total };
     });
   }

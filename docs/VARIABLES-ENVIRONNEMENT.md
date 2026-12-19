@@ -31,8 +31,8 @@ chaque environnement.
 | `AUTH_ACCESS_TOKEN_TTL_SECONDS` | `900`                               |        | Durée du jeton d'accès (60 à 3600 s).                                                                                                        |
 | `AUTH_SESSION_MAX_DAYS`         | `30`                                |        | Durée maximale d'une session, quelle que soit l'activité.                                                                                    |
 | `AUTH_REFRESH_IDLE_DAYS`        | `7`                                 |        | Fin de session après N jours sans rafraîchissement.                                                                                          |
-| `AUTH_DEVICE_SESSION_MAX_DAYS` | `45` | | Durée maximale d'une session d'appareil de terrain (ADR 0011), quelle que soit l'activité. |
-| `AUTH_DEVICE_REFRESH_IDLE_DAYS` | `35` | | Fin d'une session d'appareil après N jours sans rafraîchissement. |
+| `AUTH_DEVICE_SESSION_MAX_DAYS`  | `45`                                |        | Durée maximale d'une session d'appareil de terrain (ADR 0011), quelle que soit l'activité.                                                   |
+| `AUTH_DEVICE_REFRESH_IDLE_DAYS` | `35`                                |        | Fin d'une session d'appareil après N jours sans rafraîchissement.                                                                            |
 | `AUTH_REFRESH_GRACE_SECONDS`    | `10`                                |        | Tolérance au rejeu du jeton de rafraîchissement précédent (0 : désactivée).                                                                  |
 | `AUTH_COOKIE_SECURE`            | `true` en production                |        | Attribut `Secure` du cookie de rafraîchissement (exige HTTPS).                                                                               |
 | `IDEMPOTENCY_KEY_TTL_DAYS`      | `30`                                |        | Conservation des clés d'idempotence ; doit couvrir la plus longue période hors ligne (D-07).                                                 |

@@ -17,38 +17,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-19.
 
 ## Lot en cours
 
-**P5-01 — Appareils enregistrés et sessions d'appareil** (ADR 0011, § 3).
-
-- **Objectif.** Un appareil de terrain se connecte avec ses propres sessions de longue durée, révocables par un administrateur ou par l'utilisateur lui-même.
-- **Plan.**
-  - **shared :**
-    - schémas de connexion, de rafraîchissement et de déconnexion d'appareil ;
-    - vue d'un appareil ;
-    - révocation motivée avec `version` ;
-    - permission `device:manage`.
-  - **migration :**
-    - table `devices` (identifiant UUID fourni par l'appareil, utilisateur, libellé, plateforme `ANDROID`, version de l'application, dernière activité, révocation, `version`), avec RLS ;
-    - déclencheur : utilisateur et plateforme immuables, appareil révoqué figé ;
-    - `auth_sessions.device_id`.
-  - **API :**
-    - `POST /auth/device/login`, `…/refresh`, `…/logout`, publics, avec le jeton de rafraîchissement dans le corps ;
-    - durées `AUTH_DEVICE_SESSION_MAX_DAYS` (45) et `AUTH_DEVICE_REFRESH_IDLE_DAYS` (35) ;
-    - `GET /devices/mine` et `POST /devices/mine/:id/revoke`, routes de session ;
-    - `GET /devices`, `GET /devices/:id` et `POST /devices/:id/revoke`, avec `device:manage` sur tout le tenant ;
-    - révocation : toutes les sessions de l'appareil sont révoquées dans la même unité de travail ;
-    - audit `device.registered` et `device.revoked`.
-  - **Règles :**
-    - un jeton de session web n'est pas accepté par le rafraîchissement d'appareil, et inversement ;
-    - un appareil révoqué refuse la connexion (`device_revoked`) : l'application tire alors un nouvel identifiant ;
-    - le même identifiant chez un autre compte ou un autre tenant répond `409` `device_conflict`, avec un corps identique dans les deux cas.
-  - **web FR/EN :**
-    - « Mes appareils » dans le profil ;
-    - « Appareils » dans l'administration (liste, filtre, révocation motivée).
-- **Tests prévus :**
-  - e2e de rotation, de réutilisation, de révocation, d'indiscernabilité des réponses et de séparation web/appareil ;
-  - CC-1, CC-2 et périmètre ;
-  - liste exacte des routes publiques mise à jour ;
-  - tests de composants web.
+**P5-02 — Journal de synchronisation** (ADR 0012, § 2) : plan à écrire au début du lot.
 
 ## Livré et vérifié
 
@@ -190,6 +159,11 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-19.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P5-01** : appareils de terrain et sessions d'appareil (ADR 0011, § 3) :
+  - table `devices` (identifiant UUID fourni par l'appareil, titulaire, libellé, plateforme `ANDROID`, version de l'application, dernière activité, révocation motivée, `version`) avec RLS ; déclencheurs : aucune suppression, titulaire et plateforme immuables, appareil révoqué figé ; `auth_sessions.device_id`, une session d'appareil n'appartenant qu'au titulaire et jamais à un appareil révoqué ;
+  - `POST /auth/device/login`, `…/refresh`, `…/logout` (publiques, limitées en débit, liste `CC-2` mise à jour) : jeton de renouvellement dans le corps, jamais en cookie ; sessions de 45 jours au plus, 35 jours sans activité (`AUTH_DEVICE_*`) ; jetons web et d'appareil non interchangeables ; réutilisation détectée et auditée comme sur le web ; réponses de connexion indiscernables ; même `409` `device_conflict` pour un identifiant pris par un autre compte ou un autre tenant ; appareil révoqué refusé (`device_revoked`) ;
+  - `GET /devices/mine`, `POST /devices/mine/:id/revoke` (routes de session) ; `GET /devices`, `GET /devices/:id`, `POST /devices/:id/revoke` (`device:manage` sur tout le tenant, Administrateur seulement) ; révocation motivée qui ferme les sessions de l'appareil dans la même unité de travail ; audit `device.registered`, `device.revoked` ; 8 routes nouvelles à la revue d'isolation ;
+  - écrans FR/EN : « Mes appareils » sur la page du compte, « Appareils » dans l'administration (recherche, filtre d'état, révocation motivée). Règles : `docs/ROLES-PERMISSIONS.md`, § « Appareils de terrain ».
 - **P4-11** : clôture de la Phase 4 :
   - scénario de sortie de bout en bout (`phase4-exit.e2e-spec.ts`, 8 tests, horloge de serveur factice) : pompe critique indisponible quand son contrôle obligatoire est échu puis non conforme, sans que rien soit écrit, disponible après un contrôle conforme ; instrument indisponible jusqu'à un étalonnage dans la tolérance ; étiquette QR résolue pour le site, réponse d'une étiquette inconnue ailleurs ; bordereau enlevé seulement par un collecteur qualifié, clôturé seulement reçu avec son justificatif ; relevé en dépassement de la limite du jour, source d'une action ; rejeu de 18 routes par le tenant B et par le site S2 avec toutes les permissions : `404` partout, rien dans les listes, rien de changé en base ;
   - correction trouvée par le scénario : la date de création d'un relevé d'émission vient désormais de l'horloge du serveur, comme celle des lots de déchets et des déversements (le déclencheur refait le contrôle « pas dans le futur » sur cette date) ;
@@ -397,6 +371,18 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-19.
   - `GET /kpi/records` et page « Enregistrements comptés » : enregistrements d'un numérateur ou d'un dénominateur, listés seulement sur les sites où l'on lit aussi le domaine, les autres comptés sans être montrés ;
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-19, lot P5-01 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                                                                                                                                                                |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK (un premier passage a échoué sur le format de `docs/VARIABLES-ENVIRONNEMENT.md`, corrigé)                                                                                                                                                                                            |
+| `pnpm test`                                                      | OK — shared 397 (9 de plus qu’au lot P4-11), API 552, web 583 (dont appareils 6). Un passage intermédiaire a échoué sur deux tests d'architecture : `devices.service.ts` importait le client Prisma généré (retiré) et `Device` manquait à la liste attendue de `TENANT_SCOPE` (ajouté) |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 864, 58 suites (dont appareils 13)                                                                                                                                                                                                                                                 |
+| `pnpm --filter @qhse/api docs:generate`                          | OK — revue d'isolation, OpenAPI et schéma régénérés                                                                                                                                                                                                                                     |
+| Migrations                                                       | 47, dont `20261219090000_devices` appliquée sur les bases de développement et de test                                                                                                                                                                                                   |
+| Revue d'isolation                                                | 404 routes, dont 8 nouvelles                                                                                                                                                                                                                                                            |
+| Parcours réel dans un navigateur ; client Android                | Non faits (aucun client mobile avant P5-06)                                                                                                                                                                                                                                             |
 
 Preuves du 2026-12-18, lot P4-11 (commandes lancées à la racine) :
 

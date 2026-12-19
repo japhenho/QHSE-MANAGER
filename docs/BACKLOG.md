@@ -966,7 +966,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 
 | ID    | Titre                                                                | Dépend de        | Décisions  | //  | Statut  |
 | ----- | -------------------------------------------------------------------- | ---------------- | ---------- | --- | ------- |
-| P5-01 | Appareils enregistrés et sessions d'appareil                         | Phase 4 validée  | —          | SEQ | À faire |
+| P5-01 | Appareils enregistrés et sessions d'appareil                         | Phase 4 validée  | —          | SEQ | Livré   |
 | P5-02 | Journal de synchronisation                                           | P5-01            | —          | SEQ | À faire |
 | P5-03 | Paquets hors ligne par site                                          | P5-01            | D-21       | A   | À faire |
 | P5-04 | Moteur de file d'attente et de synchronisation (TypeScript, sans RN) | P5-02            | —          | SEQ | À faire |
@@ -989,6 +989,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 
 ### P5-01 — Appareils enregistrés et sessions d'appareil
 
+- **État.** Livré le 2026-12-19 (preuves dans `docs/PROGRESS.md`).
 - **Objectif.** Un appareil de terrain se connecte avec ses propres sessions, de longue durée, qu'un administrateur ou l'utilisateur lui-même peut révoquer.
 - **Dépendances.** Phase 4 validée ; ADR 0003 et 0011.
 - **Contenu.**
@@ -999,10 +1000,10 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
   - Audit `device.registered` et `device.revoked`.
   - Écrans web FR/EN : mes appareils dans le profil, appareils du tenant dans l'administration.
 - **Critères d'acceptation.**
-  - [ ] Réutilisation d'un jeton d'appareil : toute la session est révoquée et un audit est écrit, comme sur le web.
-  - [ ] Un appareil révoqué ne rafraîchit plus (`401`) ; ses sessions sont révoquées dans la même unité de travail que la révocation.
-  - [ ] Les réponses de connexion restent indiscernables (organisation, compte, mot de passe).
-  - [ ] **CC-1, CC-2 et test de périmètre** ; un appareil d'un autre tenant ou d'un autre utilisateur répond `404`.
+  - [x] Réutilisation d'un jeton d'appareil : toute la session est révoquée et un audit est écrit, comme sur le web.
+  - [x] Un appareil révoqué ne rafraîchit plus (`401`) ; ses sessions sont révoquées dans la même unité de travail que la révocation.
+  - [x] Les réponses de connexion restent indiscernables (organisation, compte, mot de passe).
+  - [x] **CC-1, CC-2 et test de périmètre** ; un appareil d'un autre tenant ou d'un autre utilisateur répond `404`.
 
 ### P5-02 — Journal de synchronisation
 

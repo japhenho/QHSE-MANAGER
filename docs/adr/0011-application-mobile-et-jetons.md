@@ -78,3 +78,12 @@ Rien, en dehors de la base chiffrée et du stockage sécurisé. Les fichiers en 
 
 - Construire l'application exige le SDK Android, dont le serveur de téléchargement n'est pas joignable depuis l'environnement de développement actuel. Il faut l'ouvrir, ou construire sur une machine qui y a accès. Les tests de logique (moteur de synchronisation, écrans) tournent sous Node sans SDK.
 - Un parcours sur un vrai téléphone Android reste à faire par une personne. Il est demandé avant la clôture de la phase.
+
+## Résultats du lot P5-01
+
+- **Table `devices`** : l'identifiant est fourni par l'appareil (UUID) ; titulaire et plateforme immuables, appareil révoqué figé, aucune suppression (déclencheur `devices_guard`). `auth_sessions.device_id` relie une session à son appareil ; la base refuse une session d'appareil pour un autre compte que le titulaire ou pour un appareil révoqué (`auth_sessions_device_guard`).
+- **Jetons** : même format que le web (`<tenantId>.<jeton>`, haché en SHA-256), rendu dans le corps et jamais en cookie, avec `Cache-Control: no-store`. Un jeton d'appareil n'est pas accepté par le rafraîchissement web, ni l'inverse (`401`). Réutilisation hors délai de grâce : la session est révoquée et auditée, comme sur le web.
+- **Durées** : `AUTH_DEVICE_SESSION_MAX_DAYS` (45) et `AUTH_DEVICE_REFRESH_IDLE_DAYS` (35) ; un test vérifie qu'une session d'appareil survit à 30 jours sans activité et expire 36 jours plus tard.
+- **Conflit d'identifiant** : le même identifiant sous un autre compte ou un autre tenant répond le même `409` `device_conflict`, sans révéler lequel. Un appareil révoqué refuse la connexion (`403` `device_revoked`) : l'application tire un nouvel identifiant.
+- **Révocation** : par le titulaire (`/devices/mine/:id/revoke`, route de session) ou avec `device:manage` sur tout le tenant ; motif et `version` exigés ; les sessions de l'appareil sont révoquées dans la même unité de travail que l'audit `device.revoked`.
+- **Non vérifié dans ce lot** : aucun client mobile n'existe encore (P5-06) ; les routes sont prouvées par les tests e2e seulement.
