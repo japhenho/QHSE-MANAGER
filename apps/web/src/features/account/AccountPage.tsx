@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Card, fieldClasses, Notice, PageHeader } from '../../components/ui';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { changePassword } from './api';
+import { MyDevicesCard } from '../devices/MyDevicesCard';
 import { describeAccountError } from './errors';
 import { NewPasswordForm } from './NewPasswordForm';
 
@@ -63,6 +64,9 @@ export default function AccountPage() {
           />
         </div>
       </Card>
+      <div className="mt-6">
+        <MyDevicesCard />
+      </div>
     </>
   );
 }

@@ -144,7 +144,10 @@ describe('forgotten password', () => {
 
 describe('my account', () => {
   it('changes the password and confirms that the other sessions were closed', async () => {
-    const calls = stubApi({ 'POST /auth/password': noContent });
+    const calls = stubApi({
+      'POST /auth/password': noContent,
+      'GET /devices/mine': () => jsonResponse([]),
+    });
     const { user } = renderApp('/');
 
     await user.click(await screen.findByRole('link', { name: new RegExp(fr.account.myAccount) }));
@@ -156,13 +159,17 @@ describe('my account', () => {
     await user.click(screen.getByRole('button', { name: fr.account.password.submit }));
 
     expect(await screen.findByText(fr.account.password.changed)).toBeInTheDocument();
-    expect(calls[0]?.body).toEqual({ currentPassword: 'ancien mot de passe', newPassword: STRONG });
+    expect(calls.find((call) => call.path === '/auth/password')?.body).toEqual({
+      currentPassword: 'ancien mot de passe',
+      newPassword: STRONG,
+    });
     expect(screen.getByLabelText(fr.account.password.current)).toHaveValue('');
   });
 
   it('explains a wrong current password', async () => {
     stubApi({
       'POST /auth/password': () => error(400, 'BAD_REQUEST', { reason: 'wrong_password' }),
+      'GET /devices/mine': () => jsonResponse([]),
     });
     const { user } = renderApp('/account');
 

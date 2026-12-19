@@ -60,6 +60,7 @@ export const ROUTES = {
   role: '/roles/:id',
   users: '/users',
   auditLog: '/audit-log',
+  devices: '/devices',
   files: '/files',
   documents: '/documents',
   documentNew: '/documents/new',
@@ -423,6 +424,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.auditLog',
     icon: ScrollIcon,
     permission: PERMISSIONS.AUDIT_LOG_READ,
+  },
+  {
+    id: 'devices',
+    path: ROUTES.devices,
+    labelKey: 'nav.devices',
+    icon: KeyIcon,
+    permission: PERMISSIONS.DEVICE_MANAGE,
   },
   {
     id: 'documents',

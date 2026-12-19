@@ -21,6 +21,7 @@ export const fr = {
     roles: 'Rôles',
     users: 'Utilisateurs',
     auditLog: "Journal d'audit",
+    devices: 'Appareils',
     files: 'Fichiers',
     documents: 'Documents',
     documentReading: 'À lire',
@@ -162,6 +163,7 @@ export const fr = {
     groups: {
       role: 'Rôles',
       user: 'Utilisateurs',
+      device: 'Appareils de terrain',
       audit_log: "Journal d'audit",
       organization: 'Organisation',
       file: 'Fichiers',
@@ -198,6 +200,7 @@ export const fr = {
       role_assign: 'Attribuer et retirer des rôles',
       user_read: 'Consulter les utilisateurs',
       user_manage: 'Inviter, désactiver et réactiver des utilisateurs',
+      device_manage: 'Gérer les appareils de terrain (liste, révocation)',
       audit_log_read: "Consulter le journal d'audit",
       organization_read: "Consulter l'organisation",
       organization_manage: 'Créer, modifier et archiver entreprises, sites et départements',
@@ -399,6 +402,54 @@ export const fr = {
     scopeEntity: 'Élément du périmètre',
     removeAssignment: 'Retirer à {{email}} le rôle {{role}} ({{scope}})',
     you: 'vous',
+  },
+  devices: {
+    statuses: { ACTIVE: 'Actif', REVOKED: 'Révoqué' },
+    lastSeen: 'Dernière activité : {{date}}',
+    appVersion: 'version {{version}}',
+    revokedBecause: 'Motif : {{reason}}',
+    timeZone: 'Heures affichées dans le fuseau de cet appareil ({{zone}}).',
+    mine: {
+      title: 'Mes appareils de terrain',
+      description:
+        'Les téléphones et tablettes connectés à votre compte. Révoquez un appareil perdu ou remplacé : toutes ses sessions sont fermées aussitôt.',
+      emptyTitle: 'Aucun appareil',
+      emptyBody: "Un appareil apparaît ici après sa première connexion avec l'application mobile.",
+    },
+    list: {
+      title: 'Appareils de terrain',
+      description:
+        "Les appareils connectés aux comptes de l'organisation. Révoquer un appareil ferme toutes ses sessions ; il ne pourra plus se reconnecter sous le même identifiant.",
+      search: 'Rechercher (libellé, e-mail)',
+      searchSubmit: 'Rechercher',
+      filterStatus: 'État',
+      allStatuses: 'Tous les états',
+      emptyTitle: 'Aucun appareil',
+      emptyBody: 'Aucun appareil ne correspond à ces filtres.',
+      columns: {
+        label: 'Appareil',
+        user: 'Compte',
+        appVersion: 'Version',
+        lastSeen: 'Dernière activité',
+        status: 'État',
+        actions: 'Actions',
+      },
+    },
+    revoke: {
+      open: 'Révoquer',
+      title: 'Révoquer « {{label}} »',
+      description:
+        "Toutes les sessions de cet appareil seront fermées immédiatement. Les saisies qu'il n'a pas encore envoyées y restent et partiront après une nouvelle connexion du même compte.",
+      reason: 'Motif',
+      reasonMissing: 'Indiquez le motif de la révocation.',
+      cancel: 'Annuler',
+      confirm: "Révoquer l'appareil",
+    },
+    errors: {
+      device_revoked: 'Cet appareil est déjà révoqué.',
+      device_conflict: 'Cet identifiant d’appareil est déjà utilisé par un autre compte.',
+      stale_version: "L'appareil a changé entre-temps. La liste a été rechargée ; recommencez.",
+    },
   },
   auditLog: {
     title: "Journal d'audit",

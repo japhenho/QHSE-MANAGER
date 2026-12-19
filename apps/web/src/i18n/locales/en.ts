@@ -20,6 +20,7 @@ export const en: Translation = {
     roles: 'Roles',
     users: 'Users',
     auditLog: 'Audit log',
+    devices: 'Devices',
     files: 'Files',
     documents: 'Documents',
     documentReading: 'To read',
@@ -160,6 +161,7 @@ export const en: Translation = {
     groups: {
       role: 'Roles',
       user: 'Users',
+      device: 'Field devices',
       audit_log: 'Audit log',
       organization: 'Organisation',
       file: 'Files',
@@ -196,6 +198,7 @@ export const en: Translation = {
       role_assign: 'Assign and withdraw roles',
       user_read: 'View users',
       user_manage: 'Invite, disable and enable users',
+      device_manage: 'Manage field devices (list, revoke)',
       audit_log_read: 'View the audit log',
       organization_read: 'View the organisation',
       organization_manage: 'Create, edit and archive companies, sites and departments',
@@ -387,6 +390,54 @@ export const en: Translation = {
     scopeEntity: 'Scope item',
     removeAssignment: 'Withdraw from {{email}} the role {{role}} ({{scope}})',
     you: 'you',
+  },
+  devices: {
+    statuses: { ACTIVE: 'Active', REVOKED: 'Revoked' },
+    lastSeen: 'Last activity: {{date}}',
+    appVersion: 'version {{version}}',
+    revokedBecause: 'Reason: {{reason}}',
+    timeZone: "Times shown in this device's time zone ({{zone}}).",
+    mine: {
+      title: 'My field devices',
+      description:
+        'The phones and tablets signed in to your account. Revoke a lost or replaced device: all its sessions end at once.',
+      emptyTitle: 'No device',
+      emptyBody: 'A device appears here after its first sign-in with the mobile application.',
+    },
+    list: {
+      title: 'Field devices',
+      description:
+        "The devices signed in to the organisation's accounts. Revoking a device ends all its sessions; it can no longer sign in under the same identifier.",
+      search: 'Search (label, e-mail)',
+      searchSubmit: 'Search',
+      filterStatus: 'State',
+      allStatuses: 'All states',
+      emptyTitle: 'No device',
+      emptyBody: 'No device matches these filters.',
+      columns: {
+        label: 'Device',
+        user: 'Account',
+        appVersion: 'Version',
+        lastSeen: 'Last activity',
+        status: 'State',
+        actions: 'Actions',
+      },
+    },
+    revoke: {
+      open: 'Revoke',
+      title: 'Revoke "{{label}}"',
+      description:
+        'All the sessions of this device end immediately. Entries it has not sent yet stay on it and will be sent after the same account signs in again.',
+      reason: 'Reason',
+      reasonMissing: 'Give the reason for the revocation.',
+      cancel: 'Cancel',
+      confirm: 'Revoke the device',
+    },
+    errors: {
+      device_revoked: 'This device is already revoked.',
+      device_conflict: 'This device identifier is already used by another account.',
+      stale_version: 'The device changed meanwhile. The list was reloaded; try again.',
+    },
   },
   auditLog: {
     title: 'Audit log',
