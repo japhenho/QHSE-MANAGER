@@ -1,14 +1,54 @@
 # État d'avancement — QHSE MANAGER
 
-Mis à jour à chaque itération. Dernière mise à jour : 2026-12-18.
+Mis à jour à chaque itération. Dernière mise à jour : 2026-12-19.
 
 ## Phase en cours
 
-**Phase 4 — Environnement et équipements**, livrée le 2026-12-18 et **en attente de validation humaine** (`docs/rapports/RAPPORT-PHASE-4.md`). Ouverte le 2026-12-10 après validation de la Phase 3 (`docs/rapports/RAPPORT-PHASE-3.md`, § 8). Lots P4-01 à P4-11 dans `docs/BACKLOG.md`, avec un critère de sortie proposé (le prompt maître n'en fixe pas). Relecture des workflows par un praticien QHSE reportée avant le premier pilote. Nouvelles décisions D-18 à D-20, sans réponse : leurs hypothèses provisoires s'appliquent (aucun contenu réglementaire, étiquettes QR après connexion seulement, aucune GMAO). Restent ouvertes : D-03 (P3-14 bloqué), D-04, D-09 (P1-09), D-10, D-14 à D-17.
+**Phase 5 — Mobile et hors ligne**, ouverte le 2026-12-19. La Phase 4 a été validée par la réponse « La suite » à la demande de validation (`docs/rapports/RAPPORT-PHASE-4.md`, § 8).
+
+- **Lots :** P5-01 à P5-12 dans `docs/BACKLOG.md`.
+- **ADR proposés :** 0011 (application mobile, stockage chiffré, jetons sur l'appareil), 0012 (protocole de synchronisation), 0013 (périmètre hors ligne, conflits par type de donnée).
+- **Décision nouvelle :** D-21 (périmètre hors ligne, appareils partagés, distribution), dont l'hypothèse provisoire s'applique.
+- **Hypothèse provisoire de D-07 :** option A, serveur central et mobile.
+- **Relecture QHSE :** toujours reportée avant le premier pilote.
+- **Restent ouvertes :** D-03 (P3-14 bloqué), D-04, D-09 (P1-09), D-10, D-14 à D-21.
+
+**Contrainte d'environnement :** le SDK Android n'est pas téléchargeable depuis l'environnement de développement actuel (hôte de téléchargement refusé par le réseau). Il sera nécessaire à P5-06 ; P5-01 à P5-05 n'en ont pas besoin.
 
 ## Lot en cours
 
-Aucun : arrêt pour validation de la Phase 4 (`docs/rapports/RAPPORT-PHASE-4.md`, § 7). Aucun lot de la Phase 5 n'est ouvert.
+**P5-01 — Appareils enregistrés et sessions d'appareil** (ADR 0011, § 3).
+
+- **Objectif.** Un appareil de terrain se connecte avec ses propres sessions de longue durée, révocables par un administrateur ou par l'utilisateur lui-même.
+- **Plan.**
+  - **shared :**
+    - schémas de connexion, de rafraîchissement et de déconnexion d'appareil ;
+    - vue d'un appareil ;
+    - révocation motivée avec `version` ;
+    - permission `device:manage`.
+  - **migration :**
+    - table `devices` (identifiant UUID fourni par l'appareil, utilisateur, libellé, plateforme `ANDROID`, version de l'application, dernière activité, révocation, `version`), avec RLS ;
+    - déclencheur : utilisateur et plateforme immuables, appareil révoqué figé ;
+    - `auth_sessions.device_id`.
+  - **API :**
+    - `POST /auth/device/login`, `…/refresh`, `…/logout`, publics, avec le jeton de rafraîchissement dans le corps ;
+    - durées `AUTH_DEVICE_SESSION_MAX_DAYS` (45) et `AUTH_DEVICE_REFRESH_IDLE_DAYS` (35) ;
+    - `GET /devices/mine` et `POST /devices/mine/:id/revoke`, routes de session ;
+    - `GET /devices`, `GET /devices/:id` et `POST /devices/:id/revoke`, avec `device:manage` sur tout le tenant ;
+    - révocation : toutes les sessions de l'appareil sont révoquées dans la même unité de travail ;
+    - audit `device.registered` et `device.revoked`.
+  - **Règles :**
+    - un jeton de session web n'est pas accepté par le rafraîchissement d'appareil, et inversement ;
+    - un appareil révoqué refuse la connexion (`device_revoked`) : l'application tire alors un nouvel identifiant ;
+    - le même identifiant chez un autre compte ou un autre tenant répond `409` `device_conflict`, avec un corps identique dans les deux cas.
+  - **web FR/EN :**
+    - « Mes appareils » dans le profil ;
+    - « Appareils » dans l'administration (liste, filtre, révocation motivée).
+- **Tests prévus :**
+  - e2e de rotation, de réutilisation, de révocation, d'indiscernabilité des réponses et de séparation web/appareil ;
+  - CC-1, CC-2 et périmètre ;
+  - liste exacte des routes publiques mise à jour ;
+  - tests de composants web.
 
 ## Livré et vérifié
 
@@ -603,4 +643,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-Aucun avant la validation humaine de la Phase 4 (critère de sortie proposé à confirmer, relecture des workflows, D-18 à D-20). Ensuite, découpage de la Phase 5 (mobile et hors ligne) en lots. P3-14 reste bloqué par D-03.
+P5-02 — Journal de synchronisation. P3-14 reste bloqué par D-03.

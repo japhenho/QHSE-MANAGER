@@ -150,3 +150,10 @@ pas tourné sur GitHub (§ 6).
 4. **D-03** (canaux de notification) : sa réponse débloque P3-14.
 5. **Rappels** avant tout pilote réel : D-09 (MFA), D-01 (hébergement), D-06
    (conservation).
+
+## 8. Réponses reçues (2026-12-19)
+
+- **Phase 4 validée**, ouverture de la Phase 5 autorisée. La réponse reçue est « La suite », donnée à la question « Valides-tu la Phase 4 pour que j'ouvre la Phase 5 ? » ; elle est lue comme une validation. Le critère de sortie proposé (§ 2) est tenu pour confirmé.
+- **Relecture des workflows par un praticien QHSE :** toujours prévue avant le premier pilote (option (b) du 2026-12-10).
+- **D-03, D-18, D-19 et D-20 : sans réponse.** Leurs hypothèses provisoires restent appliquées ; P3-14 reste bloqué.
+- La Phase 5 est découpée en lots dans `docs/BACKLOG.md`. Elle s'appuie sur trois ADR proposés (0011 à 0013) et sur une décision nouvelle, D-21, qui a une hypothèse provisoire.

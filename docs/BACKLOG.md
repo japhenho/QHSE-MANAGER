@@ -947,16 +947,191 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 
 ---
 
-# Phases 5 à 7 — gros grain (non détaillées)
+# Phase 5 — Mobile et hors ligne
+
+**Ouverte le 2026-12-19**, la Phase 4 ayant été validée (`docs/rapports/RAPPORT-PHASE-4.md`, § 8). ADR préalables : 0011 (application mobile, stockage chiffré, jetons sur l'appareil), 0012 (protocole de synchronisation), 0013 (périmètre hors ligne, conflits par type de donnée), tous **proposés**.
+
+**Sortie de phase (prompt maître).** Des tests en réseau dégradé ne montrent ni perte ni doublon : coupure pendant l'envoi, rejeu d'événements, conflit sur une donnée sensible. Précision proposée pour P5-12 :
+
+- une coupure **avant** et **après** le traitement serveur, pour une création, une transition et une photo, laisse exactement un enregistrement et une écriture d'audit, après rejeu ;
+- un appareil révoqué, ou un droit retiré pendant la période hors ligne, voit ses événements refusés et signalés dans le journal de synchronisation, sans écriture métier ;
+- une transition d'incident en conflit n'écrase jamais l'état du serveur : elle attend une décision humaine, et la décision repasse par la route normale ;
+- le même scénario, rejoué par un autre tenant et un autre site, n'atteint rien.
+
+**Hypothèses provisoires.** D-07 option A (serveur central et mobile, aucune synchronisation site ↔ cloud). D-21 (nouvelle) : périmètre hors ligne de l'ADR 0013, appareils personnels ou partagés (une base par compte), distribution directe du fichier d'installation.
+
+**Contrainte d'environnement.** Construire l'application Android (P5-06) exige le SDK Android, dont le serveur de téléchargement n'est pas joignable depuis l'environnement de développement actuel. Les lots P5-01 à P5-05 n'en ont pas besoin.
+
+## Synthèse et ordonnancement
+
+| ID    | Titre                                                                | Dépend de        | Décisions  | //  | Statut  |
+| ----- | -------------------------------------------------------------------- | ---------------- | ---------- | --- | ------- |
+| P5-01 | Appareils enregistrés et sessions d'appareil                         | Phase 4 validée  | —          | SEQ | À faire |
+| P5-02 | Journal de synchronisation                                           | P5-01            | —          | SEQ | À faire |
+| P5-03 | Paquets hors ligne par site                                          | P5-01            | D-21       | A   | À faire |
+| P5-04 | Moteur de file d'attente et de synchronisation (TypeScript, sans RN) | P5-02            | —          | SEQ | À faire |
+| P5-05 | Pièces jointes différées : empreinte, contrôle serveur, reprise      | P5-04            | —          | SEQ | À faire |
+| P5-06 | Application Android : socle (Expo, SQLCipher, connexion, statuts)    | P5-03, P5-04     | D-21       | SEQ | À faire |
+| P5-07 | Terrain : déclaration d'incident et de déversement hors ligne        | P5-05, P5-06     | D-21       | SEQ | À faire |
+| P5-08 | Terrain : QR d'équipement et contrôle hors ligne                     | P5-06            | D-19, D-21 | B   | À faire |
+| P5-09 | Terrain : exécution d'inspection hors ligne                          | P5-06            | D-21       | B   | À faire |
+| P5-10 | Terrain : permis en cours en lecture seule                           | P5-06            | D-21       | B   | À faire |
+| P5-11 | Conflits : écran d'arbitrage humain                                  | P5-07, P5-09     | —          | SEQ | À faire |
+| P5-12 | Clôture de la Phase 5 : réseau dégradé, revue d'isolation, rapport   | Tous les lots P5 | —          | SEQ | À faire |
+
+### Parallélisation de la Phase 5
+
+- **Côté serveur, séquentiel :** P5-01 → P5-02 → P5-04 → P5-05. P5-03 peut avancer en parallèle (piste **A**) dès P5-01.
+- **Côté terrain, piste B :** P5-08, P5-09 et P5-10 touchent des modules distincts une fois le socle P5-06 livré.
+- Migrations intégrées une par une, comme aux phases précédentes.
+
+## Lots détaillés
+
+### P5-01 — Appareils enregistrés et sessions d'appareil
+
+- **Objectif.** Un appareil de terrain se connecte avec ses propres sessions, de longue durée, qu'un administrateur ou l'utilisateur lui-même peut révoquer.
+- **Dépendances.** Phase 4 validée ; ADR 0003 et 0011.
+- **Contenu.**
+  - Table `devices` : tenant, utilisateur, `id` client, libellé, plateforme, version de l'application, dernière activité, révocation. Les sessions sont liées à un appareil.
+  - Routes publiques de connexion, de rafraîchissement et de déconnexion d'appareil, avec le jeton de rafraîchissement dans le corps ; ajoutées à la liste `CC-2`.
+  - Durées `AUTH_DEVICE_SESSION_MAX_DAYS` et `AUTH_DEVICE_REFRESH_IDLE_DAYS`.
+  - Routes « mes appareils » (session) et « appareils du tenant » (permission `device:manage`), révocation motivée.
+  - Audit `device.registered` et `device.revoked`.
+  - Écrans web FR/EN : mes appareils dans le profil, appareils du tenant dans l'administration.
+- **Critères d'acceptation.**
+  - [ ] Réutilisation d'un jeton d'appareil : toute la session est révoquée et un audit est écrit, comme sur le web.
+  - [ ] Un appareil révoqué ne rafraîchit plus (`401`) ; ses sessions sont révoquées dans la même unité de travail que la révocation.
+  - [ ] Les réponses de connexion restent indiscernables (organisation, compte, mot de passe).
+  - [ ] **CC-1, CC-2 et test de périmètre** ; un appareil d'un autre tenant ou d'un autre utilisateur répond `404`.
+
+### P5-02 — Journal de synchronisation
+
+- **Objectif.** Chaque requête d'un appareil laisse un reçu consultable par un administrateur autorisé, y compris quand elle est refusée.
+- **Dépendances.** P5-01 ; ADR 0012, § 2.
+- **Contenu.**
+  - Table `sync_receipts`, en ajout seul.
+  - Un intercepteur, actif quand `X-Device-Id` est présent : appareil actif de l'utilisateur, sinon `401` (`device_revoked`) ; reçu dans l'unité de travail de l'écriture si elle est acceptée, après l'annulation si elle est refusée.
+  - `IDEMPOTENCY_KEY_TTL_DAYS` passe à 45 jours.
+  - Permission `sync-log:read`.
+  - Écran web : journal filtrable et exportable.
+- **Critères d'acceptation.**
+  - [ ] Accepté, rejoué, refusé (`403`, `404`, `422`) et conflit (`409`) laissent chacun exactement un reçu, avec leur code stable.
+  - [ ] Un droit retiré pendant la période hors ligne : la route refuse, le reçu le dit, aucune écriture métier.
+  - [ ] Aucun corps de requête ni donnée métier dans le reçu.
+  - [ ] **CC-1, CC-2 et test de périmètre.**
+
+### P5-03 — Paquets hors ligne par site
+
+- **Objectif.** Un appareil obtient, pour un site, tout ce qu'il faut pour travailler hors ligne, et seulement ce que son utilisateur peut voir.
+- **Dépendances.** P5-01 ; ADR 0012, § 3 ; périmètre de l'ADR 0013 (D-21).
+- **Contenu.**
+  - `GET /offline/sites/:siteId/pack`, avec `ETag` et `If-None-Match`.
+  - Contenu assemblé par les méthodes publiques des domaines (classification résolue, équipements et plans, inspections confiées et leurs versions de checklist, permis en cours) selon les permissions détenues sur ce site.
+  - Plafonds par liste, `413` avec un code stable au-delà.
+- **Critères d'acceptation.**
+  - [ ] Un changement de périmètre ou un archivage retire l'élément du paquet suivant.
+  - [ ] Un paquet inchangé répond `304`.
+  - [ ] Une section n'apparaît que si sa permission est détenue sur le site.
+  - [ ] **CC-1, CC-2 et test de périmètre.**
+
+### P5-04 — Moteur de file d'attente et de synchronisation
+
+- **Objectif.** Une file d'attente locale qui envoie dans l'ordre, rejoue sans doublon et donne à chaque événement l'un des six statuts de l'ADR 0012.
+- **Dépendances.** P5-02.
+- **Contenu.**
+  - Paquet TypeScript sans dépendance à React Native, derrière deux interfaces (stockage, transport) : ordre, dépendances, délais croissants, statuts, abandon explicite.
+  - Tests unitaires sous Node.
+  - Tests d'intégration contre l'API avec un transport qui coupe avant ou après le traitement serveur.
+- **Critères d'acceptation.**
+  - [ ] Une coupure avant ou après le traitement serveur, puis le rejeu : un seul enregistrement, une seule écriture d'audit.
+  - [ ] Un événement rejeté fait passer ses dépendants « à reprendre » sans les envoyer.
+  - [ ] Un `409` n'est jamais renvoyé automatiquement.
+
+### P5-05 — Pièces jointes différées
+
+- **Objectif.** Une photo prise hors ligne arrive une seule fois, intacte, après l'enregistrement qui la porte.
+- **Dépendances.** P5-04 ; ADR 0012, § 4.
+- **Contenu.**
+  - En-tête `X-Content-SHA256` contrôlé par les routes de pièces jointes concernées (incident, déversement, inspection) ; `422` `content_hash_mismatch`.
+  - Événements de pièce jointe dans le moteur, dépendants de leur enregistrement.
+- **Critères d'acceptation.**
+  - [ ] Une coupure pendant l'envoi, puis le rejeu : un seul fichier stocké.
+  - [ ] Une empreinte fausse : rien n'est stocké, aucun audit, un reçu « refusé ».
+  - [ ] **CC-1, CC-2 et test de périmètre** sur les routes modifiées.
+
+### P5-06 — Application Android : socle
+
+- **Objectif.** Une application installable qui se connecte, ouvre une base chiffrée et montre l'état de sa file d'attente.
+- **Dépendances.** P5-03, P5-04 ; ADR 0011 ; **SDK Android joignable**.
+- **Contenu.**
+  - `apps/mobile` (Expo, génération native locale).
+  - `expo-sqlite` avec SQLCipher, contrôle `PRAGMA cipher_version` bloquant ; clé dans `expo-secure-store` ; une base par compte et par tenant.
+  - Connexion (code d'organisation, e-mail, mot de passe), enregistrement de l'appareil ; paquets par site.
+  - Écran de la file : statuts, motifs traduits, nouvel essai.
+  - i18n FR/EN partagée avec le web pour les codes d'erreur.
+- **Critères d'acceptation.**
+  - [ ] Sans SQLCipher dans le binaire, l'application refuse de démarrer.
+  - [ ] Déconnexion avec des éléments en attente : avertissement et nombre d'éléments affichés ; aucune perte silencieuse.
+  - [ ] Tests de composants sous Node ; construction Android vérifiée ; parcours sur un vrai téléphone demandé à une personne.
+
+### P5-07 — Terrain : incident et déversement hors ligne
+
+- **Objectif.** Déclarer sur place, sans réseau, un incident ou un déversement avec ses photos.
+- **Dépendances.** P5-05, P5-06.
+- **Contenu.**
+  - Formulaires mobiles (heure locale du site, classification du paquet), référence locale provisoire remplacée par le numéro officiel.
+  - Photos réduites, avec empreinte.
+- **Critères d'acceptation.**
+  - [ ] Saisie hors ligne puis synchronisation : numéro officiel, photos rattachées, aucun doublon après coupure.
+  - [ ] Un site devenu hors périmètre : « rejeté » avec son motif.
+
+### P5-08 — Terrain : QR d'équipement et contrôle hors ligne
+
+- **Objectif.** Scanner une étiquette, voir l'état de l'équipement au dernier paquet et enregistrer un contrôle sans réseau.
+- **Dépendances.** P5-06 ; P4-02 et P4-04.
+- **Critères d'acceptation.**
+  - [ ] Une étiquette absente du paquet donne la même réponse qu'une étiquette inconnue.
+  - [ ] La disponibilité affichée porte la date du paquet.
+  - [ ] Un contrôle hors ligne arrive une fois et recalcule l'échéance côté serveur.
+
+### P5-09 — Terrain : exécution d'inspection hors ligne
+
+- **Objectif.** Répondre à une inspection confiée sans réseau, point par point, et la terminer.
+- **Dépendances.** P5-06 ; P2-11.
+- **Critères d'acceptation.**
+  - [ ] Les réponses partent une par une avec leur version ; un `409` passe en « conflit ».
+  - [ ] « Terminer » n'est envoyé qu'après l'acceptation de toutes les réponses ; ses manques sont revérifiés par le serveur.
+
+### P5-10 — Terrain : permis en cours en lecture seule
+
+- **Objectif.** Montrer sur le lieu de travail le permis en cours et sa consignation, même sans réseau.
+- **Dépendances.** P5-06 ; P3-06 et P3-07.
+- **Critères d'acceptation.**
+  - [ ] Aucune action sur un permis hors ligne (ADR 0013).
+  - [ ] Statut « expiré » déduit à l'heure de l'appareil, avec la mention de la date du paquet.
+
+### P5-11 — Conflits : arbitrage humain
+
+- **Objectif.** Un conflit s'arbitre par une personne, en voyant la version du serveur et la saisie locale.
+- **Dépendances.** P5-07, P5-09 ; ADR 0013, § 3.
+- **Critères d'acceptation.**
+  - [ ] « Garder le serveur » ou « réappliquer » produit un nouvel événement avec la version actuelle, audité normalement.
+  - [ ] L'abandon d'une saisie est explicite, confirmé et compté.
+
+### P5-12 — Clôture de la Phase 5
+
+- **Objectif.** Démontrer le critère de sortie et obtenir la validation humaine.
+- **Dépendances.** Tous les lots P5.
+- **Critères d'acceptation.**
+  - [ ] Test E2E du critère de sortie précisé ci-dessus (`phase5-exit.e2e-spec.ts`).
+  - [ ] Le même scénario, rejoué par un autre tenant et un autre site, n'atteint rien.
+  - [ ] Revue d'isolation à jour ; rapport de phase ; **arrêt et attente de validation**.
+
+---
+
+# Phases 6 et 7 — gros grain (non détaillées)
 
 Ces phases **ne sont pas découpées en lots**. Elles le seront à leur ouverture, après validation de la phase précédente. Leur ordre peut changer selon D-04.
-
-### Phase 5 — Mobile et offline
-
-- Application Android (React Native), SQLite chiffré, file d'attente locale, photo, QR, formulaires, pièces jointes différées, synchronisation, conflits, reprise.
-- ADR préalables : stockage des jetons sur mobile, protocole de synchronisation, règles de résolution de conflits par type de donnée.
-- **Critère de sortie :** tests en réseau dégradé (coupure pendant l'envoi, rejeu d'événements, conflit sur donnée sensible) sans perte ni doublon.
-- Dépend de D-07.
 
 ### Phase 6 — Offshore
 

@@ -4,7 +4,7 @@ Questions qui attendent une réponse **humaine**. Tant qu'une décision n'est pa
 
 Une fois tranchée, la décision est déplacée dans la section « Décisions tranchées » en bas de ce fichier (date, décideur, choix) et, si elle est technique, consignée dans un ADR.
 
-Dernière mise à jour : 2026-12-10 (ouverture de la Phase 4).
+Dernière mise à jour : 2026-12-19 (ouverture de la Phase 5).
 
 ## Vue d'ensemble
 
@@ -30,6 +30,7 @@ Dernière mise à jour : 2026-12-10 (ouverture de la Phase 4).
 | D-18 | Environnement : nomenclatures, valeurs limites, facteurs d'émission    | P4-05, P4-06, P4-08 à P4-10 (contenu)           | Avant le pilote           |
 | D-19 | Étiquettes QR des équipements : contenu et accès                       | P4-04 (partiel)                                 | Avant P4-04               |
 | D-20 | Équipements : lien avec une GMAO existante                             | P4-01, P4-02 (partiel)                          | Avant le pilote           |
+| D-21 | Mobile : périmètre hors ligne, appareils partagés, distribution        | P5-03, P5-06 à P5-10 (périmètre)                | Avant le pilote           |
 
 ---
 
@@ -197,7 +198,7 @@ Dernière mise à jour : 2026-12-10 (ouverture de la Phase 4).
 
 **Bloque.** Aucun lot des phases 1 et 2. Conditionne la Phase 5 et le packaging hybride de la Phase 7.
 
-**Hypothèse provisoire.** Option A jusqu'à nouvel ordre. Aucune ligne de code de synchronisation site ↔ cloud avant l'ADR dédié.
+**Hypothèse provisoire.** Option A jusqu'à nouvel ordre. Aucune ligne de code de synchronisation site ↔ cloud avant l'ADR dédié. La Phase 5 (mobile ↔ serveur central, ADR 0012) s'appuie sur cette hypothèse et ne la ferme pas.
 
 ---
 
@@ -488,6 +489,38 @@ Dernière mise à jour : 2026-12-10 (ouverture de la Phase 4).
 
 ---
 
+## D-21 — Mobile : périmètre hors ligne, appareils partagés et distribution de l'application
+
+**Question.**
+
+1. Quels gestes doivent se faire sans réseau ?
+2. Les appareils de terrain sont-ils personnels ou partagés par une équipe (tablette de poste) ?
+3. Comment l'application Android est-elle distribuée : boutique publique, gestion de flotte du client (MDM), ou fichier d'installation remis directement ?
+4. Quelle version minimale d'Android faut-il prendre en charge ?
+
+**Pourquoi c'est important.** Chaque geste hors ligne ajoute des conflits possibles et des règles d'arbitrage (ADR 0013). Un appareil partagé impose une base locale par compte et une déconnexion qui ne perd rien. La distribution conditionne les mises à jour et la signature de l'application. Une boutique publique dépend en plus d'un service tiers, indisponible sur un réseau fermé.
+
+**Options (périmètre).**
+
+| Option                                                                                                                                                            | Conséquences                                                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A. Gestes de terrain : déclaration d'incident et de déversement, contrôle d'équipement par QR, exécution d'inspection, consultation du permis en cours (ADR 0013) | Couvre la saisie sur place ; aucune approbation ni action de permis hors ligne.                                                                                     |
+| B. A + actions de permis hors ligne (suspension, points d'isolement)                                                                                              | Répond aux sites sans réseau, mais les conditions ne seraient plus vérifiées à l'heure du serveur ; arbitrage humain lourd ; risque pour la sécurité des personnes. |
+| C. Plus restreint : déclaration d'incident seulement                                                                                                              | Simple ; inspections et contrôles restent sur papier sans réseau.                                                                                                   |
+
+**Recommandation.**
+
+- Périmètre : **A**.
+- Appareils : personnels **et** partagés pris en charge, avec une base par compte.
+- Distribution : fichier d'installation signé, remis directement ou par la gestion de flotte du client.
+- Version minimale : Android 10 (API 29), à confirmer avec le parc du pilote (D-04).
+
+**Bloque.** Le périmètre des lots P5-03 et P5-06 à P5-10. Aucun lot côté serveur (P5-01, P5-02, P5-04, P5-05).
+
+**Hypothèse provisoire.** La recommandation ci-dessus.
+
+---
+
 ## Décisions tranchées
 
 | ID   | Décision                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Date       | Par               |
@@ -500,6 +533,7 @@ Dernière mise à jour : 2026-12-10 (ouverture de la Phase 4).
 | —    | **Phase 2 validée et Phase 3 ouverte**, la relecture des workflows par un praticien QHSE étant reportée avant le premier pilote.                                                                                                                                                                                                                                                                                                                                                     | 2026-12-06 | Porteur du projet |
 | —    | **P2-17 (notifications d'affectation et d'échéance) reporté en Phase 3** : hors de la liste de la Phase 2 du prompt maître, et dépendant de D-03, qui reste ouverte. La Phase 2 se clôt sans lui.                                                                                                                                                                                                                                                                                    | 2026-12-06 | Porteur du projet |
 | —    | **Phase 3 validée et Phase 4 ouverte** ; relecture des workflows par un praticien QHSE : option (b), avant le premier pilote.                                                                                                                                                                                                                                                                                                                                                        | 2026-12-10 | Porteur du projet |
+| —    | **Phase 4 validée et Phase 5 ouverte** (réponse « La suite » à la demande de validation) ; critère de sortie proposé de la Phase 4 tenu pour confirmé.                                                                                                                                                                                                                                                                                                                               | 2026-12-19 | Porteur du projet |
 
 Les lots P1-02 et P1-04 reposent sur l'**hypothèse provisoire** de D-13 (création de tenant et du premier compte par commande serveur, aucun compte transverse). Cette décision reste ouverte.
 
