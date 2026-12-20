@@ -17,7 +17,28 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-20.
 
 ## Lot en cours
 
-Aucun. P5-02 est livré ; le prochain lot est P5-03 (paquets hors ligne par site), à lancer.
+**P5-03 — Paquets hors ligne par site** (ADR 0012, § 3 ; périmètre de l'ADR 0013 sous l'hypothèse provisoire de D-21, option A).
+
+- **Objectif.** Un appareil obtient, pour un site, tout ce qu'il faut pour travailler hors ligne, et seulement ce que son utilisateur peut voir.
+- **Plan.**
+  - **shared :** contrat du paquet (`OfflinePack`, version de format 1) ; plafonds par liste ; refus `413` (code `BAD_REQUEST`, comme `file_too_large`) avec le motif `offline_pack_too_large`, la liste et son plafond.
+  - **API :** module `src/offline`, sans table, `GET /offline/sites/:siteId/pack` (route de session, `@AuthenticatedOnly()`, filtrée par le service). Chaque section est assemblée par une méthode publique du service de son domaine et n'apparaît (sinon `null`) que si sa permission est détenue **sur ce site** :
+    - `site` : nom, entreprise, fuseau, jour du site ;
+    - `classification` (`incident:report`) : classification résolue du site ;
+    - `equipment` (`equipment:read` ou `equipment:manage`) : équipements non réformés, étiquette, disponibilité au jour du site, plans en vigueur ; `canRecord` selon `equipment:check` ;
+    - `inspections` (`inspection:perform`) : inspections planifiées ou en cours confiées à l'appelant, avec leur version de checklist et leurs réponses ;
+    - `permits` (`permit:read`) : permis approuvés, actifs ou suspendus à l'horloge du serveur, avec leur consignation, en lecture seule (sans actions).
+  - Aucune section détenue, site inconnu, archivé ou d'un autre tenant : `404`.
+  - **Instantané** : `ETag` fort (SHA-256 du corps), `If-None-Match` → `304` ; `Cache-Control: private, no-cache`.
+  - **Plafonds** (équipements 500, inspections 50, permis 100) : au-delà, `413` sans troncature.
+  - Aucune écriture, aucun audit (lecture).
+- **Tests prévus (e2e) :**
+  - chaque section apparaît selon sa permission sur le site ; une permission sur un autre site n'ouvre rien ;
+  - un changement de périmètre ou un archivage (équipement réformé, permis clôturé, inspection terminée ou réaffectée) retire l'élément du paquet suivant, et change l'empreinte ;
+  - paquet inchangé : `304` ;
+  - plafond dépassé : `413` ;
+  - CC-1 (autre tenant : `404`), CC-2 (aucune permission : `404`), périmètre.
+- **Pas d'écran web** : le paquet est lu par l'application mobile (P5-06).
 
 ## Livré et vérifié
 
