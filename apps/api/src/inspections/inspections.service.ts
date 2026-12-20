@@ -402,6 +402,37 @@ export class InspectionsService {
     );
   }
 
+  /**
+   * Offline pack of a site (lot P5-03): the planned or in-progress inspections of the
+   * site assigned to the caller, with their checklist and answers. `null` without
+   * `inspection:perform` on the site. At most `limit + 1` (the caller refuses beyond
+   * `limit`). The site is located by the caller; this method only filters.
+   */
+  async assignedForOffline(
+    actor: Actor,
+    site: SiteLocation,
+    limit: number,
+  ): Promise<InspectionView[] | null> {
+    if (!actor.scopeOf(PERFORM).coversSite(site)) return null;
+    return this.db.run(async (tx) => {
+      const rows = await tx.inspection.findMany({
+        where: {
+          AND: [
+            inspectionsVisibleTo(actor),
+            { siteId: site.id, inspectorId: actor.userId },
+            { status: { in: [...INSPECTION_PENDING_STATUSES] } },
+          ],
+        },
+        include: INCLUDE,
+        orderBy: [{ plannedDate: 'asc' }, { number: 'asc' }],
+        take: limit + 1,
+      });
+      const views: InspectionView[] = [];
+      for (const row of rows) views.push(await this.toView(tx, actor, row));
+      return views;
+    });
+  }
+
   /** Active sites where the caller may plan inspections, by name. */
   planningSites(actor: Actor): Promise<InspectionSite[]> {
     return this.db.run(async (tx) => {

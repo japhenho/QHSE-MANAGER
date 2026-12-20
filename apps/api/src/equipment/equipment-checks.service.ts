@@ -16,11 +16,13 @@ import {
   type EquipmentChecksView,
   type EquipmentCheckTypeRef,
   type EquipmentCheckView,
+  type EquipmentCriticality,
   equipmentAvailability,
   type EquipmentStatus,
   ERROR_CODES,
   type FileDownloadLink,
   type LocalizedLabels,
+  type OfflineEquipmentSection,
   type Paginated,
   type PermissionKey,
   PERMISSIONS,
@@ -33,6 +35,7 @@ import type { Actor } from '../auth/access.decorators.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
 import { FilesService, type ReceivedFile } from '../files/files.service.js';
+import type { SiteLocation } from '../rbac/access-scope.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
 import {
   checkConflict,
@@ -190,6 +193,86 @@ export class EquipmentChecksService {
     return this.db.run(async (tx) =>
       this.toView(tx, actor, await this.requireEquipment(tx, actor, equipmentId, [READ, MANAGE])),
     );
+  }
+
+  /**
+   * Offline pack of a site (lot P5-03): the equipment in use on the site, with its QR
+   * label, its plans in force and its availability on the site's day. `null` without
+   * `equipment:read` or `equipment:manage` on the site, as for the register. At most
+   * `limit + 1` items (the caller refuses beyond `limit`). The site is located by the
+   * caller; this method only filters.
+   */
+  async forOffline(
+    actor: Actor,
+    site: SiteLocation & { timeZone: string },
+    limit: number,
+  ): Promise<OfflineEquipmentSection | null> {
+    if (![READ, MANAGE].some((permission) => actor.scopeOf(permission).coversSite(site))) {
+      return null;
+    }
+    const today = todayIn(site.timeZone, this.clock.now());
+    const rows = await this.db.run((tx) =>
+      tx.equipment.findMany({
+        where: { siteId: site.id, status: { not: 'DECOMMISSIONED' } },
+        select: {
+          id: true,
+          number: true,
+          name: true,
+          label: true,
+          criticality: true,
+          status: true,
+          location: true,
+          calibrationDueOn: true,
+          calibrationResult: true,
+          category: {
+            select: { id: true, code: true, labels: true, measuringInstrument: true },
+          },
+          checkPlans: {
+            where: { endedAt: null },
+            select: PLAN_SELECT,
+            orderBy: [{ nextDueOn: 'asc' }, { id: 'asc' }],
+          },
+        },
+        orderBy: [{ number: 'asc' }, { id: 'asc' }],
+        take: limit + 1,
+      }),
+    );
+    return {
+      items: rows.map((row) => {
+        const plans = row.checkPlans.map((plan) => toPlanView(plan, today));
+        const status = row.status as EquipmentStatus;
+        return {
+          id: row.id,
+          number: row.number,
+          name: row.name,
+          label: row.label,
+          category: {
+            id: row.category.id,
+            code: row.category.code,
+            labels: row.category.labels as Partial<LocalizedLabels>,
+            measuringInstrument: row.category.measuringInstrument,
+          },
+          criticality: row.criticality as EquipmentCriticality,
+          status,
+          location: row.location,
+          availability: equipmentAvailability(
+            {
+              status,
+              plans,
+              calibration: row.category.measuringInstrument
+                ? {
+                    dueOn: row.calibrationDueOn ? toDay(row.calibrationDueOn) : null,
+                    result: row.calibrationResult as EquipmentCalibrationResult | null,
+                  }
+                : null,
+            },
+            today,
+          ),
+          plans,
+        };
+      }),
+      canRecordChecks: actor.scopeOf(CHECK).coversSite(site),
+    };
   }
 
   // ---------------------------------------------------------------- plans

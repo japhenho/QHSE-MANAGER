@@ -20,6 +20,7 @@ import { ChecklistsModule } from './checklists/checklists.module.js';
 import { WorkedHoursModule } from './worked-hours/worked-hours.module.js';
 import { InspectionsModule } from './inspections/inspections.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
+import { OfflineModule } from './offline/offline.module.js';
 import { KpiModule } from './kpi/kpi.module.js';
 import { PeopleModule } from './people/people.module.js';
 import { QualificationsModule } from './qualifications/qualifications.module.js';
@@ -81,6 +82,7 @@ import { EmissionsModule } from './emissions/emissions.module.js';
     EmissionsModule,
     ConsumptionsModule,
     DevicesModule,
+    OfflineModule,
     DashboardModule,
     HealthModule,
   ],

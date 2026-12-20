@@ -86,6 +86,7 @@ const DEVICES_MINE = ref(
   DEVICES,
   "my devices: the owner lists and revokes their own; another account's device is 404",
 );
+const OFFLINE = 'offline-packs.e2e-spec.ts';
 const SYNC = 'sync-receipts.e2e-spec.ts';
 const SYNC_CC1 = ref(
   SYNC,
@@ -1884,6 +1885,25 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
       SYNC_CC2,
       SYNC_SCOPE,
       ref(SYNC, 'the export holds the rows of the list, is audited, and needs sync-log:export'),
+    ],
+  },
+
+  // Offline packs per site (lot P5-03, ADR 0012 § 3).
+  'GET /api/v1/offline/sites/{siteId}/pack': {
+    access: SESSION,
+    isolation: [
+      ref(OFFLINE, 'CC-1: a site of tenant A answers tenant B as an unknown site'),
+      ref(
+        OFFLINE,
+        'scope: a holder of S2 gets the pack of S2 only, and S1 answers as an unknown site',
+      ),
+    ],
+    permission: [
+      ref(
+        OFFLINE,
+        'CC-2: a section whose permission is not held on the site is null; with none, the site answers 404',
+      ),
+      SESSION_ONLY,
     ],
   },
 

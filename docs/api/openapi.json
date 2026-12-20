@@ -10467,6 +10467,35 @@
         ]
       }
     },
+    "/api/v1/offline/sites/{siteId}/pack": {
+      "get": {
+        "operationId": "OfflinePacksController_pack_v1",
+        "parameters": [
+          {
+            "name": "siteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Offline pack of a site, for a field device (ETag, 304)",
+        "tags": [
+          "offline"
+        ]
+      }
+    },
     "/api/v1/dashboard": {
       "get": {
         "operationId": "DashboardController_view_v1",

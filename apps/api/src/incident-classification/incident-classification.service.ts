@@ -19,7 +19,7 @@ import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
-import type { AccessScope } from '../rbac/access-scope.js';
+import type { AccessScope, SiteLocation } from '../rbac/access-scope.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
 
 const UNIQUE_VIOLATION = 'P2002';
@@ -69,6 +69,18 @@ export interface ApplicableValue {
 }
 
 /** Labels as stored (JSONB): only the strings of supported languages are kept. */
+/** A value as it applies on a site, for the routes that offer it. */
+function toResolved(row: ApplicableValue): ResolvedClassificationValue {
+  return {
+    id: row.id,
+    kind: row.kind,
+    code: row.code,
+    labels: labelsOf(row.labels),
+    rank: row.rank,
+    origin: row.siteId === null ? 'tenant' : 'site',
+  };
+}
+
 export function labelsOf(raw: unknown): Partial<LocalizedLabels> {
   const labels: Partial<LocalizedLabels> = {};
   if (raw && typeof raw === 'object') {
@@ -209,15 +221,21 @@ export class IncidentClassificationService {
         const site = await tx.site.findFirst({ where: { id: query.siteId } });
         if (!site || !actor.scopeOf(READ).coversSite(site)) throw notFound('Site');
       }
-      return (await this.applicable(tx, query.siteId ?? null, query.kind)).map((row) => ({
-        id: row.id,
-        kind: row.kind,
-        code: row.code,
-        labels: labelsOf(row.labels),
-        rank: row.rank,
-        origin: row.siteId === null ? 'tenant' : 'site',
-      }));
+      return (await this.applicable(tx, query.siteId ?? null, query.kind)).map(toResolved);
     });
+  }
+
+  /**
+   * Offline pack of a site (lot P5-03): the values offered to declare an incident there,
+   * as `GET /incident-classification/resolved` gives them. `null` without
+   * `incident:report` on the site. The site is located by the caller.
+   */
+  async forOfflineReport(
+    actor: Actor,
+    site: SiteLocation,
+  ): Promise<ResolvedClassificationValue[] | null> {
+    if (!actor.scopeOf(PERMISSIONS.INCIDENT_REPORT).coversSite(site)) return null;
+    return (await this.db.run((tx) => this.applicable(tx, site.id))).map(toResolved);
   }
 
   /**

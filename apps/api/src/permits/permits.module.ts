@@ -32,6 +32,6 @@ import { PermitsService } from './permits.service.js';
   ],
   controllers: [PermitTypesController, PermitZonesController, PermitsController],
   providers: [PermitTypesService, PermitZonesService, PermitsService],
-  exports: [PermitTypesService],
+  exports: [PermitTypesService, PermitsService],
 })
 export class PermitsModule {}

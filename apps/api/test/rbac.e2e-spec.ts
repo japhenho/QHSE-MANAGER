@@ -206,6 +206,9 @@ describe('access control (RBAC)', () => {
         // One's own field devices (lot P5-01): the service never shows another account's.
         'GET /api/v1/devices/mine',
         'POST /api/v1/devices/mine/{id}/revoke',
+        // The offline pack of a site holds the sections of the permissions held there (lot
+        // P5-03); with none, the site answers 404.
+        'GET /api/v1/offline/sites/{siteId}/pack',
       ]);
 
       const document = SwaggerModule.createDocument(app, new DocumentBuilder().build());

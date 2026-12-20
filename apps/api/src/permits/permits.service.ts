@@ -14,6 +14,7 @@ import {
   type LocalizedLabels,
   lockoutCleared,
   lockoutVerified,
+  type OfflinePermit,
   type Paginated,
   type PdfParams,
   type PermissionKey,
@@ -65,6 +66,7 @@ import { type PersonPlacement, PeopleService } from '../people/people.service.js
 import { pdfAuditEntry, pdfAuthorship, pdfContext } from '../pdf/pdf.js';
 import { renderRecordPdf } from '../pdf/record-pdf.js';
 import { QualificationTypesService } from '../qualifications/qualification-types.service.js';
+import type { SiteLocation } from '../rbac/access-scope.js';
 import { QualificationsService } from '../qualifications/qualifications.service.js';
 import { TaskAnalysesService } from '../task-analyses/task-analyses.service.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
@@ -178,6 +180,20 @@ function visibleTo(actor: Actor): object {
 }
 
 /** The list filter of a status, `EXPIRED` and the expiring ones read against `now`. */
+/** Permits a field device reads offline: in progress at the server's clock. */
+const OFFLINE_PERMIT_STATUSES: readonly PermitStatus[] = ['APPROVED', 'ACTIVE', 'SUSPENDED'];
+
+/** A permit as read offline: the fields that offer actions are left out. */
+function forOffline({
+  availableActions: _actions,
+  canEdit: _edit,
+  canAddIsolationPoint: _isolation,
+  canDecideSimops: _simops,
+  ...permit
+}: PermitView): OfflinePermit {
+  return permit;
+}
+
 function statusWhere(status: PermitStatus, now: Date): object {
   if (status === 'EXPIRED') {
     return { status: { in: [...PERMIT_EXPIRING_STATUSES] }, endsAt: { lte: now } };
@@ -311,6 +327,37 @@ export class PermitsService {
         })),
         zones,
       };
+    });
+  }
+
+  /**
+   * Offline pack of a site (lot P5-03): permits approved, active or suspended at the
+   * server's clock, with their isolation points, to read on the work site. No action is
+   * offered offline: the action fields are left out. `null` without `permit:read` on the
+   * site. At most `limit + 1` (the caller refuses beyond `limit`).
+   */
+  async inProgressForOffline(
+    actor: Actor,
+    site: SiteLocation,
+    limit: number,
+  ): Promise<OfflinePermit[] | null> {
+    if (!actor.scopeOf(READ).coversSite(site)) return null;
+    return this.db.run(async (tx) => {
+      const now = this.clock.now();
+      const rows = await tx.permit.findMany({
+        where: {
+          AND: [
+            { siteId: site.id },
+            { OR: OFFLINE_PERMIT_STATUSES.map((status) => statusWhere(status, now)) },
+          ],
+        },
+        include: INCLUDE,
+        orderBy: [{ startsAt: 'asc' }, { number: 'asc' }],
+        take: limit + 1,
+      });
+      const permits: OfflinePermit[] = [];
+      for (const row of rows) permits.push(forOffline(await this.toView(actor, row)));
+      return permits;
     });
   }
 

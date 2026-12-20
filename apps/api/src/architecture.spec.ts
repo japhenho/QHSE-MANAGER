@@ -145,6 +145,9 @@ const FOREIGN_TABLES: Record<string, RegExp> = {
   emissions: /\btx\.(equipment\w*|capa\w*)\b/g,
   // Consumptions (P4-09) share the calendar rules of the worked hours, never their tables.
   consumptions: /\btx\.(workedHours\w*|waste\w*|emission\w*)\b/g,
+  // Offline packs (P5-03): every section comes from its domain's service; only the site
+  // itself is located here.
+  offline: /\btx\.(?!site\b)\w+/g,
 };
 
 export function findForeignReads(module: string, source: string): string[] {
@@ -188,6 +191,8 @@ describe('architecture: module boundaries', () => {
     ]);
     expect(findForeignReads('task-analyses', 'await tx.taskAnalysis.findMany()')).toEqual([]);
     expect(findForeignReads('ppe', 'await tx.person.findFirst()')).toEqual(['tx.person']);
+    expect(findForeignReads('offline', 'await tx.equipment.findMany()')).toEqual(['tx.equipment']);
+    expect(findForeignReads('offline', 'await tx.site.findFirst()')).toEqual([]);
     expect(findForeignReads('ppe', 'await tx.ppeIssue.findMany()')).toEqual([]);
     expect(findForeignReads('permits', 'await tx.checklistTemplate.findFirst()')).toEqual([
       'tx.checklistTemplate',
