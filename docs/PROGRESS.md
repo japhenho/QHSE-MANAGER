@@ -1,6 +1,6 @@
 # État d'avancement — QHSE MANAGER
 
-Mis à jour à chaque itération. Dernière mise à jour : 2026-12-19.
+Mis à jour à chaque itération. Dernière mise à jour : 2026-12-20.
 
 ## Phase en cours
 
@@ -17,33 +17,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-19.
 
 ## Lot en cours
 
-**P5-02 — Journal de synchronisation** (ADR 0012, § 2).
-
-- **Objectif.** Chaque écriture envoyée par un appareil laisse un reçu consultable par un administrateur autorisé, y compris quand elle est refusée.
-- **Plan.**
-  - **shared :**
-    - résultats `ACCEPTED`, `REPLAYED`, `REFUSED`, `CONFLICT` ;
-    - vue d'un reçu, filtres de liste (appareil, utilisateur, résultat, période) ;
-    - permissions `sync-log:read` et `sync-log:export` (ADR 0009 : lire ne suffit pas pour exporter), sur tout le tenant seulement ;
-    - colonnes et libellés d'export FR/EN.
-  - **migration :** table `sync_receipts`, en ajout seul (privilèges retirés et déclencheur), avec RLS. Colonnes : tenant, utilisateur, appareil, clé de l'événement, méthode, gabarit de la route, heure locale déclarée, heure de réception, résultat, statut HTTP, code et motif d'erreur stables. Aucun corps de requête, aucune donnée métier.
-  - **API :**
-    - **contrôle de l'appareil dans le garde global**, pour toute requête authentifiée qui porte `X-Device-Id` : l'appareil doit être celui de la session (une session d'appareil révoqué est déjà fermée), sinon `401` `device_revoked` et rien n'est écrit ;
-    - **reçus**, pour les écritures seulement (`POST`, `PUT`, `PATCH`, `DELETE`) ; une lecture ne laisse pas de reçu :
-      - accepté ou rejoué : écrit dans l'unité de travail de l'intercepteur d'idempotence ;
-      - refusé ou en conflit : écrit après l'annulation, dans une unité de travail séparée ;
-      - permission refusée par le garde : écrit avant de répondre `403` ;
-    - une écriture d'appareil sans `Idempotency-Key` est refusée (`400`, `idempotency_key_required`), avec un reçu ;
-    - `IDEMPOTENCY_KEY_TTL_DAYS` passe à 45 jours ;
-    - `GET /sync-receipts` (`sync-log:read`) et `GET /sync-receipts/export` (`sync-log:export`), audit `sync_log.exported`.
-  - **web FR/EN :** page « Journal de synchronisation » dans l'administration : filtres, pagination, export CSV/XLSX.
-- **Tests prévus :**
-  - e2e : exactement un reçu pour chaque cas (accepté, rejoué, refusé `403`/`404`/`422`, conflit `409`) ;
-  - e2e : droit retiré pendant la période hors ligne, refusé sans aucune écriture métier ;
-  - e2e : appareil d'une autre session, ou session web qui porte `X-Device-Id` : `401`, aucun reçu ;
-  - e2e : aucun corps de requête dans le reçu ;
-  - e2e : CC-1, CC-2 et périmètre ; mêmes lignes à l'export que dans la liste ;
-  - tests de composants web.
+Aucun. P5-02 est livré ; le prochain lot est P5-03 (paquets hors ligne par site), à lancer.
 
 ## Livré et vérifié
 
@@ -185,6 +159,13 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-19.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P5-02** : journal de synchronisation (ADR 0012, § 2) :
+  - table `sync_receipts` en ajout seul (privilèges retirés, déclencheur `sync_receipts_guard`), avec RLS ; la base vérifie la cohérence résultat, statut HTTP et code, et que l'appareil appartient à l'utilisateur ;
+  - toute requête qui porte `X-Device-Id` doit venir de la session de cet appareil (`401` `device_revoked` sinon, sans reçu) ; chaque **écriture** d'appareil laisse exactement un reçu : accepté ou rejoué dans la transaction de l'idempotence, refusé ou en conflit après l'annulation, refus de permission écrit par le garde ; une écriture sans `Idempotency-Key` est refusée (`400` `idempotency_key_required`) avec un reçu ; une lecture n'en laisse aucun ;
+  - reçu : utilisateur, appareil, clé de l'événement, méthode, gabarit de la route (jamais le corps), heure déclarée et heure de réception, statut, code et motif stables ;
+  - `GET /sync-receipts` (`sync-log:read`) et `GET /sync-receipts/export` (`sync-log:export`, audit `sync_log.exported`), sur tout le tenant seulement ; 2 routes nouvelles à la revue d'isolation ;
+  - `IDEMPOTENCY_KEY_TTL_DAYS` passe à 45 jours (plus longue session d'appareil) ;
+  - écran FR/EN « Journal de synchronisation » dans l'administration (résultat, période, appareil depuis la liste des appareils, export CSV/XLSX). Règles : `docs/ROLES-PERMISSIONS.md`, § « Journal de synchronisation ».
 - **P5-01** : appareils de terrain et sessions d'appareil (ADR 0011, § 3) :
   - table `devices` (identifiant UUID fourni par l'appareil, titulaire, libellé, plateforme `ANDROID`, version de l'application, dernière activité, révocation motivée, `version`) avec RLS ; déclencheurs : aucune suppression, titulaire et plateforme immuables, appareil révoqué figé ; `auth_sessions.device_id`, une session d'appareil n'appartenant qu'au titulaire et jamais à un appareil révoqué ;
   - `POST /auth/device/login`, `…/refresh`, `…/logout` (publiques, limitées en débit, liste `CC-2` mise à jour) : jeton de renouvellement dans le corps, jamais en cookie ; sessions de 45 jours au plus, 35 jours sans activité (`AUTH_DEVICE_*`) ; jetons web et d'appareil non interchangeables ; réutilisation détectée et auditée comme sur le web ; réponses de connexion indiscernables ; même `409` `device_conflict` pour un identifiant pris par un autre compte ou un autre tenant ; appareil révoqué refusé (`device_revoked`) ;
@@ -397,6 +378,18 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-19.
   - `GET /kpi/records` et page « Enregistrements comptés » : enregistrements d'un numérateur ou d'un dénominateur, listés seulement sur les sites où l'on lit aussi le domaine, les autres comptés sans être montrés ;
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-20, lot P5-02 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK (un premier passage a échoué sur une règle ESLint dans `sync-receipts.e2e-spec.ts`, corrigée)                                                                                                                                                                                             |
+| `pnpm test`                                                      | OK — shared 400 (3 de plus), API 552, web 589 (dont journal de synchronisation 6). Un passage intermédiaire a échoué sur `env.schema.spec` : la valeur 45 avait été posée par erreur sur `AUTH_SESSION_MAX_DAYS` au lieu de `IDEMPOTENCY_KEY_TTL_DAYS` (corrigé : 30 et 45, comme documenté) |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 876, 59 suites (dont journal de synchronisation 12). Le test de rétention des clés d'idempotence supposait 30 jours : il vérifie désormais qu'une clé est encore connue à 44 jours et oubliée à 46                                                                                      |
+| `pnpm --filter @qhse/api docs:generate`                          | OK — revue d'isolation, OpenAPI et schéma régénérés                                                                                                                                                                                                                                          |
+| Migrations                                                       | 48, dont `20261220090000_sync_receipts` appliquée sur les bases de développement et de test                                                                                                                                                                                                  |
+| Revue d'isolation                                                | 406 routes, dont 2 nouvelles                                                                                                                                                                                                                                                                 |
+| Parcours réel dans un navigateur ; client Android                | Non faits (aucun client mobile avant P5-06)                                                                                                                                                                                                                                                  |
 
 Preuves du 2026-12-19, lot P5-01 (commandes lancées à la racine) :
 
@@ -655,4 +648,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-P5-02 — Journal de synchronisation. P3-14 reste bloqué par D-03.
+P5-03 — Paquets hors ligne par site (hypothèse provisoire de D-21 pour le périmètre). P5-04 suit P5-02 dans la piste serveur. P3-14 reste bloqué par D-03.

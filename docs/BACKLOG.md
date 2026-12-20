@@ -967,7 +967,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 | ID    | Titre                                                                | Dépend de        | Décisions  | //  | Statut  |
 | ----- | -------------------------------------------------------------------- | ---------------- | ---------- | --- | ------- |
 | P5-01 | Appareils enregistrés et sessions d'appareil                         | Phase 4 validée  | —          | SEQ | Livré   |
-| P5-02 | Journal de synchronisation                                           | P5-01            | —          | SEQ | À faire |
+| P5-02 | Journal de synchronisation                                           | P5-01            | —          | SEQ | Livré   |
 | P5-03 | Paquets hors ligne par site                                          | P5-01            | D-21       | A   | À faire |
 | P5-04 | Moteur de file d'attente et de synchronisation (TypeScript, sans RN) | P5-02            | —          | SEQ | À faire |
 | P5-05 | Pièces jointes différées : empreinte, contrôle serveur, reprise      | P5-04            | —          | SEQ | À faire |
@@ -1016,10 +1016,10 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
   - Permission `sync-log:read`.
   - Écran web : journal filtrable et exportable.
 - **Critères d'acceptation.**
-  - [ ] Accepté, rejoué, refusé (`403`, `404`, `422`) et conflit (`409`) laissent chacun exactement un reçu, avec leur code stable.
-  - [ ] Un droit retiré pendant la période hors ligne : la route refuse, le reçu le dit, aucune écriture métier.
-  - [ ] Aucun corps de requête ni donnée métier dans le reçu.
-  - [ ] **CC-1, CC-2 et test de périmètre.**
+  - [x] Accepté, rejoué, refusé (`403`, `404`, `422`) et conflit (`409`) laissent chacun exactement un reçu, avec leur code stable.
+  - [x] Un droit retiré pendant la période hors ligne : la route refuse, le reçu le dit, aucune écriture métier.
+  - [x] Aucun corps de requête ni donnée métier dans le reçu.
+  - [x] **CC-1, CC-2 et test de périmètre.**
 
 ### P5-03 — Paquets hors ligne par site
 

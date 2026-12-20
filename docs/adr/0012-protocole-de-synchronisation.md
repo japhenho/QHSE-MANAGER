@@ -107,6 +107,23 @@ Une erreur réseau ou serveur (`5xx`, coupure, délai) ne change pas le statut :
   - Dans les tests d'intégration de l'API, contre le vrai serveur, avec un transport qui coupe la connexion avant ou après le traitement serveur. C'est le critère de sortie de la phase.
 - **Emplacement.** Le paquet est créé au lot qui le livre (P5-04), pas avant.
 
+## Résultats du lot P5-02
+
+- **Écritures seulement.** Un reçu n'est écrit que pour une écriture (`POST`, `PUT`, `PATCH`, `DELETE`) qui porte `X-Device-Id`. Une lecture n'en laisse aucun, même refusée : le journal reste celui des saisies à synchroniser (écart assumé avec le § 2, qui parlait de toute requête).
+- **Contrôle de l'appareil.** Le garde global le fait pour **toute** requête qui porte `X-Device-Id`, lecture comprise. L'en-tête doit désigner l'appareil de la session ; une session web ou la session d'un autre appareil répond `401` `device_revoked`, sans reçu. Un appareil révoqué n'a plus de session (P5-01).
+- **Clé obligatoire.** Une écriture d'appareil sans `Idempotency-Key` est refusée (`400` `idempotency_key_required`), avec un reçu dont la clé est vide.
+- **Où le reçu est écrit.**
+  - Accepté ou rejoué : dans la transaction de l'intercepteur d'idempotence, avec l'écriture.
+  - Refusé ou en conflit : après l'annulation, dans une unité de travail séparée, par un intercepteur placé avant celui de l'idempotence.
+  - Permission refusée par le garde (`403`) : par le garde, avant de répondre. Un droit retiré pendant la période hors ligne laisse donc un reçu, et aucune écriture métier.
+  - Route sans idempotence (`@SkipIdempotency`) : reçu « accepté » écrit seul après la réponse.
+  - L'écriture d'un reçu de refus ne fait jamais échouer la réponse : une erreur est journalisée.
+- **Table `sync_receipts`.** En ajout seul : privilèges `UPDATE`, `DELETE` et `TRUNCATE` retirés, déclencheur `sync_receipts_guard`. La base vérifie la cohérence du résultat, du statut HTTP et du code (accepté ou rejoué = 2xx sans code ; conflit = `409` avec code ; refusé = autre statut d'erreur avec code) et que l'appareil appartient à l'utilisateur.
+- **Contenu.** Gabarit de la route (`/api/v1/incidents/:id/transitions`), jamais le chemin réel ni le corps. L'heure déclarée (`X-Client-Recorded-At`) n'est gardée que si elle est lisible et porte un décalage.
+- **Consultation.** `GET /sync-receipts` (`sync-log:read`) et `GET /sync-receipts/export` (`sync-log:export`, audit `sync_log.exported`), sur tout le tenant seulement. La période se compte en jours UTC.
+- **Durée des clés.** `IDEMPOTENCY_KEY_TTL_DAYS` vaut 45 jours par défaut, la plus longue session d'appareil.
+- **Non vérifié dans ce lot.** Aucun client mobile n'existe encore (P5-06) ; le journal est prouvé par les tests e2e et les tests de l'écran web.
+
 ## Alternatives envisagées
 
 | Option                                                               | Raison du rejet                                                                                                  |
