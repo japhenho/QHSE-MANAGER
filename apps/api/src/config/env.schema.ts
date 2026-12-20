@@ -115,7 +115,7 @@ export const envSchema = z
      */
     IDEMPOTENCY_KEY_TTL_DAYS: z.preprocess(
       emptyToUndefined,
-      z.coerce.number().int().min(1).max(365).default(30),
+      z.coerce.number().int().min(1).max(365).default(45),
     ),
     /** Address of the web application, used to build the links sent to users. */
     WEB_APP_URL: z.preprocess(

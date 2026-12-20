@@ -62,8 +62,8 @@ describe('Sync receipts (lot P5-02)', () => {
       token?: string;
     } = {},
   ) => {
-    let call = server()
-      [method](`${API}${url}`)
+    const agent = server();
+    let call = agent[method](`${API}${url}`)
       .set('Authorization', `Bearer ${options.token ?? session.accessToken}`)
       .set('X-Device-Id', options.deviceId ?? session.deviceId)
       .set('X-Client-Recorded-At', RECORDED_AT);

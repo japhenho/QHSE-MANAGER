@@ -276,20 +276,34 @@ describe('idempotent writes and client identifiers (lot P1-12)', () => {
       expect(await count(adminA, `companies WHERE code = 'ANON'`)).toBe(0);
     });
 
-    it('old keys are forgotten after the retention period', async () => {
+    it('old keys are forgotten after the retention period (45 days, lot P5-02)', async () => {
       const key = newKey();
       await write(tokenA, 'post', '/companies', { code: 'OLD-KEY', name: 'Old key' }, key).expect(
         201,
       );
-      await owner.query('BEGIN');
-      await owner.query(`SELECT set_config('app.tenant_id', $1, true)`, [adminA.tenantId]);
-      await owner.query(
-        `UPDATE idempotency_keys SET created_at = now() - interval '31 days' WHERE key = $1`,
-        [key],
-      );
-      await owner.query('COMMIT');
+      const age = async (days: number) => {
+        await owner.query('BEGIN');
+        await owner.query(`SELECT set_config('app.tenant_id', $1, true)`, [adminA.tenantId]);
+        await owner.query(
+          `UPDATE idempotency_keys SET created_at = now() - make_interval(days => $2) WHERE key = $1`,
+          [key, days],
+        );
+        await owner.query('COMMIT');
+      };
+
+      // A device may replay after 44 days offline: the key is still remembered.
+      await age(44);
+      await write(
+        tokenA,
+        'post',
+        '/companies',
+        { code: 'MID-KEY', name: 'Mid key' },
+        newKey(),
+      ).expect(201);
+      expect(await count(adminA, 'idempotency_keys WHERE key = $1', [key])).toBe(1);
 
       // Any new key triggers the clean-up of the expired ones of the tenant.
+      await age(46);
       await write(
         tokenA,
         'post',
