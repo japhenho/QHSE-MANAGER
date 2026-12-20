@@ -110,7 +110,8 @@ export const envSchema = z
     AUTH_COOKIE_SECURE: z.preprocess(emptyToUndefined, booleanFlag.optional()),
     /**
      * Days an Idempotency-Key is remembered. It must cover the longest time a device may
-     * stay offline before replaying its writes (to be confirmed in Phase 5, decision D-07).
+     * stay offline before replaying its writes: 45 days, the longest device session
+     * (ADR 0012, § 1).
      */
     IDEMPOTENCY_KEY_TTL_DAYS: z.preprocess(
       emptyToUndefined,

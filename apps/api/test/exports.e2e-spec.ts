@@ -19,6 +19,7 @@ const DOMAIN: Record<ExportList, string> = {
   capa: 'capa',
   risks: 'risk',
   inspections: 'inspection',
+  syncReceipts: 'sync_log',
 };
 
 interface ListSpec {

@@ -1,27 +1,29 @@
 import {
   type CallHandler,
   type ExecutionContext,
-  HttpStatus,
   Inject,
   Injectable,
   type NestInterceptor,
-  RequestMethod,
 } from '@nestjs/common';
-import { HTTP_CODE_METADATA, METHOD_METADATA } from '@nestjs/common/constants.js';
 import { ERROR_CODES } from '@qhse/shared';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { from, lastValueFrom, type Observable } from 'rxjs';
 import type { AuthenticatedRequest } from '../auth/auth.guard.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
 import { ENV, type Env } from '../config/index.js';
+import { type DeviceAwareRequest, SyncReceiptsService } from '../sync/index.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
+import {
+  IDEMPOTENCY_HEADER,
+  IDEMPOTENCY_KEY_PATTERN,
+  successStatus,
+  WRITE_METHODS,
+} from './idempotency-key.js';
 import { requestHash } from './request-hash.js';
 import { SKIP_IDEMPOTENCY_KEY } from './skip-idempotency.decorator.js';
 
-export const IDEMPOTENCY_HEADER = 'idempotency-key';
-const KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,100}$/;
-const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+export { IDEMPOTENCY_HEADER } from './idempotency-key.js';
 const DAY_MS = 24 * 3600 * 1000;
 
 const invalidKey = () =>
@@ -38,15 +40,6 @@ const keyReused = () =>
     'This Idempotency-Key was already used for a different request',
     { details: { reason: 'idempotency_key_reused' } },
   );
-
-/** Status the route answers with on success: its `@HttpCode`, else Nest's default. */
-function successStatus(context: ExecutionContext): number {
-  const handler = context.getHandler();
-  const declared = Reflect.getMetadata(HTTP_CODE_METADATA, handler) as number | undefined;
-  if (declared !== undefined) return declared;
-  const method = Reflect.getMetadata(METHOD_METADATA, handler) as RequestMethod | undefined;
-  return method === RequestMethod.POST ? HttpStatus.CREATED : HttpStatus.OK;
-}
 
 /**
  * Idempotent writes (ADR 0004, § 3).
@@ -72,12 +65,13 @@ export class IdempotencyInterceptor implements NestInterceptor {
     private readonly db: TenantDatabase,
     private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
+    private readonly receipts: SyncReceiptsService,
   ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     if (context.getType() !== 'http') return next.handle();
     const http = context.switchToHttp();
-    const request = http.getRequest<AuthenticatedRequest & Request>();
+    const request = http.getRequest<AuthenticatedRequest & DeviceAwareRequest>();
     const header = request.headers[IDEMPOTENCY_HEADER];
     if (header === undefined || !WRITE_METHODS.has(request.method)) return next.handle();
     const actor = request.auth;
@@ -87,7 +81,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     }
 
     const key = Array.isArray(header) ? undefined : header;
-    if (key === undefined || !KEY_PATTERN.test(key)) throw invalidKey();
+    if (key === undefined || !IDEMPOTENCY_KEY_PATTERN.test(key)) throw invalidKey();
 
     const response = http.getResponse<Response>();
     const hash = requestHash({
@@ -102,7 +96,18 @@ export class IdempotencyInterceptor implements NestInterceptor {
       this.db.run(
         async (tx) => {
           const replay = await this.reserve(tx, actor.tenantId, actor.userId, key, hash);
+          const device = request.deviceRequest;
+          const identity = { tenantId: actor.tenantId, userId: actor.userId };
           if (replay) {
+            if (device) {
+              await this.receipts.recordSuccess(
+                tx,
+                identity,
+                device,
+                'REPLAYED',
+                replay.statusCode,
+              );
+            }
             response.status(replay.statusCode);
             response.setHeader('Idempotent-Replayed', 'true');
             return replay.response;
@@ -115,6 +120,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
               response: result === undefined ? undefined : (result as object),
             },
           });
+          // Receipt of a device write, in the unit of work of the write (ADR 0012, § 2).
+          if (device) await this.receipts.recordSuccess(tx, identity, device, 'ACCEPTED', status);
           return result;
         },
         { timeoutMs: 15_000 },

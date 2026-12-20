@@ -18,7 +18,7 @@ export function createAppClient(): pg.Client {
 
 const MIGRATIONS_TABLE = '_prisma_migrations';
 /** Tables protected by "append-only" triggers, which refuse TRUNCATE even to the owner. */
-const APPEND_ONLY_TABLES = ['audit_events'];
+const APPEND_ONLY_TABLES = ['audit_events', 'sync_receipts'];
 
 /**
  * Empties every application table (identity sequences included) so that each test

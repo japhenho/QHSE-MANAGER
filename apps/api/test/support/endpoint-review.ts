@@ -86,6 +86,16 @@ const DEVICES_MINE = ref(
   DEVICES,
   "my devices: the owner lists and revokes their own; another account's device is 404",
 );
+const SYNC = 'sync-receipts.e2e-spec.ts';
+const SYNC_CC1 = ref(
+  SYNC,
+  'CC-1: tenant B sees none of the receipts of tenant A, in its list or its export',
+);
+const SYNC_CC2 = ref(
+  SYNC,
+  'CC-2: the log routes refuse an anonymous caller and a caller without the permission',
+);
+const SYNC_SCOPE = ref(SYNC, 'scope: sync-log permissions held on one company only open nothing');
 const EXIT2 = 'phase2-exit.e2e-spec.ts';
 /** Phase 2 exit: the finished chain replayed from another tenant and another site. */
 const EXIT2_REPLAY = [
@@ -1861,6 +1871,20 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
     access: tenantWide(PERMISSIONS.DEVICE_MANAGE),
     isolation: [DEVICES_CC1],
     permission: [DEVICES_CC2],
+  },
+  'GET /api/v1/sync-receipts': {
+    access: tenantWide(PERMISSIONS.SYNC_LOG_READ),
+    isolation: [SYNC_CC1],
+    permission: [SYNC_CC2, SYNC_SCOPE],
+  },
+  'GET /api/v1/sync-receipts/export': {
+    access: tenantWide(PERMISSIONS.SYNC_LOG_EXPORT),
+    isolation: [SYNC_CC1],
+    permission: [
+      SYNC_CC2,
+      SYNC_SCOPE,
+      ref(SYNC, 'the export holds the rows of the list, is audited, and needs sync-log:export'),
+    ],
   },
 
   // Users and roles.

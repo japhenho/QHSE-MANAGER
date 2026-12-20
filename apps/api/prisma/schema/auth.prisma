@@ -113,6 +113,7 @@ model Device {
   user     User          @relation("DeviceOwner", fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict)
   revoker  User?         @relation("DeviceRevoker", fields: [tenantId, revokedBy], references: [tenantId, id], onDelete: Restrict)
   sessions AuthSession[]
+  receipts SyncReceipt[]
 
   @@unique([tenantId, id])
   @@index([tenantId, userId])

@@ -355,6 +355,9 @@ erDiagram
   sites ||--o{ spills : "spills_tenant_id_site_id_fkey"
   tenants ||--o{ stored_files : "stored_files_tenant_id_fkey"
   users ||--o{ stored_files : "stored_files_tenant_id_uploaded_by_fkey"
+  devices ||--o{ sync_receipts : "sync_receipts_tenant_id_device_id_fkey"
+  tenants ||--o{ sync_receipts : "sync_receipts_tenant_id_fkey"
+  users ||--o{ sync_receipts : "sync_receipts_tenant_id_user_id_fkey"
   task_analyses ||--o{ task_analyses : "task_analyses_tenant_id_copied_from_id_fkey"
   users ||--o{ task_analyses : "task_analyses_tenant_id_created_by_fkey"
   tenants ||--o{ task_analyses : "task_analyses_tenant_id_fkey"
@@ -2915,6 +2918,40 @@ Contraintes, index uniques et déclencheurs :
 - `stored_files_pkey` : `PRIMARY KEY (id)`
 - `stored_files_storage_key_key` : `CREATE UNIQUE INDEX stored_files_storage_key_key ON public.stored_files USING btree (storage_key)`
 - déclencheur `stored_files_immutable` → `stored_files_refuse_change()`
+
+### `sync_receipts`
+
+Sécurité au niveau des lignes : activée et forcée — politiques : `tenant_isolation` (ALL).
+
+| Colonne | Type | Nul | Défaut |
+| --- | --- | --- | --- |
+| `id` | uuid | non |  |
+| `tenant_id` | uuid | non |  |
+| `user_id` | uuid | non |  |
+| `device_id` | uuid | non |  |
+| `event_key` | text | oui |  |
+| `method` | text | non |  |
+| `route` | text | non |  |
+| `client_recorded_at` | timestamp(3) with time zone | oui |  |
+| `received_at` | timestamp(3) with time zone | non |  |
+| `outcome` | "SyncOutcome" | non |  |
+| `http_status` | integer | non |  |
+| `error_code` | text | oui |  |
+| `error_reason` | text | oui |  |
+
+Contraintes, index uniques et déclencheurs :
+
+- `sync_receipts_event_key_check` : `CHECK (((event_key IS NULL) OR ((char_length(event_key) >= 8) AND (char_length(event_key) <= 100))))`
+- `sync_receipts_method_check` : `CHECK ((method = ANY (ARRAY['POST'::text, 'PUT'::text, 'PATCH'::text, 'DELETE'::text])))`
+- `sync_receipts_outcome_check` : `CHECK ( CASE outcome WHEN 'ACCEPTED'::"SyncOutcome" THEN (((http_status >= 200) AND (http_status <= 299)) AND (error_code IS NULL)) WHEN 'REPLAYED'::"SyncOutcome" THEN (((http_status >= 200) AND (http_status <= 299)) AND (error_code IS NULL)) WHEN 'CONFLICT'::"SyncOutcome" THEN ((http_status = 409) AND (error_code IS NOT NULL)) ELSE (((http_status >= 400) AND (http_status <= 599)) AND (http_status <> 409) AND (error_code IS NOT NULL)) END)`
+- `sync_receipts_reason_check` : `CHECK (((error_reason IS NULL) OR (error_code IS NOT NULL)))`
+- `sync_receipts_route_check` : `CHECK (((route IS NOT NULL) AND ((char_length(route) >= 1) AND (char_length(route) <= 300))))`
+- `sync_receipts_tenant_id_device_id_fkey` : `FOREIGN KEY (tenant_id, device_id) REFERENCES devices(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `sync_receipts_tenant_id_fkey` : `FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `sync_receipts_tenant_id_user_id_fkey` : `FOREIGN KEY (tenant_id, user_id) REFERENCES users(tenant_id, id) ON UPDATE CASCADE ON DELETE RESTRICT`
+- `sync_receipts_pkey` : `PRIMARY KEY (id)`
+- déclencheur `sync_receipts_guard` → `sync_receipts_guard()`
+- déclencheur `sync_receipts_no_truncate` → `sync_receipts_guard()`
 
 ### `task_analyses`
 

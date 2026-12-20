@@ -27,6 +27,7 @@ const DOMAIN: Record<ExportList, string> = {
   capa: 'capa',
   risks: 'risk',
   inspections: 'inspection',
+  syncReceipts: 'sync_log',
 };
 
 /** Refuses an export over the maximum: never a file cut short. */

@@ -278,6 +278,7 @@ describe('scopeArgs (barrier 1)', () => {
       'Spill',
       'SpillPhoto',
       'StoredFile',
+      'SyncReceipt',
       'TaskAnalysis',
       'Tenant',
       'TrainingCourse',

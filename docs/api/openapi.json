@@ -149,6 +149,46 @@
         ]
       }
     },
+    "/api/v1/sync-receipts": {
+      "get": {
+        "operationId": "SyncReceiptsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Receipts of the writes sent by field devices",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/v1/sync-receipts/export": {
+      "get": {
+        "operationId": "SyncReceiptsController_export_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The sync log with these filters as a CSV or XLSX file",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
     "/api/v1/roles": {
       "get": {
         "operationId": "RolesController_list_v1",

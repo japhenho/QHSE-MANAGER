@@ -68,6 +68,12 @@ type RefreshOutcome =
     }
   | { kind: 'rejected' };
 
+/** What a live session grants, and the field device it belongs to (`null` for a browser). */
+export interface SessionGrants {
+  grants: Grants;
+  deviceId: string | null;
+}
+
 @Injectable()
 export class AuthService {
   private readonly policy = DEFAULT_LOCKOUT_POLICY;
@@ -453,7 +459,7 @@ export class AuthService {
    * usable. Read on every request so that a logout, a revocation, a disabled account or
    * a removed role takes effect at once, without waiting for the token to expire.
    */
-  async loadSessionGrants(claims: AccessTokenClaims): Promise<Grants | null> {
+  async loadSessionGrants(claims: AccessTokenClaims): Promise<SessionGrants | null> {
     const now = this.clock.now();
     return runInTenantContext({ tenantId: claims.tenantId }, () =>
       this.db.run(async (tx) => {
@@ -462,7 +468,7 @@ export class AuthService {
         if (session.revokedAt !== null || session.expiresAt <= now) return null;
         const user = await tx.user.findUnique({ where: { id: claims.userId } });
         if (user === null || user.status !== 'ACTIVE' || user.archivedAt !== null) return null;
-        return loadGrants(tx, claims.userId);
+        return { grants: await loadGrants(tx, claims.userId), deviceId: session.deviceId };
       }),
     );
   }

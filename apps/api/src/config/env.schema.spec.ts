@@ -34,7 +34,7 @@ describe('validateEnv', () => {
       AUTH_DEVICE_REFRESH_IDLE_DAYS: 35,
       AUTH_REFRESH_GRACE_SECONDS: 10,
       AUTH_COOKIE_SECURE: false,
-      IDEMPOTENCY_KEY_TTL_DAYS: 30,
+      IDEMPOTENCY_KEY_TTL_DAYS: 45,
       WEB_APP_URL: 'http://localhost:5173',
       MAIL_TRANSPORT: 'none',
       SMTP_URL: undefined,

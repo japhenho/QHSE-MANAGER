@@ -1,0 +1,33 @@
+enum SyncOutcome {
+  ACCEPTED
+  REPLAYED
+  REFUSED
+  CONFLICT
+}
+
+/// One receipt per write sent by a field device (ADR 0012, § 2, lot P5-02). Append-only
+/// (privileges and trigger). References only: never the body of the request.
+model SyncReceipt {
+  id               String      @id @db.Uuid
+  tenantId         String      @map("tenant_id") @db.Uuid
+  userId           String      @map("user_id") @db.Uuid
+  deviceId         String      @map("device_id") @db.Uuid
+  eventKey         String?     @map("event_key")
+  method           String
+  route            String
+  clientRecordedAt DateTime?   @map("client_recorded_at") @db.Timestamptz(3)
+  receivedAt       DateTime    @map("received_at") @db.Timestamptz(3)
+  outcome          SyncOutcome
+  httpStatus       Int         @map("http_status")
+  errorCode        String?     @map("error_code")
+  errorReason      String?     @map("error_reason")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict)
+  device Device @relation(fields: [tenantId, deviceId], references: [tenantId, id], onDelete: Restrict)
+
+  @@index([tenantId, receivedAt(sort: Desc)])
+  @@index([tenantId, deviceId, receivedAt(sort: Desc)])
+  @@index([tenantId, userId, receivedAt(sort: Desc)])
+  @@map("sync_receipts")
+}

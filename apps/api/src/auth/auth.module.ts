@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { Clock } from '../common/clock.js';
+import { SyncModule } from '../sync/index.js';
 import { AccessTokenService } from './access-token.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
@@ -11,6 +12,8 @@ import { TenantContextInterceptor } from './tenant-context.interceptor.js';
 
 @Global()
 @Module({
+  // The guard records the receipt of a device write it refuses (lot P5-02).
+  imports: [SyncModule],
   controllers: [AuthController],
   providers: [
     Clock,

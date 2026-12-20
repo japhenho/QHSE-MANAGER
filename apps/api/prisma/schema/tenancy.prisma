@@ -32,6 +32,7 @@ model Tenant {
   auditEvents                  AuditEvent[]
   authSessions                 AuthSession[]
   devices                      Device[]
+  syncReceipts                 SyncReceipt[]
   refreshTokens                RefreshToken[]
   loginThrottles               LoginThrottle[]
   roles                        Role[]
@@ -148,6 +149,7 @@ model User {
   authSessions                  AuthSession[]
   devices                       Device[]                      @relation("DeviceOwner")
   revokedDevices                Device[]                      @relation("DeviceRevoker")
+  syncReceipts                  SyncReceipt[]
   roleAssignments               RoleAssignment[]
   accountTokens                 AccountToken[]
   storedFiles                   StoredFile[]
