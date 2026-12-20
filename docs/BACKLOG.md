@@ -968,7 +968,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 | ----- | -------------------------------------------------------------------- | ---------------- | ---------- | --- | ------- |
 | P5-01 | Appareils enregistrés et sessions d'appareil                         | Phase 4 validée  | —          | SEQ | Livré   |
 | P5-02 | Journal de synchronisation                                           | P5-01            | —          | SEQ | Livré   |
-| P5-03 | Paquets hors ligne par site                                          | P5-01            | D-21       | A   | À faire |
+| P5-03 | Paquets hors ligne par site                                          | P5-01            | D-21       | A   | Livré   |
 | P5-04 | Moteur de file d'attente et de synchronisation (TypeScript, sans RN) | P5-02            | —          | SEQ | À faire |
 | P5-05 | Pièces jointes différées : empreinte, contrôle serveur, reprise      | P5-04            | —          | SEQ | À faire |
 | P5-06 | Application Android : socle (Expo, SQLCipher, connexion, statuts)    | P5-03, P5-04     | D-21       | SEQ | À faire |
@@ -1023,6 +1023,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 
 ### P5-03 — Paquets hors ligne par site
 
+- **État.** Livré le 2026-12-20 (preuves dans `docs/PROGRESS.md`).
 - **Objectif.** Un appareil obtient, pour un site, tout ce qu'il faut pour travailler hors ligne, et seulement ce que son utilisateur peut voir.
 - **Dépendances.** P5-01 ; ADR 0012, § 3 ; périmètre de l'ADR 0013 (D-21).
 - **Contenu.**
@@ -1030,10 +1031,10 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
   - Contenu assemblé par les méthodes publiques des domaines (classification résolue, équipements et plans, inspections confiées et leurs versions de checklist, permis en cours) selon les permissions détenues sur ce site.
   - Plafonds par liste, `413` avec un code stable au-delà.
 - **Critères d'acceptation.**
-  - [ ] Un changement de périmètre ou un archivage retire l'élément du paquet suivant.
-  - [ ] Un paquet inchangé répond `304`.
-  - [ ] Une section n'apparaît que si sa permission est détenue sur le site.
-  - [ ] **CC-1, CC-2 et test de périmètre.**
+  - [x] Un changement de périmètre ou un archivage retire l'élément du paquet suivant.
+  - [x] Un paquet inchangé répond `304`.
+  - [x] Une section n'apparaît que si sa permission est détenue sur le site.
+  - [x] **CC-1, CC-2 et test de périmètre.**
 
 ### P5-04 — Moteur de file d'attente et de synchronisation
 

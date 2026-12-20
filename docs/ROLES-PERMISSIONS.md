@@ -739,6 +739,12 @@ Hypothèse provisoire de D-17 (option A) : aucun compte pour un sous-traitant ; 
 - **Rôles existants** : `document:approve` est ajouté au Responsable QHSE des entreprises créées après ce lot ; pour les autres, l'administrateur l'ajoute depuis l'écran Rôles.
 - **Tenant neuf** : aucun destinataire. Le seed « DÉMO » diffuse la procédure « Consignation électrique » (S1) au responsable de S1 et au Responsable QHSE ; sans version (le seed n'écrit aucun fichier), rien n'est encore à lire.
 
+## Paquets hors ligne (lot P5-03, ADR 0012)
+
+- **Aucune permission propre.** `GET /offline/sites/:siteId/pack` est une route de session : chaque section suit une permission existante détenue **sur ce site** (`incident:report` → classification ; `equipment:read` ou `equipment:manage` → équipements, et le droit d'enregistrer un contrôle selon `equipment:check` ; `inspection:perform` → inspections confiées à l'appelant ; `permit:read` → permis en cours, en lecture seule).
+- **Refus** : aucune de ces permissions sur le site, site inconnu, archivé ou d'un autre tenant → `404`, la même réponse. Une permission sur un autre site n'ouvre rien.
+- **Lecture seule** : le paquet ne porte aucune action disponible ; chaque écriture faite hors ligne repasse par la route métier et ses contrôles à la synchronisation.
+
 ## Journal de synchronisation (lot P5-02, ADR 0012)
 
 - **Reçus** : chaque écriture qui porte `X-Device-Id` laisse un reçu, acceptée, rejouée, refusée ou en conflit, y compris un refus de permission du garde (`403`). Une lecture n'en laisse aucun. Le reçu ne contient que des références : utilisateur, appareil, clé de l'événement, méthode, gabarit de la route, heures déclarée et de réception, statut HTTP, code et motif d'erreur stables.

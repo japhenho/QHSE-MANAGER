@@ -17,28 +17,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-20.
 
 ## Lot en cours
 
-**P5-03 — Paquets hors ligne par site** (ADR 0012, § 3 ; périmètre de l'ADR 0013 sous l'hypothèse provisoire de D-21, option A).
-
-- **Objectif.** Un appareil obtient, pour un site, tout ce qu'il faut pour travailler hors ligne, et seulement ce que son utilisateur peut voir.
-- **Plan.**
-  - **shared :** contrat du paquet (`OfflinePack`, version de format 1) ; plafonds par liste ; refus `413` (code `BAD_REQUEST`, comme `file_too_large`) avec le motif `offline_pack_too_large`, la liste et son plafond.
-  - **API :** module `src/offline`, sans table, `GET /offline/sites/:siteId/pack` (route de session, `@AuthenticatedOnly()`, filtrée par le service). Chaque section est assemblée par une méthode publique du service de son domaine et n'apparaît (sinon `null`) que si sa permission est détenue **sur ce site** :
-    - `site` : nom, entreprise, fuseau, jour du site ;
-    - `classification` (`incident:report`) : classification résolue du site ;
-    - `equipment` (`equipment:read` ou `equipment:manage`) : équipements non réformés, étiquette, disponibilité au jour du site, plans en vigueur ; `canRecord` selon `equipment:check` ;
-    - `inspections` (`inspection:perform`) : inspections planifiées ou en cours confiées à l'appelant, avec leur version de checklist et leurs réponses ;
-    - `permits` (`permit:read`) : permis approuvés, actifs ou suspendus à l'horloge du serveur, avec leur consignation, en lecture seule (sans actions).
-  - Aucune section détenue, site inconnu, archivé ou d'un autre tenant : `404`.
-  - **Instantané** : `ETag` fort (SHA-256 du corps), `If-None-Match` → `304` ; `Cache-Control: private, no-cache`.
-  - **Plafonds** (équipements 500, inspections 50, permis 100) : au-delà, `413` sans troncature.
-  - Aucune écriture, aucun audit (lecture).
-- **Tests prévus (e2e) :**
-  - chaque section apparaît selon sa permission sur le site ; une permission sur un autre site n'ouvre rien ;
-  - un changement de périmètre ou un archivage (équipement réformé, permis clôturé, inspection terminée ou réaffectée) retire l'élément du paquet suivant, et change l'empreinte ;
-  - paquet inchangé : `304` ;
-  - plafond dépassé : `413` ;
-  - CC-1 (autre tenant : `404`), CC-2 (aucune permission : `404`), périmètre.
-- **Pas d'écran web** : le paquet est lu par l'application mobile (P5-06).
+Aucun. P5-03 est livré ; prochain lot ci-dessous.
 
 ## Livré et vérifié
 
@@ -180,6 +159,13 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-20.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P5-03** : paquets hors ligne par site (ADR 0012, § 3 ; périmètre provisoire de D-21) :
+  - `GET /offline/sites/:siteId/pack` (route de session, module `src/offline`, sans table) : site (nom, entreprise, fuseau, jour), classification résolue (`incident:report`), équipements non réformés avec étiquette, disponibilité et plans (`equipment:read` ou `equipment:manage`, contrôle selon `equipment:check`), inspections planifiées ou en cours confiées à l'appelant (`inspection:perform`), permis approuvés, actifs ou suspendus à l'horloge du serveur, sans actions (`permit:read`) ; chaque permission comptée **sur ce site** ;
+  - aucune section détenue, site inconnu, archivé ou d'un autre tenant : même `404` ;
+  - sections lues par les méthodes publiques des domaines, dans une seule unité de travail ; le module ne lit que `tx.site` (test d'architecture) ;
+  - `ETag` fort (SHA-256), `304` sur `If-None-Match`, `Cache-Control: private, no-cache` ;
+  - plafonds 500 équipements, 50 inspections, 100 permis : au-delà `413` (`offline_pack_too_large`, liste, plafond), jamais tronqué ;
+  - aucune écriture ni audit ; 1 route nouvelle à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Paquets hors ligne ».
 - **P5-02** : journal de synchronisation (ADR 0012, § 2) :
   - table `sync_receipts` en ajout seul (privilèges retirés, déclencheur `sync_receipts_guard`), avec RLS ; la base vérifie la cohérence résultat, statut HTTP et code, et que l'appareil appartient à l'utilisateur ;
   - toute requête qui porte `X-Device-Id` doit venir de la session de cet appareil (`401` `device_revoked` sinon, sans reçu) ; chaque **écriture** d'appareil laisse exactement un reçu : accepté ou rejoué dans la transaction de l'idempotence, refusé ou en conflit après l'annulation, refus de permission écrit par le garde ; une écriture sans `Idempotency-Key` est refusée (`400` `idempotency_key_required`) avec un reçu ; une lecture n'en laisse aucun ;
@@ -399,6 +385,18 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-20.
   - `GET /kpi/records` et page « Enregistrements comptés » : enregistrements d'un numérateur ou d'un dénominateur, listés seulement sur les sites où l'on lit aussi le domaine, les autres comptés sans être montrés ;
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-20, lot P5-03 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                                                      |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                            |
+| `pnpm test`                                                      | OK — shared 400, API 553 (dont détection du module `offline` au test d'architecture), web 589 |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 883, 60 suites (dont paquets hors ligne 7)                                               |
+| `pnpm --filter @qhse/api docs:generate`                          | OK — revue d'isolation et OpenAPI régénérées                                                  |
+| Migrations                                                       | 48, aucune nouvelle (le paquet n'a pas de table)                                              |
+| Revue d'isolation                                                | 407 routes, dont 1 nouvelle                                                                   |
+| Client Android ; taille d'un paquet sur un site chargé           | Non faits (aucun client mobile avant P5-06)                                                   |
 
 Preuves du 2026-12-20, lot P5-02 (commandes lancées à la racine) :
 
@@ -669,4 +667,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-P5-03 — Paquets hors ligne par site (hypothèse provisoire de D-21 pour le périmètre). P5-04 suit P5-02 dans la piste serveur. P3-14 reste bloqué par D-03.
+P5-04 — Moteur de file d'attente et de synchronisation (paquet TypeScript sans React Native, ADR 0012 § 6). P5-05 le suit ; P5-06 (application Android) exige P5-03 et P5-04, et le SDK Android (hôte de téléchargement à autoriser). P3-14 reste bloqué par D-03.

@@ -124,6 +124,25 @@ Une erreur réseau ou serveur (`5xx`, coupure, délai) ne change pas le statut :
 - **Durée des clés.** `IDEMPOTENCY_KEY_TTL_DAYS` vaut 45 jours par défaut, la plus longue session d'appareil.
 - **Non vérifié dans ce lot.** Aucun client mobile n'existe encore (P5-06) ; le journal est prouvé par les tests e2e et les tests de l'écran web.
 
+## Résultats du lot P5-03
+
+- **Une route de session.** `GET /offline/sites/:siteId/pack` est `@AuthenticatedOnly()` : chaque section est filtrée par le service de son domaine selon la permission détenue **sur ce site** (`actor.scopeOf(…).coversSite(…)`), sinon `null`. Aucune section détenue, site inconnu, archivé ou d'un autre tenant : la même réponse `404`.
+- **Sections (format 1).**
+
+  | Section          | Permission sur le site                 | Contenu                                                                                                                          |
+  | ---------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+  | `site`           | toujours                               | nom, entreprise, fuseau, jour du site à l'horloge du serveur                                                                     |
+  | `classification` | `incident:report`                      | classification résolue du site (la valeur du site l'emporte)                                                                     |
+  | `equipment`      | `equipment:read` ou `equipment:manage` | équipements non réformés, étiquette, disponibilité au jour du site, plans en vigueur ; `canRecordChecks` selon `equipment:check` |
+  | `inspections`    | `inspection:perform`                   | inspections planifiées ou en cours confiées à l'appelant, avec leur checklist figée ou applicable et leurs réponses              |
+  | `permits`        | `permit:read`                          | permis approuvés, actifs ou suspendus à l'horloge du serveur, consignation comprise, sans actions (lecture seule)                |
+
+- **Lecture par les domaines.** Chaque section vient d'une méthode publique (`IncidentClassificationService.forOfflineReport`, `EquipmentChecksService.forOffline`, `InspectionsService.assignedForOffline`, `PermitsService.inProgressForOffline`), appelée dans une seule unité de travail. Le module `offline` ne lit que `tx.site` (`FOREIGN_TABLES` de `architecture.spec.ts`).
+- **Empreinte.** `ETag` fort : SHA-256 du corps JSON, en base64url. `If-None-Match` (liste, `W/` ignoré, `*`) → `304` sans corps ; `Cache-Control: private, no-cache`. L'empreinte dépend aussi des droits de l'appelant : deux comptes n'ont pas le même paquet.
+- **Plafonds.** Équipements 500, inspections 50, permis 100 (`OFFLINE_PACK_LIMITS`). Chaque liste est lue avec une ligne de plus ; au-delà, `413` (code `BAD_REQUEST`, comme `file_too_large`) avec `details.reason = offline_pack_too_large`, la liste et son plafond. Jamais de troncature.
+- **Aucune écriture, aucun audit** : c'est une lecture. Une lecture d'appareil ne laisse pas de reçu (P5-02).
+- **Non vérifié dans ce lot.** Aucun client mobile ne lit encore le paquet (P5-06) ; sa taille réelle sur un site chargé n'est pas mesurée.
+
 ## Alternatives envisagées
 
 | Option                                                               | Raison du rejet                                                                                                  |
