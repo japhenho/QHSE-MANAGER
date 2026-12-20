@@ -27,6 +27,7 @@ import {
   HardHatIcon,
   PermitIcon,
   RecycleIcon,
+  RefreshIcon,
   WrenchIcon,
 } from '../components/ui';
 import type { Translation } from '../i18n/locales';
@@ -61,6 +62,7 @@ export const ROUTES = {
   users: '/users',
   auditLog: '/audit-log',
   devices: '/devices',
+  syncLog: '/sync-log',
   files: '/files',
   documents: '/documents',
   documentNew: '/documents/new',
@@ -431,6 +433,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.devices',
     icon: KeyIcon,
     permission: PERMISSIONS.DEVICE_MANAGE,
+  },
+  {
+    id: 'sync-log',
+    path: ROUTES.syncLog,
+    labelKey: 'nav.syncLog',
+    icon: RefreshIcon,
+    permission: PERMISSIONS.SYNC_LOG_READ,
   },
   {
     id: 'documents',

@@ -162,6 +162,15 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                element: <RequirePermission permission={PERMISSIONS.SYNC_LOG_READ} />,
+                children: [
+                  {
+                    path: ROUTES.syncLog,
+                    ...lazyPage(() => import('../features/sync-log/SyncLogPage')),
+                  },
+                ],
+              },
+              {
                 element: <RequirePermission permission={PERMISSIONS.FILE_READ} />,
                 children: [
                   { path: ROUTES.files, ...lazyPage(() => import('../features/files/FilesPage')) },

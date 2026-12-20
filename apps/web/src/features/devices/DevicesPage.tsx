@@ -1,7 +1,9 @@
-import { DEVICE_STATUSES, type DeviceView, formatDateTime } from '@qhse/shared';
+import { DEVICE_STATUSES, type DeviceView, formatDateTime, PERMISSIONS } from '@qhse/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { ROUTES } from '../../app/navigation';
 import {
   Button,
   DataTable,
@@ -12,6 +14,7 @@ import {
   SelectField,
 } from '../../components/ui';
 import { deviceTimeZone, getCurrentLocale } from '../../i18n';
+import { usePermissions } from '../../lib/auth';
 import { usePageTitle } from '../../lib/hooks/usePageTitle';
 import { ListStates } from '../access/ListStates';
 import { type DeviceListParams, deviceKeys, DEVICES_PAGE_SIZE, listDevices } from './api';
@@ -26,6 +29,8 @@ export default function DevicesPage() {
   usePageTitle(t('devices.list.title'));
   const [params, setParams] = useState<DeviceListParams>(START);
   const [revoking, setRevoking] = useState<DeviceView | null>(null);
+  const can = usePermissions();
+  const readsLog = can(PERMISSIONS.SYNC_LOG_READ);
   const list = useQuery({
     queryKey: deviceKeys.list(params),
     queryFn: ({ signal }) => listDevices(params, signal),
@@ -74,12 +79,24 @@ export default function DevicesPage() {
     {
       key: 'actions',
       header: t('devices.list.columns.actions'),
-      cell: (device) =>
-        device.status === 'ACTIVE' ? (
-          <Button variant="secondary" onClick={() => setRevoking(device)}>
-            {t('devices.revoke.open')}
-          </Button>
-        ) : null,
+      cell: (device) => (
+        <div className="flex flex-wrap items-center gap-3">
+          {device.status === 'ACTIVE' ? (
+            <Button variant="secondary" onClick={() => setRevoking(device)}>
+              {t('devices.revoke.open')}
+            </Button>
+          ) : null}
+          {readsLog ? (
+            <Link
+              className="inline-flex min-h-touch items-center font-semibold text-primary underline underline-offset-4"
+              to={`${ROUTES.syncLog}?deviceId=${device.id}`}
+              aria-label={t('devices.syncLogOf', { label: device.label })}
+            >
+              {t('devices.syncLog')}
+            </Link>
+          ) : null}
+        </div>
+      ),
     },
   ];
 
