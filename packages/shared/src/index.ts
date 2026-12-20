@@ -46,3 +46,4 @@ export * from './spills';
 export * from './emissions';
 export * from './consumptions';
 export * from './devices';
+export * from './sync-receipts';

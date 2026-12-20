@@ -4,6 +4,7 @@ import { INCIDENT_STATUSES } from './incidents';
 import { INSPECTION_STATUSES } from './inspection';
 import { type Locale, SUPPORTED_LOCALES } from './locales';
 import { RISK_STATUSES } from './risk';
+import { SYNC_OUTCOMES } from './sync-receipts';
 
 /**
  * Exports of the lists (lot P2-15). An export is the list the caller would read with the
@@ -85,6 +86,19 @@ export const EXPORT_COLUMNS = {
     'overdue',
     'findings',
   ],
+  syncReceipts: [
+    'receivedAt',
+    'clientRecordedAt',
+    'user',
+    'device',
+    'method',
+    'route',
+    'eventKey',
+    'outcome',
+    'httpStatus',
+    'errorCode',
+    'errorReason',
+  ],
 } as const;
 export type ExportList = keyof typeof EXPORT_COLUMNS;
 export type ExportColumn<L extends ExportList> = (typeof EXPORT_COLUMNS)[L][number];
@@ -99,6 +113,7 @@ export interface ExportLabels {
   capaPriorities: Record<(typeof CAPA_PRIORITIES)[number], string>;
   riskStatuses: Record<(typeof RISK_STATUSES)[number], string>;
   inspectionStatuses: Record<(typeof INSPECTION_STATUSES)[number], string>;
+  syncOutcomes: Record<(typeof SYNC_OUTCOMES)[number], string>;
   yes: string;
   no: string;
 }
@@ -111,6 +126,7 @@ export const EXPORT_LABELS: Record<Locale, ExportLabels> = {
       capa: 'actions',
       risks: 'risques',
       inspections: 'inspections',
+      syncReceipts: 'journal-synchronisation',
     },
     headers: {
       incidents: {
@@ -159,6 +175,19 @@ export const EXPORT_LABELS: Record<Locale, ExportLabels> = {
         overdue: 'En retard',
         findings: 'Constats',
       },
+      syncReceipts: {
+        receivedAt: 'Reçu le (UTC)',
+        clientRecordedAt: 'Saisi sur l’appareil',
+        user: 'Utilisateur',
+        device: 'Appareil',
+        method: 'Méthode',
+        route: 'Route',
+        eventKey: 'Clé de l’événement',
+        outcome: 'Résultat',
+        httpStatus: 'Statut HTTP',
+        errorCode: 'Code d’erreur',
+        errorReason: 'Motif',
+      },
     },
     incidentStatuses: {
       DRAFT: 'Brouillon',
@@ -187,11 +216,23 @@ export const EXPORT_LABELS: Record<Locale, ExportLabels> = {
       CLOSED: 'Clôturée',
       CANCELLED: 'Annulée',
     },
+    syncOutcomes: {
+      ACCEPTED: 'Accepté',
+      REPLAYED: 'Rejoué',
+      REFUSED: 'Refusé',
+      CONFLICT: 'Conflit',
+    },
     yes: 'Oui',
     no: 'Non',
   },
   en: {
-    files: { incidents: 'incidents', capa: 'actions', risks: 'risks', inspections: 'inspections' },
+    files: {
+      incidents: 'incidents',
+      capa: 'actions',
+      risks: 'risks',
+      inspections: 'inspections',
+      syncReceipts: 'sync-log',
+    },
     headers: {
       incidents: {
         number: 'Number',
@@ -239,6 +280,19 @@ export const EXPORT_LABELS: Record<Locale, ExportLabels> = {
         overdue: 'Overdue',
         findings: 'Findings',
       },
+      syncReceipts: {
+        receivedAt: 'Received at (UTC)',
+        clientRecordedAt: 'Recorded on the device',
+        user: 'User',
+        device: 'Device',
+        method: 'Method',
+        route: 'Route',
+        eventKey: 'Event key',
+        outcome: 'Outcome',
+        httpStatus: 'HTTP status',
+        errorCode: 'Error code',
+        errorReason: 'Reason',
+      },
     },
     incidentStatuses: {
       DRAFT: 'Draft',
@@ -266,6 +320,12 @@ export const EXPORT_LABELS: Record<Locale, ExportLabels> = {
       COMPLETED: 'Completed',
       CLOSED: 'Closed',
       CANCELLED: 'Cancelled',
+    },
+    syncOutcomes: {
+      ACCEPTED: 'Accepted',
+      REPLAYED: 'Replayed',
+      REFUSED: 'Refused',
+      CONFLICT: 'Conflict',
     },
     yes: 'Yes',
     no: 'No',

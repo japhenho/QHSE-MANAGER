@@ -17,7 +17,33 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-19.
 
 ## Lot en cours
 
-**P5-02 — Journal de synchronisation** (ADR 0012, § 2) : plan à écrire au début du lot.
+**P5-02 — Journal de synchronisation** (ADR 0012, § 2).
+
+- **Objectif.** Chaque écriture envoyée par un appareil laisse un reçu consultable par un administrateur autorisé, y compris quand elle est refusée.
+- **Plan.**
+  - **shared :**
+    - résultats `ACCEPTED`, `REPLAYED`, `REFUSED`, `CONFLICT` ;
+    - vue d'un reçu, filtres de liste (appareil, utilisateur, résultat, période) ;
+    - permissions `sync-log:read` et `sync-log:export` (ADR 0009 : lire ne suffit pas pour exporter), sur tout le tenant seulement ;
+    - colonnes et libellés d'export FR/EN.
+  - **migration :** table `sync_receipts`, en ajout seul (privilèges retirés et déclencheur), avec RLS. Colonnes : tenant, utilisateur, appareil, clé de l'événement, méthode, gabarit de la route, heure locale déclarée, heure de réception, résultat, statut HTTP, code et motif d'erreur stables. Aucun corps de requête, aucune donnée métier.
+  - **API :**
+    - **contrôle de l'appareil dans le garde global**, pour toute requête authentifiée qui porte `X-Device-Id` : l'appareil doit être celui de la session (une session d'appareil révoqué est déjà fermée), sinon `401` `device_revoked` et rien n'est écrit ;
+    - **reçus**, pour les écritures seulement (`POST`, `PUT`, `PATCH`, `DELETE`) ; une lecture ne laisse pas de reçu :
+      - accepté ou rejoué : écrit dans l'unité de travail de l'intercepteur d'idempotence ;
+      - refusé ou en conflit : écrit après l'annulation, dans une unité de travail séparée ;
+      - permission refusée par le garde : écrit avant de répondre `403` ;
+    - une écriture d'appareil sans `Idempotency-Key` est refusée (`400`, `idempotency_key_required`), avec un reçu ;
+    - `IDEMPOTENCY_KEY_TTL_DAYS` passe à 45 jours ;
+    - `GET /sync-receipts` (`sync-log:read`) et `GET /sync-receipts/export` (`sync-log:export`), audit `sync_log.exported`.
+  - **web FR/EN :** page « Journal de synchronisation » dans l'administration : filtres, pagination, export CSV/XLSX.
+- **Tests prévus :**
+  - e2e : exactement un reçu pour chaque cas (accepté, rejoué, refusé `403`/`404`/`422`, conflit `409`) ;
+  - e2e : droit retiré pendant la période hors ligne, refusé sans aucune écriture métier ;
+  - e2e : appareil d'une autre session, ou session web qui porte `X-Device-Id` : `401`, aucun reçu ;
+  - e2e : aucun corps de requête dans le reçu ;
+  - e2e : CC-1, CC-2 et périmètre ; mêmes lignes à l'export que dans la liste ;
+  - tests de composants web.
 
 ## Livré et vérifié
 

@@ -14,6 +14,8 @@ export const PERMISSIONS = {
   USER_MANAGE: 'user:manage',
   AUDIT_LOG_READ: 'audit-log:read',
   DEVICE_MANAGE: 'device:manage',
+  SYNC_LOG_READ: 'sync-log:read',
+  SYNC_LOG_EXPORT: 'sync-log:export',
   ORGANIZATION_READ: 'organization:read',
   ORGANIZATION_MANAGE: 'organization:manage',
   FILE_READ: 'file:read',
@@ -136,6 +138,7 @@ export const PERMISSION_GROUPS: readonly {
   { resource: 'user', permissions: [PERMISSIONS.USER_READ, PERMISSIONS.USER_MANAGE] },
   { resource: 'audit-log', permissions: [PERMISSIONS.AUDIT_LOG_READ] },
   { resource: 'device', permissions: [PERMISSIONS.DEVICE_MANAGE] },
+  { resource: 'sync-log', permissions: [PERMISSIONS.SYNC_LOG_READ, PERMISSIONS.SYNC_LOG_EXPORT] },
   {
     resource: 'organization',
     permissions: [PERMISSIONS.ORGANIZATION_READ, PERMISSIONS.ORGANIZATION_MANAGE],
