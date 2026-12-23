@@ -17,7 +17,21 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-20.
 
 ## Lot en cours
 
-Aucun. P5-03 est livré ; prochain lot ci-dessous.
+**P5-04 — Moteur de file d'attente et de synchronisation** (ADR 0012, § 1, 5 et 6 ; règles de conflit de l'ADR 0013, § 2).
+
+- **Objectif.** Une file d'attente locale qui envoie dans l'ordre, rejoue sans doublon et donne à chaque événement l'un des six statuts de l'ADR 0012.
+- **Plan.**
+  - **Paquet `packages/sync` (`@qhse/sync`)**, TypeScript sans dépendance à React Native ni au DOM, construit comme `shared` (CJS + ESM). Deux interfaces : `SyncStore` (lire, écrire un événement) et `SyncTransport` (envoyer une requête, rendre une réponse ou « injoignable »). Fournis : un stockage en mémoire (tests) et un transport `fetch` (en-têtes `Idempotency-Key`, `X-Device-Id`, `X-Client-Recorded-At`, jeton d'accès).
+  - **Événement** : identifiant (= clé d'idempotence, tiré à la saisie), rang de saisie, dépendances, requête vers une route existante (méthode, chemin, corps), heure locale de saisie, statut, tentatives, prochaine tentative, dernier résultat (statut HTTP, code et motif stables, rejeu), abandon explicite (heure, motif).
+  - **Statuts** : `LOCAL` (brouillon), `PENDING`, `SYNCED`, `CONFLICT`, `REJECTED`, `NEEDS_ATTENTION` (« à reprendre »).
+  - **Envoi** : un événement à la fois, par rang de saisie ; un événement ne part que si ses dépendances sont `SYNCED`.
+  - **Classement des réponses** : 2xx → synchronisé ; `409` → conflit, jamais renvoyé automatiquement, sauf `id_taken` et `idempotency_key_reused` → rejeté (ADR 0013) ; `401` → pause sans changer le statut (session à rouvrir, ou appareil révoqué) ; `408`, `429`, 5xx et injoignable → reste en attente, délai croissant plafonné, la tournée s'arrête (ordre conservé) ; autre 4xx → rejeté.
+  - **Dépendants** d'un événement rejeté, en conflit ou abandonné → « à reprendre », sans envoi (de proche en proche).
+  - **Abandon** explicite et motivé (hors envoi en cours) ; **remplacement** d'un événement par un nouveau (décision humaine, ADR 0013 § 3) : ses dépendants « à reprendre » le suivent et repartent en attente.
+  - **Tests unitaires** sous Node (vitest) contre le stockage en mémoire et un transport scripté.
+  - **Tests d'intégration** dans les e2e de l'API : le moteur, avec le transport `fetch` sur le vrai serveur et une session d'appareil, et une doublure qui coupe avant ou après le traitement serveur.
+- **Critères vérifiés par les tests :** coupure avant ou après puis rejeu = un seul enregistrement et une seule écriture d'audit ; un rejet fait passer les dépendants « à reprendre » sans envoi (aucun reçu pour leur clé) ; un `409` n'est jamais renvoyé automatiquement.
+- **Pas de route, pas de migration, pas d'écran** (l'application arrive en P5-06).
 
 ## Livré et vérifié
 

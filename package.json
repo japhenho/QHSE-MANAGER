@@ -17,7 +17,7 @@
     "dev:web": "pnpm --filter @qhse/web dev",
     "db:up": "docker compose up -d postgres minio",
     "db:down": "docker compose down",
-    "build:shared": "pnpm --filter @qhse/shared build",
+    "build:shared": "pnpm --filter @qhse/shared --filter @qhse/sync build",
     "test:e2e": "pnpm build:shared && pnpm --filter @qhse/api run test:e2e",
     "db:init": "bash infra/postgres/db-init.sh",
     "db:migrate": "pnpm --filter @qhse/api run prisma:deploy",
