@@ -126,6 +126,7 @@ MINIO_ROOT_USER=qhse-dev-only MINIO_ROOT_PASSWORD=change-me-minio-dev-only "$HOM
 | `apps/api`        | API NestJS + Prisma + PostgreSQL                            |
 | `apps/web`        | Application web React + Vite + Tailwind                     |
 | `packages/shared` | Types, schémas et constantes partagés                       |
+| `packages/sync`   | Moteur de file d'attente hors ligne (sans React Native)     |
 | `docs`            | Avancement, backlog, décisions ouvertes, ADR, prompt maître |
 
 ## Documentation

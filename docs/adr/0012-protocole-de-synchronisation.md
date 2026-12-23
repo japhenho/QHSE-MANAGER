@@ -143,6 +143,27 @@ Une erreur réseau ou serveur (`5xx`, coupure, délai) ne change pas le statut :
 - **Aucune écriture, aucun audit** : c'est une lecture. Une lecture d'appareil ne laisse pas de reçu (P5-02).
 - **Non vérifié dans ce lot.** Aucun client mobile ne lit encore le paquet (P5-06) ; sa taille réelle sur un site chargé n'est pas mesurée.
 
+## Résultats du lot P5-04
+
+- **Paquet `packages/sync` (`@qhse/sync`).** TypeScript sans dépendance à React Native, au DOM, ni même à `@qhse/shared` ; construit en CJS + ESM comme `shared`. Deux ports : `SyncStore` (charger, enregistrer un événement) et `SyncTransport` (envoyer une requête, rendre une réponse ou « injoignable »). Fournis : `MemorySyncStore` (tests, comportement de référence) et `fetchTransport` (en-têtes `Idempotency-Key`, `X-Device-Id`, `X-Client-Recorded-At`, jeton d'accès, lecture de `Idempotent-Replayed` et `Retry-After`).
+- **Événement.** Identifiant tiré à la saisie et envoyé comme `Idempotency-Key` ; rang de saisie ; dépendances ; requête vers une route existante ; heure locale de saisie ; statut ; tentatives ; prochaine tentative ; dernier résultat (statut HTTP, code et motif stables, rejeu, corps d'une réponse acceptée) ; abandon (heure, motif, remplaçant).
+- **Envoi.** Un événement à la fois, par rang de saisie, quand chacune de ses dépendances est synchronisée. Une tentative est comptée **avant** l'envoi : une application tuée pendant l'envoi renvoie le même événement, avec la même clé.
+- **Classement des réponses** (`classifyResponse`).
+
+  | Réponse                                      | Effet                                                                                                                     |
+  | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+  | 2xx                                          | Synchronisé.                                                                                                              |
+  | `409`                                        | Conflit ; jamais renvoyé par le moteur.                                                                                   |
+  | `409` `id_taken` ou `idempotency_key_reused` | Rejeté : réappliquer la même saisie ne le réglera pas (ADR 0013, § 2).                                                    |
+  | `401`                                        | Pause, aucun statut ne change : session à rouvrir, ou appareil révoqué (`device_revoked`).                                |
+  | `408`, `425`, `429`, 5xx, aucune réponse     | Reste en attente ; la tournée s'arrête (rien ne double) ; délai doublé de 2 s à 5 min au plus, allongé par `Retry-After`. |
+  | Autre 4xx                                    | Rejeté, avec son code.                                                                                                    |
+
+- **Dépendants.** Un événement rejeté, en conflit, abandonné ou « à reprendre » fait passer ses dépendants « à reprendre », de proche en proche, sans les envoyer.
+- **Gestes.** `release` (un brouillon part), `edit` (un brouillon jamais parti change, sa clé reste), `discard` (abandon explicite et motivé, compté à part par `summary`), `supersede` (une personne saisit de nouveau : nouvel événement, nouvelle clé ; les dépendants « à reprendre » le suivent et repartent).
+- **Tests.** Unitaires sous Node (vitest, stockage en mémoire, transport scripté) ; intégration dans les e2e de l'API (`sync-engine.e2e-spec.ts`) : vrai serveur à l'écoute, session d'appareil, transport `fetch` et une doublure qui coupe avant ou après le traitement serveur.
+- **Non vérifié dans ce lot.** Le stockage chiffré de l'appareil (SQLCipher) et la planification des tournées (réseau retrouvé, application en arrière-plan) viennent avec l'application (P5-06). Un `401` n'est pas renvoyé par le moteur : rouvrir la session appartient à l'application.
+
 ## Alternatives envisagées
 
 | Option                                                               | Raison du rejet                                                                                                  |

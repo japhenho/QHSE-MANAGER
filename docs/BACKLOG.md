@@ -969,7 +969,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 | P5-01 | Appareils enregistrés et sessions d'appareil                         | Phase 4 validée  | —          | SEQ | Livré   |
 | P5-02 | Journal de synchronisation                                           | P5-01            | —          | SEQ | Livré   |
 | P5-03 | Paquets hors ligne par site                                          | P5-01            | D-21       | A   | Livré   |
-| P5-04 | Moteur de file d'attente et de synchronisation (TypeScript, sans RN) | P5-02            | —          | SEQ | À faire |
+| P5-04 | Moteur de file d'attente et de synchronisation (TypeScript, sans RN) | P5-02            | —          | SEQ | Livré   |
 | P5-05 | Pièces jointes différées : empreinte, contrôle serveur, reprise      | P5-04            | —          | SEQ | À faire |
 | P5-06 | Application Android : socle (Expo, SQLCipher, connexion, statuts)    | P5-03, P5-04     | D-21       | SEQ | À faire |
 | P5-07 | Terrain : déclaration d'incident et de déversement hors ligne        | P5-05, P5-06     | D-21       | SEQ | À faire |
@@ -1038,6 +1038,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 
 ### P5-04 — Moteur de file d'attente et de synchronisation
 
+- **État.** Livré le 2026-12-23 (preuves dans `docs/PROGRESS.md`).
 - **Objectif.** Une file d'attente locale qui envoie dans l'ordre, rejoue sans doublon et donne à chaque événement l'un des six statuts de l'ADR 0012.
 - **Dépendances.** P5-02.
 - **Contenu.**
@@ -1045,9 +1046,9 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
   - Tests unitaires sous Node.
   - Tests d'intégration contre l'API avec un transport qui coupe avant ou après le traitement serveur.
 - **Critères d'acceptation.**
-  - [ ] Une coupure avant ou après le traitement serveur, puis le rejeu : un seul enregistrement, une seule écriture d'audit.
-  - [ ] Un événement rejeté fait passer ses dépendants « à reprendre » sans les envoyer.
-  - [ ] Un `409` n'est jamais renvoyé automatiquement.
+  - [x] Une coupure avant ou après le traitement serveur, puis le rejeu : un seul enregistrement, une seule écriture d'audit.
+  - [x] Un événement rejeté fait passer ses dépendants « à reprendre » sans les envoyer.
+  - [x] Un `409` n'est jamais renvoyé automatiquement.
 
 ### P5-05 — Pièces jointes différées
 

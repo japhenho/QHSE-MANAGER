@@ -17,21 +17,7 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-20.
 
 ## Lot en cours
 
-**P5-04 — Moteur de file d'attente et de synchronisation** (ADR 0012, § 1, 5 et 6 ; règles de conflit de l'ADR 0013, § 2).
-
-- **Objectif.** Une file d'attente locale qui envoie dans l'ordre, rejoue sans doublon et donne à chaque événement l'un des six statuts de l'ADR 0012.
-- **Plan.**
-  - **Paquet `packages/sync` (`@qhse/sync`)**, TypeScript sans dépendance à React Native ni au DOM, construit comme `shared` (CJS + ESM). Deux interfaces : `SyncStore` (lire, écrire un événement) et `SyncTransport` (envoyer une requête, rendre une réponse ou « injoignable »). Fournis : un stockage en mémoire (tests) et un transport `fetch` (en-têtes `Idempotency-Key`, `X-Device-Id`, `X-Client-Recorded-At`, jeton d'accès).
-  - **Événement** : identifiant (= clé d'idempotence, tiré à la saisie), rang de saisie, dépendances, requête vers une route existante (méthode, chemin, corps), heure locale de saisie, statut, tentatives, prochaine tentative, dernier résultat (statut HTTP, code et motif stables, rejeu), abandon explicite (heure, motif).
-  - **Statuts** : `LOCAL` (brouillon), `PENDING`, `SYNCED`, `CONFLICT`, `REJECTED`, `NEEDS_ATTENTION` (« à reprendre »).
-  - **Envoi** : un événement à la fois, par rang de saisie ; un événement ne part que si ses dépendances sont `SYNCED`.
-  - **Classement des réponses** : 2xx → synchronisé ; `409` → conflit, jamais renvoyé automatiquement, sauf `id_taken` et `idempotency_key_reused` → rejeté (ADR 0013) ; `401` → pause sans changer le statut (session à rouvrir, ou appareil révoqué) ; `408`, `429`, 5xx et injoignable → reste en attente, délai croissant plafonné, la tournée s'arrête (ordre conservé) ; autre 4xx → rejeté.
-  - **Dépendants** d'un événement rejeté, en conflit ou abandonné → « à reprendre », sans envoi (de proche en proche).
-  - **Abandon** explicite et motivé (hors envoi en cours) ; **remplacement** d'un événement par un nouveau (décision humaine, ADR 0013 § 3) : ses dépendants « à reprendre » le suivent et repartent en attente.
-  - **Tests unitaires** sous Node (vitest) contre le stockage en mémoire et un transport scripté.
-  - **Tests d'intégration** dans les e2e de l'API : le moteur, avec le transport `fetch` sur le vrai serveur et une session d'appareil, et une doublure qui coupe avant ou après le traitement serveur.
-- **Critères vérifiés par les tests :** coupure avant ou après puis rejeu = un seul enregistrement et une seule écriture d'audit ; un rejet fait passer les dépendants « à reprendre » sans envoi (aucun reçu pour leur clé) ; un `409` n'est jamais renvoyé automatiquement.
-- **Pas de route, pas de migration, pas d'écran** (l'application arrive en P5-06).
+Aucun. P5-04 est livré ; prochain lot ci-dessous.
 
 ## Livré et vérifié
 
@@ -173,6 +159,12 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-20.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P5-04** : moteur de file d'attente et de synchronisation (ADR 0012, § 1, 5 et 6 ; ADR 0013, § 2) :
+  - paquet `packages/sync` (`@qhse/sync`), TypeScript sans React Native, DOM ni `@qhse/shared`, derrière deux ports (`SyncStore`, `SyncTransport`) ; fournis : stockage en mémoire et transport `fetch` (clé d'idempotence = identifiant de l'événement, appareil, heure locale de saisie, jeton) ;
+  - six statuts (`LOCAL`, `PENDING`, `SYNCED`, `CONFLICT`, `REJECTED`, `NEEDS_ATTENTION`) ; envoi un à un par rang de saisie, après les dépendances ; tentative comptée avant l'envoi ;
+  - `409` → conflit jamais renvoyé (sauf `id_taken` et `idempotency_key_reused` → rejeté) ; `401` → pause sans changement ; 408, 425, 429, 5xx et absence de réponse → en attente, délai doublé et plafonné, tournée arrêtée ; autre 4xx → rejeté ; dépendants d'un rejet, d'un conflit ou d'un abandon → « à reprendre », sans envoi ;
+  - abandon explicite et motivé, compté à part ; nouvelle saisie par une personne (`supersede`) avec une nouvelle clé, suivie par les dépendants ;
+  - aucune route, aucune migration, aucun écran (application en P5-06).
 - **P5-03** : paquets hors ligne par site (ADR 0012, § 3 ; périmètre provisoire de D-21) :
   - `GET /offline/sites/:siteId/pack` (route de session, module `src/offline`, sans table) : site (nom, entreprise, fuseau, jour), classification résolue (`incident:report`), équipements non réformés avec étiquette, disponibilité et plans (`equipment:read` ou `equipment:manage`, contrôle selon `equipment:check`), inspections planifiées ou en cours confiées à l'appelant (`inspection:perform`), permis approuvés, actifs ou suspendus à l'horloge du serveur, sans actions (`permit:read`) ; chaque permission comptée **sur ce site** ;
   - aucune section détenue, site inconnu, archivé ou d'un autre tenant : même `404` ;
@@ -399,6 +391,16 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-20.
   - `GET /kpi/records` et page « Enregistrements comptés » : enregistrements d'un numérateur ou d'un dénominateur, listés seulement sur les sites où l'on lit aussi le domaine, les autres comptés sans être montrés ;
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-23, lot P5-04 (commandes lancées à la racine) :
+
+| Commande                                                         | Résultat                                                            |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK (paquet `@qhse/sync` compris)                                    |
+| `pnpm test`                                                      | OK — sync 41 (nouveau paquet), shared 400, API 553, web 589         |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 888, 61 suites (dont moteur de synchronisation contre l'API 5) |
+| Migrations ; revue d'isolation                                   | 48, aucune nouvelle ; 407 routes, aucune nouvelle                   |
+| Stockage chiffré de l'appareil ; client Android                  | Non faits (P5-06)                                                   |
 
 Preuves du 2026-12-20, lot P5-03 (commandes lancées à la racine) :
 
@@ -681,4 +683,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-P5-04 — Moteur de file d'attente et de synchronisation (paquet TypeScript sans React Native, ADR 0012 § 6). P5-05 le suit ; P5-06 (application Android) exige P5-03 et P5-04, et le SDK Android (hôte de téléchargement à autoriser). P3-14 reste bloqué par D-03.
+P5-05 — Pièces jointes différées (empreinte `X-Content-SHA256` contrôlée par les routes de pièces jointes, événements de pièce jointe dans le moteur). P5-06 (application Android) peut suivre : il exige P5-03, P5-04 et le SDK Android (hôte de téléchargement à autoriser). P3-14 reste bloqué par D-03.
