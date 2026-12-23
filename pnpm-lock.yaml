@@ -111,6 +111,9 @@ importers:
       '@nestjs/testing':
         specifier: ^12.5.0
         version: 12.5.0(@nestjs/common@12.5.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.5.0)(@nestjs/platform-express@12.5.0)
+      '@qhse/sync':
+        specifier: workspace:*
+        version: link:../../packages/sync
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6
