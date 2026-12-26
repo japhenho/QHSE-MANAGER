@@ -8,7 +8,7 @@ Plateforme QHSE intégrée pour les entreprises industrielles onshore et offshor
 
 - Node.js 22 (voir `.nvmrc`) et pnpm 10
 - Docker avec Docker Compose v2, démarré — ou, sans Docker, PostgreSQL 16 et un stockage compatible S3 (MinIO) installés localement (voir plus bas)
-- Ports libres : 5432 (PostgreSQL), 9000 et 9001 (MinIO), 3000 (API), 5173 (web). Pour d'autres ports de PostgreSQL ou MinIO : `POSTGRES_PORT`, `MINIO_PORT`, `MINIO_CONSOLE_PORT` dans `.env`, et adapter les adresses qui les utilisent.
+- Ports libres : 5432 (PostgreSQL), 9000 et 9001 (MinIO), 3000 (API), 5173 (web). Pour d'autres ports de PostgreSQL ou MinIO : `POSTGRES_PORT`, `MINIO_PORT`, `MINIO_CONSOLE_PORT` dans `.env`, et adapter les adresses qui les utilisent. Sous Windows, un PostgreSQL déjà installé occupe souvent le port 5432 : `pnpm db:migrate` échoue alors avec `P1000` (authentification refusée), car il parle à ce serveur-là. Passer `POSTGRES_PORT` et les adresses `localhost:5432` de `.env` à `5433`, puis relancer `pnpm db:up`.
 
 ## Démarrage
 
