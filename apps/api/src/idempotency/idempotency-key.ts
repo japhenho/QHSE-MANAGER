@@ -3,6 +3,8 @@ import { HTTP_CODE_METADATA, METHOD_METADATA } from '@nestjs/common/constants.js
 
 /** Header of an idempotent write (ADR 0004, § 3), as Express lower-cases it. */
 export const IDEMPOTENCY_HEADER = 'idempotency-key';
+/** Set on an answer that gives back what an earlier attempt already wrote. */
+export const REPLAYED_HEADER = 'Idempotent-Replayed';
 
 /** What a valid `Idempotency-Key` looks like. */
 export const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,100}$/;

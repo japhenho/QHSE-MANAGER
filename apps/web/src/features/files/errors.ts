@@ -10,6 +10,8 @@ const REASONS = {
   file_type_not_allowed: 'files.errors.file_type_not_allowed',
   file_infected: 'files.errors.file_infected',
   id_taken: 'files.errors.id_taken',
+  content_hash_required: 'files.errors.content_hash',
+  content_hash_mismatch: 'files.errors.content_hash',
 } as const satisfies Record<FileErrorReason, string>;
 
 export function fileErrorReason(error: unknown): FileErrorReason | undefined {

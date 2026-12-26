@@ -791,6 +791,7 @@ export const en: Translation = {
         'This type of file is not accepted. The check is made on the content, not on the extension.',
       file_infected: 'The antivirus refused this file.',
       id_taken: 'Another file was already stored for this upload. Choose the file again.',
+      content_hash: 'The file was damaged on the way. Send it again.',
       storage: 'File storage is not available. Try again later or tell your administrator.',
     },
   },

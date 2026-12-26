@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
+  type DeviceSessionResponse,
   INCIDENT_ATTACHMENT_LIMIT,
   PERMISSIONS,
   type PermissionKey,
@@ -94,11 +95,19 @@ describe('incident attachments (lot P2-04)', () => {
     token: string,
     incidentId: string,
     content: Buffer,
-    fields: { id?: string; caption?: string; originalSize?: number; name?: string } = {},
+    fields: {
+      id?: string;
+      caption?: string;
+      originalSize?: number;
+      name?: string;
+      /** `X-Content-SHA256`, as announced by the client. */
+      sha?: string;
+    } = {},
   ) => {
     let req = server()
       .post(`${BASE}/${incidentId}/attachments`)
       .set('Authorization', `Bearer ${token}`);
+    if (fields.sha !== undefined) req = req.set('X-Content-SHA256', fields.sha);
     if (fields.id) req = req.field('id', fields.id);
     if (fields.caption !== undefined) req = req.field('caption', fields.caption);
     if (fields.originalSize !== undefined) {
@@ -503,6 +512,170 @@ describe('incident attachments (lot P2-04)', () => {
           ),
         ),
       ).toBe('42501');
+    });
+  });
+
+  // ------------------------------------------------------------ content fingerprint (P5-05)
+
+  describe('content fingerprint (lot P5-05)', () => {
+    const fileCount = async () =>
+      Number((await sqlA<{ n: string }>('SELECT count(*) AS n FROM stored_files'))[0]?.n);
+    const reasonOf = (body: unknown) => (body as { details?: { reason?: string } }).details?.reason;
+
+    it('a matching X-Content-SHA256, in either case, is accepted', async () => {
+      const incident = await submitted();
+      const photo = pdf('hash-ok');
+      const added = (
+        await attach(reporter, incident.id, photo, { sha: sha256(photo).toUpperCase() }).expect(201)
+      ).body as AttachmentBody;
+      expect(added.file.sha256).toBe(sha256(photo));
+    });
+
+    it('a different fingerprint stores nothing: no file, no attachment, no audit', async () => {
+      const incident = await submitted();
+      const files = await fileCount();
+      const refused = await attach(reporter, incident.id, pdf('received'), {
+        id: uuidv7(),
+        sha: sha256(pdf('taken on the device')),
+      }).expect(422);
+      expect(refused.body).toMatchObject({ code: 'BAD_REQUEST' });
+      expect(reasonOf(refused.body)).toBe('content_hash_mismatch');
+      expect(await fileCount()).toBe(files);
+      expect((await list(reporter, incident.id)).items).toHaveLength(0);
+      expect(await auditOf(incident.id)).toEqual([]);
+    });
+
+    it('an unreadable fingerprint is refused, never ignored', async () => {
+      const incident = await submitted();
+      for (const sha of ['abc', 'z'.repeat(64), `${sha256(pdf('x'))}0`]) {
+        const refused = await attach(reporter, incident.id, pdf('unreadable'), { sha }).expect(400);
+        expect(reasonOf(refused.body)).toBe('content_hash_required');
+      }
+      expect((await list(reporter, incident.id)).items).toHaveLength(0);
+    });
+
+    describe('from a field device', () => {
+      let session: DeviceSessionResponse;
+      const receipts = (key: string) =>
+        sqlA<{ outcome: string; http_status: number; error_reason: string | null }>(
+          `SELECT outcome, http_status, error_reason FROM sync_receipts
+            WHERE event_key = $1 ORDER BY received_at, id`,
+          [key],
+        );
+      const fromDevice = (
+        incidentId: string,
+        content: Buffer,
+        options: { id: string; key: string; sha?: string },
+      ) => {
+        let req = server()
+          .post(`${BASE}/${incidentId}/attachments`)
+          .set('Authorization', `Bearer ${session.accessToken}`)
+          .set('X-Device-Id', session.deviceId)
+          .set('Idempotency-Key', options.key);
+        if (options.sha !== undefined) req = req.set('X-Content-SHA256', options.sha);
+        return req.field('id', options.id).attach('file', content, { filename: 'photo.pdf' });
+      };
+
+      beforeAll(async () => {
+        app.get(RateLimiter).reset();
+        session = (
+          await server()
+            .post('/api/v1/auth/device/login')
+            .send({
+              organization: reporterAccount.organization,
+              email: reporterAccount.email,
+              password: reporterAccount.password,
+              device: {
+                id: uuidv7(),
+                label: 'DÉMO Tablette',
+                platform: 'ANDROID',
+                appVersion: '0.1.0',
+              },
+            })
+            .expect(200)
+        ).body as DeviceSessionResponse;
+      });
+
+      it('must announce the fingerprint: refused, nothing stored, a refused receipt', async () => {
+        const incident = await submitted();
+        const files = await fileCount();
+        const key = uuidv7();
+        const refused = await fromDevice(incident.id, pdf('device-nohash'), {
+          id: uuidv7(),
+          key,
+        }).expect(400);
+        expect(reasonOf(refused.body)).toBe('content_hash_required');
+        expect(await fileCount()).toBe(files);
+        expect(await receipts(key)).toEqual([
+          { outcome: 'REFUSED', http_status: 400, error_reason: 'content_hash_required' },
+        ]);
+      });
+
+      it('a photo damaged on the way: nothing stored, no audit, a refused receipt', async () => {
+        const incident = await submitted();
+        const files = await fileCount();
+        const key = uuidv7();
+        await fromDevice(incident.id, pdf('damaged'), {
+          id: uuidv7(),
+          key,
+          sha: sha256(pdf('as taken')),
+        }).expect(422);
+        expect(await fileCount()).toBe(files);
+        expect(await auditOf(incident.id)).toEqual([]);
+        expect(await receipts(key)).toEqual([
+          { outcome: 'REFUSED', http_status: 422, error_reason: 'content_hash_mismatch' },
+        ]);
+      });
+
+      it('sent again after a lost answer: one file, one audit, the second answer says replayed', async () => {
+        const incident = await submitted();
+        const photo = pdf('device-replay');
+        const options = { id: uuidv7(), key: uuidv7(), sha: sha256(photo) };
+        const files = await fileCount();
+        const first = await fromDevice(incident.id, photo, options).expect(201);
+        expect(first.headers['idempotent-replayed']).toBeUndefined();
+        const again = await fromDevice(incident.id, photo, options).expect(201);
+        expect(again.headers['idempotent-replayed']).toBe('true');
+        expect(again.body).toEqual(first.body);
+        expect(await fileCount()).toBe(files + 1);
+        expect((await auditOf(incident.id)).map((row) => row.action)).toEqual([
+          'incident.attachment_added',
+        ]);
+        expect((await receipts(options.key)).map((row) => row.outcome)).toEqual([
+          'ACCEPTED',
+          'REPLAYED',
+        ]);
+      });
+    });
+
+    describe('isolation and permissions of the upload with a fingerprint', () => {
+      const photo = pdf('cc-hash');
+      const sha = sha256(photo);
+
+      it('CC-2: a reader without incident:report is refused even with a correct fingerprint', async () => {
+        const incident = await submitted();
+        const readerOnly = await userWith([READ]);
+        await attach(readerOnly, incident.id, photo, { sha }).expect(403);
+        const nobody = await userWith([]);
+        await attach(nobody, incident.id, photo, { sha }).expect(403);
+        expect((await list(reporter, incident.id)).items).toHaveLength(0);
+      });
+
+      it('CC-1: another tenant gets the answer of an unknown incident', async () => {
+        const incident = await submitted();
+        const foreign = await attach(tokenB, incident.id, photo, { sha }).expect(404);
+        const unknown = await attach(tokenB, uuidv7(), photo, { sha }).expect(404);
+        expect({ ...foreign.body, requestId: undefined }).toEqual({
+          ...unknown.body,
+          requestId: undefined,
+        });
+      });
+
+      it('scope: a reporter of S1 gets 404 on an incident of S2', async () => {
+        const onS2 = await submitted(tokenA, id.S2);
+        await attach(reporter, onS2.id, photo, { sha }).expect(404);
+        expect((await list(tokenA, onS2.id)).items).toHaveLength(0);
+      });
     });
   });
 

@@ -204,14 +204,27 @@ export class FilesService implements OnModuleInit {
   // Building blocks, also used by modules whose records carry a file (documents): they
   // store the content first, then write the file row in THEIR unit of work.
 
-  /** Checks a received upload: presence, size, type recognised from the content. */
-  async inspect(file: ReceivedFile | undefined): Promise<InspectedFile> {
+  /**
+   * Checks a received upload: presence, size, announced fingerprint (`X-Content-SHA256`,
+   * when given: ADR 0012, § 4), type recognised from the content. Nothing is stored nor
+   * recorded before it returns, so a refused upload leaves no file, no row and no audit.
+   */
+  async inspect(file: ReceivedFile | undefined, expectedSha256?: string): Promise<InspectedFile> {
     if (!this.storage.configured) throw storageNotConfigured();
     if (!file) throw fileError('file_missing', 'A file is required in the "file" field');
     if (file.size === 0) throw fileError('file_empty', 'The file is empty');
     if (file.size > this.env.FILE_MAX_BYTES) throw tooLarge();
 
     const content = file.buffer;
+    const sha256 = sha256Of(content);
+    // Before the type: a damaged photo is reported as damaged, not as an unknown type.
+    if (expectedSha256 !== undefined && expectedSha256.toLowerCase() !== sha256) {
+      throw fileError(
+        'content_hash_mismatch',
+        'The content received does not match the announced SHA-256',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
     const mediaType = await detectMediaType(content);
     if (!mediaType || !this.env.FILE_ALLOWED_TYPES.includes(mediaType)) {
       throw fileError(
@@ -223,7 +236,7 @@ export class FilesService implements OnModuleInit {
     return {
       content,
       mediaType,
-      sha256: sha256Of(content),
+      sha256,
       originalName: sanitizeFileName(file.originalname, extensionOf(mediaType)),
     };
   }

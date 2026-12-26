@@ -17,7 +17,18 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-20.
 
 ## Lot en cours
 
-Aucun. P5-04 est livré ; prochain lot ci-dessous.
+**P5-05 — Pièces jointes différées** (ADR 0012, § 4).
+
+- **Objectif.** Une photo prise hors ligne arrive une seule fois, intacte, après l'enregistrement qui la porte.
+- **Plan.**
+  - **shared :** en-tête `X-Content-SHA256` (constante) ; motifs de fichier `content_hash_mismatch` (`422`) et `content_hash_required` (`400`).
+  - **API :** décorateur de paramètre qui lit l'en-tête (64 caractères hexadécimaux, sinon `400` `VALIDATION_FAILED`) ; obligatoire pour une écriture d'appareil (`X-Device-Id`), facultatif pour le web. `FilesService.inspect` compare l'empreinte annoncée à celle du contenu reçu **avant** toute lecture, tout stockage et tout audit. Routes concernées : pièces jointes d'incident, photos de déversement, photos d'inspection. Droits et périmètres inchangés.
+  - **Moteur (`@qhse/sync`) :** une requête peut porter une pièce jointe (référence du fichier sur l'appareil, nom, type, empreinte calculée à la saisie, champs du formulaire) ; un troisième port, `SyncFileSource`, lit le contenu au moment de l'envoi ; le transport encode lui-même le `multipart/form-data` (portable, sans `FormData` ni `Blob`) et ajoute `X-Content-SHA256`. Un fichier disparu de l'appareil rend l'événement « rejeté » (`local_file_missing`), sans envoi. Une pièce jointe dépend de l'événement qui crée son enregistrement.
+- **Tests prévus.**
+  - Unitaires (moteur) : encodage multipart, en-tête d'empreinte, fichier absent.
+  - e2e par route : bonne empreinte acceptée ; empreinte fausse → `422`, aucun fichier, aucune ligne, aucun audit, reçu « refusé » ; en-tête mal formé → `400` ; appareil sans en-tête → `400` ; CC-1, CC-2 et périmètre avec l'en-tête.
+  - Intégration du moteur contre l'API : incident puis photo dépendante, coupure pendant l'envoi de la photo, rejeu : un seul fichier stocké, un seul audit.
+- **Pas de migration, pas de nouvelle route, pas d'écran** (le web envoie déjà l'`id` client ; l'en-tête reste facultatif pour lui).
 
 ## Livré et vérifié
 

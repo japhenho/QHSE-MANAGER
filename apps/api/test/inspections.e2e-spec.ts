@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { type ChecklistDefinition, PERMISSIONS, type PermissionKey, todayIn } from '@qhse/shared';
 import type pg from 'pg';
 import request from 'supertest';
@@ -164,13 +165,20 @@ describe('Inspections (lot P2-11)', () => {
     };
   };
   const reasonOf = (body: unknown) => (body as { details?: { reason?: string } }).details?.reason;
-  const photo = (token: string, inspectionId: string, pointId: string, clientId?: string) => {
+  const photo = (
+    token: string,
+    inspectionId: string,
+    pointId: string,
+    clientId?: string,
+    signed?: { content: Buffer; sha: string },
+  ) => {
     let req = server()
       .post(`${BASE}/${inspectionId}/photos`)
-      .set('Authorization', `Bearer ${token}`)
-      .field('pointId', pointId);
+      .set('Authorization', `Bearer ${token}`);
+    if (signed) req = req.set('X-Content-SHA256', signed.sha);
+    req = req.field('pointId', pointId);
     if (clientId) req = req.field('id', clientId);
-    return req.attach('file', SAMPLE_FILES.png(), { filename: 'photo.png' });
+    return req.attach('file', signed?.content ?? SAMPLE_FILES.png(), { filename: 'photo.png' });
   };
 
   async function tokenOf(account: Account): Promise<string> {
@@ -1054,6 +1062,64 @@ describe('Inspections (lot P2-11)', () => {
         hiddenIds: [onS1.id],
       });
       await expectListExcludes(app, `${BASE}?pageSize=100`, reader, [onS2.id]);
+    });
+
+    describe('content fingerprint of a photo (lot P5-05)', () => {
+      const sha256 = (content: Buffer) => createHash('sha256').update(content).digest('hex');
+      const pdf = (marker: string) =>
+        Buffer.concat([SAMPLE_FILES.pdf(), Buffer.from(`%${marker}\n`)]);
+      const signed = (marker: string) => {
+        const content = pdf(marker);
+        return { content, sha: sha256(content) };
+      };
+      const storedFiles = async () =>
+        Number((await sqlA<{ n: string }>('SELECT count(*) AS n FROM stored_files'))[0]?.n);
+      const photoAudit = (inspectionId: string) =>
+        sqlA<{ action: string }>(
+          `SELECT action FROM audit_events
+            WHERE resource_id = $1 AND action = 'inspection.photo_added'`,
+          [inspectionId],
+        );
+
+      it('a matching fingerprint is accepted; a different one stores nothing and records nothing', async () => {
+        const before = (await photoAudit(onS1.id)).length;
+        await photo(inspector, onS1.id, pointS1, undefined, signed('insp-ok')).expect(201);
+        const files = await storedFiles();
+        const refused = await photo(inspector, onS1.id, pointS1, uuidv7(), {
+          content: pdf('insp-received'),
+          sha: sha256(pdf('insp-taken')),
+        }).expect(422);
+        expect(reasonOf(refused.body)).toBe('content_hash_mismatch');
+        expect(await storedFiles()).toBe(files);
+        expect(await photoAudit(onS1.id)).toHaveLength(before + 1);
+      });
+
+      it('CC-2: without inspection:perform, refused even with a correct fingerprint', async () => {
+        const before = (await photoAudit(onS1.id)).length;
+        await photo(nobody, onS1.id, pointS1, undefined, signed('insp-cc2')).expect(403);
+        await photo(reader, onS1.id, pointS1, undefined, signed('insp-cc2')).expect(403);
+        expect(await photoAudit(onS1.id)).toHaveLength(before);
+      });
+
+      it('CC-1 and scope: another tenant, or a holder of S2, gets the answer of an unknown inspection', async () => {
+        const before = (await photoAudit(onS1.id)).length;
+        const foreign = await photo(tokenB, onS1.id, pointS1, undefined, signed('insp-cc1')).expect(
+          404,
+        );
+        const unknown = await photo(
+          tokenB,
+          uuidv7(),
+          pointS1,
+          undefined,
+          signed('insp-cc1'),
+        ).expect(404);
+        expect({ ...foreign.body, requestId: undefined }).toEqual({
+          ...unknown.body,
+          requestId: undefined,
+        });
+        await photo(holderS2, onS1.id, pointS1, undefined, signed('insp-scope')).expect(404);
+        expect(await photoAudit(onS1.id)).toHaveLength(before);
+      });
     });
   });
 });

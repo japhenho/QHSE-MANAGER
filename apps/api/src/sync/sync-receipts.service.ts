@@ -158,16 +158,18 @@ export class SyncReceiptsService {
 
   /**
    * Receipt of a write that succeeded outside an idempotent unit of work (a route that
-   * skips idempotency, such as a one-time link): in a unit of work of its own.
+   * skips idempotency, such as a one-time link or an upload under a client identifier): in
+   * a unit of work of its own.
    */
-  async recordAcceptedAlone(
+  async recordSuccessAlone(
     identity: SyncIdentity,
     request: DeviceRequest,
+    outcome: Extract<SyncOutcome, 'ACCEPTED' | 'REPLAYED'>,
     httpStatus: number,
   ): Promise<void> {
     await this.alone(request, () =>
       runInTenantContext(identity, () =>
-        this.db.run((tx) => this.recordSuccess(tx, identity, request, 'ACCEPTED', httpStatus)),
+        this.db.run((tx) => this.recordSuccess(tx, identity, request, outcome, httpStatus)),
       ),
     );
   }

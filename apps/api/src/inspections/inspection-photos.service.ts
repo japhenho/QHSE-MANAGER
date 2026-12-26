@@ -12,6 +12,7 @@ import { AuditService } from '../audit/index.js';
 import type { Actor } from '../auth/access.decorators.js';
 import { Clock } from '../common/clock.js';
 import { FilesService, type ReceivedFile } from '../files/files.service.js';
+import type { UploadOutcome } from '../files/upload-outcome.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
 import {
   actsAsInspector,
@@ -103,12 +104,13 @@ export class InspectionPhotosService {
     inspectionId: string,
     file: ReceivedFile | undefined,
     fields: InspectionPhotoFields,
-  ): Promise<InspectionPhotoView> {
-    const inspected = await this.files.inspect(file);
+    expectedSha256?: string,
+  ): Promise<UploadOutcome<InspectionPhotoView>> {
+    const inspected = await this.files.inspect(file, expectedSha256);
 
     if (fields.id) {
       const replay = await this.findReplay(actor, inspectionId, fields.id, inspected.sha256);
-      if (replay) return replay;
+      if (replay) return { view: replay, replayed: true };
     }
     // Checked before the content is sent, so that a refused photo stores nothing.
     await this.db.run(async (tx) => {
@@ -121,7 +123,7 @@ export class InspectionPhotosService {
     const storageKey = await this.files.putContent(actor.tenantId, fileId, inspected);
 
     try {
-      return await this.db.run(async (tx) => {
+      const view = await this.db.run(async (tx) => {
         const inspection = await this.assertMayAdd(tx, actor, inspectionId, fields.pointId);
         await this.files.recordStored(tx, actor, {
           id: fileId,
@@ -157,12 +159,13 @@ export class InspectionPhotosService {
         });
         return this.toView(actor, inspection, row);
       });
+      return { view, replayed: false };
     } catch (error) {
       await this.files.discard(storageKey);
       if (fields.id && isUniqueViolation(error)) {
         // A concurrent attempt with the same identifier won: give its result back.
         const replay = await this.findReplay(actor, inspectionId, fields.id, inspected.sha256);
-        if (replay) return replay;
+        if (replay) return { view: replay, replayed: true };
         throw idTaken();
       }
       throw error;

@@ -16,6 +16,7 @@ import type { Actor } from '../auth/access.decorators.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
 import { FilesService, type ReceivedFile } from '../files/files.service.js';
+import type { UploadOutcome } from '../files/upload-outcome.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
 import { SPILL_RESOURCE, spillConflict, spillNotFound, spillsVisibleTo } from './spills.service.js';
 
@@ -114,12 +115,13 @@ export class SpillPhotosService {
     spillId: string,
     file: ReceivedFile | undefined,
     fields: SpillPhotoFields,
-  ): Promise<SpillPhotoView> {
-    const inspected = await this.files.inspect(file);
+    expectedSha256?: string,
+  ): Promise<UploadOutcome<SpillPhotoView>> {
+    const inspected = await this.files.inspect(file, expectedSha256);
 
     if (fields.id) {
       const replay = await this.findReplay(actor, spillId, fields.id, inspected.sha256);
-      if (replay) return replay;
+      if (replay) return { view: replay, replayed: true };
     }
     // Checked before the content is sent, so that a refused photo stores nothing.
     await this.db.run(async (tx) => {
@@ -132,7 +134,7 @@ export class SpillPhotosService {
     const storageKey = await this.files.putContent(actor.tenantId, fileId, inspected);
 
     try {
-      return await this.db.run(async (tx) => {
+      const view = await this.db.run(async (tx) => {
         const spill = await this.requireVisible(tx, actor, spillId);
         await this.assertMayAdd(tx, actor, spill);
         await this.files.recordStored(tx, actor, {
@@ -168,12 +170,13 @@ export class SpillPhotosService {
         });
         return this.toView(actor, spill, row);
       });
+      return { view, replayed: false };
     } catch (error) {
       await this.files.discard(storageKey);
       if (fields.id && isUniqueViolation(error)) {
         // A concurrent attempt with the same identifier won: give its result back.
         const replay = await this.findReplay(actor, spillId, fields.id, inspected.sha256);
-        if (replay) return replay;
+        if (replay) return { view: replay, replayed: true };
         throw idTaken();
       }
       throw error;

@@ -17,6 +17,7 @@ import type { Actor } from '../auth/access.decorators.js';
 import { Clock } from '../common/clock.js';
 import { AppException } from '../common/errors/app.exception.js';
 import { FilesService, type ReceivedFile } from '../files/files.service.js';
+import type { UploadOutcome } from '../files/upload-outcome.js';
 import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index.js';
 import { incidentsVisibleTo } from './incidents.service.js';
 
@@ -123,12 +124,13 @@ export class IncidentAttachmentsService {
     incidentId: string,
     file: ReceivedFile | undefined,
     fields: IncidentAttachmentFields,
-  ): Promise<IncidentAttachmentView> {
-    const inspected = await this.files.inspect(file);
+    expectedSha256?: string,
+  ): Promise<UploadOutcome<IncidentAttachmentView>> {
+    const inspected = await this.files.inspect(file, expectedSha256);
 
     if (fields.id) {
       const replay = await this.findReplay(actor, incidentId, fields.id, inspected.sha256);
-      if (replay) return replay;
+      if (replay) return { view: replay, replayed: true };
     }
     // Checked before the content is sent, so that a refused attachment stores nothing.
     await this.db.run(async (tx) => {
@@ -141,7 +143,7 @@ export class IncidentAttachmentsService {
     const storageKey = await this.files.putContent(actor.tenantId, fileId, inspected);
 
     try {
-      return await this.db.run(async (tx) => {
+      const view = await this.db.run(async (tx) => {
         const incident = await this.requireVisible(tx, actor, incidentId);
         await this.assertMayAdd(tx, actor, incident);
         await this.files.recordStored(tx, actor, {
@@ -177,12 +179,13 @@ export class IncidentAttachmentsService {
         });
         return this.toView(actor, incident, row);
       });
+      return { view, replayed: false };
     } catch (error) {
       await this.files.discard(storageKey);
       if (fields.id && isUniqueViolation(error)) {
         // A concurrent attempt with the same identifier won: give its result back.
         const replay = await this.findReplay(actor, incidentId, fields.id, inspected.sha256);
-        if (replay) return replay;
+        if (replay) return { view: replay, replayed: true };
         throw idTaken();
       }
       throw error;

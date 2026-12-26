@@ -5,6 +5,7 @@ import {
   HttpCode,
   Param,
   Post,
+  Res,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
@@ -19,10 +20,13 @@ import {
   PERMISSIONS,
   uuidParamSchema,
 } from '@qhse/shared';
+import type { Response } from 'express';
 import { type Actor, CurrentActor, RequirePermission } from '../auth/access.decorators.js';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
 import type { ReceivedFile } from '../files/files.service.js';
+import { ContentSha256 } from '../files/content-sha256.decorator.js';
 import { UploadErrorsInterceptor } from '../files/upload-errors.interceptor.js';
+import { answerUpload } from '../files/upload-outcome.js';
 import { SkipIdempotency } from '../idempotency/skip-idempotency.decorator.js';
 import { InspectionPhotosService } from './inspection-photos.service.js';
 
@@ -53,13 +57,15 @@ export class InspectionPhotosController {
   @ApiOperation({
     summary: 'Add a photo of a point (multipart: "file", "pointId", optional "id", "originalSize")',
   })
-  add(
+  async add(
     @CurrentActor() actor: Actor,
     @Param('id', uuid) id: string,
     @UploadedFile() file: ReceivedFile | undefined,
     @Body(new ZodValidationPipe(inspectionPhotoFieldsSchema)) fields: InspectionPhotoFields,
+    @ContentSha256() expectedSha256: string | undefined,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<InspectionPhotoView> {
-    return this.photos.add(actor, id, file, fields);
+    return answerUpload(response, await this.photos.add(actor, id, file, fields, expectedSha256));
   }
 
   @Post(':photoId/archive')

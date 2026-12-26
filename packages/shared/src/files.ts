@@ -72,6 +72,15 @@ export interface FileDownloadLink {
   expiresAt: string;
 }
 
+/**
+ * Header announcing the SHA-256 of an uploaded file (ADR 0012, § 4), 64 lowercase or
+ * uppercase hexadecimal characters. The routes that attach a photo to a record compare it
+ * with the content received: a difference stores nothing (`422` `content_hash_mismatch`).
+ * Optional for the web; required for a write sent by a field device.
+ */
+export const CONTENT_SHA256_HEADER = 'X-Content-SHA256';
+export const CONTENT_SHA256_PATTERN = /^[0-9a-fA-F]{64}$/;
+
 export const FILE_ERROR_REASONS = [
   'file_missing',
   'file_empty',
@@ -79,5 +88,7 @@ export const FILE_ERROR_REASONS = [
   'file_type_not_allowed',
   'file_infected',
   'id_taken',
+  'content_hash_required',
+  'content_hash_mismatch',
 ] as const;
 export type FileErrorReason = (typeof FILE_ERROR_REASONS)[number];

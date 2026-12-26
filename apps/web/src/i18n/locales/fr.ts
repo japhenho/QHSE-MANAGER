@@ -810,6 +810,7 @@ export const fr = {
       file_infected: "L'antivirus a refusé ce fichier.",
       id_taken:
         'Un autre fichier a déjà été enregistré pour cet envoi. Choisissez de nouveau le fichier.',
+      content_hash: 'Le fichier a été abîmé en chemin. Envoyez-le de nouveau.',
       storage:
         "Le stockage des fichiers n'est pas disponible. Réessayez plus tard ou prévenez votre administrateur.",
     },

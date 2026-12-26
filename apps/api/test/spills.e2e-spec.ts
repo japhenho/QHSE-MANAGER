@@ -12,6 +12,7 @@ import {
 } from '@qhse/shared';
 import type pg from 'pg';
 import request from 'supertest';
+import { createHash } from 'node:crypto';
 import { RateLimiter } from '../src/auth/rate-limiter.service.js';
 import { uuidv7 } from '../src/tenancy/index.js';
 import { createTestApp, type TestApp } from './create-test-app.js';
@@ -77,12 +78,17 @@ describe('Spills (lot P4-07)', () => {
     };
   };
   const reasonOf = (body: unknown) => (body as { details?: { reason?: string } }).details?.reason;
-  const addPhoto = (token: string, spillId: string, fields: { id?: string } = {}) => {
+  const addPhoto = (
+    token: string,
+    spillId: string,
+    fields: { id?: string; content?: Buffer; sha?: string } = {},
+  ) => {
     let req = server()
       .post(`${API}/spills/${spillId}/photos`)
       .set('Authorization', `Bearer ${token}`);
+    if (fields.sha !== undefined) req = req.set('X-Content-SHA256', fields.sha);
     if (fields.id) req = req.field('id', fields.id);
-    return req.attach('file', SAMPLE_FILES.png(), { filename: 'photo.png' });
+    return req.attach('file', fields.content ?? SAMPLE_FILES.png(), { filename: 'photo.png' });
   };
 
   async function tokenOf(account: Account): Promise<string> {
@@ -680,5 +686,65 @@ describe('Spills (lot P4-07)', () => {
       [spill.id],
     );
     expect(events).toHaveLength(1);
+  });
+
+  // ---------------------------------------------------------- content fingerprint (P5-05)
+
+  describe('content fingerprint of a photo (lot P5-05)', () => {
+    const sha256 = (content: Buffer) => createHash('sha256').update(content).digest('hex');
+    /** A valid PDF whose content differs by `marker`. */
+    const pdf = (marker: string) =>
+      Buffer.concat([SAMPLE_FILES.pdf(), Buffer.from(`%${marker}\n`)]);
+    const storedFiles = async () =>
+      Number((await sqlA<{ n: string }>('SELECT count(*) AS n FROM stored_files'))[0]?.n);
+    const photoAudit = (spillId: string) =>
+      sqlA<{ action: string }>(
+        `SELECT action FROM audit_events WHERE resource_id = $1 AND action LIKE 'spill.photo%'`,
+        [spillId],
+      );
+
+    it('a matching fingerprint is accepted; a different one stores nothing and records nothing', async () => {
+      const spill = await declared(managerS1);
+      const photo = pdf('spill-ok');
+      await addPhoto(managerS1, spill.id, { content: photo, sha: sha256(photo) }).expect(201);
+      const files = await storedFiles();
+      const refused = await addPhoto(managerS1, spill.id, {
+        id: uuidv7(),
+        content: pdf('spill-received'),
+        sha: sha256(pdf('spill-taken')),
+      }).expect(422);
+      expect(reasonOf(refused.body)).toBe('content_hash_mismatch');
+      expect(await storedFiles()).toBe(files);
+      expect(await photoAudit(spill.id)).toHaveLength(1);
+      const listed = (await http(managerS1).get(`/spills/${spill.id}/photos`).expect(200)).body as {
+        items: unknown[];
+      };
+      expect(listed.items).toHaveLength(1);
+      await addPhoto(managerS1, spill.id, { sha: 'not-a-fingerprint' }).expect(400);
+    });
+
+    it('CC-2: without spill:report nor spill:manage, refused even with a correct fingerprint', async () => {
+      const spill = await declared(managerS1);
+      const photo = pdf('spill-cc2');
+      await addPhoto(readerS1, spill.id, { content: photo, sha: sha256(photo) }).expect(403);
+      await addPhoto(nobody, spill.id, { content: photo, sha: sha256(photo) }).expect(403);
+      expect(await photoAudit(spill.id)).toHaveLength(0);
+    });
+
+    it('CC-1 and scope: another tenant, or a holder of S1 on S2, gets the answer of an unknown spill', async () => {
+      const photo = pdf('spill-cc1');
+      const sha = sha256(photo);
+      const spill = await declared(managerS1);
+      const foreign = await addPhoto(tokenB, spill.id, { content: photo, sha }).expect(404);
+      const missing = await addPhoto(tokenB, uuidv7(), { content: photo, sha }).expect(404);
+      expect({ ...foreign.body, requestId: undefined }).toEqual({
+        ...missing.body,
+        requestId: undefined,
+      });
+      const onS2 = await declared(managerS2, { siteId: id.S2 });
+      await addPhoto(managerS1, onS2.id, { content: photo, sha }).expect(404);
+      expect(await photoAudit(spill.id)).toHaveLength(0);
+      expect(await photoAudit(onS2.id)).toHaveLength(0);
+    });
   });
 });

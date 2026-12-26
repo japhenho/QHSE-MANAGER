@@ -17,6 +17,7 @@ import { TenantDatabase, type TenantTransaction, uuidv7 } from '../tenancy/index
 import {
   IDEMPOTENCY_HEADER,
   IDEMPOTENCY_KEY_PATTERN,
+  REPLAYED_HEADER,
   successStatus,
   WRITE_METHODS,
 } from './idempotency-key.js';
@@ -109,7 +110,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
               );
             }
             response.status(replay.statusCode);
-            response.setHeader('Idempotent-Replayed', 'true');
+            response.setHeader(REPLAYED_HEADER, 'true');
             return replay.response;
           }
           const result = await lastValueFrom(next.handle(), { defaultValue: undefined });
