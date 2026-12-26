@@ -1,0 +1,3 @@
+# Keep LF everywhere: shell scripts run inside Linux containers (infra/postgres/db-init.sh)
+# and Prettier expects LF, including on Windows checkouts.
+* text=auto eol=lf
