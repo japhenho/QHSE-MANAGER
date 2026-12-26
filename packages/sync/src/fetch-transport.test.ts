@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { type FetchLike, fetchTransport } from './fetch-transport';
+import { utf8 } from './multipart';
+
+/** One character per byte: enough to look for ASCII markers around binary content. */
+const latin1 = (bytes: Uint8Array) =>
+  Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
 
 const headers = {
   'Idempotency-Key': 'event-1',
@@ -87,5 +92,71 @@ describe('fetchTransport', () => {
       kind: 'unreachable',
       detail: 'Network request failed',
     });
+  });
+
+  it('sends a file as a multipart form with its fingerprint', async () => {
+    const fake = fakeFetch(201, '{"id":"a1"}');
+    const transport = fetchTransport({
+      baseUrl: 'https://qhse.example.test/api/v1',
+      deviceId: 'device-1',
+      accessToken: () => 'token-1',
+      fetch: fake.fetch,
+    });
+    const sha = 'b'.repeat(64);
+    await transport.send(
+      {
+        method: 'POST',
+        path: '/incidents/r1/attachments',
+        upload: {
+          fileRef: 'ref',
+          fileName: 'Vue "nord".jpg',
+          mediaType: 'image/jpeg',
+          sha256: sha,
+          fields: { id: 'a1', caption: 'Égouttures' },
+        },
+      },
+      { ...headers, 'X-Content-SHA256': sha },
+      Uint8Array.from([0xff, 0xd8, 0x00]),
+    );
+    const [, init] = fake.calls[0] ?? [];
+    expect(init?.headers).toMatchObject({
+      'X-Content-SHA256': sha,
+      'Content-Type': 'multipart/form-data; boundary=qhse-sync-event-1',
+    });
+    const body = init?.body;
+    if (!(body instanceof Uint8Array)) throw new Error('bytes expected');
+    const text = latin1(body);
+    expect(text).toContain('name="caption"\r\n\r\n' + latin1(utf8('Égouttures')));
+    expect(text).toContain(
+      'name="file"; filename="Vue %22nord%22.jpg"\r\nContent-Type: image/jpeg',
+    );
+    expect(text.endsWith('\r\n--qhse-sync-event-1--\r\n')).toBe(true);
+    const at = text.indexOf('image/jpeg\r\n\r\n') + 'image/jpeg\r\n\r\n'.length;
+    expect(Array.from(body.slice(at, at + 3))).toEqual([0xff, 0xd8, 0x00]);
+  });
+
+  it('refuses to send an upload without its content', async () => {
+    const transport = fetchTransport({
+      baseUrl: 'https://qhse.example.test/api/v1',
+      deviceId: 'device-1',
+      accessToken: () => 'token-1',
+      fetch: fakeFetch(201, '').fetch,
+    });
+    await expect(
+      transport.send(
+        {
+          method: 'POST',
+          path: '/x',
+          upload: {
+            fileRef: 'r',
+            fileName: 'a',
+            mediaType: 'image/png',
+            sha256: 'c'.repeat(64),
+            fields: {},
+          },
+        },
+        headers,
+      ),
+    ).rejects.toThrow();
   });
 });

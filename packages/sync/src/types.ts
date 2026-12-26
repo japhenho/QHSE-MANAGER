@@ -19,17 +19,35 @@ export type SyncStatus = (typeof SYNC_STATUSES)[number];
 
 export type SyncMethod = 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
+/**
+ * A file sent to the attachment route of a record (ADR 0012, § 4), as a multipart form:
+ * the content is read from the device only when the event leaves, never kept in the queue.
+ */
+export interface SyncUpload {
+  /** Where the file lives on the device (a path or a local key), given to `SyncFileSource`. */
+  fileRef: string;
+  fileName: string;
+  mediaType: string;
+  /** SHA-256 of the content, computed at capture (hexadecimal): `X-Content-SHA256`. */
+  sha256: string;
+  /** The other fields of the form, e.g. the client `id` of the attachment, a caption. */
+  fields: Record<string, string>;
+}
+
 /** A request to an existing route of the API, never a generic operation (ADR 0012, § 1). */
 export interface SyncRequest {
   method: SyncMethod;
   /** Path under the API prefix, e.g. `/incidents` or `/incidents/<id>/transitions`. */
   path: string;
-  /** JSON body; a creation carries the client `id` of its record. */
+  /** JSON body; a creation carries the client `id` of its record. Not with `upload`. */
   body?: unknown;
+  /** A file instead of a JSON body. */
+  upload?: SyncUpload;
 }
 
 /** What the server answered last, kept for the person and for the record mapping. */
 export interface SyncResult {
+  /** `0` when the engine decided without sending (`local_file_missing`). */
   httpStatus: number;
   /** Stable error code of the `ApiError` envelope, when refused. */
   code: string | null;
@@ -81,10 +99,17 @@ export interface SyncStore {
   save(event: SyncEvent): Promise<void>;
 }
 
-/** Headers of every queued request (ADR 0012, § 1). */
+/** Headers of every queued request (ADR 0012, § 1), and of a file (§ 4). */
 export interface SyncHeaders {
   'Idempotency-Key': string;
   'X-Client-Recorded-At': string;
+  'X-Content-SHA256'?: string;
+}
+
+/** Where the files of the queue are read when they leave: the device's storage, memory in tests. */
+export interface SyncFileSource {
+  /** The content, or `null` when the file is no longer on the device. */
+  read(fileRef: string): Promise<Uint8Array | null>;
 }
 
 export type TransportOutcome =
@@ -101,7 +126,10 @@ export type TransportOutcome =
   /** No answer: no network, connection cut, timeout. The server may or may not have acted. */
   | { kind: 'unreachable'; detail: string };
 
-/** How a request reaches the server; the device adds its id and the access token. */
+/**
+ * How a request reaches the server; the device adds its id and the access token. A request
+ * with an `upload` comes with the content of its file.
+ */
 export interface SyncTransport {
-  send(request: SyncRequest, headers: SyncHeaders): Promise<TransportOutcome>;
+  send(request: SyncRequest, headers: SyncHeaders, content?: Uint8Array): Promise<TransportOutcome>;
 }

@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { type DeviceSessionResponse, PERMISSIONS, utcToZonedLocal } from '@qhse/shared';
 import {
   fetchTransport,
+  MemoryFileSource,
   MemorySyncStore,
   SyncEngine,
   type SyncHeaders,
@@ -17,6 +19,7 @@ import { uuidv7 } from '../src/tenancy/index.js';
 import { createTestApp, type TestApp } from './create-test-app.js';
 import { type Account, addUser, openSession, seedAccount } from './support/auth.js';
 import { createOwnerClient, resetDatabase } from './support/db.js';
+import { SAMPLE_FILES } from './support/sample-files.js';
 import { asTenant } from './support/tenants.js';
 
 const API = '/api/v1';
@@ -29,18 +32,26 @@ const pastLocal = () => utcToZonedLocal(new Date(Date.now() - 2 * 3_600_000), ZO
  * after the server processed it (the answer is lost): what a field network does.
  */
 class CuttingTransport implements SyncTransport {
-  private cut: 'before' | 'after' | null = null;
+  private cut: { when: 'before' | 'after'; path: RegExp | null } | null = null;
   constructor(private readonly inner: SyncTransport) {}
 
-  cutNext(when: 'before' | 'after'): void {
-    this.cut = when;
+  /** Cuts the next request, or the next one whose path matches. */
+  cutNext(when: 'before' | 'after', path: RegExp | null = null): void {
+    this.cut = { when, path };
   }
 
-  async send(syncRequest: SyncRequest, headers: SyncHeaders): Promise<TransportOutcome> {
-    const cut = this.cut;
-    this.cut = null;
+  async send(
+    syncRequest: SyncRequest,
+    headers: SyncHeaders,
+    content?: Uint8Array,
+  ): Promise<TransportOutcome> {
+    const cut =
+      this.cut && (this.cut.path === null || this.cut.path.test(syncRequest.path))
+        ? this.cut.when
+        : null;
+    if (cut) this.cut = null;
     if (cut === 'before') return { kind: 'unreachable', detail: 'cut before the server' };
-    const outcome = await this.inner.send(syncRequest, headers);
+    const outcome = await this.inner.send(syncRequest, headers, content);
     if (cut === 'after') return { kind: 'unreachable', detail: 'answer lost' };
     return outcome;
   }
@@ -88,7 +99,7 @@ describe('Sync engine against the API (lot P5-04)', () => {
     );
 
   /** A fresh queue on the device, with a network that can be cut. */
-  function device(): { engine: SyncEngine; network: CuttingTransport } {
+  function device(): { engine: SyncEngine; network: CuttingTransport; files: MemoryFileSource } {
     const network = new CuttingTransport(
       fetchTransport({
         baseUrl,
@@ -97,13 +108,15 @@ describe('Sync engine against the API (lot P5-04)', () => {
         fetch: (url, init) => fetch(url, init),
       }),
     );
+    const files = new MemoryFileSource();
     const engine = new SyncEngine({
       store: new MemorySyncStore(),
       transport: network,
+      files,
       newId: uuidv7,
       localTime: () => '2026-12-20T09:15:00+01:00',
     });
-    return { engine, network };
+    return { engine, network, files };
   }
   const creation = (id: string = uuidv7(), overrides: object = {}): SyncRequest => ({
     method: 'POST',
@@ -331,5 +344,101 @@ describe('Sync engine against the API (lot P5-04)', () => {
     });
     expect(await engine.run()).toMatchObject({ synced: [again.id] });
     expect(await auditOf(incidentId)).toEqual(['incident.created', 'incident.submitted']);
+  });
+
+  describe('photos entered offline (lot P5-05, ADR 0012, § 4)', () => {
+    const sha256 = (content: Uint8Array) => createHash('sha256').update(content).digest('hex');
+    const storedFilesOf = (incidentId: string) =>
+      sql<{ sha256: string; size_bytes: number }>(
+        `SELECT f.sha256, f.size_bytes FROM incident_attachments a
+           JOIN stored_files f ON f.id = a.file_id WHERE a.incident_id = $1`,
+        [incidentId],
+      );
+    const photoOf = (incidentId: string, fileRef: string, sha: string): SyncRequest => ({
+      method: 'POST',
+      path: `/incidents/${incidentId}/attachments`,
+      upload: {
+        fileRef,
+        fileName: 'IMG_0001.png',
+        mediaType: 'image/png',
+        sha256: sha,
+        fields: { id: uuidv7(), caption: 'DÉMO Vue du raccord' },
+      },
+    });
+
+    it('a photo cut during its upload, then sent again: one file stored, intact, after its incident', async () => {
+      const { engine, network, files } = device();
+      const incidentId = uuidv7();
+      const content = SAMPLE_FILES.png();
+      files.put('photo-1', content);
+      const create = await engine.add({ kind: 'incident.create', request: creation(incidentId) });
+      const photo = await engine.add({
+        kind: 'incident.attachment',
+        request: photoOf(incidentId, 'photo-1', sha256(content)),
+        dependsOn: [create.id],
+      });
+
+      // The incident is accepted; the photo reaches the server but its answer is lost.
+      network.cutNext('after', /attachments$/);
+      expect(await engine.run()).toMatchObject({ synced: [create.id], stopped: 'retry_later' });
+      expect(await engine.event(photo.id)).toMatchObject({ status: 'PENDING', attempts: 1 });
+
+      expect(await engine.run({ ignoreDelay: true })).toMatchObject({ synced: [photo.id] });
+      expect((await engine.event(photo.id)).result).toMatchObject({
+        httpStatus: 201,
+        replayed: true,
+      });
+      expect(await storedFilesOf(incidentId)).toEqual([
+        { sha256: sha256(content), size_bytes: content.byteLength },
+      ]);
+      expect(await auditOf(incidentId)).toEqual(['incident.created', 'incident.attachment_added']);
+      expect((await receiptsOf(photo.id)).map((row) => row.outcome)).toEqual([
+        'ACCEPTED',
+        'REPLAYED',
+      ]);
+    });
+
+    it('a photo damaged on the device: rejected with its code, nothing stored, a refused receipt', async () => {
+      const { engine, files } = device();
+      const incidentId = uuidv7();
+      const taken = SAMPLE_FILES.png();
+      // What is read when it leaves is not what was fingerprinted at capture.
+      files.put('photo-2', Buffer.concat([taken, Buffer.from([0])]));
+      const create = await engine.add({ kind: 'incident.create', request: creation(incidentId) });
+      const photo = await engine.add({
+        kind: 'incident.attachment',
+        request: photoOf(incidentId, 'photo-2', sha256(taken)),
+        dependsOn: [create.id],
+      });
+      expect(await engine.run()).toMatchObject({ synced: [create.id], rejected: [photo.id] });
+      expect(await engine.event(photo.id)).toMatchObject({
+        status: 'REJECTED',
+        result: { httpStatus: 422, reason: 'content_hash_mismatch' },
+      });
+      expect(await storedFilesOf(incidentId)).toEqual([]);
+      expect(await auditOf(incidentId)).toEqual(['incident.created']);
+      expect(await receiptsOf(photo.id)).toEqual([
+        { event_key: photo.id, outcome: 'REFUSED', http_status: 422 },
+      ]);
+    });
+
+    it('a photo of a record that was refused is never sent', async () => {
+      const { engine, files } = device();
+      const incidentId = uuidv7();
+      const content = SAMPLE_FILES.png();
+      files.put('photo-3', content);
+      const create = await engine.add({
+        kind: 'incident.create',
+        request: creation(incidentId, { siteId: uuidv7() }),
+      });
+      const photo = await engine.add({
+        kind: 'incident.attachment',
+        request: photoOf(incidentId, 'photo-3', sha256(content)),
+        dependsOn: [create.id],
+      });
+      expect(await engine.run()).toMatchObject({ rejected: [create.id], sent: 1 });
+      expect((await engine.event(photo.id)).status).toBe('NEEDS_ATTENTION');
+      expect(await receiptsOf(photo.id)).toEqual([]);
+    });
   });
 });

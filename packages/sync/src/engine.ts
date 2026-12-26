@@ -8,6 +8,7 @@ import {
 import {
   SYNC_STATUSES,
   type SyncEvent,
+  type SyncFileSource,
   type SyncRequest,
   type SyncStatus,
   type SyncStore,
@@ -24,7 +25,8 @@ export class SyncError extends Error {
       | 'not_releasable'
       | 'not_discardable'
       | 'not_supersedable'
-      | 'in_flight',
+      | 'in_flight'
+      | 'invalid_request',
     message: string,
   ) {
     super(message);
@@ -35,6 +37,8 @@ export class SyncError extends Error {
 export interface SyncEngineOptions {
   store: SyncStore;
   transport: SyncTransport;
+  /** Reads the files of upload events when they leave; required to queue one. */
+  files?: SyncFileSource;
   /** Draws an event id (a UUID): the platform gives its generator. */
   newId: () => string;
   /** Device clock; it decides only the delays between attempts, never a business time. */
@@ -79,6 +83,9 @@ const UNUSABLE: ReadonlySet<SyncStatus> = new Set(['REJECTED', 'CONFLICT', 'NEED
 const SETTLED: ReadonlySet<SyncStatus> = new Set(['SYNCED', 'REJECTED', 'CONFLICT']);
 
 const bySequence = (a: SyncEvent, b: SyncEvent) => a.sequence - b.sequence;
+const SHA256 = /^[0-9a-fA-F]{64}$/;
+/** `reason` of a result the engine writes itself: the file left the device before the event. */
+export const LOCAL_FILE_MISSING = 'local_file_missing';
 
 /**
  * The local queue and its sender (ADR 0012, § 1, 5 and 6), free of any UI or platform:
@@ -97,6 +104,7 @@ const bySequence = (a: SyncEvent, b: SyncEvent) => a.sequence - b.sequence;
 export class SyncEngine {
   private readonly store: SyncStore;
   private readonly transport: SyncTransport;
+  private readonly files: SyncFileSource | null;
   private readonly newId: () => string;
   private readonly now: () => Date;
   private readonly localTime: (at: Date) => string;
@@ -109,6 +117,7 @@ export class SyncEngine {
   constructor(options: SyncEngineOptions) {
     this.store = options.store;
     this.transport = options.transport;
+    this.files = options.files ?? null;
     this.newId = options.newId;
     this.now = options.now ?? (() => new Date());
     this.localTime = options.localTime ?? ((at) => at.toISOString());
@@ -155,6 +164,7 @@ export class SyncEngine {
       if (event.status !== 'LOCAL' || event.discarded) {
         throw new SyncError('not_editable', 'Only a draft that never left can change');
       }
+      this.assertRequest(request);
       const changed = { ...event, request };
       await this.store.save(changed);
       return changed;
@@ -249,7 +259,26 @@ export class SyncEngine {
     return next;
   }
 
+  /** A request carries a JSON body or a file, never both; a file needs its fingerprint. */
+  private assertRequest(request: SyncRequest): void {
+    const { upload } = request;
+    if (!upload) return;
+    if (request.body !== undefined) {
+      throw new SyncError('invalid_request', 'A request carries a body or a file, not both');
+    }
+    if (!SHA256.test(upload.sha256)) {
+      throw new SyncError(
+        'invalid_request',
+        'The SHA-256 of the file is 64 hexadecimal characters',
+      );
+    }
+    if (!this.files) {
+      throw new SyncError('invalid_request', 'No file source to read the file from');
+    }
+  }
+
   private create(events: readonly SyncEvent[], input: NewSyncEvent): SyncEvent {
+    this.assertRequest(input.request);
     const known = new Set(events.map((event) => event.id));
     const dependsOn = [...new Set(input.dependsOn ?? [])];
     const unknown = dependsOn.find((dependency) => !known.has(dependency));
@@ -352,6 +381,37 @@ export class SyncEngine {
       }
       first = false;
 
+      // The file is read when it leaves, never kept in the queue (ADR 0012, § 4).
+      let content: Uint8Array | undefined;
+      if (event.request.upload) {
+        let read: Uint8Array | null;
+        try {
+          read = (await this.files?.read(event.request.upload.fileRef)) ?? null;
+        } catch {
+          // The storage could not answer now: like a lost answer, nothing is decided.
+          return this.later(event, now, null, report);
+        }
+        if (read === null) {
+          await this.store.save({
+            ...event,
+            status: 'REJECTED',
+            nextAttemptAt: null,
+            result: {
+              httpStatus: 0,
+              code: null,
+              reason: LOCAL_FILE_MISSING,
+              replayed: false,
+              body: null,
+              receivedAt: now.toISOString(),
+            },
+          });
+          report.rejected.push(event.id);
+          await this.propagate(await this.store.load());
+          continue;
+        }
+        content = read;
+      }
+
       // Counted before sending: an attempt cut by the end of the app still counts.
       const attempt: SyncEvent = {
         ...event,
@@ -362,10 +422,15 @@ export class SyncEngine {
       this.inFlight = event.id;
       let outcome;
       try {
-        outcome = await this.transport.send(event.request, {
-          'Idempotency-Key': event.id,
-          'X-Client-Recorded-At': event.recordedAt,
-        });
+        outcome = await this.transport.send(
+          event.request,
+          {
+            'Idempotency-Key': event.id,
+            'X-Client-Recorded-At': event.recordedAt,
+            ...(event.request.upload ? { 'X-Content-SHA256': event.request.upload.sha256 } : {}),
+          },
+          content,
+        );
       } catch (error) {
         outcome = {
           kind: 'unreachable' as const,

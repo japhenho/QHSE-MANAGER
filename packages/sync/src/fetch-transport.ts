@@ -1,9 +1,10 @@
+import { encodeMultipart } from './multipart';
 import type { SyncHeaders, SyncRequest, SyncTransport, TransportOutcome } from './types';
 
 /** The part of `fetch` the transport uses: the platform's own, or a double in tests. */
 export type FetchLike = (
   url: string,
-  init: { method: string; headers: Record<string, string>; body?: string },
+  init: { method: string; headers: Record<string, string>; body?: string | Uint8Array },
 ) => Promise<{
   status: number;
   headers: { get(name: string): string | null };
@@ -35,16 +36,21 @@ function seconds(value: string | null): number | null {
 }
 
 /**
- * Sends a queued event over HTTP with the headers of ADR 0012, § 1. A failure to get an
+ * Sends a queued event over HTTP with the headers of ADR 0012, § 1; a file as a multipart
+ * form with its `X-Content-SHA256` (§ 4). A failure to get an
  * answer (no network, connection cut, timeout) is `unreachable`: the server may or may
  * not have acted, and the same key makes the resend safe either way.
  */
 export function fetchTransport(options: FetchTransportOptions): SyncTransport {
   const root = options.baseUrl.replace(/\/+$/, '');
   return {
-    async send(request: SyncRequest, headers: SyncHeaders): Promise<TransportOutcome> {
+    async send(
+      request: SyncRequest,
+      headers: SyncHeaders,
+      content?: Uint8Array,
+    ): Promise<TransportOutcome> {
       const token = await options.accessToken();
-      const init: { method: string; headers: Record<string, string>; body?: string } = {
+      const init: Parameters<FetchLike>[1] = {
         method: request.method,
         headers: {
           Accept: 'application/json',
@@ -53,7 +59,22 @@ export function fetchTransport(options: FetchTransportOptions): SyncTransport {
           ...headers,
         },
       };
-      if (request.body !== undefined) {
+      if (request.upload) {
+        if (!content) throw new Error('An upload is sent with the content of its file');
+        // The file goes in the field "file", as every attachment route of the API reads it.
+        const form = encodeMultipart(
+          request.upload.fields,
+          {
+            name: 'file',
+            fileName: request.upload.fileName,
+            mediaType: request.upload.mediaType,
+            content,
+          },
+          headers['Idempotency-Key'],
+        );
+        init.headers['Content-Type'] = form.contentType;
+        init.body = form.body;
+      } else if (request.body !== undefined) {
         init.headers['Content-Type'] = 'application/json';
         init.body = JSON.stringify(request.body);
       }

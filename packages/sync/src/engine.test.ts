@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SyncEngine, SyncError } from './engine';
-import { MemorySyncStore } from './memory-store';
+import { LOCAL_FILE_MISSING, SyncEngine, SyncError } from './engine';
+import { MemoryFileSource, MemorySyncStore } from './memory-store';
 import type { SyncHeaders, SyncRequest, SyncTransport, TransportOutcome } from './types';
 
 const ok = (body: unknown = { ok: true }, replayed = false): TransportOutcome => ({
@@ -26,15 +26,19 @@ const unreachable: TransportOutcome = { kind: 'unreachable', detail: 'offline' }
 
 /** A transport answering from a script, keyed by path; it records every call. */
 class ScriptedTransport implements SyncTransport {
-  readonly calls: { request: SyncRequest; headers: SyncHeaders }[] = [];
+  readonly calls: { request: SyncRequest; headers: SyncHeaders; content?: Uint8Array }[] = [];
   private readonly answers = new Map<string, TransportOutcome[]>();
 
   answer(path: string, ...outcomes: TransportOutcome[]): void {
     this.answers.set(path, [...(this.answers.get(path) ?? []), ...outcomes]);
   }
 
-  send(request: SyncRequest, headers: SyncHeaders): Promise<TransportOutcome> {
-    this.calls.push({ request, headers });
+  send(
+    request: SyncRequest,
+    headers: SyncHeaders,
+    content?: Uint8Array,
+  ): Promise<TransportOutcome> {
+    this.calls.push({ request, headers, content });
     const queue = this.answers.get(request.path) ?? [];
     return Promise.resolve(queue.shift() ?? ok());
   }
@@ -52,15 +56,18 @@ describe('SyncEngine', () => {
   let clock: Date;
   let engine: SyncEngine;
   let counter: number;
+  let files: MemoryFileSource;
 
   beforeEach(() => {
     store = new MemorySyncStore();
+    files = new MemoryFileSource();
     transport = new ScriptedTransport();
     clock = new Date('2026-12-20T08:00:00Z');
     counter = 0;
     engine = new SyncEngine({
       store,
       transport,
+      files,
       now: () => clock,
       newId: () => `event-${String((counter += 1)).padStart(4, '0')}`,
       retry: { baseMs: 1_000, maxMs: 8_000 },
@@ -367,5 +374,96 @@ describe('SyncEngine', () => {
     });
     await probing.run();
     expect(seen).toBe(1);
+  });
+
+  describe('files (ADR 0012, § 4)', () => {
+    const SHA = 'a'.repeat(64);
+    const photo = (fileRef = 'photo-1', sha256 = SHA): SyncRequest => ({
+      method: 'POST',
+      path: '/incidents/r1/attachments',
+      upload: {
+        fileRef,
+        fileName: 'IMG_0001.jpg',
+        mediaType: 'image/jpeg',
+        sha256,
+        fields: { id: 'attachment-1' },
+      },
+    });
+
+    it('a photo waits for its record, leaves with its content and its fingerprint', async () => {
+      files.put('photo-1', Uint8Array.from([1, 2, 3]));
+      const record = await engine.add({ kind: 'incident.create', request: post('/incidents') });
+      const attachment = await engine.add({
+        kind: 'incident.attachment',
+        request: photo(),
+        dependsOn: [record.id],
+      });
+      transport.answer('/incidents', unreachable);
+      await engine.run();
+      expect(transport.paths()).toEqual(['/incidents']);
+
+      advance(60_000);
+      expect(await engine.run()).toMatchObject({ synced: [record.id, attachment.id] });
+      const sent = transport.calls[2];
+      expect(sent?.headers).toEqual({
+        'Idempotency-Key': attachment.id,
+        'X-Client-Recorded-At': attachment.recordedAt,
+        'X-Content-SHA256': SHA,
+      });
+      expect(Array.from(sent?.content ?? [])).toEqual([1, 2, 3]);
+      // Only the reference is queued, never the content.
+      expect(JSON.stringify(await engine.event(attachment.id))).not.toContain('"content"');
+    });
+
+    it('a file gone from the device is rejected without sending; its dependants need attention', async () => {
+      const attachment = await engine.add({ kind: 'incident.attachment', request: photo('gone') });
+      const after = await engine.add({
+        kind: 'incident.attachment.caption',
+        request: post('/x'),
+        dependsOn: [attachment.id],
+      });
+      const report = await engine.run();
+      expect(report).toMatchObject({ sent: 0, rejected: [attachment.id], stopped: 'idle' });
+      expect(await engine.event(attachment.id)).toMatchObject({
+        status: 'REJECTED',
+        attempts: 0,
+        result: { httpStatus: 0, reason: LOCAL_FILE_MISSING },
+      });
+      expect((await engine.event(after.id)).status).toBe('NEEDS_ATTENTION');
+      expect(transport.calls).toHaveLength(0);
+    });
+
+    it('storage that cannot answer now keeps the photo pending, tried again later', async () => {
+      const failing = new SyncEngine({
+        store,
+        transport,
+        files: { read: () => Promise.reject(new Error('busy')) },
+        now: () => clock,
+        newId: () => 'event-busy',
+        retry: { baseMs: 1_000, maxMs: 8_000 },
+      });
+      await failing.add({ kind: 'incident.attachment', request: photo() });
+      expect(await failing.run()).toMatchObject({ sent: 0, stopped: 'retry_later' });
+      expect((await failing.event('event-busy')).status).toBe('PENDING');
+      expect(transport.calls).toHaveLength(0);
+    });
+
+    it('refuses a file with a body, an unreadable fingerprint, or no file source', async () => {
+      const both: SyncRequest = { ...photo(), body: {} };
+      await expect(engine.add({ kind: 'x', request: both })).rejects.toMatchObject({
+        code: 'invalid_request',
+      });
+      await expect(engine.add({ kind: 'x', request: photo('p', 'abc') })).rejects.toBeInstanceOf(
+        SyncError,
+      );
+      const draft = await engine.add({ kind: 'x', request: post('/d'), draft: true });
+      await expect(engine.edit(draft.id, photo('p', 'xyz'))).rejects.toMatchObject({
+        code: 'invalid_request',
+      });
+      const blind = new SyncEngine({ store, transport, newId: () => 'event-blind' });
+      await expect(blind.add({ kind: 'x', request: photo() })).rejects.toMatchObject({
+        code: 'invalid_request',
+      });
+    });
   });
 });
