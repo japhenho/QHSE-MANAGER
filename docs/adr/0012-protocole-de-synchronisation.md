@@ -177,3 +177,12 @@ Une erreur réseau ou serveur (`5xx`, coupure, délai) ne change pas le statut :
 
 - Toute route rendue utilisable hors ligne doit accepter un rejeu à l'identique. C'est déjà vrai pour les créations et les transitions (ADR 0004). Chaque lot de terrain le prouve par un test.
 - Le journal de synchronisation ajoute une écriture par requête d'appareil. Le volume reste faible (saisies humaines).
+
+## Résultats du lot P5-05
+
+- **Routes concernées.** Les trois routes d'ajout de photo d'un enregistrement : pièces jointes d'incident, photos de déversement, photos d'inspection. Les autres dépôts (preuves CAPA, documents, contrôles d'équipement…) ne lisent pas l'en-tête : aucun n'est saisi hors ligne en Phase 5.
+- **En-tête obligatoire pour un appareil.** Une écriture d'appareil sans `X-Content-SHA256` répond `400` `content_hash_required`, comme une valeur qui n'a pas 64 caractères hexadécimaux. Le web peut l'omettre ; une valeur présente est toujours contrôlée, jamais ignorée.
+- **Ordre des contrôles.** L'empreinte est comparée juste après la taille, avant la détection du type : une photo abîmée est signalée comme abîmée, pas comme un type inconnu. Comme la taille et le type, ce contrôle porte sur le contenu seul et précède la recherche de l'enregistrement : il ne renseigne pas sur l'existence d'un enregistrement.
+- **Rejeu visible.** Ces routes sautent l'intercepteur d'idempotence (l'`id` client suffit à éviter le doublon). Elles disent maintenant elles-mêmes qu'elles rendent une pièce déjà écrite : en-tête `Idempotent-Replayed: true`, reçu `REPLAYED`. Le moteur voit donc un rejeu de photo comme un rejeu d'enregistrement.
+- **Moteur.** Une requête porte un JSON ou un fichier, jamais les deux. La file ne garde que la référence du fichier sur l'appareil ; le contenu est lu par un troisième port, `SyncFileSource`, au moment de l'envoi. Le transport encode le `multipart/form-data` lui-même, sans `FormData`, `Blob` ni `TextEncoder`, que les plateformes n'offrent pas toutes de la même façon. Un fichier disparu de l'appareil rend l'événement « rejeté » (`local_file_missing`) sans rien envoyer ; un stockage momentanément illisible le laisse en attente.
+- **Non vérifié.** L'envoi d'un corps binaire par le `fetch` de React Native sera vérifié en P5-06, sur l'appareil.

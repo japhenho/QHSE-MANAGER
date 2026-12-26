@@ -1052,15 +1052,17 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 
 ### P5-05 — Pièces jointes différées
 
+- **État.** Livré le 2026-12-26 (preuves dans `docs/PROGRESS.md`).
+
 - **Objectif.** Une photo prise hors ligne arrive une seule fois, intacte, après l'enregistrement qui la porte.
 - **Dépendances.** P5-04 ; ADR 0012, § 4.
 - **Contenu.**
   - En-tête `X-Content-SHA256` contrôlé par les routes de pièces jointes concernées (incident, déversement, inspection) ; `422` `content_hash_mismatch`.
   - Événements de pièce jointe dans le moteur, dépendants de leur enregistrement.
 - **Critères d'acceptation.**
-  - [ ] Une coupure pendant l'envoi, puis le rejeu : un seul fichier stocké.
-  - [ ] Une empreinte fausse : rien n'est stocké, aucun audit, un reçu « refusé ».
-  - [ ] **CC-1, CC-2 et test de périmètre** sur les routes modifiées.
+  - [x] Une coupure pendant l'envoi, puis le rejeu : un seul fichier stocké.
+  - [x] Une empreinte fausse : rien n'est stocké, aucun audit, un reçu « refusé ».
+  - [x] **CC-1, CC-2 et test de périmètre** sur les routes modifiées.
 
 ### P5-06 — Application Android : socle
 

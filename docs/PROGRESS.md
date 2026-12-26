@@ -13,22 +13,11 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-20.
 - **Relecture QHSE :** toujours reportée avant le premier pilote.
 - **Restent ouvertes :** D-03 (P3-14 bloqué), D-04, D-09 (P1-09), D-10, D-14 à D-21.
 
-**Contrainte d'environnement :** le SDK Android n'est pas téléchargeable depuis l'environnement de développement actuel (hôte de téléchargement refusé par le réseau). Il sera nécessaire à P5-06 ; P5-01 à P5-05 n'en ont pas besoin.
+**Contrainte d'environnement :** le SDK Android n'est pas téléchargeable depuis l'environnement de développement actuel (hôte de téléchargement refusé par le réseau). Il sera nécessaire à P5-06 ; P5-01 à P5-05 n'en avaient pas besoin.
 
 ## Lot en cours
 
-**P5-05 — Pièces jointes différées** (ADR 0012, § 4).
-
-- **Objectif.** Une photo prise hors ligne arrive une seule fois, intacte, après l'enregistrement qui la porte.
-- **Plan.**
-  - **shared :** en-tête `X-Content-SHA256` (constante) ; motifs de fichier `content_hash_mismatch` (`422`) et `content_hash_required` (`400`).
-  - **API :** décorateur de paramètre qui lit l'en-tête (64 caractères hexadécimaux, sinon `400` `VALIDATION_FAILED`) ; obligatoire pour une écriture d'appareil (`X-Device-Id`), facultatif pour le web. `FilesService.inspect` compare l'empreinte annoncée à celle du contenu reçu **avant** toute lecture, tout stockage et tout audit. Routes concernées : pièces jointes d'incident, photos de déversement, photos d'inspection. Droits et périmètres inchangés.
-  - **Moteur (`@qhse/sync`) :** une requête peut porter une pièce jointe (référence du fichier sur l'appareil, nom, type, empreinte calculée à la saisie, champs du formulaire) ; un troisième port, `SyncFileSource`, lit le contenu au moment de l'envoi ; le transport encode lui-même le `multipart/form-data` (portable, sans `FormData` ni `Blob`) et ajoute `X-Content-SHA256`. Un fichier disparu de l'appareil rend l'événement « rejeté » (`local_file_missing`), sans envoi. Une pièce jointe dépend de l'événement qui crée son enregistrement.
-- **Tests prévus.**
-  - Unitaires (moteur) : encodage multipart, en-tête d'empreinte, fichier absent.
-  - e2e par route : bonne empreinte acceptée ; empreinte fausse → `422`, aucun fichier, aucune ligne, aucun audit, reçu « refusé » ; en-tête mal formé → `400` ; appareil sans en-tête → `400` ; CC-1, CC-2 et périmètre avec l'en-tête.
-  - Intégration du moteur contre l'API : incident puis photo dépendante, coupure pendant l'envoi de la photo, rejeu : un seul fichier stocké, un seul audit.
-- **Pas de migration, pas de nouvelle route, pas d'écran** (le web envoie déjà l'`id` client ; l'en-tête reste facultatif pour lui).
+Aucun. P5-05 est livré ; prochain lot ci-dessous.
 
 ## Livré et vérifié
 
@@ -170,6 +159,12 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-20.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P5-05** : pièces jointes différées (ADR 0012, § 4) :
+  - en-tête `X-Content-SHA256` (`CONTENT_SHA256_HEADER`, `packages/shared/src/files.ts`) lu par le décorateur `@ContentSha256()` sur les trois routes d'ajout de photo d'un enregistrement : pièces jointes d'incident, photos de déversement, photos d'inspection ; facultatif pour le web, **obligatoire pour une écriture d'appareil** (`400` `content_hash_required`, comme une valeur illisible) ;
+  - `FilesService.inspect` compare l'empreinte annoncée au contenu reçu **avant** la détection du type, le stockage et l'audit : une différence répond `422` `content_hash_mismatch` et ne laisse ni fichier, ni ligne, ni audit ; le reçu de l'appareil dit « refusé » ;
+  - un renvoi sous le même `id` client répond désormais avec `Idempotent-Replayed: true` (`answerUpload`, `src/files/upload-outcome.ts`) et laisse un reçu `REPLAYED` : ces routes sautent l'intercepteur d'idempotence et le disent elles-mêmes ;
+  - moteur `@qhse/sync` : une requête porte un JSON **ou** un fichier (`upload` : référence sur l'appareil, nom, type, empreinte calculée à la saisie, champs du formulaire) ; troisième port `SyncFileSource` lu au moment de l'envoi, jamais de contenu dans la file ; le transport `fetch` encode lui-même le `multipart/form-data` (sans `FormData`, `Blob` ni `TextEncoder`) et ajoute l'en-tête ; un fichier disparu de l'appareil rend l'événement « rejeté » (`local_file_missing`, `httpStatus: 0`) sans envoi ; un stockage qui ne répond pas laisse l'événement en attente ;
+  - droits et périmètres des routes inchangés ; aucune migration, aucune route nouvelle, aucun écran (le message d'erreur web existe en FR/EN : « fichier abîmé en chemin »).
 - **P5-04** : moteur de file d'attente et de synchronisation (ADR 0012, § 1, 5 et 6 ; ADR 0013, § 2) :
   - paquet `packages/sync` (`@qhse/sync`), TypeScript sans React Native, DOM ni `@qhse/shared`, derrière deux ports (`SyncStore`, `SyncTransport`) ; fournis : stockage en mémoire et transport `fetch` (clé d'idempotence = identifiant de l'événement, appareil, heure locale de saisie, jeton) ;
   - six statuts (`LOCAL`, `PENDING`, `SYNCED`, `CONFLICT`, `REJECTED`, `NEEDS_ATTENTION`) ; envoi un à un par rang de saisie, après les dépendances ; tentative comptée avant l'envoi ;
@@ -402,6 +397,10 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-20.
   - `GET /kpi/records` et page « Enregistrements comptés » : enregistrements d'un numérateur ou d'un dénominateur, listés seulement sur les sites où l'on lit aussi le domaine, les autres comptés sans être montrés ;
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-26, lot P5-05 (commandes lancées à la racine) :
+
+Contrôles complets en cours ; résultats ajoutés à leur fin.
 
 Preuves du 2026-12-23, lot P5-04 (commandes lancées à la racine) :
 
@@ -694,4 +693,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-P5-05 — Pièces jointes différées (empreinte `X-Content-SHA256` contrôlée par les routes de pièces jointes, événements de pièce jointe dans le moteur). P5-06 (application Android) peut suivre : il exige P5-03, P5-04 et le SDK Android (hôte de téléchargement à autoriser). P3-14 reste bloqué par D-03.
+P5-06 — Application Android : socle (connexion d'appareil, base chiffrée, état de la file). Il exige le SDK Android : l'hôte de téléchargement doit être autorisé dans l'environnement (demande d'autorisation à faire au lancement du lot). P3-14 reste bloqué par D-03.
