@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "QHSE Manager",
+    "slug": "qhse-manager",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "platforms": ["android"],
+    "android": {
+      "package": "app.qhsemanager.field",
+      "versionCode": 1,
+      "allowBackup": false,
+      "permissions": []
+    },
+    "plugins": [
+      ["expo-sqlite", { "useSQLCipher": true, "enableFTS": false }],
+      "expo-secure-store",
+      "expo-localization"
+    ]
+  }
+}

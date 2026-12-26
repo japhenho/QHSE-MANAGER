@@ -6,3 +6,6 @@ apps/api/src/generated
 docs/prompts
 docs/maquettes
 docs/api/openapi.json
+apps/mobile/android
+apps/mobile/ios
+apps/mobile/.expo

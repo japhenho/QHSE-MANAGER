@@ -10,3 +10,7 @@ coverage/
 .turbo/
 *.tsbuildinfo
 apps/api/src/generated/
+# Expo: native projects are generated locally by `expo prebuild` (ADR 0011).
+apps/mobile/android/
+apps/mobile/ios/
+apps/mobile/.expo/
