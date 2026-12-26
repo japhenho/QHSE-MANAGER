@@ -719,4 +719,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-P5-07 — Terrain : déclaration d'incident et de déversement hors ligne (saisie dans la file, photos différées avec empreinte, envoi par le moteur). Le parcours de P5-06 sur un vrai téléphone Android reste à faire par une personne avant la clôture de la phase. P3-14 reste bloqué par D-03.
+P5-07 — Terrain : déclaration d'incident et de déversement hors ligne (saisie dans la file, photos différées avec empreinte, envoi par le moteur). **En attente :** le parcours de P5-06 sur un vrai téléphone Android, par une personne, selon `docs/rapports/RECETTE-P5-06-TELEPHONE.md` (APK de démonstration fourni le 2026-12-26) ; P5-07 commence après son retour. P3-14 reste bloqué par D-03.
