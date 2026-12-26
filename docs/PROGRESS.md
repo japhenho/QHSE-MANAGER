@@ -400,7 +400,13 @@ Aucun. P5-05 est livré ; prochain lot ci-dessous.
 
 Preuves du 2026-12-26, lot P5-05 (commandes lancées à la racine) :
 
-Contrôles complets en cours ; résultats ajoutés à leur fin.
+| Commande                                                         | Résultat                                                                                                      |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck` | OK                                                                                                            |
+| `pnpm test`                                                      | OK — sync 50 (+9), shared 400, API 553, web 589                                                               |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                     | OK — 906, 61 suites (+18 : pièces jointes d'incident 9, déversements 3, inspections 3, moteur contre l'API 3) |
+| Migrations ; revue d'isolation ; documentation générée           | 48, aucune nouvelle ; 407 routes, aucune nouvelle ; inchangée                                                 |
+| Envoi binaire par le `fetch` de React Native ; client Android    | Non faits (P5-06)                                                                                             |
 
 Preuves du 2026-12-23, lot P5-04 (commandes lancées à la racine) :
 
