@@ -17,7 +17,16 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-20.
 
 ## Lot en cours
 
-Aucun. P5-05 est livré ; prochain lot ci-dessous.
+**P5-06 — Application Android : socle** (ADR 0011).
+
+- **Objectif.** Une application installable qui se connecte, ouvre une base chiffrée et montre l'état de sa file d'attente.
+- **Environnement.** Environnement personnel `qhse-manager` créé avec l'hôte `dl.google.com` (SDK Android) ; SDK installé hors du dépôt (`/root/android-sdk`).
+- **Plan.**
+  - **shared :** textes FR/EN des codes d'erreur déplacés du web vers `ERROR_CODE_TEXTS` (le web les réutilise) ; textes des motifs de synchronisation `SYNC_REASON_TEXTS` et `describeRefusal` ; contrat `OfflineSiteList`.
+  - **API :** `GET /offline/sites` (route de session) : sites actifs où l'appelant détient au moins une section du paquet ; CC-1, CC-2, périmètre.
+  - **apps/mobile :** Expo SDK 58 (React Native 0.88, TypeScript 6), génération native locale. `expo-sqlite` avec SQLCipher ; `PRAGMA cipher_version` lu avant toute écriture, refus de démarrer sans réponse ; clé de 256 bits dans `expo-secure-store` ; une base par compte et par tenant ; stockage de la file `@qhse/sync` dans cette base. Connexion d'appareil (adresse du serveur, code d'organisation, e-mail, mot de passe), jeton de renouvellement dans le stockage sécurisé, jeton d'accès en mémoire. Liste des sites et paquet par site (`ETag`, `304`). Écran de la file : compteurs, statut et motif traduit de chaque élément, « Réessayer ». Déconnexion : avertissement avec le nombre d'éléments en attente, base conservée pour le même compte.
+  - **Construction :** `expo prebuild` puis Gradle (APK de démonstration), présence de SQLCipher vérifiée dans l'APK.
+- **Tests prévus.** Jest (`jest-expo`) sous Node : contrôle de chiffrement (refus sans SQLCipher), stockage de la file, session, écran de file et avertissement de déconnexion. Parcours sur un vrai téléphone : demandé à une personne.
 
 ## Livré et vérifié
 

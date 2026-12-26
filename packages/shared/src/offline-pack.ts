@@ -57,6 +57,21 @@ export type OfflinePermit = Omit<
   'availableActions' | 'canEdit' | 'canAddIsolationPoint' | 'canDecideSimops'
 >;
 
+/**
+ * `GET /offline/sites` (lot P5-06): the active sites whose pack the caller can take, i.e.
+ * where at least one section's permission is held. Sorted by company, then site name.
+ */
+export interface OfflineSiteSummary {
+  id: string;
+  name: string;
+  companyName: string;
+  timeZone: string;
+}
+
+export interface OfflineSiteList {
+  items: OfflineSiteSummary[];
+}
+
 export interface OfflinePack {
   format: typeof OFFLINE_PACK_FORMAT;
   site: OfflinePackSite;

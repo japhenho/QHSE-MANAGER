@@ -1889,6 +1889,22 @@ export const ENDPOINT_REVIEW: Readonly<Record<string, EndpointReview>> = {
   },
 
   // Offline packs per site (lot P5-03, ADR 0012 § 3).
+  'GET /api/v1/offline/sites': {
+    access: SESSION,
+    isolation: [
+      ref(OFFLINE, 'CC-1: a user of tenant B is offered the sites of tenant B only'),
+      ref(
+        OFFLINE,
+        'scope: a holder on one site is offered that site only; a tenant-wide holder every active site',
+      ),
+    ],
+    permission: [
+      ref(
+        OFFLINE,
+        'CC-2: without any permission of the pack the list is empty; without a session, 401',
+      ),
+    ],
+  },
   'GET /api/v1/offline/sites/{siteId}/pack': {
     access: SESSION,
     isolation: [

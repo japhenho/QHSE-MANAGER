@@ -1,3 +1,4 @@
+import { ERROR_CODE_TEXTS } from '@qhse/shared';
 import type { Translation } from './types';
 
 /** English translations. Must match the shape of the French reference (`Translation`). */
@@ -90,17 +91,7 @@ export const en: Translation = {
   },
   errors: {
     title: 'Something went wrong',
-    codes: {
-      BAD_REQUEST: 'The request could not be processed.',
-      VALIDATION_FAILED: 'Some information is missing or invalid.',
-      UNAUTHENTICATED: 'Your session has expired. Sign in again.',
-      FORBIDDEN: 'Your role does not allow this action.',
-      NOT_FOUND: 'This item does not exist or is no longer available.',
-      CONFLICT: 'This action conflicts with the current state of the data. Reload the page.',
-      RATE_LIMITED: 'Too many requests. Wait a moment and try again.',
-      SERVICE_UNAVAILABLE: 'The service is temporarily unavailable. Try again in a few moments.',
-      INTERNAL_ERROR: 'The server encountered an error. Try again in a few moments.',
-    },
+    codes: ERROR_CODE_TEXTS.en,
     offline: 'You are offline. Check your connection and try again.',
     network: 'Unable to reach the server. Check your connection or the API address.',
     timeout: 'The server did not respond in time. The connection may be too slow.',

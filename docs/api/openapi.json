@@ -10467,6 +10467,26 @@
         ]
       }
     },
+    "/api/v1/offline/sites": {
+      "get": {
+        "operationId": "OfflinePacksController_sites_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sites whose offline pack the caller can take",
+        "tags": [
+          "offline"
+        ]
+      }
+    },
     "/api/v1/offline/sites/{siteId}/pack": {
       "get": {
         "operationId": "OfflinePacksController_pack_v1",

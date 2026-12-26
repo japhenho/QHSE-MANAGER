@@ -209,6 +209,8 @@ describe('access control (RBAC)', () => {
         // The offline pack of a site holds the sections of the permissions held there (lot
         // P5-03); with none, the site answers 404.
         'GET /api/v1/offline/sites/{siteId}/pack',
+        // The sites whose pack the caller can take (lot P5-06): an empty list without any.
+        'GET /api/v1/offline/sites',
       ]);
 
       const document = SwaggerModule.createDocument(app, new DocumentBuilder().build());

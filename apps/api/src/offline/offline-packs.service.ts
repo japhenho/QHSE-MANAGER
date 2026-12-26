@@ -5,6 +5,9 @@ import {
   OFFLINE_PACK_LIMITS,
   type OfflinePack,
   type OfflinePackList,
+  type OfflineSiteList,
+  PERMISSIONS,
+  type PermissionKey,
   todayIn,
 } from '@qhse/shared';
 import type { Actor } from '../auth/access.decorators.js';
@@ -15,6 +18,18 @@ import { IncidentClassificationService } from '../incident-classification/incide
 import { InspectionsService } from '../inspections/inspections.service.js';
 import { PermitsService } from '../permits/permits.service.js';
 import { TenantDatabase } from '../tenancy/index.js';
+
+/**
+ * Permissions that open a section of the pack on a site: each domain method checks its own
+ * again; this list only says which sites are worth offering (`sites`).
+ */
+const SECTION_PERMISSIONS: readonly PermissionKey[] = [
+  PERMISSIONS.INCIDENT_REPORT,
+  PERMISSIONS.EQUIPMENT_READ,
+  PERMISSIONS.EQUIPMENT_MANAGE,
+  PERMISSIONS.INSPECTION_PERFORM,
+  PERMISSIONS.PERMIT_READ,
+];
 
 const siteNotFound = () => new AppException(ERROR_CODES.NOT_FOUND, 'Site not found');
 
@@ -48,6 +63,34 @@ export class OfflinePacksService {
     private readonly inspections: InspectionsService,
     private readonly permits: PermitsService,
   ) {}
+
+  /** Active sites where the caller holds at least one section of the pack. */
+  async sites(actor: Actor): Promise<OfflineSiteList> {
+    const scopes = SECTION_PERMISSIONS.map((permission) => actor.scopeOf(permission));
+    if (scopes.every((scope) => scope.isEmpty)) return { items: [] };
+    // A `{}` inside an `OR` does not mean "everything": a tenant-wide scope drops the filter.
+    const where = scopes.some((scope) => scope.tenantWide)
+      ? { archivedAt: null }
+      : {
+          archivedAt: null,
+          OR: scopes.filter((scope) => !scope.isEmpty).map((scope) => scope.siteFilter()),
+        };
+    const rows = await this.db.run((tx) =>
+      tx.site.findMany({
+        where,
+        select: { id: true, name: true, timeZone: true, company: { select: { name: true } } },
+        orderBy: [{ company: { name: 'asc' } }, { name: 'asc' }, { id: 'asc' }],
+      }),
+    );
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        companyName: row.company.name,
+        timeZone: row.timeZone,
+      })),
+    };
+  }
 
   pack(actor: Actor, siteId: string): Promise<OfflinePack> {
     // One unit of work: every section is read from the same snapshot of the data.

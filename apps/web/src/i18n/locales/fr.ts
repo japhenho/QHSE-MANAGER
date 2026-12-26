@@ -1,3 +1,5 @@
+import { ERROR_CODE_TEXTS } from '@qhse/shared';
+
 /**
  * French translations — the reference locale.
  * The shape of this object defines the `Translation` type every other locale must satisfy.
@@ -91,18 +93,7 @@ export const fr = {
   },
   errors: {
     title: 'Une erreur est survenue',
-    codes: {
-      BAD_REQUEST: "La demande n'a pas pu être traitée.",
-      VALIDATION_FAILED: 'Certaines informations sont manquantes ou invalides.',
-      UNAUTHENTICATED: 'Votre session a expiré. Reconnectez-vous.',
-      FORBIDDEN: 'Votre rôle ne permet pas cette action.',
-      NOT_FOUND: "Cet élément n'existe pas ou n'est plus disponible.",
-      CONFLICT: "Cette action entre en conflit avec l'état actuel des données. Rechargez la page.",
-      RATE_LIMITED: 'Trop de demandes. Patientez un moment puis réessayez.',
-      SERVICE_UNAVAILABLE:
-        'Le service est momentanément indisponible. Réessayez dans quelques instants.',
-      INTERNAL_ERROR: 'Le serveur a rencontré une erreur. Réessayez dans quelques instants.',
-    },
+    codes: ERROR_CODE_TEXTS.fr,
     offline: 'Vous êtes hors ligne. Vérifiez votre connexion puis réessayez.',
     network: "Impossible de joindre le serveur. Vérifiez votre connexion ou l'adresse de l'API.",
     timeout: "Le serveur n'a pas répondu à temps. La connexion est peut-être trop lente.",

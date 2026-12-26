@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Controller, Get, Headers, HttpStatus, Param, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { type OfflinePack, uuidParamSchema } from '@qhse/shared';
+import { type OfflinePack, type OfflineSiteList, uuidParamSchema } from '@qhse/shared';
 import type { Response } from 'express';
 import { type Actor, AuthenticatedOnly, CurrentActor } from '../auth/access.decorators.js';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
@@ -26,6 +26,14 @@ export function matchesTag(header: string | undefined, tag: string): boolean {
 @Controller('offline')
 export class OfflinePacksController {
   constructor(private readonly packs: OfflinePacksService) {}
+
+  @Get('sites')
+  // The sites where at least one section of the pack is held: filtered by the service.
+  @AuthenticatedOnly()
+  @ApiOperation({ summary: 'Sites whose offline pack the caller can take' })
+  sites(@CurrentActor() actor: Actor): Promise<OfflineSiteList> {
+    return this.packs.sites(actor);
+  }
 
   @Get('sites/:siteId/pack')
   // Each section has its own permission on the site: the service decides (404 without any).

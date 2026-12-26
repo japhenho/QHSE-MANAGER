@@ -399,6 +399,41 @@ describe('Offline packs per site (lot P5-03)', () => {
     await pack(fieldS1, id.S2).expect(404);
   });
 
+  describe('sites offered to a device (lot P5-06)', () => {
+    const sitesOf = async (token: string) =>
+      (
+        (await http(token).get('/offline/sites').expect(200)).body as {
+          items: { id: string; name: string; companyName: string; timeZone: string }[];
+        }
+      ).items;
+
+    it('scope: a holder on one site is offered that site only; a tenant-wide holder every active site', async () => {
+      expect(await sitesOf(fieldS1)).toEqual([
+        { id: id.S1, name: 'Site S1', companyName: 'Company C1', timeZone: ZONE },
+      ]);
+      expect((await sitesOf(fieldS2)).map((site) => site.id)).toEqual([id.S2]);
+      expect((await sitesOf(approverS1)).map((site) => site.id)).toEqual([id.S1]);
+      expect((await sitesOf(crowdedS3)).map((site) => site.id)).toEqual([id.S3]);
+      // An archived site is offered to nobody.
+      const archived = (
+        await http(tokenA)
+          .post('/sites', { companyId: id.C1, code: 'S9', name: 'Site S9', ...SITE })
+          .expect(201)
+      ).body.id as string;
+      await http(tokenA).post(`/sites/${archived}/archive`).expect(200);
+      expect((await sitesOf(tokenA)).map((site) => site.id)).toEqual([id.S1, id.S2, id.S3]);
+    });
+
+    it('CC-2: without any permission of the pack the list is empty; without a session, 401', async () => {
+      expect(await sitesOf(nobody)).toEqual([]);
+      await server().get('/api/v1/offline/sites').expect(401);
+    });
+
+    it('CC-1: a user of tenant B is offered the sites of tenant B only', async () => {
+      expect((await sitesOf(tokenB)).map((site) => site.id)).toEqual([id.SB]);
+    });
+  });
+
   it('an unchanged pack answers 304 to its tag; a change gives a new tag', async () => {
     const first = await pack(fieldS1, id.S1).expect(200);
     const tag = first.headers['etag'] as string;
