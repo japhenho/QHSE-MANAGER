@@ -119,12 +119,30 @@ GOBIN="$HOME/minio-bin" go install github.com/minio/minio@v0.0.0-20260212201848-
 MINIO_ROOT_USER=qhse-dev-only MINIO_ROOT_PASSWORD=change-me-minio-dev-only "$HOME/minio-bin/minio" server ./minio-data --address 127.0.0.1:9000
 ```
 
+## Application Android
+
+`apps/mobile` est une application Expo (SDK 58, React Native 0.88). Le projet natif n'est pas versionné : `expo prebuild` le génère sur la machine qui construit (ADR 0011).
+
+Prérequis de construction : JDK 21 pour Gradle, JDK 17 pour les modules React Native (toolchain), SDK Android (`ANDROID_HOME`, licences acceptées ; plateforme, build-tools, NDK et CMake sont téléchargés par Gradle).
+
+```bash
+pnpm --filter @qhse/mobile test       # tests de composants et de stockage, sous Node
+pnpm --filter @qhse/mobile prebuild   # génère apps/mobile/android
+```
+
+```bash
+cd apps/mobile/android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+```
+
+L'APK obtenu (`app/build/outputs/apk/release/app-release.apk`) est signé avec la clé de débogage du modèle Expo : il sert aux essais, pas à la diffusion. L'application exige une adresse `https://` ; une construction de développement accepte `http://` (serveur local). Sans SQLCipher dans le binaire, elle refuse de démarrer.
+
 ## Structure
 
 | Dossier           | Contenu                                                     |
 | ----------------- | ----------------------------------------------------------- |
 | `apps/api`        | API NestJS + Prisma + PostgreSQL                            |
 | `apps/web`        | Application web React + Vite + Tailwind                     |
+| `apps/mobile`     | Application Android Expo (terrain, hors ligne)              |
 | `packages/shared` | Types, schémas et constantes partagés                       |
 | `packages/sync`   | Moteur de file d'attente hors ligne (sans React Native)     |
 | `docs`            | Avancement, backlog, décisions ouvertes, ADR, prompt maître |

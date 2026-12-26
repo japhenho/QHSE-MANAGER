@@ -76,7 +76,7 @@ Rien, en dehors de la base chiffrée et du stockage sécurisé. Les fichiers en 
 
 ## Conséquences
 
-- Construire l'application exige le SDK Android, dont le serveur de téléchargement n'est pas joignable depuis l'environnement de développement actuel. Il faut l'ouvrir, ou construire sur une machine qui y a accès. Les tests de logique (moteur de synchronisation, écrans) tournent sous Node sans SDK.
+- Construire l'application exige le SDK Android (`dl.google.com`), ouvert dans l'environnement de développement depuis P5-06. Les tests de logique (moteur de synchronisation, écrans) tournent sous Node sans SDK.
 - Un parcours sur un vrai téléphone Android reste à faire par une personne. Il est demandé avant la clôture de la phase.
 
 ## Résultats du lot P5-01
@@ -87,3 +87,18 @@ Rien, en dehors de la base chiffrée et du stockage sécurisé. Les fichiers en 
 - **Conflit d'identifiant** : le même identifiant sous un autre compte ou un autre tenant répond le même `409` `device_conflict`, sans révéler lequel. Un appareil révoqué refuse la connexion (`403` `device_revoked`) : l'application tire un nouvel identifiant.
 - **Révocation** : par le titulaire (`/devices/mine/:id/revoke`, route de session) ou avec `device:manage` sur tout le tenant ; motif et `version` exigés ; les sessions de l'appareil sont révoquées dans la même unité de travail que l'audit `device.revoked`.
 - **Non vérifié dans ce lot** : aucun client mobile n'existe encore (P5-06) ; les routes sont prouvées par les tests e2e seulement.
+
+## Résultats du lot P5-06
+
+- **Cadre** : Expo SDK 58 (React Native 0.88.2, React 19.3.0, TypeScript 6.0.3, Hermes, nouvelle architecture). pnpm garde ses dépendances isolées : aucun `nodeLinker: hoisted` n'a été nécessaire, ni pour Metro ni pour Gradle. `android/` est généré par `expo prebuild` et ignoré par Git.
+- **SQLCipher** : `useSQLCipher` dans `app.json` donne `expo.sqlite.useSQLCipher=true` au projet généré ; l'APK contient SQLCipher 4.17.0 dans `libexpo-sqlite.so` (avec `libcrypto.so`), vérifié par inspection du binaire. Au démarrage, une base en mémoire lit `PRAGMA cipher_version` ; sans réponse, l'écran « Démarrage impossible » remplace tout le reste et rien n'est écrit (pas de clé tirée, pas de fichier ouvert avec une clé).
+- **Clé** : 256 bits du générateur du système (`expo-crypto`), en hexadécimal dans `expo-secure-store` sous `db-key.<tenant>.<utilisateur>` (accès « appareil déverrouillé, cet appareil seulement ») ; passée comme clé brute (`PRAGMA key = "x'…'"`), sans dérivation. Une clé qui n'ouvre plus le fichier arrête l'ouverture (`DatabaseUnreadableError`) au lieu de recréer une base vide : des saisies non envoyées ne sont jamais écrasées.
+- **Une base par compte et par tenant** : `qhse-<tenant>-<utilisateur>.db`, schéma versionné par `PRAGMA user_version`. Elle contient la file `@qhse/sync` (`sync_events`) et les paquets de site avec leur `ETag` (`offline_packs`). La déconnexion la ferme sans l'effacer ; un paquet d'un site qui n'est plus proposé (liste ou `404`) est retiré de l'appareil.
+- **Session** : connexion `/auth/device/login` (identifiant d'appareil tiré une fois et gardé dans le stockage sécurisé), jeton d'accès en mémoire, jeton de renouvellement dans le stockage sécurisé et remplacé avant usage à chaque renouvellement. Sans réseau au démarrage, la session gardée ouvre le compte sur ses données locales ; un renouvellement refusé (`401`, appareil révoqué compris) efface la session mais garde la base. Adresse du serveur en `https://` seulement, sauf construction de développement.
+- **API** : `GET /offline/sites` (route de session) donne les sites actifs où l'appelant détient au moins une permission d'une section du paquet ; testée (CC-1, CC-2, périmètre).
+- **Textes** : les textes FR/EN des codes d'erreur sont passés du web à `@qhse/shared` (`ERROR_CODE_TEXTS`), avec ceux des motifs de la file (`SYNC_REASON_TEXTS`, `describeRefusal`) ; le web et le mobile lisent les mêmes.
+- **Construction vérifiée** : `expo prebuild` puis `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` (APK de 28 Mo, signé avec la clé de débogage du modèle). Exige JDK 21 pour Gradle et JDK 17 pour la toolchain du plugin React Native. Dans ce conteneur, Maven Central répond `429` : un script d'initialisation Gradle propre au conteneur (`~/.gradle/init.d`, hors dépôt) fait passer Maven Central par le miroir officiel de Google.
+- **Non vérifié dans ce lot** :
+  - aucun lancement sur un appareil ni un émulateur (pas d'accélération matérielle dans le conteneur) : le parcours sur un vrai téléphone est demandé à une personne ;
+  - l'envoi d'un corps binaire par le `fetch` de React Native (pièces jointes) n'est pas exercé : aucune saisie de photo avant P5-07 ;
+  - la signature de diffusion (clé de l'organisation) reste à définir avec la distribution (D-21).

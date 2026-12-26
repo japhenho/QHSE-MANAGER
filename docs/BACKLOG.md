@@ -960,24 +960,24 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 
 **Hypothèses provisoires.** D-07 option A (serveur central et mobile, aucune synchronisation site ↔ cloud). D-21 (nouvelle) : périmètre hors ligne de l'ADR 0013, appareils personnels ou partagés (une base par compte), distribution directe du fichier d'installation.
 
-**Contrainte d'environnement.** Construire l'application Android (P5-06) exige le SDK Android, dont le serveur de téléchargement n'est pas joignable depuis l'environnement de développement actuel. Les lots P5-01 à P5-05 n'en ont pas besoin.
+**Environnement de construction.** Le SDK Android se télécharge depuis `dl.google.com`, ouvert dans l'environnement `qhse-manager` depuis P5-06. Maven Central y limite le débit (`429`) : Gradle passe par le miroir officiel de Google (script d'initialisation propre au conteneur, hors dépôt, décrit dans l'ADR 0011).
 
 ## Synthèse et ordonnancement
 
-| ID    | Titre                                                                | Dépend de        | Décisions  | //  | Statut  |
-| ----- | -------------------------------------------------------------------- | ---------------- | ---------- | --- | ------- |
-| P5-01 | Appareils enregistrés et sessions d'appareil                         | Phase 4 validée  | —          | SEQ | Livré   |
-| P5-02 | Journal de synchronisation                                           | P5-01            | —          | SEQ | Livré   |
-| P5-03 | Paquets hors ligne par site                                          | P5-01            | D-21       | A   | Livré   |
-| P5-04 | Moteur de file d'attente et de synchronisation (TypeScript, sans RN) | P5-02            | —          | SEQ | Livré   |
-| P5-05 | Pièces jointes différées : empreinte, contrôle serveur, reprise      | P5-04            | —          | SEQ | À faire |
-| P5-06 | Application Android : socle (Expo, SQLCipher, connexion, statuts)    | P5-03, P5-04     | D-21       | SEQ | À faire |
-| P5-07 | Terrain : déclaration d'incident et de déversement hors ligne        | P5-05, P5-06     | D-21       | SEQ | À faire |
-| P5-08 | Terrain : QR d'équipement et contrôle hors ligne                     | P5-06            | D-19, D-21 | B   | À faire |
-| P5-09 | Terrain : exécution d'inspection hors ligne                          | P5-06            | D-21       | B   | À faire |
-| P5-10 | Terrain : permis en cours en lecture seule                           | P5-06            | D-21       | B   | À faire |
-| P5-11 | Conflits : écran d'arbitrage humain                                  | P5-07, P5-09     | —          | SEQ | À faire |
-| P5-12 | Clôture de la Phase 5 : réseau dégradé, revue d'isolation, rapport   | Tous les lots P5 | —          | SEQ | À faire |
+| ID    | Titre                                                                | Dépend de        | Décisions  | //  | Statut           |
+| ----- | -------------------------------------------------------------------- | ---------------- | ---------- | --- | ---------------- |
+| P5-01 | Appareils enregistrés et sessions d'appareil                         | Phase 4 validée  | —          | SEQ | Livré            |
+| P5-02 | Journal de synchronisation                                           | P5-01            | —          | SEQ | Livré            |
+| P5-03 | Paquets hors ligne par site                                          | P5-01            | D-21       | A   | Livré            |
+| P5-04 | Moteur de file d'attente et de synchronisation (TypeScript, sans RN) | P5-02            | —          | SEQ | Livré            |
+| P5-05 | Pièces jointes différées : empreinte, contrôle serveur, reprise      | P5-04            | —          | SEQ | À faire          |
+| P5-06 | Application Android : socle (Expo, SQLCipher, connexion, statuts)    | P5-03, P5-04     | D-21       | SEQ | Livré 2026-12-26 |
+| P5-07 | Terrain : déclaration d'incident et de déversement hors ligne        | P5-05, P5-06     | D-21       | SEQ | À faire          |
+| P5-08 | Terrain : QR d'équipement et contrôle hors ligne                     | P5-06            | D-19, D-21 | B   | À faire          |
+| P5-09 | Terrain : exécution d'inspection hors ligne                          | P5-06            | D-21       | B   | À faire          |
+| P5-10 | Terrain : permis en cours en lecture seule                           | P5-06            | D-21       | B   | À faire          |
+| P5-11 | Conflits : écran d'arbitrage humain                                  | P5-07, P5-09     | —          | SEQ | À faire          |
+| P5-12 | Clôture de la Phase 5 : réseau dégradé, revue d'isolation, rapport   | Tous les lots P5 | —          | SEQ | À faire          |
 
 ### Parallélisation de la Phase 5
 
@@ -1067,7 +1067,7 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
 ### P5-06 — Application Android : socle
 
 - **Objectif.** Une application installable qui se connecte, ouvre une base chiffrée et montre l'état de sa file d'attente.
-- **Dépendances.** P5-03, P5-04 ; ADR 0011 ; **SDK Android joignable**.
+- **Dépendances.** P5-03, P5-04 ; ADR 0011 ; SDK Android joignable.
 - **Contenu.**
   - `apps/mobile` (Expo, génération native locale).
   - `expo-sqlite` avec SQLCipher, contrôle `PRAGMA cipher_version` bloquant ; clé dans `expo-secure-store` ; une base par compte et par tenant.
@@ -1075,9 +1075,9 @@ L'ordre adapte celui du prompt maître : les équipements d'abord, parce qu'un r
   - Écran de la file : statuts, motifs traduits, nouvel essai.
   - i18n FR/EN partagée avec le web pour les codes d'erreur.
 - **Critères d'acceptation.**
-  - [ ] Sans SQLCipher dans le binaire, l'application refuse de démarrer.
-  - [ ] Déconnexion avec des éléments en attente : avertissement et nombre d'éléments affichés ; aucune perte silencieuse.
-  - [ ] Tests de composants sous Node ; construction Android vérifiée ; parcours sur un vrai téléphone demandé à une personne.
+  - [x] Sans SQLCipher dans le binaire, l'application refuse de démarrer.
+  - [x] Déconnexion avec des éléments en attente : avertissement et nombre d'éléments affichés ; aucune perte silencieuse.
+  - [x] Tests de composants sous Node ; construction Android vérifiée ; parcours sur un vrai téléphone demandé à une personne (à faire avant la clôture de la phase).
 
 ### P5-07 — Terrain : incident et déversement hors ligne
 

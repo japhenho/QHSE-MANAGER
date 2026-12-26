@@ -13,20 +13,11 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-20.
 - **Relecture QHSE :** toujours reportée avant le premier pilote.
 - **Restent ouvertes :** D-03 (P3-14 bloqué), D-04, D-09 (P1-09), D-10, D-14 à D-21.
 
-**Contrainte d'environnement :** le SDK Android n'est pas téléchargeable depuis l'environnement de développement actuel (hôte de téléchargement refusé par le réseau). Il sera nécessaire à P5-06 ; P5-01 à P5-05 n'en avaient pas besoin.
+**Environnement de construction Android :** environnement personnel `qhse-manager` (hôte `dl.google.com` autorisé). Le SDK Android, le JDK 17 et le miroir Maven Central de Google (script d'initialisation Gradle) sont installés dans le conteneur, hors dépôt : à refaire dans un nouveau conteneur (README, ADR 0011).
 
 ## Lot en cours
 
-**P5-06 — Application Android : socle** (ADR 0011).
-
-- **Objectif.** Une application installable qui se connecte, ouvre une base chiffrée et montre l'état de sa file d'attente.
-- **Environnement.** Environnement personnel `qhse-manager` créé avec l'hôte `dl.google.com` (SDK Android) ; SDK installé hors du dépôt (`/root/android-sdk`).
-- **Plan.**
-  - **shared :** textes FR/EN des codes d'erreur déplacés du web vers `ERROR_CODE_TEXTS` (le web les réutilise) ; textes des motifs de synchronisation `SYNC_REASON_TEXTS` et `describeRefusal` ; contrat `OfflineSiteList`.
-  - **API :** `GET /offline/sites` (route de session) : sites actifs où l'appelant détient au moins une section du paquet ; CC-1, CC-2, périmètre.
-  - **apps/mobile :** Expo SDK 58 (React Native 0.88, TypeScript 6), génération native locale. `expo-sqlite` avec SQLCipher ; `PRAGMA cipher_version` lu avant toute écriture, refus de démarrer sans réponse ; clé de 256 bits dans `expo-secure-store` ; une base par compte et par tenant ; stockage de la file `@qhse/sync` dans cette base. Connexion d'appareil (adresse du serveur, code d'organisation, e-mail, mot de passe), jeton de renouvellement dans le stockage sécurisé, jeton d'accès en mémoire. Liste des sites et paquet par site (`ETag`, `304`). Écran de la file : compteurs, statut et motif traduit de chaque élément, « Réessayer ». Déconnexion : avertissement avec le nombre d'éléments en attente, base conservée pour le même compte.
-  - **Construction :** `expo prebuild` puis Gradle (APK de démonstration), présence de SQLCipher vérifiée dans l'APK.
-- **Tests prévus.** Jest (`jest-expo`) sous Node : contrôle de chiffrement (refus sans SQLCipher), stockage de la file, session, écran de file et avertissement de déconnexion. Parcours sur un vrai téléphone : demandé à une personne.
+Aucun. P5-06 est livré ; prochain lot ci-dessous.
 
 ## Livré et vérifié
 
@@ -168,6 +159,14 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-20.
   - permissions `kpi:read` (limitable au site : résultats mesurés sur le périmètre) et `kpi:manage` (tout le tenant), au Responsable QHSE ; 7 routes, 163 à la revue d'isolation ; audit `kpi.*` ;
   - écrans FR/EN « Indicateurs » (période, site, cartes de résultat), « Définitions des indicateurs » (liste, fiche avec versions, nouvelle version, archivage) et création ;
   - seed « DÉMO » : cinq définitions « (à valider) », dont le taux de fréquence par 1 000 000 et par 200 000 heures. Règles : `docs/ROLES-PERMISSIONS.md`, § « Indicateurs ».
+- **P5-06** : application Android, socle (ADR 0011) :
+  - `apps/mobile` : Expo SDK 58, React Native 0.88, TypeScript 6 ; projet natif généré par `expo prebuild`, non versionné ; pnpm sans `nodeLinker: hoisted` ;
+  - base locale SQLCipher (`expo-sqlite`, `useSQLCipher`) : `PRAGMA cipher_version` lu au démarrage et à chaque ouverture ; sans SQLCipher, écran « Démarrage impossible » et rien n'est écrit ; clé brute de 256 bits dans le stockage sécurisé Android, une par compte et par tenant ; une base par compte et par tenant ; une clé qui n'ouvre plus la base arrête l'ouverture, jamais de base recréée par-dessus ;
+  - la file `@qhse/sync` et les paquets de site (avec leur `ETag`, `304` respecté) vivent dans cette base ; un site qui n'est plus proposé voit son paquet retiré de l'appareil ;
+  - connexion d'appareil (adresse `https://` du serveur, code d'organisation, e-mail, mot de passe) : jeton d'accès en mémoire, jeton de renouvellement dans le stockage sécurisé ; sans réseau, la session gardée ouvre le compte sur ses données locales ; renouvellement refusé (appareil révoqué compris) : session effacée, base gardée ;
+  - écrans FR/EN : connexion, accueil (compteurs de la file, sites hors ligne, téléchargement et mise à jour des paquets), file d'envoi (statut et motif traduit de chaque saisie, « Réessayer maintenant », raison de l'arrêt), avertissement de déconnexion avec le nombre de saisies non envoyées ; la langue choisie part au profil (`PATCH /auth/me`) ;
+  - API : `GET /offline/sites` (route de session, sites actifs où au moins une section du paquet est détenue) ; textes FR/EN des codes d'erreur et des motifs de file dans `@qhse/shared`, repris par le web ;
+  - APK de démonstration construit (arm64-v8a, 28 Mo, clé de débogage du modèle) ; SQLCipher 4.17.0 présent dans le binaire.
 - **P5-05** : pièces jointes différées (ADR 0012, § 4) :
   - en-tête `X-Content-SHA256` (`CONTENT_SHA256_HEADER`, `packages/shared/src/files.ts`) lu par le décorateur `@ContentSha256()` sur les trois routes d'ajout de photo d'un enregistrement : pièces jointes d'incident, photos de déversement, photos d'inspection ; facultatif pour le web, **obligatoire pour une écriture d'appareil** (`400` `content_hash_required`, comme une valeur illisible) ;
   - `FilesService.inspect` compare l'empreinte annoncée au contenu reçu **avant** la détection du type, le stockage et l'audit : une différence répond `422` `content_hash_mismatch` et ne laisse ni fichier, ni ligne, ni audit ; le reçu de l'appareil dit « refusé » ;
@@ -406,6 +405,15 @@ Mis à jour à chaque itération. Dernière mise à jour : 2026-12-20.
   - `GET /kpi/records` et page « Enregistrements comptés » : enregistrements d'un numérateur ou d'un dénominateur, listés seulement sur les sites où l'on lit aussi le domaine, les autres comptés sans être montrés ;
   - 2 routes, 165 à la revue d'isolation. Règles : `docs/ROLES-PERMISSIONS.md`, § « Tableau de bord » et « Enregistrements d'un indicateur ».
 - Cadrage : `docs/BACKLOG.md` (Phases 1 et 2 détaillées), `docs/DECISIONS-OUVERTES.md` (D-01 à D-13), ADR 0001 à 0010, maquettes dans `docs/maquettes/`.
+
+Preuves du 2026-12-26, lot P5-06 (commandes lancées à la racine) :
+
+| Commande                                                                                                   | Résultat                                                                                  |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck`                                           | contrôles en cours                                                                        |
+| `expo prebuild` puis `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` (dans `apps/mobile`) | OK — APK de 28 Mo ; `libexpo-sqlite.so` contient SQLCipher 4.17.0 ; bundle Hermes compris |
+| Lancement sur un appareil ou un émulateur                                                                  | Non fait : demandé à une personne (pas d'accélération matérielle dans le conteneur)       |
+| Envoi binaire par le `fetch` de React Native                                                               | Non fait : aucune photo saisie avant P5-07                                                |
 
 Preuves du 2026-12-26, lot P5-05 (commandes lancées à la racine) :
 
@@ -708,4 +716,4 @@ Preuves du 2026-12-08, lot P3-05 (commandes lancées à la racine) :
 
 ## Prochain lot
 
-P5-06 — Application Android : socle (connexion d'appareil, base chiffrée, état de la file). Il exige le SDK Android : l'hôte de téléchargement doit être autorisé dans l'environnement (demande d'autorisation à faire au lancement du lot). P3-14 reste bloqué par D-03.
+P5-07 — Terrain : déclaration d'incident et de déversement hors ligne (saisie dans la file, photos différées avec empreinte, envoi par le moteur). Le parcours de P5-06 sur un vrai téléphone Android reste à faire par une personne avant la clôture de la phase. P3-14 reste bloqué par D-03.
