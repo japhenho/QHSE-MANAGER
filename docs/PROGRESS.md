@@ -410,7 +410,10 @@ Preuves du 2026-12-26, lot P5-06 (commandes lancées à la racine) :
 
 | Commande                                                                                                   | Résultat                                                                                  |
 | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck`                                           | contrôles en cours                                                                        |
+| `pnpm format:check`, `pnpm build`, `pnpm lint`, `pnpm typecheck`                                           | OK (`apps/mobile` compris)                                                                |
+| `pnpm test`                                                                                                | OK — mobile 26 (nouveau), sync 50, shared 402 (+2), API 553, web 589                      |
+| `pnpm test:e2e` (PostgreSQL 16 local, MinIO)                                                               | OK — 909, 61 suites (+3 : sites proposés à un appareil)                                   |
+| Migrations ; revue d'isolation ; documentation générée                                                     | 48, aucune nouvelle ; 408 routes (+1) ; régénérée                                         |
 | `expo prebuild` puis `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` (dans `apps/mobile`) | OK — APK de 28 Mo ; `libexpo-sqlite.so` contient SQLCipher 4.17.0 ; bundle Hermes compris |
 | Lancement sur un appareil ou un émulateur                                                                  | Non fait : demandé à une personne (pas d'accélération matérielle dans le conteneur)       |
 | Envoi binaire par le `fetch` de React Native                                                               | Non fait : aucune photo saisie avant P5-07                                                |
